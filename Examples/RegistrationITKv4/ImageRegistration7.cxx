@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,29 +27,30 @@
 
 // Software Guide : BeginLatex
 //
-// This example illustrates the use of the \doxygen{Simularity2DTransform}
+// This example illustrates the use of the \doxygen{Similarity2DTransform}
 // class for performing registration in $2D$. The example code is for
 // the most part identical to the code presented in Section
 // \ref{sec:InitializingRegistrationWithMoments}.  The main difference is the
-// use of \doxygen{Simularity2DTransform} here rather than the
+// use of \doxygen{Similarity2DTransform} here rather than the
 // \doxygen{Euler2DTransform} class.
 //
 // A similarity transform can be seen as a composition of rotations,
 // translations and uniform $\left(\text{isotropic}\right)$ scaling. It
 // preserves angles and maps lines into
-// lines. This transform is implemented in the toolkit as deriving from a rigid
-// $2D$ transform and with a scale parameter added.
+// lines. This transform is implemented in the toolkit as deriving from a
+// rigid $2D$ transform and with a scale parameter added.
 //
-// When using this transform, attention should be paid to the fact that scaling
-// and translations are not independent.  In the same way that rotations can
-// locally be seen as translations, scaling also results in local displacements.
-// Scaling is performed in general with respect to the origin of coordinates.
-// However, we already saw how ambiguous that could be in the case of
-// rotations. For this reason, this transform also allows users to setup a
-// specific center. This center is used both for rotation and scaling.
+// When using this transform, attention should be paid to the fact that
+// scaling and translations are not independent.  In the same way that
+// rotations can locally be seen as translations, scaling also results in
+// local displacements. Scaling is performed in general with respect to the
+// origin of coordinates. However, we already saw how ambiguous that could be
+// in the case of rotations. For this reason, this transform also allows users
+// to setup a specific center. This center is used both for rotation and
+// scaling.
 //
 //
-// \index{itk::Simularity2DTransform}
+// \index{itk::Similarity2DTransform}
 //
 // Software Guide : EndLatex
 
@@ -66,7 +67,7 @@
 //  In addition to the headers included in previous examples, here the
 //  following header must be included.
 //
-//  \index{itk::Simularity2DTransform!header}
+//  \index{itk::Similarity2DTransform!header}
 //
 //  Software Guide : EndLatex
 
@@ -153,7 +154,7 @@ main(int argc, char * argv[])
   //  template parameter of this class is the representation type of the
   //  space coordinates.
   //
-  //  \index{itk::Simularity2DTransform!Instantiation}
+  //  \index{itk::Similarity2DTransform!Instantiation}
   //
   //  Software Guide : EndLatex
 
@@ -165,12 +166,12 @@ main(int argc, char * argv[])
   using OptimizerType = itk::RegularStepGradientDescentOptimizerv4<double>;
   using MetricType =
     itk::MeanSquaresImageToImageMetricv4<FixedImageType, MovingImageType>;
-  using RegistrationType =
-    itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
+  using RegistrationType = itk::
+    ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
 
-  MetricType::Pointer       metric = MetricType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto metric = MetricType::New();
+  auto optimizer = OptimizerType::New();
+  auto registration = RegistrationType::New();
 
   registration->SetMetric(metric);
   registration->SetOptimizer(optimizer);
@@ -181,20 +182,20 @@ main(int argc, char * argv[])
   //  As before, the transform object is constructed and initialized before it
   //  is passed to the registration filter.
   //
-  //  \index{itk::Simularity2DTransform!Pointer}
+  //  \index{itk::Similarity2DTransform!Pointer}
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   // Software Guide : EndCodeSnippet
 
 
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
@@ -216,9 +217,11 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using TransformInitializerType =
-    itk::CenteredTransformInitializer<TransformType, FixedImageType, MovingImageType>;
+    itk::CenteredTransformInitializer<TransformType,
+                                      FixedImageType,
+                                      MovingImageType>;
 
-  TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+  auto initializer = TransformInitializerType::New();
 
   initializer->SetTransform(transform);
 
@@ -235,8 +238,8 @@ main(int argc, char * argv[])
   //
   //  The remaining parameters of the transform are initialized below.
   //
-  //  \index{itk::Simularity2DTransform!SetScale()}
-  //  \index{itk::Simularity2DTransform!SetAngle()}
+  //  \index{itk::Similarity2DTransform!SetScale()}
+  //  \index{itk::Similarity2DTransform!SetAngle()}
   //
   //  Software Guide : EndLatex
 
@@ -261,8 +264,9 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Now the initialized transform object will be set to the registration method,
-  //  and its initial parameters are used to initialize the registration process.
+  //  Now the initialized transform object will be set to the registration
+  //  method, and its initial parameters are used to initialize the
+  //  registration process.
   //
   //  Also, by calling the \code{InPlaceOn()} method, this initialized
   //  transform will be the output transform
@@ -291,7 +295,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using OptimizerScalesType = OptimizerType::ScalesType;
   OptimizerScalesType optimizerScales(transform->GetNumberOfParameters());
-  const double        translationScale = 1.0 / 100.0;
+  constexpr double    translationScale = 1.0 / 100.0;
 
   optimizerScales[0] = 10.0;
   optimizerScales[1] = 1.0;
@@ -307,9 +311,9 @@ main(int argc, char * argv[])
   //  We also set the ordinary parameters of the optimization method. In this
   //  case we are using a
   //  \doxygen{RegularStepGradientDescentOptimizerv4}. Below we define the
-  //  optimization parameters, i.e. initial learning rate (step length), minimal
-  //  step length and number of iterations. The last two act as stopping criteria
-  //  for the optimization.
+  //  optimization parameters, i.e. initial learning rate (step length),
+  //  minimal step length and number of iterations. The last two act as
+  //  stopping criteria for the optimization.
   //
   //  Software Guide : EndLatex
 
@@ -329,7 +333,7 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
   // One level registration process without shrinking and smoothing.
@@ -356,7 +360,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -437,7 +441,7 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.44\textwidth]{BrainProtonDensitySliceBorder20}
   // \includegraphics[width=0.44\textwidth]{BrainProtonDensitySliceR10X13Y17S12}
   // \itkcaption[Fixed and Moving image registered with
-  // Simularity2DTransform]{Fixed and Moving image provided as input to the
+  // Similarity2DTransform]{Fixed and Moving image provided as input to the
   // registration method using the Similarity2D transform.}
   // \label{fig:FixedMovingImageRegistration7}
   // \end{figure}
@@ -448,7 +452,7 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.32\textwidth]{ImageRegistration7Output}
   // \includegraphics[width=0.32\textwidth]{ImageRegistration7DifferenceBefore}
   // \includegraphics[width=0.32\textwidth]{ImageRegistration7DifferenceAfter}
-  // \itkcaption[Output of the Simularity2DTransform registration]{Resampled
+  // \itkcaption[Output of the Similarity2DTransform registration]{Resampled
   // moving image (left). Differences between fixed and
   // moving images, before (center) and after (right) registration with the
   // Similarity2D transform.}
@@ -465,28 +469,28 @@ main(int argc, char * argv[])
   // \includegraphics[height=0.32\textwidth]{ImageRegistration7TraceAngle}
   // \includegraphics[height=0.32\textwidth]{ImageRegistration7TraceScale}
   // \includegraphics[height=0.32\textwidth]{ImageRegistration7TraceTranslations}
-  // \itkcaption[Simularity2DTransform registration plots]{Plots of the Metric,
-  // rotation angle, scale factor, and translations during
-  // the registration using
-  // Similarity2D transform.}
+  // \itkcaption[Similarity2DTransform registration plots]{Plots of the
+  // Metric, rotation angle, scale factor, and translations during the
+  // registration using Similarity2D transform.}
   // \label{fig:ImageRegistration7Plots}
   // \end{figure}
   //
   //  Figure \ref{fig:ImageRegistration7Plots} shows the plots of the main
-  //  output parameters of the registration process. The metric values at every
-  //  iteration are shown on the left. The rotation angle and scale factor values are
-  //  shown in the two center plots while the translation components of the registration
-  //  are presented in the plot on the right.
+  //  output parameters of the registration process. The metric values at
+  //  every iteration are shown on the left. The rotation angle and scale
+  //  factor values are shown in the two center plots while the translation
+  //  components of the registration are presented in the plot on the right.
   //
   //  Software Guide : EndLatex
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
-  ResampleFilterType::Pointer resampler = ResampleFilterType::New();
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  auto resampler = ResampleFilterType::New();
 
   resampler->SetTransform(transform);
   resampler->SetInput(movingImageReader->GetOutput());
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   resampler->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resampler->SetOutputOrigin(fixedImage->GetOrigin());
@@ -498,13 +502,14 @@ main(int argc, char * argv[])
 
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -518,13 +523,13 @@ main(int argc, char * argv[])
   using DifferenceFilterType =
     itk::SubtractImageFilter<FixedImageType, FixedImageType, FixedImageType>;
 
-  DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
+  auto difference = DifferenceFilterType::New();
 
 
   using RescalerType =
     itk::RescaleIntensityImageFilter<FixedImageType, OutputImageType>;
 
-  RescalerType::Pointer intensityRescaler = RescalerType::New();
+  auto intensityRescaler = RescalerType::New();
 
   intensityRescaler->SetInput(difference->GetOutput());
   intensityRescaler->SetOutputMinimum(0);
@@ -535,7 +540,7 @@ main(int argc, char * argv[])
 
   resampler->SetDefaultPixelValue(1);
 
-  WriterType::Pointer writer2 = WriterType::New();
+  auto writer2 = WriterType::New();
   writer2->SetInput(intensityRescaler->GetOutput());
 
 
@@ -549,7 +554,7 @@ main(int argc, char * argv[])
 
 
   using IdentityTransformType = itk::IdentityTransform<double, Dimension>;
-  IdentityTransformType::Pointer identity = IdentityTransformType::New();
+  auto identity = IdentityTransformType::New();
 
   // Compute the difference image between the
   // fixed and moving image before registration.

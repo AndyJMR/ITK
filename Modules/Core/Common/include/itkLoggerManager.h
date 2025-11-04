@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -47,13 +47,13 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LoggerManager, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LoggerManager);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);
 
-  using PriorityLevelType = Logger::PriorityLevelType;
+  using PriorityLevelEnum = Logger::PriorityLevelEnum;
 
   using OutputType = Logger::OutputType;
 
@@ -65,14 +65,14 @@ public:
   /** create a logger and add it into LoggerManager */
   LoggerPointer
   CreateLogger(const NameType &  name,
-               PriorityLevelType level,
-               PriorityLevelType levelForFlushing = LoggerBase::PriorityLevelType::MUSTFLUSH);
+               PriorityLevelEnum level,
+               PriorityLevelEnum levelForFlushing = LoggerBase::PriorityLevelEnum::MUSTFLUSH);
 
   /** create a thread logger and add it into LoggerManager */
   ThreadLoggerPointer
   CreateThreadLogger(const NameType &  name,
-                     PriorityLevelType level,
-                     PriorityLevelType levelForFlushing = LoggerBase::PriorityLevelType::MUSTFLUSH);
+                     PriorityLevelEnum level,
+                     PriorityLevelEnum levelForFlushing = LoggerBase::PriorityLevelEnum::MUSTFLUSH);
 
   /** Registers a logger */
   void
@@ -82,16 +82,16 @@ public:
   GetLogger(const NameType & name);
 
   void
-  SetPriorityLevel(PriorityLevelType level);
+  SetPriorityLevel(PriorityLevelEnum level);
 
   void
-  SetLevelForFlushing(PriorityLevelType level);
+  SetLevelForFlushing(PriorityLevelEnum level);
 
   void
   AddLogOutput(OutputType * output);
 
   void
-  Write(PriorityLevelType level, std::string const & content);
+  Write(PriorityLevelEnum level, const std::string & content);
 
   void
   Flush();
@@ -105,12 +105,10 @@ protected:
 
   /** Print contents of a LoggerManager */
   void
-  PrintSelf(std::ostream & s, Indent indent) const override;
+  PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  using ContainerType = std::map<NameType, LoggerPointer>;
-
-  ContainerType m_LoggerSet;
+  std::map<NameType, LoggerPointer> m_LoggerSet{};
 }; // class Logger
 } // namespace itk
 

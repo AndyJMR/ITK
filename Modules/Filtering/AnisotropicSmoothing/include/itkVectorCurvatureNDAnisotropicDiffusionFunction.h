@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -45,7 +45,7 @@ class ITK_TEMPLATE_EXPORT VectorCurvatureNDAnisotropicDiffusionFunction
   : public VectorAnisotropicDiffusionFunction<TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(VectorCurvatureNDAnisotropicDiffusionFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(VectorCurvatureNDAnisotropicDiffusionFunction);
 
   /** Standard itk Self & Superclass type alias */
   using Self = VectorCurvatureNDAnisotropicDiffusionFunction;
@@ -56,16 +56,16 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(VectorCurvatureNDAnisotropicDiffusionFunction, VectorAnisotropicDiffusionFunction);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(VectorCurvatureNDAnisotropicDiffusionFunction);
 
   /** Inherit some parameters from the superclass type. */
-  using ImageType = typename Superclass::ImageType;
-  using PixelType = typename Superclass::PixelType;
-  using TimeStepType = typename Superclass::TimeStepType;
-  using RadiusType = typename Superclass::RadiusType;
-  using NeighborhoodType = typename Superclass::NeighborhoodType;
-  using FloatOffsetType = typename Superclass::FloatOffsetType;
+  using typename Superclass::ImageType;
+  using typename Superclass::PixelType;
+  using typename Superclass::TimeStepType;
+  using typename Superclass::RadiusType;
+  using typename Superclass::NeighborhoodType;
+  using typename Superclass::FloatOffsetType;
   using ScalarValueType = typename PixelType::ValueType;
 
   /** Extract the image and vector dimension. */
@@ -74,7 +74,7 @@ public:
 
   /** Compute the equation value. */
   PixelType
-  ComputeUpdate(const NeighborhoodType & neighborhood,
+  ComputeUpdate(const NeighborhoodType & it,
                 void *                   globalData,
                 const FloatOffsetType &  offset = FloatOffsetType(0.0)) override;
 
@@ -97,7 +97,7 @@ protected:
 
 private:
   /** Inner product function. */
-  VectorNeighborhoodInnerProduct<ImageType> m_InnerProduct;
+  VectorNeighborhoodInnerProduct<ImageType> m_InnerProduct{};
 
   /** Slices for the ND neighborhood. */
   std::slice x_slice[ImageDimension];
@@ -105,14 +105,14 @@ private:
   std::slice xd_slice[ImageDimension][ImageDimension];
 
   /** Derivative operator */
-  DerivativeOperator<ScalarValueType, Self::ImageDimension> m_DerivativeOperator;
+  DerivativeOperator<ScalarValueType, Self::ImageDimension> m_DerivativeOperator{};
 
   /** Modified global average gradient magnitude term. */
   double m_K{ 0.0 };
 
   static double m_MIN_NORM;
-  SizeValueType m_Center;
-  SizeValueType m_Stride[ImageDimension];
+  SizeValueType m_Center{};
+  SizeValueType m_Stride[ImageDimension]{};
 };
 } // end namespace itk
 

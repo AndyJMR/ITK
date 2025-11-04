@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,12 +28,12 @@ itkPriorityQueueTest(int, char *[])
   using MaxPQElementType = itk::MaxPriorityQueueElementWrapper<size_t, double, ElementIdentifier>;
 
   using MinPQType = itk::PriorityQueueContainer<MinPQElementType, MinPQElementType, double, ElementIdentifier>;
-  MinPQType::Pointer min_priority_queue = MinPQType::New();
+  auto min_priority_queue = MinPQType::New();
 
   std::cout << min_priority_queue->GetNameOfClass() << std::endl;
 
   using MaxPQType = itk::PriorityQueueContainer<MaxPQElementType, MaxPQElementType, double, ElementIdentifier>;
-  MaxPQType::Pointer max_priority_queue = MaxPQType::New();
+  auto max_priority_queue = MaxPQType::New();
 
   std::list<double> sequence;
   sequence.push_back(-0.1);
@@ -50,9 +50,9 @@ itkPriorityQueueTest(int, char *[])
   sequence.push_back(1.);
   sequence.push_back(-1.);
 
-  std::list<double>::const_iterator it = sequence.begin();
-  size_t                            i = 0;
-  for (; it != sequence.end(); ++it, i++)
+  auto   it = sequence.begin();
+  size_t i = 0;
+  for (; it != sequence.end(); ++it, ++i)
   {
     min_priority_queue->Push(MinPQElementType(i, *it));
     max_priority_queue->Push(MaxPQElementType(i, *it));
@@ -67,12 +67,12 @@ itkPriorityQueueTest(int, char *[])
   {
     if (itk::Math::NotAlmostEquals(min_priority_queue->Peek().m_Priority, *it))
     {
-      std::cout << min_priority_queue->Peek().m_Priority << " " << *it << std::endl;
+      std::cout << min_priority_queue->Peek().m_Priority << ' ' << *it << std::endl;
       return EXIT_FAILURE;
     }
     if (min_priority_queue->Size() != i)
     {
-      std::cout << "Size " << min_priority_queue->Size() << " " << i << std::endl;
+      std::cout << "Size " << min_priority_queue->Size() << ' ' << i << std::endl;
       return EXIT_FAILURE;
     }
     min_priority_queue->Pop();
@@ -86,12 +86,12 @@ itkPriorityQueueTest(int, char *[])
   {
     if (itk::Math::NotAlmostEquals(max_priority_queue->Peek().m_Priority, sequence.back()))
     {
-      std::cout << max_priority_queue->Peek().m_Priority << " " << sequence.back() << std::endl;
+      std::cout << max_priority_queue->Peek().m_Priority << ' ' << sequence.back() << std::endl;
       return EXIT_FAILURE;
     }
     if (max_priority_queue->Size() != sequence.size())
     {
-      std::cout << "Size " << max_priority_queue->Size() << " " << sequence.size() << std::endl;
+      std::cout << "Size " << max_priority_queue->Size() << ' ' << sequence.size() << std::endl;
       return EXIT_FAILURE;
     }
     max_priority_queue->Pop();

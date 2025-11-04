@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,18 +37,18 @@
 //  Gaussian function is discretized on a convolution kernel.  The size of the
 //  kernel is extended until there are enough discrete points in the Gaussian
 //  to ensure that a user-provided maximum error is not exceeded.  Since the
-//  size of the kernel is unknown a priori, it is necessary to impose a limit to
-//  its growth. The user can thus provide a value to be the maximum admissible
-//  size of the kernel. Discretization error is defined as the difference
-//  between the area under the discrete Gaussian curve (which has finite
-//  support) and the area under the continuous Gaussian.
+//  size of the kernel is unknown a priori, it is necessary to impose a limit
+//  to its growth. The user can thus provide a value to be the maximum
+//  admissible size of the kernel. Discretization error is defined as the
+//  difference between the area under the discrete Gaussian curve (which has
+//  finite support) and the area under the continuous Gaussian.
 //
 //  Gaussian kernels in ITK are constructed according to the theory of Tony
 //  Lindeberg \cite{Lindeberg1994} so that smoothing and derivative operations
-//  commute before and after discretization.  In other words, finite difference
-//  derivatives on an image $I$ that has been smoothed by convolution with the
-//  Gaussian are equivalent to finite differences computed on $I$ by convolving
-//  with a derivative of the Gaussian.
+//  commute before and after discretization.  In other words, finite
+//  difference derivatives on an image $I$ that has been smoothed by
+//  convolution with the Gaussian are equivalent to finite differences
+//  computed on $I$ by convolving with a derivative of the Gaussian.
 //
 //  \index{itk::DiscreteGaussianImageFilter}
 //
@@ -80,9 +80,10 @@ main(int argc, char * argv[])
   if (argc < 5)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0]
-              << "  inputImageFile  outputImageFile  variance  maxKernelWidth "
-              << std::endl;
+    std::cerr
+      << argv[0]
+      << "  inputImageFile  outputImageFile  variance  maxKernelWidth "
+      << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -118,13 +119,14 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::DiscreteGaussianImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::DiscreteGaussianImageFilter<InputImageType, OutputImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
 
@@ -149,9 +151,9 @@ main(int argc, char * argv[])
   //  The filter requires the user to provide a value for the variance
   //  associated with the Gaussian kernel. The method \code{SetVariance()} is
   //  used for this purpose. The discrete Gaussian is constructed as a
-  //  convolution kernel.  The maximum kernel size can be set by the user. Note
-  //  that the combination of variance and kernel-size values may result in a
-  //  truncated Gaussian kernel.
+  //  convolution kernel.  The maximum kernel size can be set by the user.
+  //  Note that the combination of variance and kernel-size values may result
+  //  in a truncated Gaussian kernel.
   //
   //  \index{itk::DiscreteGaussianImageFilter!SetVariance()}
   //  \index{itk::DiscreteGaussianImageFilter!SetMaximumKernelWidth()}
@@ -192,13 +194,13 @@ main(int argc, char * argv[])
   using WriteImageType = itk::Image<WritePixelType, 2>;
   using RescaleFilterType =
     itk::RescaleIntensityImageFilter<OutputImageType, WriteImageType>;
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
 
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   using WriterType = itk::ImageFileWriter<WriteImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
 
   // Software Guide : BeginCodeSnippet
@@ -223,10 +225,11 @@ main(int argc, char * argv[])
   //  Figure~\ref{fig:DiscreteGaussianImageFilterInputOutput} illustrates the
   //  effect of this filter on a MRI proton density image of the brain.
   //
-  //  Note that large Gaussian variances will produce large convolution kernels
-  //  and correspondingly longer computation times.  Unless a high degree of
-  //  accuracy is required, it may be more desirable to use the approximating
-  //  \doxygen{RecursiveGaussianImageFilter} with large variances.
+  //  Note that large Gaussian variances will produce large convolution
+  //  kernels and correspondingly longer computation times.  Unless a high
+  //  degree of accuracy is required, it may be more desirable to use the
+  //  approximating \doxygen{RecursiveGaussianImageFilter} with large
+  //  variances.
   //
   //  Software Guide : EndLatex
 

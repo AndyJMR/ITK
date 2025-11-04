@@ -63,7 +63,7 @@ bool SurfaceWriter::PrepareWrite()
 
   FileMetaInformation &  fmi  = file.GetHeader();
   const TransferSyntax & ts   = fmi.GetDataSetTransferSyntax();
-  assert( ts.IsExplicit() || ts.IsImplicit() );
+  gdcm_assert( ts.IsExplicit() || ts.IsImplicit() );
 
   // Number Of Surface
   const unsigned long     nbSurfaces = this->GetNumberOfSurfaces();
@@ -115,7 +115,7 @@ bool SurfaceWriter::PrepareWrite()
   for (; it0 != it0End; it0++)
   {
     SmartPointer< Segment > segment = *it0;
-    assert( segment );
+    gdcm_assert( segment );
 
     std::vector< SmartPointer< Surface > >                  surfaces  = segment->GetSurfaces();
     std::vector< SmartPointer< Surface > >::const_iterator  it1        = surfaces.begin();
@@ -123,7 +123,7 @@ bool SurfaceWriter::PrepareWrite()
     for (; it1 != it1End; it1++)
     {
       SmartPointer< Surface > surface = *it1;
-      assert( surface );
+      gdcm_assert( surface );
 
       Item &    surfaceItem = surfacesSQ->GetItem( numSurface );
       DataSet & surfaceDS   = surfaceItem.GetNestedDataSet();
@@ -342,7 +342,7 @@ bool SurfaceWriter::PrepareWrite()
         // Vector Dimensionality
         Attribute<0x0066, 0x001F> vectorDimensionalityAt;
         unsigned short vectorDimensionality = surface->GetVectorDimensionality();
-        assert( vectorDimensionality );
+        gdcm_assert( vectorDimensionality );
         vectorDimensionalityAt.SetValue( vectorDimensionality );
         surfacePointsNormalsDS.Replace( vectorDimensionalityAt.GetAsDataElement() );
 
@@ -359,7 +359,6 @@ bool SurfaceWriter::PrepareWrite()
         DataElement vectorCoordDataDE( Tag(0x0066, 0x0021) );
         vectorCoordDataDE.SetVR( VR::OF );
         const Value & vectorCoordinateDataValue = surface->GetVectorCoordinateData().GetValue();
-        assert( &vectorCoordinateDataValue );
         vectorCoordDataDE.SetValue( vectorCoordinateDataValue );
 
         const ByteValue *bv = vectorCoordDataDE.GetByteValue();
@@ -381,7 +380,7 @@ bool SurfaceWriter::PrepareWrite()
       }
 
       //******    Surface Mesh Primitives    *****//
-      //        Two exemples :
+      //        Two examples :
       //        (0066,0013) SQ (Sequence with undefined length #=1)     # u/l, 1 Surface Mesh Primitives Sequence
       //          (fffe,e000) na (Item with undefined length #=1)         # u/l, 1 Item
       //            (0066,0042) OL                                         #  0, 1 Long Edge Point Index List
@@ -509,7 +508,7 @@ bool SurfaceWriter::PrepareWrite()
 
           // Fill the Segment Sequence
           const unsigned int              numberOfPrimitives  = meshPrimitive->GetNumberOfPrimitivesData();
-          assert( numberOfPrimitives );
+          gdcm_assert( numberOfPrimitives );
           const size_t nbItems             = typedSequenceSQ->GetNumberOfItems();
           if (nbItems < numberOfPrimitives)
           {
@@ -537,7 +536,6 @@ bool SurfaceWriter::PrepareWrite()
             DataElement typedPointIndexListDE( typedPrimitiveTag );
 
             const Value & pointIndexListValue = it->GetValue();
-            assert( &pointIndexListValue );
             typedPointIndexListDE.SetValue( pointIndexListValue );
 
             const ByteValue * pointIndexListBV = typedPointIndexListDE.GetByteValue();
@@ -566,7 +564,6 @@ bool SurfaceWriter::PrepareWrite()
           DataElement   typedPointIndexListDE( typedPrimitiveTag );
 
           const Value & pointIndexListValue = meshPrimitive->GetPrimitiveData().GetValue();
-          assert( &pointIndexListValue );
           typedPointIndexListDE.SetValue( pointIndexListValue );
 
           const ByteValue * pointIndexListBV = typedPointIndexListDE.GetByteValue();
@@ -825,7 +822,7 @@ bool SurfaceWriter::Write()
     return false;
   }
 
-  assert( Stream );
+  gdcm_assert( Stream );
   if( !Writer::Write() )
   {
     return false;
@@ -874,7 +871,6 @@ bool SurfaceWriter::PrepareWritePointMacro(SmartPointer< Surface > surface,
     // Point Coordinates Data
     DataElement pointCoordDataDE( Tag(0x0066, 0x0016) );
     const Value & pointCoordinateDataValue = surface->GetPointCoordinatesData().GetValue();
-    assert( &pointCoordinateDataValue );
     pointCoordDataDE.SetValue( pointCoordinateDataValue );
 
     const ByteValue *bv = pointCoordDataDE.GetByteValue();

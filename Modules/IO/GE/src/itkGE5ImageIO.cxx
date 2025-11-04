@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,6 +18,7 @@
 #include "itkGE5ImageIO.h"
 #include "itkByteSwapper.h"
 #include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 #include "Ge5xHdr.h"
 #include <algorithm>
 #include <iostream>
@@ -33,14 +34,10 @@ namespace itk
 static constexpr char GE_PROD_STR[] = "SIGNA";
 // Default constructor
 GE5ImageIO::GE5ImageIO() = default;
-
-GE5ImageIO::~GE5ImageIO()
-{
-  // Purposefully left blank
-}
+GE5ImageIO::~GE5ImageIO() = default;
 
 int
-GE5ImageIO ::CheckGE5xImages(char const * const imageFileTemplate, std::string & reason)
+GE5ImageIO::CheckGE5xImages(const char * const imageFileTemplate, std::string & reason)
 {
   //
   // Does it exist?
@@ -62,17 +59,13 @@ GE5ImageIO ::CheckGE5xImages(char const * const imageFileTemplate, std::string &
   {
     this->OpenFileForReading(f, imageFileTemplate);
   }
-  catch (ExceptionObject &)
+  catch (const ExceptionObject &)
   {
     reason = "File could not be opened for read";
     return -1;
   }
 
-  Ge5xPixelHeader imageHdr;     /* Header Structure for GE 5x images
-                                 */
-  char hdr[GENESIS_SU_HDR_LEN]; /* Header to hold GE Suite header */
-  char prod[16];                /* Product name from Suite Header */
-
+  Ge5xPixelHeader imageHdr; /* Header Structure for GE 5x images */
   // First pass see if image is a raw MR extracted via ximg
   if (!this->ReadBufferAsBinary(f, (void *)&imageHdr, sizeof(imageHdr)))
   {
@@ -91,12 +84,14 @@ GE5ImageIO ::CheckGE5xImages(char const * const imageFileTemplate, std::string &
   // Second pass see if image was extracted via tape by Gene's tape
   // reading software.
   //
+  char hdr[GENESIS_SU_HDR_LEN]; /* Header to hold GE Suite header */
   if (!this->ReadBufferAsBinary(f, (void *)hdr, GENESIS_SU_HDR_LEN))
   {
     reason = "Failed to read study header";
     f.close();
     return -1;
   }
+  char prod[16]; /* Product name from Suite Header */
   strncpy(prod, hdr + GENESIS_SU_PRODID, 13);
   prod[13] = '\0';
   if (strcmp(prod, GE_PROD_STR) == 0)
@@ -169,37 +164,20 @@ SwapPixHdr(Ge5xPixelHeader * hdr)
 GEImageHeader *
 GE5ImageIO::ReadHeader(const char * FileNameToRead)
 {
-  //#define VERBOSE_DEBUGGING
-#if defined(VERBOSE_DEBUGGING)
-#  define RGEDEBUG(x) x
-#else
-#  define RGEDEBUG(x)
-#endif
-
-  Ge5xPixelHeader imageHdr; // GE 5x Header
-  GEImageHeader * curImage;
-  bool            pixelHdrFlag;
-  std::string     reason;
+  std::string reason;
   if (this->CheckGE5xImages(FileNameToRead, reason) != 0)
   {
     itkExceptionMacro("GE5ImageIO could not open file " << FileNameToRead << " for reading." << std::endl
                                                         << "Reason: " << reason);
   }
 
-  curImage = new GEImageHeader;
-  if (curImage == nullptr)
-  {
-    itkExceptionMacro("GE5ImageIO failed to create a GEImageHeader while reading " << FileNameToRead << " ."
-                                                                                   << std::endl
-                                                                                   << "Reason: "
-                                                                                   << "new GEImageHeader failed.");
-  }
-  memset(curImage, 0, sizeof(GEImageHeader));
+  auto * curImage = new GEImageHeader();
 
   std::ifstream f;
   this->OpenFileForReading(f, FileNameToRead);
 
-  f.read((char *)&imageHdr, sizeof(imageHdr));
+  Ge5xPixelHeader imageHdr; // GE 5x Header
+  f.read(reinterpret_cast<char *>(&imageHdr), sizeof(imageHdr));
   if (f.fail())
   {
     itkExceptionMacro("GE5ImageIO IO error while reading  " << FileNameToRead << " ." << std::endl
@@ -207,25 +185,24 @@ GE5ImageIO::ReadHeader(const char * FileNameToRead)
   }
   SwapPixHdr(&imageHdr);
 
+  // spell-check-disable
   // NOTE: The handling of version 2 vs Version3 is modelled after
   // the sivic GE5Signa5x reader -- found here
   // http://sivic.svn.sourceforge.net
+  // spell-check-enable
   //
-  // if i didn't see it with my own eyes I wouldn't believe it.
+  // If I didn't see it with my own eyes I wouldn't believe it.
   // Signa 5x either have a proper header or they don't!
-  // Appparently Version 2 files do always have a header or
+  // Apparently Version 2 files do always have a header or
   // we'd be totally lost!
-  // if they don't have a header, we have to make assumptions
+  // If they don't have a header, we have to make assumptions
   // about where they start and hope we're right; below, the offset
   // is computed once the X & Y dims are known
+  bool pixelHdrFlag = false;
   if (imageHdr.GENESIS_IH_img_magic == GE_5X_MAGIC_NUMBER)
   {
     pixelHdrFlag = true;
     curImage->offset = imageHdr.GENESIS_IH_img_hdr_length;
-  }
-  else
-  {
-    pixelHdrFlag = false;
   }
   strncpy(curImage->filename, FileNameToRead, IOCommon::ITK_MAXPATHLEN);
 
@@ -251,53 +228,42 @@ GE5ImageIO::ReadHeader(const char * FileNameToRead)
 #define VOff(a, b) (imageHdr.GENESIS_IH_img_version != 2 ? a : b)
   // Create a buffer to read the exam header.
   // Now seek to the exam header and read the data into the buffer.
-  char * buffer = nullptr;
+  std::unique_ptr<char[]> buffer;
   if (pixelHdrFlag)
   {
-    buffer = new char[imageHdr.GENESIS_IH_img_l_exam];
-    if (buffer == nullptr)
-    {
-      f.close();
-      itkExceptionMacro("GE5ImageIO:Unable to allocate memory for exam header!");
-    }
+    buffer = make_unique_for_overwrite<char[]>(imageHdr.GENESIS_IH_img_l_exam);
     f.seekg(imageHdr.GENESIS_IH_img_p_exam, std::ios::beg);
-    f.read(buffer, imageHdr.GENESIS_IH_img_l_exam);
+    f.read(buffer.get(), imageHdr.GENESIS_IH_img_l_exam);
   }
   else
   {
-    buffer = new char[GENESIS_EX_HDR_LEN];
-    if (buffer == nullptr)
-    {
-      f.close();
-      itkExceptionMacro("GE5ImageIO:Unable to allocate memory for exam header!");
-    }
+    buffer = make_unique_for_overwrite<char[]>(GENESIS_EX_HDR_LEN);
     f.seekg(GENESIS_EX_HDR_START, std::ios::beg);
-    f.read(buffer, GENESIS_EX_HDR_LEN);
+    f.read(buffer.get(), GENESIS_EX_HDR_LEN);
   }
   if (f.fail())
   {
     f.close();
-    delete[] buffer;
-    itkExceptionMacro("GE5ImageIO:Could not read exam header!");
+    itkExceptionStringMacro("GE5ImageIO:Could not read exam header!");
   }
 
   // Now extract the exam information from the buffer.
-  curImage->examNumber = hdr2Short(buffer + 8);
+  curImage->examNumber = hdr2Short(buffer.get() + 8);
 
-  strncpy(curImage->hospital, buffer + 10, 34);
+  strncpy(curImage->hospital, buffer.get() + 10, 34);
   curImage->hospital[34] = '\0';
 
   // patient id
-  std::string tmpId(buffer + VOff(84, 88), 13);
-  std::remove(tmpId.begin(), tmpId.end(), '-');
+  std::string tmpId(buffer.get() + VOff(84, 88), 13);
+  tmpId.erase(std::remove(tmpId.begin(), tmpId.end(), '-'), tmpId.end());
   strncpy(curImage->patientId, tmpId.c_str(), sizeof(curImage->patientId) - 1);
   curImage->patientId[sizeof(curImage->patientId) - 1] = '\0';
 
-  strncpy(curImage->name, buffer + VOff(97, 101), 25);
+  strncpy(curImage->name, buffer.get() + VOff(97, 101), 25);
   curImage->name[24] = '\0';
 
   // Need to know modality as well.
-  strncpy(curImage->modality, buffer + VOff(305, 309), 3);
+  strncpy(curImage->modality, buffer.get() + VOff(305, 309), 3);
   curImage->modality[3] = '\0';
   bool isCT = false;
   if (strncmp(curImage->modality, "CT", 2) == 0)
@@ -305,87 +271,65 @@ GE5ImageIO::ReadHeader(const char * FileNameToRead)
     isCT = true;
   }
 
-  // Done with exam, delete buffer.
-  delete[] buffer;
-  buffer = nullptr;
+  // Done with exam, reset buffer.
+  buffer.reset();
 
   // Allocate buffer for series header.
   // Now seek to the series header and read the data into the buffer.
   if (pixelHdrFlag)
   {
-    buffer = new char[imageHdr.GENESIS_IH_img_l_series];
-    if (buffer == nullptr)
-    {
-      f.close();
-      itkExceptionMacro("GE5ImageIO:Unable to allocate memory for series header!");
-    }
+    buffer = make_unique_for_overwrite<char[]>(imageHdr.GENESIS_IH_img_l_series);
     f.seekg(imageHdr.GENESIS_IH_img_p_series, std::ios::beg);
-    f.read(buffer, imageHdr.GENESIS_IH_img_l_series);
+    f.read(buffer.get(), imageHdr.GENESIS_IH_img_l_series);
   }
   else
   {
-    buffer = new char[GENESIS_SE_HDR_LEN];
-    if (buffer == nullptr)
-    {
-      f.close();
-      itkExceptionMacro("GE5ImageIO:Unable to allocate memory for series header!");
-    }
+    buffer = make_unique_for_overwrite<char[]>(GENESIS_SE_HDR_LEN);
     f.seekg(GENESIS_SE_HDR_START);
-    f.read(buffer, GENESIS_SE_HDR_LEN);
+    f.read(buffer.get(), GENESIS_SE_HDR_LEN);
   }
   if (f.fail())
   {
     f.close();
-    itkExceptionMacro("GE5ImageIO:Could not read exam header!");
+    itkExceptionStringMacro("GE5ImageIO:Could not read exam header!");
   }
 
   // Now extract the series information from the buffer.
-  curImage->seriesNumber = hdr2Short(buffer + 10);
+  curImage->seriesNumber = hdr2Short(buffer.get() + 10);
 
-  int timeStamp = hdr2Int(buffer + 12);
+  int timeStamp = hdr2Int(buffer.get() + 12);
   statTimeToAscii(&timeStamp, curImage->date, sizeof(curImage->date));
 
-  // Done with series, delete buffer and allocate for MR header.
-  delete[] buffer;
-  buffer = nullptr;
+  // Done with series, reset buffer and allocate for MR header.
+  buffer.reset();
   if (pixelHdrFlag)
   {
-    buffer = new char[imageHdr.GENESIS_IH_img_l_image];
-    if (buffer == nullptr)
-    {
-      f.close();
-      itkExceptionMacro("GE5ImageIO:Unable to allocate memory for MR header!");
-    }
+    buffer = make_unique_for_overwrite<char[]>(imageHdr.GENESIS_IH_img_l_image);
     // Now seek to the MR header and read the data into the buffer.
     f.seekg(imageHdr.GENESIS_IH_img_p_image, std::ios::beg);
-    f.read(buffer, imageHdr.GENESIS_IH_img_l_image);
+    f.read(buffer.get(), imageHdr.GENESIS_IH_img_l_image);
   }
   else
   {
-    buffer = new char[GENESIS_MR_HDR_LEN];
-    if (buffer == nullptr)
-    {
-      f.close();
-      itkExceptionMacro("GE5ImageIO:Unable to allocate memory for MR header!");
-    }
+    buffer = make_unique_for_overwrite<char[]>(GENESIS_MR_HDR_LEN);
     f.seekg(GENESIS_IM_HDR_START, std::ios::beg);
-    f.read(buffer, GENESIS_MR_HDR_LEN);
+    f.read(buffer.get(), GENESIS_MR_HDR_LEN);
   }
   if (f.fail())
   {
-    itkExceptionMacro("GE5ImageIOCould not read exam header!");
+    itkExceptionStringMacro("GE5ImageIOCould not read exam header!");
   }
   // Won't need anymore info from the file after this, so close file.
   f.close();
 
   // Now extract the MR information from the buffer.
   // This is the largest header!
-  curImage->imageNumber = hdr2Short(buffer + 12);
+  curImage->imageNumber = hdr2Short(buffer.get() + 12);
 
-  curImage->sliceThickness = hdr2Float(buffer + VOff(26, 28));
+  curImage->sliceThickness = hdr2Float(buffer.get() + VOff(26, 28));
 
-  curImage->imageXsize = hdr2Short(buffer + VOff(30, 32));
-  curImage->imageYsize = hdr2Short(buffer + VOff(32, 34));
+  curImage->imageXsize = hdr2Short(buffer.get() + VOff(30, 32));
+  curImage->imageYsize = hdr2Short(buffer.get() + VOff(32, 34));
   //
   // if this a headerless flag, we don't know until now
   // where to begin reading image data
@@ -395,74 +339,86 @@ GE5ImageIO::ReadHeader(const char * FileNameToRead)
       itksys::SystemTools::FileLength(FileNameToRead) - (curImage->imageXsize * curImage->imageYsize * 2);
   }
 
-  curImage->xFOV = hdr2Float(buffer + VOff(34, 36));
-  curImage->yFOV = hdr2Float(buffer + VOff(38, 40));
+  curImage->xFOV = hdr2Float(buffer.get() + VOff(34, 36));
+  curImage->yFOV = hdr2Float(buffer.get() + VOff(38, 40));
 
-  curImage->acqXsize = hdr2Short(buffer + VOff(42, 44));
-  curImage->acqYsize = hdr2Short(buffer + VOff(46, 48));
+  curImage->acqXsize = hdr2Short(buffer.get() + VOff(42, 44));
+  curImage->acqYsize = hdr2Short(buffer.get() + VOff(46, 48));
 
-  curImage->imageXres = hdr2Float(buffer + VOff(50, 52));
-  curImage->imageYres = hdr2Float(buffer + VOff(54, 56));
+  curImage->imageXres = hdr2Float(buffer.get() + VOff(50, 52));
+  curImage->imageYres = hdr2Float(buffer.get() + VOff(54, 56));
 
-  short int GE_Plane(hdr2Short(buffer + VOff(114, 116)));
+  const short GE_Plane(hdr2Short(buffer.get() + VOff(114, 116)));
   switch (GE_Plane)
   {
     case GE_CORONAL:
-      curImage->coordinateOrientation = itk::SpatialOrientation::ITK_COORDINATE_ORIENTATION_RSP;
+      curImage->coordinateOrientation =
+        AnatomicalOrientation(AnatomicalOrientation::CoordinateEnum::RightToLeft,
+                              AnatomicalOrientation::CoordinateEnum::SuperiorToInferior,
+                              AnatomicalOrientation::CoordinateEnum::PosteriorToAnterior);
       break;
     case GE_SAGITTAL:
-      curImage->coordinateOrientation = itk::SpatialOrientation::ITK_COORDINATE_ORIENTATION_AIR;
+      curImage->coordinateOrientation =
+        AnatomicalOrientation(AnatomicalOrientation::CoordinateEnum::AnteriorToPosterior,
+                              AnatomicalOrientation::CoordinateEnum::InferiorToSuperior,
+                              AnatomicalOrientation::CoordinateEnum::RightToLeft);
       break;
     case GE_AXIAL:
-      curImage->coordinateOrientation = itk::SpatialOrientation::ITK_COORDINATE_ORIENTATION_RAI;
+      curImage->coordinateOrientation =
+        AnatomicalOrientation(AnatomicalOrientation::CoordinateEnum::RightToLeft,
+                              AnatomicalOrientation::CoordinateEnum::AnteriorToPosterior,
+                              AnatomicalOrientation::CoordinateEnum::InferiorToSuperior);
       break;
     default:
-      curImage->coordinateOrientation = itk::SpatialOrientation::ITK_COORDINATE_ORIENTATION_RSP;
+      curImage->coordinateOrientation =
+        AnatomicalOrientation(AnatomicalOrientation::CoordinateEnum::RightToLeft,
+                              AnatomicalOrientation::CoordinateEnum::SuperiorToInferior,
+                              AnatomicalOrientation::CoordinateEnum::PosteriorToAnterior);
       break;
   }
 
 
-  curImage->sliceLocation = hdr2Float(buffer + VOff(126, 132));
+  curImage->sliceLocation = hdr2Float(buffer.get() + VOff(126, 132));
 
-  curImage->centerR = hdr2Float(buffer + VOff(130, 136));
-  curImage->centerA = hdr2Float(buffer + VOff(134, 140));
-  curImage->centerS = hdr2Float(buffer + VOff(138, 144));
-  curImage->normR = hdr2Float(buffer + VOff(142, 146));
-  curImage->normA = hdr2Float(buffer + VOff(146, 152));
-  curImage->normS = hdr2Float(buffer + VOff(150, 156));
-  curImage->tlhcR = hdr2Float(buffer + VOff(154, 160));
-  curImage->tlhcA = hdr2Float(buffer + VOff(158, 164));
-  curImage->tlhcS = hdr2Float(buffer + VOff(162, 168));
-  curImage->trhcR = hdr2Float(buffer + VOff(166, 172));
-  curImage->trhcA = hdr2Float(buffer + VOff(170, 176));
-  curImage->trhcS = hdr2Float(buffer + VOff(174, 180));
-  curImage->brhcR = hdr2Float(buffer + VOff(178, 184));
-  curImage->brhcA = hdr2Float(buffer + VOff(182, 188));
-  curImage->brhcS = hdr2Float(buffer + VOff(186, 192));
+  curImage->centerR = hdr2Float(buffer.get() + VOff(130, 136));
+  curImage->centerA = hdr2Float(buffer.get() + VOff(134, 140));
+  curImage->centerS = hdr2Float(buffer.get() + VOff(138, 144));
+  curImage->normR = hdr2Float(buffer.get() + VOff(142, 146));
+  curImage->normA = hdr2Float(buffer.get() + VOff(146, 152));
+  curImage->normS = hdr2Float(buffer.get() + VOff(150, 156));
+  curImage->tlhcR = hdr2Float(buffer.get() + VOff(154, 160));
+  curImage->tlhcA = hdr2Float(buffer.get() + VOff(158, 164));
+  curImage->tlhcS = hdr2Float(buffer.get() + VOff(162, 168));
+  curImage->trhcR = hdr2Float(buffer.get() + VOff(166, 172));
+  curImage->trhcA = hdr2Float(buffer.get() + VOff(170, 176));
+  curImage->trhcS = hdr2Float(buffer.get() + VOff(174, 180));
+  curImage->brhcR = hdr2Float(buffer.get() + VOff(178, 184));
+  curImage->brhcA = hdr2Float(buffer.get() + VOff(182, 188));
+  curImage->brhcS = hdr2Float(buffer.get() + VOff(186, 192));
 
   // These values are all MR specific
   if (!isCT)
   {
-    curImage->TR = hdr2Int(buffer + VOff(194, 200));
-    curImage->TI = hdr2Int(buffer + VOff(198, 204));
-    curImage->TE = hdr2Int(buffer + VOff(202, 208));
-    curImage->TE2 = hdr2Int(buffer + VOff(206, 212));
+    curImage->TR = hdr2Int(buffer.get() + VOff(194, 200));
+    curImage->TI = hdr2Int(buffer.get() + VOff(198, 204));
+    curImage->TE = hdr2Int(buffer.get() + VOff(202, 208));
+    curImage->TE2 = hdr2Int(buffer.get() + VOff(206, 212));
 
-    if ((curImage->numberOfEchoes = hdr2Short(buffer + VOff(210, 216))) == 0)
+    if ((curImage->numberOfEchoes = hdr2Short(buffer.get() + VOff(210, 216))) == 0)
     {
       curImage->numberOfEchoes = 1;
     }
 
-    curImage->echoNumber = hdr2Short(buffer + VOff(212, 218));
+    curImage->echoNumber = hdr2Short(buffer.get() + VOff(212, 218));
 
-    curImage->NEX = hdr2Int(buffer + VOff(218, 224));
+    curImage->NEX = hdr2Int(buffer.get() + VOff(218, 224));
 
-    curImage->flipAngle = hdr2Short(buffer + VOff(254, 260));
+    curImage->flipAngle = hdr2Short(buffer.get() + VOff(254, 260));
 
-    strncpy(curImage->pulseSequence, buffer + VOff(308, 320), 34);
+    strncpy(curImage->pulseSequence, buffer.get() + VOff(308, 320), 34);
     curImage->pulseSequence[33] = '\0';
 
-    curImage->numberOfSlices = hdr2Short(buffer + VOff(398, 416));
+    curImage->numberOfSlices = hdr2Short(buffer.get() + VOff(398, 416));
   }
   else
   {
@@ -478,33 +434,30 @@ GE5ImageIO::ReadHeader(const char * FileNameToRead)
     curImage->numberOfSlices = 1;
   }
 
-  // Delete the buffer and return the pointer to the header.
+  // Return the pointer to the header.
   // The function that receives the pointer must do memory
   // cleanup or a memory leak will occur.
-  delete[] buffer;
-
-  return (curImage);
+  return curImage;
 }
 
 void
 GE5ImageIO::ModifyImageInformation()
 {
-  vnl_vector<double> dirx(3), diry(3), dirz(3);
-
   // NOTE: itk use LPS coordinates while the GE system uses RAS
   // coordinates. Consequently, the R and A coordinates must be negated
   // to convert them to L and P.
-
+  vnl_vector<double> dirx(3);
   dirx[0] = -(m_ImageHeader->trhcR - m_ImageHeader->tlhcR);
   dirx[1] = -(m_ImageHeader->trhcA - m_ImageHeader->tlhcA);
   dirx[2] = (m_ImageHeader->trhcS - m_ImageHeader->tlhcS);
   dirx.normalize();
-
+  vnl_vector<double> diry(3);
   diry[0] = -(m_ImageHeader->brhcR - m_ImageHeader->trhcR);
   diry[1] = -(m_ImageHeader->brhcA - m_ImageHeader->trhcA);
   diry[2] = (m_ImageHeader->brhcS - m_ImageHeader->trhcS);
   diry.normalize();
 
+  vnl_vector<double> dirz(3);
   dirz[0] = -m_ImageHeader->normR;
   dirz[1] = -m_ImageHeader->normA;
   dirz[2] = m_ImageHeader->normS;
@@ -519,7 +472,7 @@ GE5ImageIO::ModifyImageInformation()
   // coordinate system. If the computed slice direction is opposite
   // the direction in the header, the files have to be read in reverse
   // order.
-  vnl_vector<double> sliceDirection = vnl_cross_3d(dirx, diry);
+  const vnl_vector<double> sliceDirection = vnl_cross_3d(dirx, diry);
   if (dot_product(sliceDirection, dirz) < 0)
   {
     // Use the computed direction
@@ -537,41 +490,31 @@ GE5ImageIO::ModifyImageInformation()
     auto it = m_FilenameList->begin();
 
     // The first file
-    std::string file1 = (*it)->GetImageFileName();
+    const std::string file1 = (*it)->GetImageFileName();
 
     // The second file
-    it++;
-    std::string file2 = (*it)->GetImageFileName();
+    ++it;
+    const std::string file2 = (*it)->GetImageFileName();
 
-    GEImageHeader * hdr1 = this->ReadHeader(file1.c_str());
-    GEImageHeader * hdr2 = this->ReadHeader(file2.c_str());
+    const std::unique_ptr<const GEImageHeader> hdr1{ this->ReadHeader(file1.c_str()) };
+    const std::unique_ptr<const GEImageHeader> hdr2{ this->ReadHeader(file2.c_str()) };
 
-    float origin1[3], origin2[3];
-    origin1[0] = hdr1->tlhcR;
-    origin1[1] = hdr1->tlhcA;
-    origin1[2] = hdr1->tlhcS;
+    const float origin1[3] = { hdr1->tlhcR, hdr1->tlhcA, hdr1->tlhcS };
 
-    // Origin shopuld always come from the first slice
+    // Origin should always come from the first slice
     this->SetOrigin(0, -hdr1->tlhcR);
     this->SetOrigin(1, -hdr1->tlhcA);
     this->SetOrigin(2, hdr1->tlhcS);
+    const float origin2[3] = { hdr2->tlhcR, hdr2->tlhcA, hdr2->tlhcS };
 
-    origin2[0] = hdr2->tlhcR;
-    origin2[1] = hdr2->tlhcA;
-    origin2[2] = hdr2->tlhcS;
-
-    float distanceBetweenTwoSlices = std::sqrt((origin1[0] - origin2[0]) * (origin1[0] - origin2[0]) +
-                                               (origin1[1] - origin2[1]) * (origin1[1] - origin2[1]) +
-                                               (origin1[2] - origin2[2]) * (origin1[2] - origin2[2]));
+    const float distanceBetweenTwoSlices = std::sqrt((origin1[0] - origin2[0]) * (origin1[0] - origin2[0]) +
+                                                     (origin1[1] - origin2[1]) * (origin1[1] - origin2[1]) +
+                                                     (origin1[2] - origin2[2]) * (origin1[2] - origin2[2]));
 
     this->SetSpacing(2, distanceBetweenTwoSlices);
-
-    // Cleanup
-    delete hdr1;
-    delete hdr2;
   }
   else
-  // If there is only one slice, the use it's origin
+  // If there is only one slice, the use its origin
   {
     this->SetOrigin(0, -m_ImageHeader->tlhcR);
     this->SetOrigin(1, -m_ImageHeader->tlhcA);

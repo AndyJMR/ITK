@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -52,7 +52,7 @@ class ITK_TEMPLATE_EXPORT GPUDiscreteGaussianImageFilter
   : public GPUImageToImageFilter<TInputImage, TOutputImage, DiscreteGaussianImageFilter<TInputImage, TOutputImage>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GPUDiscreteGaussianImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(GPUDiscreteGaussianImageFilter);
 
   /** Standard class type aliases. */
   using Self = GPUDiscreteGaussianImageFilter;
@@ -64,8 +64,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GPUDiscreteGaussianImageFilter, GPUImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GPUDiscreteGaussianImageFilter);
 
   /** Image type information. */
   using InputImageType = TInputImage;
@@ -103,7 +103,7 @@ public:
 
 protected:
   GPUDiscreteGaussianImageFilter();
-  ~GPUDiscreteGaussianImageFilter() override {}
+  ~GPUDiscreteGaussianImageFilter() override = default;
 
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -114,10 +114,10 @@ protected:
 
 private:
   /** Intermediate 1D Gaussian filters */
-  typename FirstFilterType::Pointer                     m_FirstFilter;
-  typename LastFilterType::Pointer                      m_LastFilter;
-  std::vector<typename IntermediateFilterType::Pointer> m_IntermediateFilters;
-  typename SingleFilterType::Pointer                    m_SingleFilter;
+  typename FirstFilterType::Pointer                     m_FirstFilter{};
+  typename LastFilterType::Pointer                      m_LastFilter{};
+  std::vector<typename IntermediateFilterType::Pointer> m_IntermediateFilters{};
+  typename SingleFilterType::Pointer                    m_SingleFilter{};
 };
 } // end namespace itk
 

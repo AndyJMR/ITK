@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,10 +24,9 @@
 // First the two images are roughly aligned by using a transform
 // initialization, then they are registered using a rigid transform, that in
 // turn, is used to initialize a registration with an affine transform. The
-// transform resulting from the affine registration is used as the bulk
-// transform of a BSplineTransform. The deformable registration is
-// computed, and finally the resulting transform is used to resample the moving
-// image.
+// transform resulting from the affine registration is compounded with
+// a BSplineTransform. The deformable registration is computed,
+// and finally the resulting transform is used to resample the moving image.
 //
 // Software Guide : EndLatex
 
@@ -53,6 +52,7 @@
 #include "itkVersorRigid3DTransform.h"
 #include "itkAffineTransform.h"
 #include "itkBSplineTransform.h"
+#include "itkCompositeTransform.h"
 #include "itkRegularStepGradientDescentOptimizer.h"
 // Software Guide : EndCodeSnippet
 
@@ -71,7 +71,6 @@
 
 //  The following section of code implements a Command observer
 //  used to monitor the evolution of the registration process.
-//
 #include "itkCommand.h"
 class CommandIterationUpdate : public itk::Command
 {
@@ -128,13 +127,13 @@ main(int argc, char * argv[])
   }
 
   constexpr unsigned int ImageDimension = 3;
-  using PixelType = signed short;
+  using PixelType = short;
 
   using FixedImageType = itk::Image<PixelType, ImageDimension>;
   using MovingImageType = itk::Image<PixelType, ImageDimension>;
 
 
-  const unsigned int SpaceDimension = ImageDimension;
+  constexpr unsigned int SpaceDimension = ImageDimension;
 
   constexpr unsigned int SplineOrder = 3;
   using CoordinateRepType = double;
@@ -146,25 +145,29 @@ main(int argc, char * argv[])
   using DeformableTransformType =
     itk::BSplineTransform<CoordinateRepType, SpaceDimension, SplineOrder>;
 
-  using TransformInitializerType = itk::
-    CenteredTransformInitializer<RigidTransformType, FixedImageType, MovingImageType>;
+  using TransformInitializerType =
+    itk::CenteredTransformInitializer<RigidTransformType,
+                                      FixedImageType,
+                                      MovingImageType>;
 
 
   using OptimizerType = itk::RegularStepGradientDescentOptimizer;
 
 
   using MetricType =
-    itk::MattesMutualInformationImageToImageMetric<FixedImageType, MovingImageType>;
+    itk::MattesMutualInformationImageToImageMetric<FixedImageType,
+                                                   MovingImageType>;
 
-  using InterpolatorType = itk::LinearInterpolateImageFunction<MovingImageType, double>;
+  using InterpolatorType =
+    itk::LinearInterpolateImageFunction<MovingImageType, double>;
 
   using RegistrationType =
     itk::ImageRegistrationMethod<FixedImageType, MovingImageType>;
 
-  MetricType::Pointer       metric = MetricType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto metric = MetricType::New();
+  auto optimizer = OptimizerType::New();
+  auto interpolator = InterpolatorType::New();
+  auto registration = RegistrationType::New();
 
 
   registration->SetMetric(metric);
@@ -172,18 +175,17 @@ main(int argc, char * argv[])
   registration->SetInterpolator(interpolator);
 
   // Auxiliary identity transform.
-  using IdentityTransformType = itk::IdentityTransform<double, SpaceDimension>;
-  IdentityTransformType::Pointer identityTransform = IdentityTransformType::New();
+  using IdentityTransformType =
+    itk::IdentityTransform<double, SpaceDimension>;
+  auto identityTransform = IdentityTransformType::New();
 
 
-  //
   //   Read the Fixed and Moving images.
-  //
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
@@ -193,32 +195,30 @@ main(int argc, char * argv[])
     fixedImageReader->Update();
     movingImageReader->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
     return EXIT_FAILURE;
   }
 
-  FixedImageType::ConstPointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::ConstPointer fixedImage =
+    fixedImageReader->GetOutput();
 
   registration->SetFixedImage(fixedImage);
   registration->SetMovingImage(movingImageReader->GetOutput());
 
-  //
   // Add a time and memory probes collector for profiling the computation time
   // of every stage.
-  //
   itk::TimeProbesCollectorBase   chronometer;
   itk::MemoryProbesCollectorBase memorymeter;
 
 
-  //
   // Setup the metric parameters
-  //
   metric->SetNumberOfHistogramBins(50);
 
-  FixedImageType::RegionType fixedRegion = fixedImage->GetBufferedRegion();
+  const FixedImageType::RegionType fixedRegion =
+    fixedImage->GetBufferedRegion();
 
   const unsigned int numberOfPixels = fixedRegion.GetNumberOfPixels();
 
@@ -228,29 +228,27 @@ main(int argc, char * argv[])
   if (argc > 7)
   {
     // Define whether to calculate the metric derivative by explicitly
-    // computing the derivatives of the joint PDF with respect to the Transform
-    // parameters, or doing it by progressively accumulating contributions from
-    // each bin in the joint PDF.
+    // computing the derivatives of the joint PDF with respect to the
+    // Transform parameters, or doing it by progressively accumulating
+    // contributions from each bin in the joint PDF.
     metric->SetUseExplicitPDFDerivatives(std::stoi(argv[7]));
   }
 
   if (argc > 8)
   {
-    // Define whether to cache the BSpline weights and indexes corresponding to
-    // each one of the samples used to compute the metric. Enabling caching will
-    // make the algorithm run faster but it will have a cost on the amount of memory
-    // that needs to be allocated. This option is only relevant when using the
-    // BSplineTransform.
+    // Define whether to cache the BSpline weights and indexes corresponding
+    // to each one of the samples used to compute the metric. Enabling caching
+    // will make the algorithm run faster but it will have a cost on the
+    // amount of memory that needs to be allocated. This option is only
+    // relevant when using the BSplineTransform.
     metric->SetUseCachingOfBSplineWeights(std::stoi(argv[8]));
   }
 
 
-  //
   //  Initialize a rigid transform by using Image Intensity Moments
-  //
-  TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+  auto initializer = TransformInitializerType::New();
 
-  RigidTransformType::Pointer rigidTransform = RigidTransformType::New();
+  auto rigidTransform = RigidTransformType::New();
 
   initializer->SetTransform(rigidTransform);
   initializer->SetFixedImage(fixedImageReader->GetOutput());
@@ -272,17 +270,17 @@ main(int argc, char * argv[])
   std::cout << std::endl;
 
   registration->SetFixedImageRegion(fixedRegion);
-  registration->SetInitialTransformParameters(rigidTransform->GetParameters());
+  registration->SetInitialTransformParameters(
+    rigidTransform->GetParameters());
 
   registration->SetTransform(rigidTransform);
 
-  //
-  //  Define optimizer normaliztion to compensate for different dynamic range
+  //  Define optimizer normalization to compensate for different dynamic range
   //  of rotations and translations.
-  //
   using OptimizerScalesType = OptimizerType::ScalesType;
-  OptimizerScalesType optimizerScales(rigidTransform->GetNumberOfParameters());
-  const double        translationScale = 1.0 / 1000.0;
+  OptimizerScalesType optimizerScales(
+    rigidTransform->GetNumberOfParameters());
+  constexpr double translationScale = 1.0 / 1000.0;
 
   optimizerScales[0] = 1.0;
   optimizerScales[1] = 1.0;
@@ -299,18 +297,16 @@ main(int argc, char * argv[])
   optimizer->SetNumberOfIterations(200);
 
   //
-  // The rigid transform has 6 parameters we use therefore a few samples to run
-  // this stage.
+  // The rigid transform has 6 parameters we use therefore a few samples to
+  // run this stage.
   //
-  // Regulating the number of samples in the Metric is equivalent to performing
-  // multi-resolution registration because it is indeed a sub-sampling of the
-  // image.
+  // Regulating the number of samples in the Metric is equivalent to
+  // performing multi-resolution registration because it is indeed a
+  // sub-sampling of the image.
   metric->SetNumberOfSpatialSamples(10000L);
 
-  //
   // Create the Command observer and register it with the optimizer.
-  //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -330,7 +326,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -343,19 +339,19 @@ main(int argc, char * argv[])
   rigidTransform->SetParameters(registration->GetLastTransformParameters());
 
 
-  //
   //  Perform Affine Registration
-  //
-  AffineTransformType::Pointer affineTransform = AffineTransformType::New();
+  auto affineTransform = AffineTransformType::New();
 
   affineTransform->SetCenter(rigidTransform->GetCenter());
   affineTransform->SetTranslation(rigidTransform->GetTranslation());
   affineTransform->SetMatrix(rigidTransform->GetMatrix());
 
   registration->SetTransform(affineTransform);
-  registration->SetInitialTransformParameters(affineTransform->GetParameters());
+  registration->SetInitialTransformParameters(
+    affineTransform->GetParameters());
 
-  optimizerScales = OptimizerScalesType(affineTransform->GetNumberOfParameters());
+  optimizerScales =
+    OptimizerScalesType(affineTransform->GetNumberOfParameters());
 
   optimizerScales[0] = 1.0;
   optimizerScales[1] = 1.0;
@@ -378,13 +374,12 @@ main(int argc, char * argv[])
 
   optimizer->SetNumberOfIterations(200);
 
+  // The Affine transform has 12 parameters we use therefore a more samples to
+  // run this stage.
   //
-  // The Affine transform has 12 parameters we use therefore a more samples to run
-  // this stage.
-  //
-  // Regulating the number of samples in the Metric is equivalent to performing
-  // multi-resolution registration because it is indeed a sub-sampling of the
-  // image.
+  // Regulating the number of samples in the Metric is equivalent to
+  // performing multi-resolution registration because it is indeed a
+  // sub-sampling of the image.
   metric->SetNumberOfSpatialSamples(50000L);
 
 
@@ -400,7 +395,7 @@ main(int argc, char * argv[])
     chronometer.Stop("Affine Registration");
     memorymeter.Stop("Affine Registration");
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -413,31 +408,31 @@ main(int argc, char * argv[])
   affineTransform->SetParameters(registration->GetLastTransformParameters());
 
 
-  //
   //  Perform Deformable Registration
-  //
-  DeformableTransformType::Pointer bsplineTransformCoarse =
-    DeformableTransformType::New();
+  auto bsplineTransformCoarse = DeformableTransformType::New();
 
-  unsigned int numberOfGridNodesInOneDimensionCoarse = 5;
+  constexpr unsigned int numberOfGridNodesInOneDimensionCoarse = 5;
 
   DeformableTransformType::PhysicalDimensionsType fixedPhysicalDimensions;
   DeformableTransformType::MeshSizeType           meshSize;
   DeformableTransformType::OriginType             fixedOrigin;
 
-  for (unsigned int i = 0; i < SpaceDimension; i++)
+  for (unsigned int i = 0; i < SpaceDimension; ++i)
   {
     fixedOrigin[i] = fixedImage->GetOrigin()[i];
     fixedPhysicalDimensions[i] =
       fixedImage->GetSpacing()[i] *
-      static_cast<double>(fixedImage->GetLargestPossibleRegion().GetSize()[i] - 1);
+      static_cast<double>(
+        fixedImage->GetLargestPossibleRegion().GetSize()[i] - 1);
   }
   meshSize.Fill(numberOfGridNodesInOneDimensionCoarse - SplineOrder);
 
   bsplineTransformCoarse->SetTransformDomainOrigin(fixedOrigin);
-  bsplineTransformCoarse->SetTransformDomainPhysicalDimensions(fixedPhysicalDimensions);
+  bsplineTransformCoarse->SetTransformDomainPhysicalDimensions(
+    fixedPhysicalDimensions);
   bsplineTransformCoarse->SetTransformDomainMeshSize(meshSize);
-  bsplineTransformCoarse->SetTransformDomainDirection(fixedImage->GetDirection());
+  bsplineTransformCoarse->SetTransformDomainDirection(
+    fixedImage->GetDirection());
 
   using ParametersType = DeformableTransformType::ParametersType;
 
@@ -451,20 +446,30 @@ main(int argc, char * argv[])
   optimizer->SetScales(optimizerScales);
 
 
-  ParametersType initialDeformableTransformParameters(numberOfBSplineParameters);
+  ParametersType initialDeformableTransformParameters(
+    numberOfBSplineParameters);
   initialDeformableTransformParameters.Fill(0.0);
+
+  using CompositeTransformType =
+    itk::CompositeTransform<double, SpaceDimension>;
+  auto compositeTransform = CompositeTransformType::New();
+  compositeTransform->AddTransform(affineTransform);
+  compositeTransform->AddTransform(bsplineTransformCoarse);
+  compositeTransform->SetOnlyMostRecentTransformToOptimizeOn();
 
   bsplineTransformCoarse->SetParameters(initialDeformableTransformParameters);
 
-  registration->SetInitialTransformParameters(bsplineTransformCoarse->GetParameters());
-  registration->SetTransform(bsplineTransformCoarse);
+  registration->SetInitialTransformParameters(
+    bsplineTransformCoarse->GetParameters());
+  registration->SetTransform(compositeTransform);
 
   // Software Guide : EndCodeSnippet
 
 
   //  Software Guide : BeginLatex
   //
-  //  Next we set the parameters of the RegularStepGradientDescentOptimizer object.
+  //  Next we set the parameters of the RegularStepGradientDescentOptimizer
+  //  object.
   //
   //  Software Guide : EndLatex
 
@@ -491,16 +496,16 @@ main(int argc, char * argv[])
   }
 
 
+  // The BSpline transform has a large number of parameters, we use therefore
+  // a much larger number of samples to run this stage.
   //
-  // The BSpline transform has a large number of parameters, we use therefore a
-  // much larger number of samples to run this stage.
-  //
-  // Regulating the number of samples in the Metric is equivalent to performing
-  // multi-resolution registration because it is indeed a sub-sampling of the
-  // image.
+  // Regulating the number of samples in the Metric is equivalent to
+  // performing multi-resolution registration because it is indeed a
+  // sub-sampling of the image.
   metric->SetNumberOfSpatialSamples(numberOfBSplineParameters * 100);
 
-  std::cout << std::endl << "Starting Deformable Registration Coarse Grid" << std::endl;
+  std::cout << std::endl
+            << "Starting Deformable Registration Coarse Grid" << std::endl;
 
   try
   {
@@ -512,7 +517,7 @@ main(int argc, char * argv[])
     chronometer.Stop("Deformable Registration Coarse");
     memorymeter.Stop("Deformable Registration Coarse");
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -535,17 +540,18 @@ main(int argc, char * argv[])
   //
   //  Software Guide : EndLatex
 
-  DeformableTransformType::Pointer bsplineTransformFine =
-    DeformableTransformType::New();
+  auto bsplineTransformFine = DeformableTransformType::New();
 
-  unsigned int numberOfGridNodesInOneDimensionFine = 20;
+  constexpr unsigned int numberOfGridNodesInOneDimensionFine = 20;
 
   meshSize.Fill(numberOfGridNodesInOneDimensionFine - SplineOrder);
 
   bsplineTransformFine->SetTransformDomainOrigin(fixedOrigin);
-  bsplineTransformFine->SetTransformDomainPhysicalDimensions(fixedPhysicalDimensions);
+  bsplineTransformFine->SetTransformDomainPhysicalDimensions(
+    fixedPhysicalDimensions);
   bsplineTransformFine->SetTransformDomainMeshSize(meshSize);
-  bsplineTransformFine->SetTransformDomainDirection(fixedImage->GetDirection());
+  bsplineTransformFine->SetTransformDomainDirection(
+    fixedImage->GetDirection());
 
   numberOfBSplineParameters = bsplineTransformFine->GetNumberOfParameters();
 
@@ -554,25 +560,26 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Now we need to initialize the BSpline coefficients of the higher resolution
-  //  transform. This is done by first computing the actual deformation field
-  //  at the higher resolution from the lower resolution BSpline coefficients.
-  //  Then a BSpline decomposition is done to obtain the BSpline coefficient of
-  //  the higher resolution transform.
+  //  Now we need to initialize the BSpline coefficients of the higher
+  //  resolution transform. This is done by first computing the actual
+  //  deformation field at the higher resolution from the lower resolution
+  //  BSpline coefficients. Then a BSpline decomposition is done to obtain the
+  //  BSpline coefficient of the higher resolution transform.
   //
   //  Software Guide : EndLatex
 
   unsigned int counter = 0;
 
-  for (unsigned int k = 0; k < SpaceDimension; k++)
+  for (unsigned int k = 0; k < SpaceDimension; ++k)
   {
     using ParametersImageType = DeformableTransformType::ImageType;
     using ResamplerType =
       itk::ResampleImageFilter<ParametersImageType, ParametersImageType>;
-    ResamplerType::Pointer upsampler = ResamplerType::New();
+    auto upsampler = ResamplerType::New();
 
-    using FunctionType = itk::BSplineResampleImageFunction<ParametersImageType, double>;
-    FunctionType::Pointer function = FunctionType::New();
+    using FunctionType =
+      itk::BSplineResampleImageFunction<ParametersImageType, double>;
+    auto function = FunctionType::New();
 
     upsampler->SetInput(bsplineTransformCoarse->GetCoefficientImages()[k]);
     upsampler->SetInterpolator(function);
@@ -586,20 +593,22 @@ main(int argc, char * argv[])
       bsplineTransformFine->GetCoefficientImages()[k]->GetOrigin());
 
     using DecompositionType =
-      itk::BSplineDecompositionImageFilter<ParametersImageType, ParametersImageType>;
-    DecompositionType::Pointer decomposition = DecompositionType::New();
+      itk::BSplineDecompositionImageFilter<ParametersImageType,
+                                           ParametersImageType>;
+    auto decomposition = DecompositionType::New();
 
     decomposition->SetSplineOrder(SplineOrder);
     decomposition->SetInput(upsampler->GetOutput());
     decomposition->Update();
 
-    ParametersImageType::Pointer newCoefficients = decomposition->GetOutput();
+    const ParametersImageType::Pointer newCoefficients =
+      decomposition->GetOutput();
 
     // copy the coefficients into the parameter array
     using Iterator = itk::ImageRegionIterator<ParametersImageType>;
-    Iterator it(
-      newCoefficients,
-      bsplineTransformFine->GetCoefficientImages()[k]->GetLargestPossibleRegion());
+    Iterator it(newCoefficients,
+                bsplineTransformFine->GetCoefficientImages()[k]
+                  ->GetLargestPossibleRegion());
     while (!it.IsAtEnd())
     {
       parametersHigh[counter++] = it.Get();
@@ -617,27 +626,33 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  We now pass the parameters of the high resolution transform as the initial
-  //  parameters to be used in a second stage of the registration process.
+  //  We now pass the parameters of the high resolution transform as the
+  //  initial parameters to be used in a second stage of the registration
+  //  process.
   //
   //  Software Guide : EndLatex
 
-  std::cout << "Starting Registration with high resolution transform" << std::endl;
+  std::cout << "Starting Registration with high resolution transform"
+            << std::endl;
 
   // Software Guide : BeginCodeSnippet
-  registration->SetInitialTransformParameters(bsplineTransformFine->GetParameters());
-  registration->SetTransform(bsplineTransformFine);
+  compositeTransform->RemoveTransform(); // remove bsplineTransformCoarse
+  compositeTransform->AddTransform(bsplineTransformFine);
+  compositeTransform->SetOnlyMostRecentTransformToOptimizeOn();
+  registration->SetInitialTransformParameters(
+    bsplineTransformFine->GetParameters());
   //
-  // The BSpline transform at fine scale has a very large number of parameters,
-  // we use therefore a much larger number of samples to run this stage. In
-  // this case, however, the number of transform parameters is closer to the
-  // number of pixels in the image. Therefore we use the geometric mean of the
-  // two numbers to ensure that the number of samples is larger than the number
-  // of transform parameters and smaller than the number of samples.
+  // The BSpline transform at fine scale has a very large number of
+  // parameters, we use therefore a much larger number of samples to run this
+  // stage. In this case, however, the number of transform parameters is
+  // closer to the number of pixels in the image. Therefore we use the
+  // geometric mean of the two numbers to ensure that the number of samples is
+  // larger than the number of transform parameters and smaller than the
+  // number of samples.
   //
-  // Regulating the number of samples in the Metric is equivalent to performing
-  // multi-resolution registration because it is indeed a sub-sampling of the
-  // image.
+  // Regulating the number of samples in the Metric is equivalent to
+  // performing multi-resolution registration because it is indeed a
+  // sub-sampling of the image.
   const auto numberOfSamples = static_cast<unsigned long>(
     std::sqrt(static_cast<double>(numberOfBSplineParameters) *
               static_cast<double>(numberOfPixels)));
@@ -651,7 +666,7 @@ main(int argc, char * argv[])
     chronometer.Stop("Deformable Registration Fine");
     memorymeter.Stop("Deformable Registration Fine");
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -672,9 +687,10 @@ main(int argc, char * argv[])
   bsplineTransformFine->SetParameters(finalParameters);
 
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(bsplineTransformFine);
   resample->SetInput(movingImageReader->GetOutput());
@@ -690,17 +706,18 @@ main(int argc, char * argv[])
   // such as 100 or 128.
   resample->SetDefaultPixelValue(0);
 
-  using OutputPixelType = signed short;
+  using OutputPixelType = short;
 
   using OutputImageType = itk::Image<OutputPixelType, ImageDimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -715,7 +732,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -726,16 +743,19 @@ main(int argc, char * argv[])
 
 
   using DifferenceFilterType =
-    itk::SquaredDifferenceImageFilter<FixedImageType, FixedImageType, OutputImageType>;
+    itk::SquaredDifferenceImageFilter<FixedImageType,
+                                      FixedImageType,
+                                      OutputImageType>;
 
-  DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
-  using SqrtFilterType = itk::SqrtImageFilter<OutputImageType, OutputImageType>;
-  SqrtFilterType::Pointer sqrtFilter = SqrtFilterType::New();
+  auto difference = DifferenceFilterType::New();
+  using SqrtFilterType =
+    itk::SqrtImageFilter<OutputImageType, OutputImageType>;
+  auto sqrtFilter = SqrtFilterType::New();
   sqrtFilter->SetInput(difference->GetOutput());
 
   using DifferenceImageWriterType = itk::ImageFileWriter<OutputImageType>;
 
-  DifferenceImageWriterType::Pointer writer2 = DifferenceImageWriterType::New();
+  auto writer2 = DifferenceImageWriterType::New();
   writer2->SetInput(sqrtFilter->GetOutput());
 
 
@@ -753,7 +773,7 @@ main(int argc, char * argv[])
     {
       writer2->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cerr << "ExceptionObject caught !" << std::endl;
       std::cerr << err << std::endl;
@@ -778,7 +798,7 @@ main(int argc, char * argv[])
     {
       writer2->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cerr << "ExceptionObject caught !" << std::endl;
       std::cerr << err << std::endl;
@@ -796,7 +816,7 @@ main(int argc, char * argv[])
     using VectorType = itk::Vector<float, ImageDimension>;
     using DisplacementFieldType = itk::Image<VectorType, ImageDimension>;
 
-    DisplacementFieldType::Pointer field = DisplacementFieldType::New();
+    auto field = DisplacementFieldType::New();
     field->SetRegions(fixedRegion);
     field->SetOrigin(fixedImage->GetOrigin());
     field->SetSpacing(fixedImage->GetSpacing());
@@ -825,7 +845,7 @@ main(int argc, char * argv[])
     }
 
     using FieldWriterType = itk::ImageFileWriter<DisplacementFieldType>;
-    FieldWriterType::Pointer fieldWriter = FieldWriterType::New();
+    auto fieldWriter = FieldWriterType::New();
 
     fieldWriter->SetInput(field);
 
@@ -837,7 +857,7 @@ main(int argc, char * argv[])
     {
       fieldWriter->Update();
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cerr << "Exception thrown " << std::endl;
       std::cerr << excp << std::endl;
@@ -852,7 +872,7 @@ main(int argc, char * argv[])
   {
     std::cout << "Writing transform parameter file ...";
     using TransformWriterType = itk::TransformFileWriter;
-    TransformWriterType::Pointer transformWriter = TransformWriterType::New();
+    auto transformWriter = TransformWriterType::New();
     transformWriter->AddTransform(bsplineTransformFine);
     transformWriter->SetFileName(argv[6]);
     transformWriter->Update();

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,22 +20,17 @@
 #include "itkStatisticsAlgorithm.h"
 #include "itkTestingMacros.h"
 
-// Problem has been solved in _MSC_FULL_VER == 191125508
-#if (NDEBUG && (_MSC_FULL_VER == 190024215 || _MSC_FULL_VER == 191025017))
-#  pragma optimize("g", off) // disable global optimizations
-#endif
-
 int
 itkStatisticsAlgorithmTest(int, char *[])
 {
   std::cout << "StatisticsAlgorithm Test \n \n";
 
-  constexpr unsigned int measurementVectorSize = 2;
+  constexpr unsigned int measurementVectorSize{ 2 };
 
   using MeasurementVectorType = itk::Array<float>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
 
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
 
   SampleType::MeasurementVectorType lower(measurementVectorSize);
   SampleType::MeasurementVectorType upper(measurementVectorSize);
@@ -52,7 +47,7 @@ itkStatisticsAlgorithmTest(int, char *[])
   sample->SetMeasurementVectorSize(measurementVectorSize);
 
   // Testing the equivalent of an empty sample by passing
-  // the Begin() iterator inlieu of the End() iterator.
+  // the Begin() iterator in lieu of the End() iterator.
 
   ITK_TRY_EXPECT_EXCEPTION(
     itk::Statistics::Algorithm::FindSampleBound(constSample, constSample->Begin(), constSample->Begin(), lower, upper));
@@ -61,7 +56,7 @@ itkStatisticsAlgorithmTest(int, char *[])
   MeasurementVectorType realUpper(measurementVectorSize);
   MeasurementVectorType realLower(measurementVectorSize);
 
-  constexpr unsigned int numberOfSamples = 25;
+  constexpr unsigned int numberOfSamples{ 25 };
 
   realLower.Fill(1000);
   realUpper.Fill(0);
@@ -71,14 +66,14 @@ itkStatisticsAlgorithmTest(int, char *[])
   measure[1] = 39;
   sample->PushBack(measure);
 
-  for (unsigned int i = 1; i < numberOfSamples; i++)
+  for (unsigned int i = 1; i < numberOfSamples; ++i)
   {
-    float value = i + 3;
+    const float value = i + 3;
     measure[0] = value;
     measure[1] = value * value;
     sample->PushBack(measure);
 
-    for (unsigned int j = 0; j < measurementVectorSize; j++)
+    for (unsigned int j = 0; j < measurementVectorSize; ++j)
     {
       if (measure[j] < realLower[j])
       {
@@ -91,13 +86,14 @@ itkStatisticsAlgorithmTest(int, char *[])
     }
   }
 
+  constSample = sample;
   // Now testing the real algorithm
   ITK_TRY_EXPECT_NO_EXCEPTION(
     itk::Statistics::Algorithm::FindSampleBound(constSample, constSample->Begin(), constSample->End(), lower, upper));
 
-  const float epsilon = 1e-5;
+  constexpr float epsilon{ 1e-5 };
 
-  for (unsigned int j = 0; j < measurementVectorSize; j++)
+  for (unsigned int j = 0; j < measurementVectorSize; ++j)
   {
     if (itk::Math::abs(lower[j] - realLower[j]) > epsilon)
     {

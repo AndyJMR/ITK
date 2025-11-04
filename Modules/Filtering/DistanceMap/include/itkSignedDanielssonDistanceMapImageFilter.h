@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,39 +22,30 @@
 #include "itkSubtractImageFilter.h"
 
 // Simple functor to invert an image for Outside Danielsson distance map
-namespace itk
-{
-namespace Functor
+
+namespace itk::Functor
 {
 template <typename InputPixelType>
-class ITK_TEMPLATE_EXPORT InvertIntensityFunctor
-{
-public:
-  InputPixelType
-  operator()(InputPixelType input) const
-  {
-    if (input)
-    {
-      return NumericTraits<InputPixelType>::ZeroValue();
-    }
-    else
-    {
-      return NumericTraits<InputPixelType>::OneValue();
-    }
-  }
-};
-} // namespace Functor
+class ITK_TEMPLATE_EXPORT InvertIntensityFunctor{ public: InputPixelType operator()(InputPixelType input)
+                                                    const { if (input){ return InputPixelType {};
+}
+
+return NumericTraits<InputPixelType>::OneValue();
 } // namespace itk
+}
+;
+} // namespace itk::Functor
 
 namespace itk
 {
-/** \class SignedDanielssonDistanceMapImageFilter
+/**
+ * \class SignedDanielssonDistanceMapImageFilter
+ * \brief This filter computes the signed distance map of the input
+ * image as an approximation with pixel accuracy to the Euclidean
+ * distance.
  *
  * This class is parameterized over the type of the input image
  * and the type of the output image.
- *
- * This filter computes the distance map of the input image
- * as an approximation with pixel accuracy to the Euclidean distance.
  *
  * For purposes of evaluating the signed distance map, the input is assumed
  * to be binary composed of pixels with value 0 and non-zero.
@@ -93,7 +84,7 @@ template <typename TInputImage, typename TOutputImage, typename TVoronoiImage = 
 class ITK_TEMPLATE_EXPORT SignedDanielssonDistanceMapImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SignedDanielssonDistanceMapImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(SignedDanielssonDistanceMapImageFilter);
 
   /** Standard class type aliases. */
   using Self = SignedDanielssonDistanceMapImageFilter;
@@ -104,8 +95,8 @@ public:
   /** Method for creation through the object factory */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(SignedDanielssonDistanceMapImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SignedDanielssonDistanceMapImageFilter);
 
   /** Type for input image. */
   using InputImageType = TInputImage;
@@ -149,7 +140,7 @@ public:
   using VoronoiPixelType = typename VoronoiImageType::PixelType;
 
   /** Pointer Type for data object */
-  using DataObjectPointer = typename Superclass::DataObjectPointer;
+  using typename Superclass::DataObjectPointer;
 
   /** Set if the distance should be squared. */
   itkSetMacro(SquaredDistance, bool);
@@ -211,12 +202,10 @@ public:
   DataObjectPointer
   MakeOutput(DataObjectPointerArraySizeType idx) override;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(IntConvertibleToInputCheck, (Concept::Convertible<int, PixelType>));
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<PixelType>));
-  // End concept checking
-#endif
+  itkConceptMacro(OutputImagePixelTypeIsFloatingPointCheck,
+                  (Concept::IsFloatingPoint<typename OutputImageType::PixelType>));
 
 protected:
   SignedDanielssonDistanceMapImageFilter();
@@ -229,11 +218,11 @@ protected:
   GenerateData() override;
 
 private:
-  bool m_SquaredDistance;
-  bool m_UseImageSpacing;
-  bool m_InsideIsPositive; // ON is treated as inside pixels
-};                         // end of SignedDanielssonDistanceMapImageFilter
-                           // class
+  bool m_SquaredDistance{};
+  bool m_UseImageSpacing{ true };
+  bool m_InsideIsPositive{}; // ON is treated as inside pixels
+}; // end of SignedDanielssonDistanceMapImageFilter
+   // class
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

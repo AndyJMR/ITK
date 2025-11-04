@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,8 @@
 namespace itk
 {
 
-/** \class BinaryReconstructionByDilationImageFilter
+/**
+ * \class BinaryReconstructionByDilationImageFilter
  *
  * \brief binary reconstruction by dilation of an image
  *
@@ -38,15 +39,12 @@ namespace itk
  * image, and is defined as the dilation of the marker image with
  * respect to the mask image iterated until stability.
  *
- * Geodesic morphology is described in Chapter 6.2 of Pierre Soille's
- * book "Morphological Image Analysis: Principles and Applications",
- * Second Edition, Springer, 2003.
+ * Geodesic morphology is described in \cite soille2004.
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \sa MorphologyImageFilter, ReconstructionByDilationImageFilter, BinaryReconstructionByErosionImageFilter
  * \ingroup ImageEnhancement  MathematicalMorphologyImageFilters
@@ -57,7 +55,7 @@ class ITK_TEMPLATE_EXPORT BinaryReconstructionByDilationImageFilter
   : public ImageToImageFilter<TInputImage, TInputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BinaryReconstructionByDilationImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(BinaryReconstructionByDilationImageFilter);
 
   /** Standard class type aliases. */
   using Self = BinaryReconstructionByDilationImageFilter;
@@ -92,8 +90,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(BinaryReconstructionByDilationImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BinaryReconstructionByDilationImageFilter);
 
   /**
    * Set/Get whether the connected components are defined strictly by
@@ -101,48 +99,41 @@ public:
    * FullyConnectedOff.  For objects that are 1 pixel wide, use
    * FullyConnectedOn.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(FullyConnected, bool);
   itkGetConstReferenceMacro(FullyConnected, bool);
   itkBooleanMacro(FullyConnected);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(InputEqualityComparableCheck, (Concept::EqualityComparable<InputImagePixelType>));
   itkConceptMacro(IntConvertibleToInputCheck, (Concept::Convertible<int, InputImagePixelType>));
   itkConceptMacro(InputOStreamWritableCheck, (Concept::OStreamWritable<InputImagePixelType>));
-  // End concept checking
-#endif
 
   /**
    * Set/Get the value used as "background" in the output image.
    * Defaults to NumericTraits<PixelType>::NonpositiveMin().
    */
+  /** @ITKStartGrouping */
   itkSetMacro(BackgroundValue, OutputImagePixelType);
   itkGetConstMacro(BackgroundValue, OutputImagePixelType);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get the value used as "foreground" in the output image.
    * Defaults to NumericTraits<PixelType>::max().
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ForegroundValue, OutputImagePixelType);
   itkGetConstMacro(ForegroundValue, OutputImagePixelType);
-
-  /** Set the marker image */
-  void
-  SetMarkerImage(const InputImageType * input);
-
-  /** Get the marker image */
-  InputImageType *
-  GetMarkerImage();
-
-  /** Set the mask image */
-  void
-  SetMaskImage(const InputImageType * input);
-
-  /** Get the mask image */
-  InputImageType *
-  GetMaskImage();
-
+  /** @ITKEndGrouping */
+  /** Set/Get the marker image */
+  /** @ITKStartGrouping */
+  itkSetInputMacro(MarkerImage, InputImageType);
+  itkGetInputMacro(MarkerImage, InputImageType);
+  /** @ITKEndGrouping */
+  /** Set/Get the mask image */
+  /** @ITKStartGrouping */
+  itkSetInputMacro(MaskImage, InputImageType);
+  itkGetInputMacro(MaskImage, InputImageType);
+  /** @ITKEndGrouping */
 protected:
   BinaryReconstructionByDilationImageFilter();
   ~BinaryReconstructionByDilationImageFilter() override = default;
@@ -165,9 +156,9 @@ protected:
   GenerateData() override;
 
 private:
-  bool                 m_FullyConnected;
-  OutputImagePixelType m_BackgroundValue;
-  OutputImagePixelType m_ForegroundValue;
+  bool                 m_FullyConnected{};
+  OutputImagePixelType m_BackgroundValue{};
+  OutputImagePixelType m_ForegroundValue{};
 }; // end of class
 
 } // end namespace itk

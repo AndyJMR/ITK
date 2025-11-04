@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,14 +24,15 @@
 
 namespace itk
 {
-/** \class GiplImageIOFactory
+/**
+ * \class GiplImageIOFactory
  * \brief Create instances of GiplImageIO objects using an object factory.
  * \ingroup ITKIOGIPL
  */
 class ITKIOGIPL_EXPORT GiplImageIOFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GiplImageIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(GiplImageIOFactory);
 
   /** Standard class type aliases. */
   using Self = GiplImageIOFactory;
@@ -49,14 +50,14 @@ public:
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GiplImageIOFactory, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GiplImageIOFactory);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    GiplImageIOFactory::Pointer GiplFactory = GiplImageIOFactory::New();
+    auto GiplFactory = GiplImageIOFactory::New();
 
     ObjectFactoryBase::RegisterFactoryInternal(GiplFactory);
   }

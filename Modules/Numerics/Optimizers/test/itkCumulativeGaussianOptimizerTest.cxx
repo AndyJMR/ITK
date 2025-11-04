@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,8 @@
  *=========================================================================*/
 
 #include "itkCumulativeGaussianOptimizer.h"
+#include "itkMath.h"
+#include "itkTestingMacros.h"
 
 #include <iostream>
 
@@ -32,21 +34,24 @@
 int
 itkCumulativeGaussianOptimizerTest(int, char *[])
 {
-  double mean = 3;                    // Mean of the Cumulative Gaussian.
-                                      // Ranges from 0 to N-1, where N is numberOfSamples.
-  double standardDeviation = 2;       // Standard deviation of the Cumulative Gaussian.
-  double lowerAsymptote = -10;        // Lower asymptotic value of the Cumulative Gaussian.
-  int    numberOfSamples = 9;         // Number of data samples.
-  double upperAsymptote = 10;         // Upper asymptotic value of the Cumulative Gaussian.
-  double differenceTolerance = 1e-20; // Tolerance allowed for the difference between Gaussian iterations.
+  constexpr double mean{ 3 };                    // Mean of the Cumulative Gaussian.
+                                                 // Ranges from 0 to N-1, where N is numberOfSamples.
+  constexpr double standardDeviation{ 2 };       // Standard deviation of the Cumulative Gaussian.
+  constexpr double lowerAsymptote{ -10 };        // Lower asymptotic value of the Cumulative Gaussian.
+  constexpr int    numberOfSamples{ 9 };         // Number of data samples.
+  constexpr double upperAsymptote{ 10 };         // Upper asymptotic value of the Cumulative Gaussian.
+  constexpr double differenceTolerance{ 1e-20 }; // Tolerance allowed for the difference between Gaussian iterations.
 
   // Typedef and initialization for the Cumulative Gaussian Optimizer.
   using CumulativeGaussianOptimizerType = itk::CumulativeGaussianOptimizer;
-  CumulativeGaussianOptimizerType::Pointer optimizer = CumulativeGaussianOptimizerType::New();
+  auto optimizer = CumulativeGaussianOptimizerType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(optimizer, CumulativeGaussianOptimizer, MultipleValuedNonLinearOptimizer);
+
 
   // Typedef and initialization for the Cumulative Gaussian Cost Function.
   using CostFunctionType = itk::CumulativeGaussianCostFunction;
-  CostFunctionType::Pointer costFunction = CostFunctionType::New();
+  auto costFunction = CostFunctionType::New();
 
   // Declare and initialize the data array.
   // CostFunctionType::MeasureType * cumGaussianArray = new CostFunctionType::MeasureType();
@@ -69,14 +74,20 @@ itkCumulativeGaussianOptimizerTest(int, char *[])
   // Set the data array.
   costFunction->SetOriginalDataArray(cumGaussianArray);
 
+  // Not used; empty method body; called for coverage purposes
+  CostFunctionType::DerivativeType derivative;
+  costFunction->GetDerivative(parameters, derivative);
+
   // Set the cost function.
   optimizer->SetCostFunction(costFunction);
 
   // Set the tolerance for the Gaussian iteration error.
   optimizer->SetDifferenceTolerance(differenceTolerance);
+  ITK_TEST_SET_GET_VALUE(differenceTolerance, optimizer->GetDifferenceTolerance());
 
   // Print results after each iteration.
-  optimizer->SetVerbose(true);
+  constexpr bool verbose{ true };
+  ITK_TEST_SET_GET_BOOLEAN(optimizer, Verbose, verbose);
 
   // Set the data array.
   optimizer->SetDataArray(cumGaussianArray);
@@ -88,10 +99,10 @@ itkCumulativeGaussianOptimizerTest(int, char *[])
 
   // The test passes if the difference between the given parameters and estimated parameters
   // is less than or equal to 0.1.
-  if (std::fabs(optimizer->GetComputedMean() - mean) <= 0.1 &&
-      std::fabs(optimizer->GetComputedStandardDeviation() - standardDeviation) <= 0.1 &&
-      std::fabs(optimizer->GetUpperAsymptote() - upperAsymptote) <= 0.1 &&
-      std::fabs(optimizer->GetLowerAsymptote() - lowerAsymptote) <= 0.1)
+  if (itk::Math::abs(optimizer->GetComputedMean() - mean) <= 0.1 &&
+      itk::Math::abs(optimizer->GetComputedStandardDeviation() - standardDeviation) <= 0.1 &&
+      itk::Math::abs(optimizer->GetUpperAsymptote() - upperAsymptote) <= 0.1 &&
+      itk::Math::abs(optimizer->GetLowerAsymptote() - lowerAsymptote) <= 0.1)
   {
     std::cerr << std::endl << "Test Passed with a Fit Error of " << optimizer->GetFitError() << std::endl << std::endl;
 
@@ -100,19 +111,20 @@ itkCumulativeGaussianOptimizerTest(int, char *[])
     std::cerr << "Fitted standard deviation = " << optimizer->GetComputedStandardDeviation() << std::endl;
     std::cerr << "Fitted upper intensity = " << optimizer->GetUpperAsymptote() << std::endl;
     std::cerr << "Fitted lower intensity = " << optimizer->GetLowerAsymptote() << std::endl;
+
+    std::cerr << "FinalSampledArray: " << optimizer->GetFinalSampledArray() << std::endl;
+
     std::cout << "[TEST DONE]" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cerr << std::endl << "Test Failed with a Fit Error of " << optimizer->GetFitError() << std::endl << std::endl;
 
-    // Print out the resulting parameters.
-    std::cerr << "Fitted mean = " << optimizer->GetComputedMean() << std::endl;
-    std::cerr << "Fitted standard deviation = " << optimizer->GetComputedStandardDeviation() << std::endl;
-    std::cerr << "Fitted upper asymptote = " << optimizer->GetUpperAsymptote() << std::endl;
-    std::cerr << "Fitted lower asymptote = " << optimizer->GetLowerAsymptote() << std::endl;
+  std::cerr << std::endl << "Test Failed with a Fit Error of " << optimizer->GetFitError() << std::endl << std::endl;
 
-    return EXIT_FAILURE;
-  }
+  // Print out the resulting parameters.
+  std::cerr << "Fitted mean = " << optimizer->GetComputedMean() << std::endl;
+  std::cerr << "Fitted standard deviation = " << optimizer->GetComputedStandardDeviation() << std::endl;
+  std::cerr << "Fitted upper asymptote = " << optimizer->GetUpperAsymptote() << std::endl;
+  std::cerr << "Fitted lower asymptote = " << optimizer->GetLowerAsymptote() << std::endl;
+
+  return EXIT_FAILURE;
 }

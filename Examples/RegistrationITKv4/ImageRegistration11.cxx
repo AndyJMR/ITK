@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,10 @@
 
 // Software Guide : BeginLatex
 //
-// This example illustrates how to combine the MutualInformation metric with an
-// Evolutionary algorithm for optimization.  Evolutionary algorithms are
-// naturally well-suited for optimizing the Mutual Information metric given its
-// random and noisy behavior.
+// This example illustrates how to combine the MutualInformation metric with
+// an Evolutionary algorithm for optimization.  Evolutionary algorithms are
+// naturally well-suited for optimizing the Mutual Information metric given
+// its random and noisy behavior.
 //
 // The structure of the example is almost identical to the one illustrated in
 // ImageRegistration4. Therefore we focus here on the setup that is
@@ -63,7 +63,7 @@ public:
   itkNewMacro(Self);
 
 protected:
-  CommandIterationUpdate() { m_LastMetricValue = 0.0; };
+  CommandIterationUpdate() = default;
 
 public:
   using OptimizerType = itk::OnePlusOneEvolutionaryOptimizerv4<double>;
@@ -83,9 +83,9 @@ public:
     {
       return;
     }
-    double currentValue = optimizer->GetValue();
+    const double currentValue = optimizer->GetValue();
     // Only print out when the Metric value changes
-    if (std::fabs(m_LastMetricValue - currentValue) > 1e-7)
+    if (itk::Math::abs(m_LastMetricValue - currentValue) > 1e-7)
     {
       std::cout << optimizer->GetCurrentIteration() << "   ";
       std::cout << currentValue << "   ";
@@ -95,7 +95,7 @@ public:
   }
 
 private:
-  double m_LastMetricValue;
+  double m_LastMetricValue{ 0.0 };
 };
 
 
@@ -135,13 +135,14 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using MetricType =
-    itk::MattesMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType>;
+    itk::MattesMutualInformationImageToImageMetricv4<FixedImageType,
+                                                     MovingImageType>;
   // Software Guide : EndCodeSnippet
 
-  TransformType::Pointer    transform = TransformType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  MetricType::Pointer       metric = MetricType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto transform = TransformType::New();
+  auto optimizer = OptimizerType::New();
+  auto metric = MetricType::New();
+  auto registration = RegistrationType::New();
 
   registration->SetOptimizer(optimizer);
   registration->SetMetric(metric);
@@ -164,29 +165,30 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  As our previous discussion in section ~\ref{sec:MultiModalityRegistrationMattes},
-  //  only a subsample of the virtual domain is needed to evaluate the metric.
-  //  The number of spatial samples to be used depends on the content of the image, and
-  //  the user can define the sampling percentage and the way that sampling operation
-  //  is managed by the registration framework as follows. Sampling startegy can
-  //  can be defined as \code{REGULAR} or \code{RANDOM}, while the default value
-  //  is \code{NONE}.
+  //  As our previous discussion in section
+  //  ~\ref{sec:MultiModalityRegistrationMattes}, only a subsample of the
+  //  virtual domain is needed to evaluate the metric. The number of spatial
+  //  samples to be used depends on the content of the image, and the user can
+  //  define the sampling percentage and the way that sampling operation is
+  //  managed by the registration framework as follows. Sampling strategy can
+  //  can be defined as \code{REGULAR} or \code{RANDOM}, while the default
+  //  value is \code{NONE}.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   registration->SetMetricSamplingPercentage(samplingPercentage);
 
-  RegistrationType::MetricSamplingStrategyType samplingStrategy =
-    RegistrationType::RANDOM;
+  constexpr RegistrationType::MetricSamplingStrategyEnum samplingStrategy =
+    RegistrationType::MetricSamplingStrategyEnum::RANDOM;
   registration->SetMetricSamplingStrategy(samplingStrategy);
   // Software Guide : EndCodeSnippet
 
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
@@ -224,7 +226,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using GeneratorType = itk::Statistics::NormalVariateGenerator;
 
-  GeneratorType::Pointer generator = GeneratorType::New();
+  auto generator = GeneratorType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -272,7 +274,7 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -284,7 +286,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
@@ -293,12 +295,12 @@ main(int argc, char * argv[])
 
   ParametersType finalParameters = transform->GetParameters();
 
-  double TranslationAlongX = finalParameters[0];
-  double TranslationAlongY = finalParameters[1];
+  const double TranslationAlongX = finalParameters[0];
+  const double TranslationAlongY = finalParameters[1];
 
-  unsigned int numberOfIterations = optimizer->GetCurrentIteration();
+  const unsigned int numberOfIterations = optimizer->GetCurrentIteration();
 
-  double bestValue = optimizer->GetValue();
+  const double bestValue = optimizer->GetValue();
 
 
   // Print out results
@@ -313,8 +315,8 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  This example is executed using the same multi-modality images as
-  //  in the previous one.  The registration converges after $24$ iterations and
-  //  produces the following results:
+  //  in the previous one.  The registration converges after $24$ iterations
+  //  and produces the following results:
   //
   //  \begin{verbatim}
   //  Translation X = 13.1719
@@ -326,14 +328,15 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(transform);
   resample->SetInput(movingImageReader->GetOutput());
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   resample->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resample->SetOutputOrigin(fixedImage->GetOrigin());
@@ -344,11 +347,12 @@ main(int argc, char * argv[])
 
   using OutputPixelType = unsigned char;
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
   writer->SetFileName(argv[3]);
 

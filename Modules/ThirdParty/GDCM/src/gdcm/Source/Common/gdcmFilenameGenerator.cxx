@@ -15,8 +15,8 @@
 #include "gdcmTrace.h"
 
 #include <cstring> // strchr
-#include <stdio.h> // snprintf
-#ifdef _WIN32
+#include <cstdio> // snprintf
+#if defined(_MSC_VER) && (_MSC_VER < 1900)
 #define snprintf _snprintf
 #endif
 
@@ -84,7 +84,7 @@ bool FilenameGenerator::Generate()
     if ( num_percent != 1 )
       {
       // Bug: what if someone wants to output file such as %%%02 ... oh well
-      gdcmDebugMacro( "No more than one % in string formating please" );
+      gdcmDebugMacro( "No more than one % in string formatting please" );
       return false;
       }
     bool success = true;
@@ -92,7 +92,7 @@ bool FilenameGenerator::Generate()
     for( SizeType i = 0; i < numfiles && success; ++i)
       {
       int res = snprintf( internal, internal_len, Pattern.c_str(), i );
-      assert( res >= 0 );
+      gdcm_assert( res >= 0 );
       success = (SizeType)res < internal_len;
       if( Pattern.empty() )
         {
@@ -102,7 +102,7 @@ bool FilenameGenerator::Generate()
         {
         Filenames[i] = Prefix + internal;
         }
-      //assert( Filenames[i].size() == res ); // upon success only
+      //gdcm_assert( Filenames[i].size() == res ); // upon success only
       }
     delete[] internal;
     if( !success )

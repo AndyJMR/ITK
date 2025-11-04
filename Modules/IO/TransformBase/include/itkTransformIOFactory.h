@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,28 +21,14 @@
 #include "itkObject.h"
 #include "itkTransformIOBase.h"
 #include "ITKIOTransformBaseExport.h"
+#include "itkCommonEnums.h"
 
 namespace itk
 {
 
-/** \class TransformIOFactorFileModeType
- * \ingroup ITKIOTransformBase
- * Mode in which the files is intended to be used */
-enum class TransformIOFactoryFileModeType : uint8_t
-{
-  ReadMode,
-  WriteMode
-};
 #if !defined(ITK_LEGACY_REMOVE)
-// We need to expose the enum values at the class level
-// for backwards compatibility
-static constexpr TransformIOFactoryFileModeType ReadMode = TransformIOFactoryFileModeType::ReadMode;
-static constexpr TransformIOFactoryFileModeType WriteMode = TransformIOFactoryFileModeType::WriteMode;
+using TransformIOFactoryFileModeEnum = IOFileModeEnum;
 #endif
-
-// Define how to print enumeration
-extern ITKIOTransformBase_EXPORT std::ostream &
-                                 operator<<(std::ostream & out, const TransformIOFactoryFileModeType value);
 
 /** \class TransformIOFactoryTemplate
  * \brief Create instances of TransformIO objects using an object factory.
@@ -52,7 +38,7 @@ template <typename TParametersValueType>
 class ITK_TEMPLATE_EXPORT TransformIOFactoryTemplate : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TransformIOFactoryTemplate);
+  ITK_DISALLOW_COPY_AND_MOVE(TransformIOFactoryTemplate);
 
   /** Standard class type aliases. */
   using Self = TransformIOFactoryTemplate;
@@ -62,8 +48,8 @@ public:
 
   /** Class Methods used to interface with the registered factories */
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TransformIOFactoryTemplate, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TransformIOFactoryTemplate);
 
   /** Convenient type alias. */
   using TransformIOBasePointer = typename TransformIOBaseTemplate<TParametersValueType>::Pointer;
@@ -72,7 +58,7 @@ public:
    *  the particulars of the file.
    */
   static TransformIOBasePointer
-  CreateTransformIO(const char * path, TransformIOFactoryFileModeType mode);
+  CreateTransformIO(const char * path, IOFileModeEnum mode);
 
 protected:
   TransformIOFactoryTemplate();

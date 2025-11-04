@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
  * like Add/RemoveChild(...), Get/SetChildren(...), etc...
  */
 
+#include "itkTestingMacros.h"
 #include "itkTubeSpatialObject.h"
 #include "itkGroupSpatialObject.h"
 
@@ -40,11 +41,6 @@ itkTubeSpatialObjectTest(int, char *[])
   using ChildrenListType = std::list<itk::SpatialObject<3>::Pointer>;
   using ChildrenListPointer = ChildrenListType *;
 
-  Vector axis, translation;
-  Point  in, out;
-  double angle;
-  bool   passed = true;
-
   //======================================
   // testing of a single SpatialObject...
   //======================================
@@ -52,17 +48,23 @@ itkTubeSpatialObjectTest(int, char *[])
   std::cout << "==================================" << std::endl;
   std::cout << "Testing SpatialObject:" << std::endl << std::endl;
 
-  TubePointer tube1 = TubeType::New();
+  const TubePointer tube1 = TubeType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(tube1, TubeSpatialObject, PointBasedSpatialObject);
+
+
+  auto root = false;
+  ITK_TEST_SET_GET_BOOLEAN(tube1, Root, root);
+
   tube1->GetProperty().SetName("Tube 1");
   tube1->SetId(1);
 
   TubePointListType list;
 
-  TubeType::TransformType::OffsetType offset;
-  offset.Fill(10);
+  auto offset = itk::MakeFilled<TubeType::TransformType::OffsetType>(10);
   tube1->GetModifiableObjectToParentTransform()->SetOffset(offset);
 
-  for (unsigned int i = 0; i < 10; i++)
+  for (unsigned int i = 0; i < 10; ++i)
   {
     TubePointType p;
     p.SetPositionInObjectSpace(i, i, i);
@@ -76,11 +78,18 @@ itkTubeSpatialObjectTest(int, char *[])
   p.SetRadiusInObjectSpace(1);
   p.Print(std::cout);
 
+  // Test TubeSpatialObjectPoint exceptions: no spatial object exists so far
+  ITK_TRY_EXPECT_EXCEPTION([[maybe_unused]] auto val = p.GetTangentInWorldSpace());
+
+  ITK_TRY_EXPECT_EXCEPTION([[maybe_unused]] auto val = p.GetNormal1InWorldSpace());
+
+  ITK_TRY_EXPECT_EXCEPTION([[maybe_unused]] auto val = p.GetNormal2InWorldSpace());
+
+
   tube1->SetPoints(list);
   tube1->Update();
-
-  in.Fill(15);
-  out.Fill(5);
+  auto in = itk::MakeFilled<Point>(15);
+  auto out = itk::MakeFilled<Point>(5);
 
   std::cout << "IsInside()...";
   if (!tube1->IsInsideInWorldSpace(in) || tube1->IsInsideInWorldSpace(out))
@@ -88,10 +97,9 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   TubeType::CovariantVectorType derivative;
 
@@ -106,28 +114,20 @@ itkTubeSpatialObjectTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  TubeType::CovariantVectorType expectedDerivative;
-  expectedDerivative.Fill(0);
+  constexpr TubeType::CovariantVectorType expectedDerivative{};
 
   if (expectedDerivative != derivative)
   {
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   std::cout << "itkTubeSpatialObjectTest ";
-  if (passed)
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
-  else
-  {
-    std::cout << "[FAILED]" << std::endl;
-  }
+  bool passed = true;
+  std::cout << "[PASSED]" << std::endl;
 
   //==============================================
   // testing of a single CompositeSpatialObject...
@@ -136,23 +136,21 @@ itkTubeSpatialObjectTest(int, char *[])
   std::cout << "==================================" << std::endl;
   std::cout << "Testing GroupSpatialObject:" << std::endl << std::endl;
 
-  ChildrenListType    childrenList;
-  ChildrenListPointer returnedList;
-  unsigned int        nbChildren;
+  ChildrenListType childrenList;
 
-  TubePointer tube2 = TubeType::New();
+  const TubePointer tube2 = TubeType::New();
   tube2->GetProperty().SetName("Tube 2");
   tube2->SetId(2);
   tube2->SetPoints(list);
   tube2->Update();
 
-  TubePointer tube3 = TubeType::New();
+  const TubePointer tube3 = TubeType::New();
   tube3->GetProperty().SetName("Tube 3");
   tube3->SetId(3);
   tube3->SetPoints(list);
   tube3->Update();
 
-  GroupPointer tubeNet1 = GroupType::New();
+  const GroupPointer tubeNet1 = GroupType::New();
   tubeNet1->GetProperty().SetName("tube network 1");
 
 
@@ -162,7 +160,7 @@ itkTubeSpatialObjectTest(int, char *[])
   tubeNet1->Update();
 
   // testing the AddChild() function...
-  nbChildren = tubeNet1->GetNumberOfChildren();
+  unsigned int nbChildren = tubeNet1->GetNumberOfChildren();
 
   std::cout << "AddChild()...";
   if (nbChildren != 3)
@@ -170,10 +168,9 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED] [" << nbChildren << "!= 3]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   // testing the RemoveChild() function...
   std::cout << "Removing 1" << std::endl;
@@ -191,21 +188,20 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   tubeNet1->AddChild(tube1);
   tubeNet1->AddChild(tube2);
   tubeNet1->AddChild(tube3);
 
   // testing the GetChildren() function...
-  childrenList.push_back(tube1);
-  childrenList.push_back(tube2);
-  childrenList.push_back(tube3);
+  childrenList.emplace_back(tube1);
+  childrenList.emplace_back(tube2);
+  childrenList.emplace_back(tube3);
 
-  returnedList = tubeNet1->GetChildren();
+  ChildrenListPointer returnedList = tubeNet1->GetChildren();
 
   if (childrenList.size() == returnedList->size())
   {
@@ -215,7 +211,7 @@ itkTubeSpatialObjectTest(int, char *[])
 
     for (unsigned int i = 0; it != end; ++itTest, ++it, i++)
     {
-      if ((*itTest) != (*it))
+      if (*itTest != *it)
       {
         passed = false;
         break;
@@ -233,10 +229,9 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   tubeNet1->RemoveChild(tube1);
   tubeNet1->RemoveChild(tube2);
@@ -259,7 +254,7 @@ itkTubeSpatialObjectTest(int, char *[])
 
     for (unsigned int i = 0; it != end; ++itTest, ++it, i++)
     {
-      if ((*itTest) != (*it))
+      if (*itTest != *it)
       {
         passed = false;
         break;
@@ -278,10 +273,9 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   tubeNet1->Update();
 
@@ -291,18 +285,16 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
 
-  translation.Fill(10);
+  std::cout << "[PASSED]" << std::endl;
+
+  auto translation = itk::MakeFilled<Vector>(10);
   tubeNet1->GetModifiableObjectToParentTransform()->Translate(translation, false);
   tubeNet1->Update();
 
-  axis.Fill(0);
+  Vector axis{};
   axis[1] = 1;
-  angle = itk::Math::pi_over_2;
+  double angle = itk::Math::pi_over_2;
   tube2->GetModifiableObjectToParentTransform()->Rotate3D(axis, angle);
   tube2->Update();
 
@@ -313,10 +305,9 @@ itkTubeSpatialObjectTest(int, char *[])
   in.Fill(25);
   out.Fill(15);
 
-  Point p1, p2;
-  p1.Fill(15);
+  auto p1 = itk::MakeFilled<Point>(15);
   p1[2] = 5;
-  p2.Fill(15);
+  auto p2 = itk::MakeFilled<Point>(15);
   p2[0] = 5;
 
   std::cout << "IsInside()...";
@@ -325,15 +316,14 @@ itkTubeSpatialObjectTest(int, char *[])
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[PASSED]" << std::endl;
-  }
+
+  std::cout << "[PASSED]" << std::endl;
+
 
   std::cout << "DerivativeAt()...";
   try
   {
-    tubeNet1->DerivativeAtInWorldSpace(in, (unsigned short)1, derivative, true);
+    tubeNet1->DerivativeAtInWorldSpace(in, static_cast<unsigned short>(1), derivative, true);
   }
   catch (...)
   {
@@ -358,12 +348,11 @@ itkTubeSpatialObjectTest(int, char *[])
   std::cout << "==============================================" << std::endl;
   std::cout << "Testing references behavior for SpatialObject:" << std::endl << std::endl;
 
-  TubePointer  tube = TubeType::New();
-  GroupPointer net = GroupType::New();
+  const TubePointer  tube = TubeType::New();
+  const GroupPointer net = GroupType::New();
 
-  unsigned int tubeCount, netCount;
-  tubeCount = tube->GetReferenceCount();
-  netCount = net->GetReferenceCount();
+  unsigned int tubeCount = tube->GetReferenceCount();
+  unsigned int netCount = net->GetReferenceCount();
 
   std::cout << "References test...";
   if (tubeCount != 1)
@@ -373,7 +362,7 @@ itkTubeSpatialObjectTest(int, char *[])
   }
   else
   {
-    TubePointer localTube = tube;
+    const TubePointer localTube = tube;
     tubeCount = tube->GetReferenceCount();
     if (tubeCount != 2)
     {
@@ -389,7 +378,7 @@ itkTubeSpatialObjectTest(int, char *[])
   }
   else
   {
-    GroupPointer localNet = net;
+    const GroupPointer localNet = net;
     netCount = net->GetReferenceCount();
     if (netCount != 2)
     {
@@ -429,7 +418,7 @@ itkTubeSpatialObjectTest(int, char *[])
 
   // Testing ComputeTangentAndNormals();
   std::cout << "ComputeTangentAndNormals: ";
-  tube1->ComputeTangentAndNormals();
+  tube1->ComputeTangentsAndNormals();
 
   TubePointType::VectorType t = static_cast<const TubePointType *>(tube1->GetPoint(1))->GetTangentInWorldSpace();
   TubePointType::CovariantVectorType n1 =
@@ -437,25 +426,41 @@ itkTubeSpatialObjectTest(int, char *[])
   TubePointType::CovariantVectorType n2 =
     static_cast<const TubePointType *>(tube1->GetPoint(1))->GetNormal2InWorldSpace();
 
-  if ((std::fabs(t[0] - 0.57735) > 0.0001) || (std::fabs(t[1] - 0.57735) > 0.0001) ||
-      (std::fabs(t[2] - 0.57735) > 0.0001) || (std::fabs(n1[0] - 0.707107) > 0.0001) ||
-      (std::fabs(n1[1] + 0.707107) > 0.0001) || (std::fabs(n1[2] - 0.0) > 0.0001) ||
-      (std::fabs(n2[0] - 0.408248) > 0.0001) || (std::fabs(n2[1] - 0.408248) > 0.0001) ||
-      (std::fabs(n2[2] + 0.816497) > 0.0001))
+
+  const Point      t_known(itk::MakePoint(0.57735, 0.57735, 0.57735));
+  const Point      n1_known(itk::MakePoint(0.707107, 0.707107, 0.0));
+  const Point      n2_known(itk::MakePoint(0.408248, 0.408248, 0.816497));
+  constexpr double tol{ 0.0001 };
+
+  if ((itk::Math::abs(t[0] - t_known[0]) > tol) || (itk::Math::abs(t[1] - t_known[1]) > tol) ||
+      (itk::Math::abs(t[2] - t_known[2]) > tol))
   {
     std::cout << "[FAILED]" << std::endl;
-    std::cout << " t = " << t << std::endl;
-    std::cout << " n1 = " << n1 << std::endl;
-    std::cout << " n2 = " << n2 << std::endl;
+    std::cout << " t = " << t << " != " << t_known << " within " << tol << std::endl;
+    return EXIT_FAILURE;
+  }
+  if ((itk::Math::abs(n1[0] - n1_known[0]) > tol) || (itk::Math::abs(n1[1] + n1_known[1]) > tol) ||
+      (itk::Math::abs(n1[2] - n1_known[2]) > tol))
+  {
+    std::cout << "[FAILED]" << std::endl;
+    std::cout << " n1 = " << n1 << " != " << n1_known << " within " << tol << std::endl;
+    return EXIT_FAILURE;
+  }
+  if ((itk::Math::abs(n2[0] - n2_known[0]) > tol) || (itk::Math::abs(n2[1] - n2_known[1]) > tol) ||
+      (itk::Math::abs(n2[2] + n2_known[2]) > tol))
+  {
+    std::cout << "[FAILED]" << std::endl;
+    std::cout << " n2 = " << n2 << " != " << n2_known << " within " << tol << std::endl;
     return EXIT_FAILURE;
   }
 
   std::cout << "[PASSED]" << std::endl;
 
-  // Testing IsInside() with m_EndType set to rounded end-type;
-  std::cout << "IsInside() with m_RoundedEnd=True: ";
+  // Testing IsInside() with different end types
+  auto endRounded = false;
+  ITK_TEST_SET_GET_BOOLEAN(tube1, EndRounded, endRounded);
+
   p1.Fill(19.5);
-  tube1->SetEndRounded(false);
 
   if (tube1->IsInsideInWorldSpace(p1))
   {
@@ -463,7 +468,8 @@ itkTubeSpatialObjectTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  tube1->SetEndRounded(true);
+  endRounded = true;
+  ITK_TEST_SET_GET_BOOLEAN(tube1, EndRounded, endRounded);
 
   if (!tube1->IsInsideInWorldSpace(p1))
   {
@@ -476,7 +482,7 @@ itkTubeSpatialObjectTest(int, char *[])
   // For coverage only
   std::cout << "Testing PointBasedSO: ";
   using PointBasedType = itk::PointBasedSpatialObject<3>;
-  PointBasedType::Pointer                    pBSO = PointBasedType::New();
+  auto                                       pBSO = PointBasedType::New();
   PointBasedType::SpatialObjectPointType     pnt;
   PointBasedType::SpatialObjectPointListType ll;
   ll.push_back(pnt);
@@ -497,13 +503,89 @@ itkTubeSpatialObjectTest(int, char *[])
 
   std::cout << "Testing PointBasedSO RemovePoint: ";
   pBSO->RemovePoint(0);
-  if (pBSO->GetPoints().size() != 1 || pBSO->GetPoint(1)->GetPositionInObjectSpace()[0] != 1)
+  if (pBSO->GetPoints().size() != 1 || pBSO->GetPoint(0)->GetPositionInObjectSpace()[0] != 1)
   {
     std::cout << "[FAILED]" << std::endl;
     return EXIT_FAILURE;
   }
   std::cout << "[PASSED]" << std::endl;
 
-  std::cout << "[DONE]" << std::endl;
+  // Test Copy and Assignment for TubePointType
+  {
+    TubePointType pOriginal;
+
+    // itk::SpatialObjectPoint
+    pOriginal.SetId(250);
+    pOriginal.SetColor(0.5, 0.4, 0.3, 0.2);
+    pOriginal.SetPositionInObjectSpace(42, 41, 43);
+
+    // itk::TubeSpatialObjectPoint
+    auto tangent = itk::MakeFilled<TubePointType::VectorType>(1);
+    pOriginal.SetTangentInObjectSpace(tangent);
+    auto normal1 = itk::MakeFilled<TubePointType::CovariantVectorType>(2);
+    pOriginal.SetNormal1InObjectSpace(normal1);
+    auto normal2 = itk::MakeFilled<TubePointType::CovariantVectorType>(3);
+    pOriginal.SetNormal2InObjectSpace(normal2);
+    pOriginal.SetRadiusInObjectSpace(1.0);
+    pOriginal.SetMedialness(2.0);
+    pOriginal.SetRidgeness(3.0);
+    pOriginal.SetBranchness(4.0);
+    pOriginal.SetCurvature(5.0);
+    pOriginal.SetLevelness(6.0);
+    pOriginal.SetRoundness(7.0);
+    pOriginal.SetIntensity(8.0);
+    pOriginal.SetAlpha1(9.0);
+    pOriginal.SetAlpha2(10.0);
+    pOriginal.SetAlpha3(11.0);
+
+    // Copy
+    const TubePointType pCopy(pOriginal);
+    // Assign
+    const TubePointType pAssign = pOriginal;
+
+    std::vector<TubePointType> pointVector;
+    pointVector.push_back(pCopy);
+    pointVector.push_back(pAssign);
+
+    for (const auto & pv : pointVector)
+    {
+      // itk::SpatialObjectPoint
+      ITK_TEST_EXPECT_EQUAL(pOriginal.GetId(), pv.GetId());
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetRed(), pv.GetRed()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetGreen(), pv.GetGreen()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetBlue(), pv.GetBlue()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetAlpha(), pv.GetAlpha()));
+      for (size_t j = 0; j < 3; ++j)
+      {
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetPositionInObjectSpace()[j], pv.GetPositionInObjectSpace()[j]));
+      }
+      // itk::TubeSpatialObjectPoint
+      for (size_t j = 0; j < 3; ++j)
+      {
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetTangentInObjectSpace()[j], pv.GetTangentInObjectSpace()[j]));
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetNormal1InObjectSpace()[j], pv.GetNormal1InObjectSpace()[j]));
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetNormal2InObjectSpace()[j], pv.GetNormal2InObjectSpace()[j]));
+      }
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetRadiusInObjectSpace(), pv.GetRadiusInObjectSpace()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetMedialness(), pv.GetMedialness()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetRidgeness(), pv.GetRidgeness()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetBranchness(), pv.GetBranchness()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetCurvature(), pv.GetCurvature()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetLevelness(), pv.GetLevelness()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetRoundness(), pv.GetRoundness()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetIntensity(), pv.GetIntensity()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetAlpha1(), pv.GetAlpha1()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetAlpha2(), pv.GetAlpha2()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetAlpha3(), pv.GetAlpha3()));
+    }
+
+    std::cout << "[DONE]" << std::endl;
+  }
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

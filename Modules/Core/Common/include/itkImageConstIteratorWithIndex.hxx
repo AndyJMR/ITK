@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkImageConstIteratorWithIndex_hxx
 #define itkImageConstIteratorWithIndex_hxx
 
-#include "itkImageConstIteratorWithIndex.h"
 
 namespace itk
 {
@@ -26,36 +25,21 @@ namespace itk
 //  Constructor
 //----------------------------------------------------------------------
 template <typename TImage>
-ImageConstIteratorWithIndex<TImage>::ImageConstIteratorWithIndex()
-{
-  m_Position = nullptr;
-  m_Begin = nullptr;
-  m_End = nullptr;
-  m_Remaining = false;
-}
-
-//----------------------------------------------------------------------
-//  Constructor
-//----------------------------------------------------------------------
-template <typename TImage>
 ImageConstIteratorWithIndex<TImage>::ImageConstIteratorWithIndex(const Self & it)
+  : m_Image(it.m_Image) // copy the smart pointer
+  , m_PositionIndex(it.m_PositionIndex)
+  , m_BeginIndex(it.m_BeginIndex)
+  , m_EndIndex(it.m_EndIndex)
+  , m_Region(it.m_Region)
+  , m_Position(it.m_Position)
+  , m_Begin(it.m_Begin)
+  , m_End(it.m_End)
+  , m_Remaining(it.m_Remaining)
+  , m_PixelAccessor(it.m_PixelAccessor)
+  , m_PixelAccessorFunctor(it.m_PixelAccessorFunctor)
 {
-  m_Image = it.m_Image; // copy the smart pointer
-
-  m_PositionIndex = it.m_PositionIndex;
-  m_BeginIndex = it.m_BeginIndex;
-  m_EndIndex = it.m_EndIndex;
-  m_Region = it.m_Region;
-
   std::copy_n(it.m_OffsetTable, ImageDimension + 1, m_OffsetTable);
 
-  m_Position = it.m_Position;
-  m_Begin = it.m_Begin;
-  m_End = it.m_End;
-  m_Remaining = it.m_Remaining;
-
-  m_PixelAccessor = it.m_PixelAccessor;
-  m_PixelAccessorFunctor = it.m_PixelAccessorFunctor;
   m_PixelAccessorFunctor.SetBegin(m_Image->GetBufferPointer());
 }
 
@@ -64,15 +48,12 @@ ImageConstIteratorWithIndex<TImage>::ImageConstIteratorWithIndex(const Self & it
 //----------------------------------------------------------------------
 template <typename TImage>
 ImageConstIteratorWithIndex<TImage>::ImageConstIteratorWithIndex(const TImage * ptr, const RegionType & region)
+  : m_Image(ptr)
+  , m_BeginIndex(region.GetIndex())
+  , m_Region(region)
 {
-  m_Image = ptr;
-
   const InternalPixelType * buffer = m_Image->GetBufferPointer();
-
-  m_BeginIndex = region.GetIndex();
   m_PositionIndex = m_BeginIndex;
-  m_Region = region;
-
   if (region.GetNumberOfPixels() > 0) // If region is non-empty
   {
     const RegionType & bufferedRegion = m_Image->GetBufferedRegion();
@@ -83,7 +64,7 @@ ImageConstIteratorWithIndex<TImage>::ImageConstIteratorWithIndex(const TImage * 
   std::copy_n(m_Image->GetOffsetTable(), ImageDimension + 1, m_OffsetTable);
 
   // Compute the start position
-  OffsetValueType offs = m_Image->ComputeOffset(m_BeginIndex);
+  const OffsetValueType offs = m_Image->ComputeOffset(m_BeginIndex);
   m_Begin = buffer + offs;
   m_Position = m_Begin;
 
@@ -92,7 +73,7 @@ ImageConstIteratorWithIndex<TImage>::ImageConstIteratorWithIndex(const TImage * 
   IndexType pastEnd;
   for (unsigned int i = 0; i < ImageDimension; ++i)
   {
-    SizeValueType size = region.GetSize()[i];
+    const SizeValueType size = region.GetSize()[i];
     if (size > 0)
     {
       m_Remaining = true;

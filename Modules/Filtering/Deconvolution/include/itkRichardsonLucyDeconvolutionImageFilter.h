@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,13 +26,13 @@
 
 namespace itk
 {
-/** \class RichardsonLucyDeconvolutionImageFilter
+/**
+ * \class RichardsonLucyDeconvolutionImageFilter
  * \brief Deconvolve an image using the Richardson-Lucy deconvolution
  * algorithm.
  *
  * This filter implements the Richardson-Lucy deconvolution algorithm
- * as defined in Bertero M and Boccacci P, "Introduction to Inverse
- * Problems in Imaging", 1998. The algorithm assumes that the input
+ * as defined in \cite bertero1998. The algorithm assumes that the input
  * image has been formed by a linear shift-invariant system with a
  * known kernel.
  *
@@ -44,7 +44,7 @@ namespace itk
  *
  * "Deconvolution: infrastructure and reference algorithms"
  * by Gaetan Lehmann
- * https://hdl.handle.net/10380/3207
+ * https://doi.org/10.54294/tvgfv1
  *
  * \author Gaetan Lehmann, Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France
  * \author Cory Quammen, The University of North Carolina at Chapel Hill
@@ -63,7 +63,7 @@ class ITK_TEMPLATE_EXPORT RichardsonLucyDeconvolutionImageFilter
   : public IterativeDeconvolutionImageFilter<TInputImage, TKernelImage, TOutputImage, TInternalPrecision>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RichardsonLucyDeconvolutionImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(RichardsonLucyDeconvolutionImageFilter);
 
   /** Standard type alias. */
   using Self = RichardsonLucyDeconvolutionImageFilter;
@@ -77,17 +77,17 @@ public:
   using OutputImageType = TOutputImage;
 
   /** Internal types used by the FFT filters. */
-  using InternalImageType = typename Superclass::InternalImageType;
-  using InternalImagePointerType = typename Superclass::InternalImagePointerType;
-  using InternalComplexType = typename Superclass::InternalComplexType;
-  using InternalComplexImageType = typename Superclass::InternalComplexImageType;
-  using InternalComplexImagePointerType = typename Superclass::InternalComplexImagePointerType;
+  using typename Superclass::InternalImageType;
+  using typename Superclass::InternalImagePointerType;
+  using typename Superclass::InternalComplexType;
+  using typename Superclass::InternalComplexImageType;
+  using typename Superclass::InternalComplexImagePointerType;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(RichardsonLucyDeconvolutionImageFilter, IterativeDeconvolutionImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RichardsonLucyDeconvolutionImageFilter);
 
 protected:
   RichardsonLucyDeconvolutionImageFilter();
@@ -102,8 +102,8 @@ protected:
   void
   Finish(ProgressAccumulator * progress, float progressWeight) override;
 
-  using FFTFilterType = typename Superclass::FFTFilterType;
-  using IFFTFilterType = typename Superclass::IFFTFilterType;
+  using typename Superclass::FFTFilterType;
+  using typename Superclass::IFFTFilterType;
 
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -117,16 +117,16 @@ private:
   using ComplexConjugateMultiplyType =
     MultiplyImageFilter<InternalComplexImageType, ConjugateAdaptorType, InternalComplexImageType>;
 
-  InternalImagePointerType m_PaddedInput;
+  InternalImagePointerType m_PaddedInput{};
 
-  typename ComplexMultiplyType::Pointer          m_ComplexMultiplyFilter1;
-  typename IFFTFilterType::Pointer               m_IFFTFilter1;
-  typename DivideFilterType::Pointer             m_DivideFilter;
-  typename FFTFilterType::Pointer                m_FFTFilter;
-  typename ConjugateAdaptorType::Pointer         m_ConjugateAdaptor;
-  typename ComplexConjugateMultiplyType::Pointer m_ComplexMultiplyFilter2;
-  typename IFFTFilterType::Pointer               m_IFFTFilter2;
-  typename MultiplyFilterType::Pointer           m_MultiplyFilter;
+  typename ComplexMultiplyType::Pointer          m_ComplexMultiplyFilter1{};
+  typename IFFTFilterType::Pointer               m_IFFTFilter1{};
+  typename DivideFilterType::Pointer             m_DivideFilter{};
+  typename FFTFilterType::Pointer                m_FFTFilter{};
+  typename ConjugateAdaptorType::Pointer         m_ConjugateAdaptor{};
+  typename ComplexConjugateMultiplyType::Pointer m_ComplexMultiplyFilter2{};
+  typename IFFTFilterType::Pointer               m_IFFTFilter2{};
+  typename MultiplyFilterType::Pointer           m_MultiplyFilter{};
 };
 } // end namespace itk
 

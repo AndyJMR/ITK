@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,6 +24,13 @@
 
 namespace itk
 {
+
+// BTX
+using LibHandle = itksys::DynamicLoader::LibraryHandle;
+// Cannot use this as this is a void (*)() but ITK old API used to be void*
+using SymbolPointer = itksys::DynamicLoader::SymbolPointer;
+// ETX
+
 /** \class DynamicLoader
  * \brief Portable loading of dynamic libraries or dll's.
  *
@@ -34,16 +41,10 @@ namespace itk
  * \ingroup ITKCommon
  */
 
-// BTX
-using LibHandle = itksys::DynamicLoader::LibraryHandle;
-// Cannot use this as this is a void (*)() but ITK old API used to be void*
-using SymbolPointer = itksys::DynamicLoader::SymbolPointer;
-// ETX
-
 class ITKCommon_EXPORT DynamicLoader : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(DynamicLoader);
+  ITK_DISALLOW_COPY_AND_MOVE(DynamicLoader);
 
   /** Standard class type aliases. */
   using Self = DynamicLoader;
@@ -54,8 +55,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(DynamicLoader, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(DynamicLoader);
 
   /** Load a dynamic library into the current process.
    * The returned LibHandle can be used to access the symbols in the

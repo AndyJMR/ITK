@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,7 @@ namespace itk
  * \author Burstein, Pablo D.; Yushkevich, Paul; Gee, James C.
  *
  * This implementation was contributed as a paper to the Insight Journal
- * http://insight-journal.org/midas/handle.php?handle=1926/303
+ * https://doi.org/10.54294/k9nj7c
  *
  */
 
@@ -36,7 +36,7 @@ VoxBoCUBImageIOFactory::VoxBoCUBImageIOFactory()
     "itkImageIOBase", "itkVoxBoCUBImageIO", "VoxBo CUB Image IO", true, CreateObjectFunction<VoxBoCUBImageIO>::New());
 }
 
-VoxBoCUBImageIOFactory::~VoxBoCUBImageIOFactory() {}
+VoxBoCUBImageIOFactory::~VoxBoCUBImageIOFactory() = default;
 
 const char *
 VoxBoCUBImageIOFactory::GetITKSourceVersion() const

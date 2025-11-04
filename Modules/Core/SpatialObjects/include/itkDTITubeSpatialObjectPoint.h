@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,18 +24,30 @@
 
 namespace itk
 {
-/** \class DTITubeSpatialObjectPointFieldEnumType
+/** \class DTITubeSpatialObjectPointEnums
+ * \brief Contains all enum classes used by DTITubeSpatialObjectPoint class.
  * \ingroup ITKSpatialObjects
- * If you add a type here you need to modify the TranslateEnumToChar
- to translate the enum to a string */
-enum class DTITubeSpatialObjectPointFieldEnumType : uint8_t
+ */
+class DTITubeSpatialObjectPointEnums
 {
-  FA = 0,
-  ADC = 1,
-  GA = 2
+public:
+  /**
+  *
+  * \ingroup ITKSpatialObjects
+  * If you add a type here you need to modify the TranslateEnumToChar
+  to translate the enum to a string */
+  enum class DTITubeSpatialObjectPointField : uint8_t
+  {
+    FA = 0,
+    ADC = 1,
+    GA = 2
+  };
 };
-
-/** \class DTITubeSpatialObjectPoint
+// Define how to print enumeration
+extern ITKSpatialObjects_EXPORT std::ostream &
+operator<<(std::ostream & out, const DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField value);
+/**
+ * \class DTITubeSpatialObjectPoint
  * \brief Point used for a tube definition
  *
  * This class contains all the functions necessary to define a point
@@ -48,22 +60,25 @@ template <unsigned int TPointDimension = 3>
 class ITK_TEMPLATE_EXPORT DTITubeSpatialObjectPoint : public TubeSpatialObjectPoint<TPointDimension>
 {
 public:
+  ITK_DEFAULT_COPY_AND_MOVE(DTITubeSpatialObjectPoint);
+
   using Self = DTITubeSpatialObjectPoint;
-  using Superclass = SpatialObjectPoint<TPointDimension>;
+  using Superclass = TubeSpatialObjectPoint<TPointDimension>;
   using PointType = Point<double, TPointDimension>;
   using VectorType = Vector<double, TPointDimension>;
   using CovariantVectorType = CovariantVector<double, TPointDimension>;
   using FieldType = std::pair<std::string, float>;
   using FieldListType = std::vector<FieldType>;
 
-  /** Enables backwards compatibility for enum values */
-  using FieldEnumType = DTITubeSpatialObjectPointFieldEnumType;
+  using DTITubeSpatialObjectPointFieldEnum = DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField;
 #if !defined(ITK_LEGACY_REMOVE)
+  /** Enables backwards compatibility for enum values */
+  using FieldEnumType = DTITubeSpatialObjectPointFieldEnum;
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr FieldEnumType FA = FieldEnumType::FA;
-  static constexpr FieldEnumType ADC = FieldEnumType::ADC;
-  static constexpr FieldEnumType GA = FieldEnumType::GA;
+  static constexpr DTITubeSpatialObjectPointFieldEnum FA = DTITubeSpatialObjectPointFieldEnum::FA;
+  static constexpr DTITubeSpatialObjectPointFieldEnum ADC = DTITubeSpatialObjectPointFieldEnum::ADC;
+  static constexpr DTITubeSpatialObjectPointFieldEnum GA = DTITubeSpatialObjectPointFieldEnum::GA;
 #endif
 
   /** Constructor. This one defines the number of dimensions in the
@@ -89,67 +104,59 @@ public:
   void
   SetTensorMatrix(const float * matrix)
   {
-    for (unsigned int i = 0; i < 6; i++)
+    for (unsigned int i = 0; i < 6; ++i)
     {
       m_TensorMatrix[i] = matrix[i];
     }
   }
 
-  const float *
+  [[nodiscard]] const float *
   GetTensorMatrix() const
   {
     return m_TensorMatrix;
   }
 
-  /** Copy one DTITubeSpatialObjectPoint to another */
-  Self &
-  operator=(const DTITubeSpatialObjectPoint & rhs);
-
-  /** Add a field to the point list */
+  /** Add a field to the point list. */
   void
   AddField(const char * name, float value);
 
-  /** Add a field to the point list */
+  /** Add a field to the point list. */
   void
-  AddField(FieldEnumType name, float value);
+  AddField(DTITubeSpatialObjectPointFieldEnum name, float value);
 
-  /** Set a field value */
+  /** Set a field value. */
   void
-  SetField(FieldEnumType name, float value);
+  SetField(DTITubeSpatialObjectPointFieldEnum name, float value);
 
   void
   SetField(const char * name, float value);
 
-  /** Return the list of extra fields */
-  const FieldListType &
+  /** Get the list of fields. */
+  [[nodiscard]] const FieldListType &
   GetFields() const
   {
     return m_Fields;
   }
 
-  /** Return the value of the specific fiedls */
+  /** Get the value of the specified field. */
   float
   GetField(const char * name) const;
 
-  float
-  GetField(FieldEnumType name) const;
+  [[nodiscard]] float
+  GetField(DTITubeSpatialObjectPointFieldEnum name) const;
 
 protected:
-  float         m_TensorMatrix[6];
-  FieldListType m_Fields;
+  float         m_TensorMatrix[6]{};
+  FieldListType m_Fields{};
 
   /** Print the object */
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
-  /** Translate the enum to char */
-  std::string
-  TranslateEnumToChar(FieldEnumType name) const;
+  /** Translate the enum to a string. */
+  [[nodiscard]] std::string
+  TranslateEnumToChar(DTITubeSpatialObjectPointFieldEnum name) const;
 };
-
-/** Define how to print enumerations */
-extern ITKSpatialObjects_EXPORT std::ostream &
-                                operator<<(std::ostream & out, const DTITubeSpatialObjectPointFieldEnumType value);
 } // end of namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

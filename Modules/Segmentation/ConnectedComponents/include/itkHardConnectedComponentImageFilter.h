@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,7 +49,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT HardConnectedComponentImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HardConnectedComponentImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(HardConnectedComponentImageFilter);
 
   /**
    * Standard class typedef's
@@ -83,7 +83,7 @@ public:
   /**
    * Run-time type information (and related methods)
    */
-  itkTypeMacro(HardConnectedComponentImageFilter, ImageToImageFilter);
+  itkOverrideGetNameOfClassMacro(HardConnectedComponentImageFilter);
 
   /**
    * Method for creation through the object factory.
@@ -97,16 +97,12 @@ public:
     m_Seeds.push_front(seed);
   }
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<InputImageDimension, ImageDimension>));
   itkConceptMacro(IntConvertibleToOutputCheck, (Concept::Convertible<int, OutputPixelType>));
   itkConceptMacro(UnsignedShortConvertibleToOutputCheck, (Concept::Convertible<unsigned short, OutputPixelType>));
   itkConceptMacro(OutputEqualityComparableCheck, (Concept::EqualityComparable<OutputPixelType>));
   itkConceptMacro(UnsignedCharConvertibleToOutputCheck, (Concept::Convertible<unsigned char, OutputPixelType>));
   itkConceptMacro(OutputIncrementDecrementOperatorsCheck, (Concept::IncrementDecrementOperators<OutputPixelType>));
-  // End concept checking
-#endif
 
 protected:
   HardConnectedComponentImageFilter() = default;
@@ -125,7 +121,7 @@ protected:
   }
 
 private:
-  ListType m_Seeds;
+  ListType m_Seeds{};
 };
 } // end namespace itk
 

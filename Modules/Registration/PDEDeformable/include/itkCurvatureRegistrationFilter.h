@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,7 +21,7 @@
 #include "itkPDEDeformableRegistrationFilter.h"
 #include "itkMeanSquareRegistrationFunction.h"
 
-#if !defined(ITK_USE_CUFFTW) && defined(ITK_USE_FFTWF) || defined(ITK_USE_FFTWD)
+#if !defined(ITK_USE_CUFFTW) && (defined(ITK_USE_FFTWF) || defined(ITK_USE_FFTWD))
 #  include "fftw3.h"
 
 namespace itk
@@ -30,10 +30,7 @@ namespace itk
  * \brief Deformably register two images using the fast curvature algorithm.
  *
  * CurvatureRegistrationFilter implements the fast (i.e., O(n log n) )
- * registration method described in B. Fischer and J. Modersitzki,
- * "A unified approach to fast image registration and a new curvature
- * based registration technique," Linear Algebra and its Applications,
- * vol. 380, pp. 107-124, 2004.
+ * registration method described in \cite fischer2004.
  *
  * A deformation field is represented as a image whose pixel type is some
  * vector type with at least N elements, where N is the dimension of
@@ -102,7 +99,7 @@ class ITK_TEMPLATE_EXPORT CurvatureRegistrationFilter
   : public PDEDeformableRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(CurvatureRegistrationFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(CurvatureRegistrationFilter);
 
   /** Standard class type aliases. */
   using Self = CurvatureRegistrationFilter;
@@ -113,24 +110,24 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(CurvatureRegistrationFilter, PDEDeformableRegistrationFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(CurvatureRegistrationFilter);
 
   /** Inherit types from superclass. */
-  using TimeStepType = typename Superclass::TimeStepType;
+  using typename Superclass::TimeStepType;
 
   /** FixedImage image type. */
-  using FixedImageType = typename Superclass::FixedImageType;
-  using FixedImagePointer = typename Superclass::FixedImagePointer;
+  using typename Superclass::FixedImageType;
+  using typename Superclass::FixedImagePointer;
   static constexpr unsigned int ImageDimension = FixedImageType::ImageDimension;
 
   /** MovingImage image type. */
-  using MovingImageType = typename Superclass::MovingImageType;
-  using MovingImagePointer = typename Superclass::MovingImagePointer;
+  using typename Superclass::MovingImageType;
+  using typename Superclass::MovingImagePointer;
 
   /** Deformation field type. */
-  using DisplacementFieldType = typename Superclass::DisplacementFieldType;
-  using DisplacementFieldPointer = typename Superclass::DisplacementFieldPointer;
+  using typename Superclass::DisplacementFieldType;
+  using typename Superclass::DisplacementFieldPointer;
 
   using DisplacementFieldPixelType = typename TDisplacementField::PixelType;
   using DisplacementFieldComponentType = typename DisplacementFieldPixelType::ValueType;
@@ -151,7 +148,7 @@ public:
   using DisplacementFieldComponentImagePointer = typename DisplacementFieldComponentImageType::Pointer;
 
   /** FiniteDifferenceFunction type. */
-  using FiniteDifferenceFunctionType = typename Superclass::FiniteDifferenceFunctionType;
+  using typename Superclass::FiniteDifferenceFunctionType;
 
   /** CurvatureRegistrationFilterFunction type. */
   using RegistrationFunctionType = TImageForceFunction;
@@ -172,7 +169,7 @@ public:
 
   /** Get the metric value. The metric value is the mean square difference
    * in intensity between the fixed image and transforming moving image
-   * computed over the the overlapping region between the two images.
+   * computed over the overlapping region between the two images.
    * This is value is only available for the previous iteration and
    * NOT the current iteration. */
   virtual double
@@ -193,19 +190,19 @@ protected:
   ApplyUpdate(const TimeStepType & dt) override;
 
 private:
-  unsigned int m_FixedImageDimensions[ImageDimension];
+  unsigned int m_FixedImageDimensions[ImageDimension]{};
 
-  RealTypeDFT * m_DisplacementFieldComponentImage;
-  RealTypeDFT * m_DisplacementFieldComponentImageDCT;
+  RealTypeDFT * m_DisplacementFieldComponentImage{};
+  RealTypeDFT * m_DisplacementFieldComponentImageDCT{};
 
-  float m_ConstraintWeight;
+  float m_ConstraintWeight{};
 
-  fftw_plan m_PlanForwardDCT;
-  fftw_plan m_PlanBackwardDCT;
+  fftw_plan m_PlanForwardDCT{};
+  fftw_plan m_PlanBackwardDCT{};
 
-  TimeStepType m_TimeStep;
+  TimeStepType m_TimeStep{};
 
-  RealTypeDFT * m_DiagonalElements[ImageDimension];
+  RealTypeDFT * m_DiagonalElements[ImageDimension]{};
 };
 } // end namespace itk
 

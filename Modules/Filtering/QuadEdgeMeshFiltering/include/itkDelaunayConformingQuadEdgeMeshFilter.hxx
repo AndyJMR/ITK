@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,24 +18,22 @@
 #ifndef itkDelaunayConformingQuadEdgeMeshFilter_hxx
 #define itkDelaunayConformingQuadEdgeMeshFilter_hxx
 
-#include "itkDelaunayConformingQuadEdgeMeshFilter.h"
+#include <array>
 
 namespace itk
 {
 // ---------------------------------------------------------------------
 template <typename TInputMesh, typename TOutputMesh>
 DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::DelaunayConformingQuadEdgeMeshFilter()
-{
-  this->m_NumberOfEdgeFlips = 0;
-  this->m_FlipEdge = FlipEdgeFunctionType::New();
-  this->m_PriorityQueue = PriorityQueueType::New();
-}
+  : m_PriorityQueue(PriorityQueueType::New())
+  , m_FlipEdge(FlipEdgeFunctionType::New())
+{}
 
 // ---------------------------------------------------------------------
 template <typename TInputMesh, typename TOutputMesh>
 DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::~DelaunayConformingQuadEdgeMeshFilter()
 {
-  OutputEdgeCellType * edge;
+  OutputEdgeCellType * edge = nullptr;
 
   while (!m_PriorityQueue->Empty())
   {
@@ -68,7 +66,7 @@ DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::InitializePriorit
 
       if (value > 0.0)
       {
-        PriorityQueueItemType * qi = new PriorityQueueItemType(edge, PriorityType(true, value));
+        auto * qi = new PriorityQueueItemType(edge, PriorityType(true, value));
         m_QueueMapper[edge] = qi;
         m_PriorityQueue->Push(qi);
       }
@@ -88,13 +86,34 @@ DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::InitializePriorit
     }
     else
     {
-      PriorityQueueItemType * qi = new PriorityQueueItemType(edge, PriorityType(false, 0.0));
+      auto * qi = new PriorityQueueItemType(edge, PriorityType(false, 0.0));
       m_QueueMapper[edge] = qi;
       m_PriorityQueue->Push(qi);
     }
 
     ++const_edge_it;
   }
+}
+
+// ---------------------------------------------------------------------
+
+template <typename TInputMesh, typename TOutputMesh>
+void
+DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::ReassignCellData(const OutputCellIdentifier & in,
+                                                                                const OutputCellIdentifier & out)
+{
+
+  if (nullptr == this->GetOutput()->GetCellData())
+  {
+    return;
+  }
+  if (!this->GetOutput()->GetCellData()->IndexExists(in))
+  {
+    return;
+  }
+  const auto cell_data = this->GetOutput()->GetCellData()->ElementAt(in);
+  this->GetOutput()->GetCellData()->DeleteIndex(in);
+  this->GetOutput()->GetCellData()->SetElement(out, cell_data);
 }
 
 // ---------------------------------------------------------------------
@@ -106,14 +125,7 @@ DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::Process()
 
   m_FlipEdge->SetInput(output);
 
-  typename std::vector<OutputQEType *>           list_qe(5);
-  typename std::vector<OutputQEType *>::iterator it;
-
-  OutputEdgeCellType * edge;
-  OutputQEType *       qe;
-  OutputQEType *       e_it;
-
-  CriterionValueType value;
+  std::array<OutputQEType *, 5> list_qe{};
 
   while (!m_PriorityQueue->Empty())
   {
@@ -122,8 +134,8 @@ DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::Process()
       break;
     }
 
-    edge = m_PriorityQueue->Peek()->m_Element;
-    qe = edge->GetQEGeom();
+    OutputEdgeCellType * edge = m_PriorityQueue->Peek()->m_Element;
+    OutputQEType *       qe = edge->GetQEGeom();
 
     list_qe[0] = qe->GetLnext();
     list_qe[1] = qe->GetLprev();
@@ -134,25 +146,33 @@ DelaunayConformingQuadEdgeMeshFilter<TInputMesh, TOutputMesh>::Process()
     delete m_QueueMapper[edge];
     m_QueueMapper.erase(edge);
 
+    const auto il_id = qe->GetLeft();  // Input Left ID
+    const auto ir_id = qe->GetRight(); // Input Right ID
     qe = m_FlipEdge->Evaluate(qe);
+
     if (qe != nullptr)
     {
+      const auto ol_id = qe->GetLeft();  // Output Left ID
+      const auto or_id = qe->GetRight(); // Output Right ID
+
+      this->ReassignCellData(il_id, ol_id);
+      this->ReassignCellData(ir_id, or_id);
+
       ++this->m_NumberOfEdgeFlips;
       list_qe[4] = qe;
 
-      for (it = list_qe.begin(); it != list_qe.end(); ++it)
+      for (OutputQEType * e_it : list_qe)
       {
-        e_it = *it;
         if (e_it)
         {
-          value = Dyer07Criterion(output, e_it);
+          CriterionValueType value = Dyer07Criterion(output, e_it);
           if (value > 0.0)
           {
             edge = output->FindEdgeCell(e_it->GetOrigin(), e_it->GetDestination());
             auto queue_it = m_QueueMapper.find(edge);
             if (queue_it == m_QueueMapper.end())
             {
-              PriorityQueueItemType * qi = new PriorityQueueItemType(edge, PriorityType(true, value));
+              auto * qi = new PriorityQueueItemType(edge, PriorityType(true, value));
               m_QueueMapper[edge] = qi;
               m_PriorityQueue->Push(qi);
             }

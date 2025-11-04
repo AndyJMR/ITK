@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,16 +18,14 @@
 
 #include "itkFEMElement2DC1Beam.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 // Overload the CreateAnother() method.
-::itk::LightObject::Pointer
+itk::LightObject::Pointer
 Element2DC1Beam::CreateAnother() const
 {
-  ::itk::LightObject::Pointer smartPtr;
-  Pointer                     copyPtr = Self::New();
+  itk::LightObject::Pointer smartPtr;
+  Pointer                   copyPtr = Self::New();
 
   copyPtr->SetNode(0, this->GetNode(0));
   copyPtr->SetNode(1, this->GetNode(1));
@@ -39,12 +37,12 @@ Element2DC1Beam::CreateAnother() const
   return smartPtr;
 }
 
-Element2DC1Beam ::Element2DC1Beam()
+Element2DC1Beam::Element2DC1Beam()
   : Superclass()
-  , m_mat(nullptr)
 {}
 
-Element2DC1Beam ::Element2DC1Beam(NodeIDType n1_, NodeIDType n2_, Material::ConstPointer m_)
+Element2DC1Beam::Element2DC1Beam(NodeIDType n1_, NodeIDType n2_, Material::ConstPointer m_)
+  : m_mat(dynamic_cast<const MaterialLinearElasticity *>(m_.GetPointer()))
 {
   // Set the geometrical points
   this->SetNode(0, n1_);
@@ -55,7 +53,6 @@ Element2DC1Beam ::Element2DC1Beam(NodeIDType n1_, NodeIDType n2_, Material::Cons
    * we were given the pointer to the right class.
    * If the material class was incorrect an exception is thrown.
    */
-  m_mat = dynamic_cast<const MaterialLinearElasticity *>(m_.GetPointer());
   if (!m_mat)
   {
     throw FEMExceptionWrongClass(__FILE__, __LINE__, "Element2DC0LinearLineStress::Element2DC0LinearLineStress()");
@@ -63,7 +60,7 @@ Element2DC1Beam ::Element2DC1Beam(NodeIDType n1_, NodeIDType n2_, Material::Cons
 }
 
 void
-Element2DC1Beam ::GetIntegrationPointAndWeight(unsigned int i, VectorType & pt, Float & w, unsigned int order) const
+Element2DC1Beam::GetIntegrationPointAndWeight(unsigned int i, VectorType & pt, Float & w, unsigned int order) const
 {
   // default integration order
   if ((order == 0) || (order >= 9))
@@ -78,7 +75,7 @@ Element2DC1Beam ::GetIntegrationPointAndWeight(unsigned int i, VectorType & pt, 
 }
 
 unsigned int
-Element2DC1Beam ::GetNumberOfIntegrationPoints(unsigned int order) const
+Element2DC1Beam::GetNumberOfIntegrationPoints(unsigned int order) const
 {
   // default integration order
   if ((order == 0) || (order >= 9))
@@ -90,7 +87,7 @@ Element2DC1Beam ::GetNumberOfIntegrationPoints(unsigned int order) const
 }
 
 Element2DC1Beam::VectorType
-Element2DC1Beam ::ShapeFunctions(const VectorType & pt) const
+Element2DC1Beam::ShapeFunctions(const VectorType & pt) const
 {
   // 2D Beam element has four shape functions, but we only
   // define two of them, since we're only interested in
@@ -104,7 +101,7 @@ Element2DC1Beam ::ShapeFunctions(const VectorType & pt) const
 }
 
 void
-Element2DC1Beam ::ShapeFunctionDerivatives(const VectorType &, MatrixType & shapeD) const
+Element2DC1Beam::ShapeFunctionDerivatives(const VectorType &, MatrixType & shapeD) const
 {
   // FIXME: write proper implementation, since we need the 2nd
   //        order derivatives
@@ -113,7 +110,7 @@ Element2DC1Beam ::ShapeFunctionDerivatives(const VectorType &, MatrixType & shap
 }
 
 Element2DC1Beam::Float
-Element2DC1Beam ::JacobianDeterminant(const VectorType &, const MatrixType *) const
+Element2DC1Beam::JacobianDeterminant(const VectorType &, const MatrixType *) const
 {
   // FIXME: this is only temporary implementation, so that GenericBodyLoads
   //        implementation works. Write the proper geometric definition
@@ -129,7 +126,7 @@ Element2DC1Beam ::JacobianDeterminant(const VectorType &, const MatrixType *) co
 }
 
 void
-Element2DC1Beam ::GetStiffnessMatrix(MatrixType & Ke) const
+Element2DC1Beam::GetStiffnessMatrix(MatrixType & Ke) const
 {
   const unsigned int NDOF = this->GetNumberOfDegreesOfFreedom();
 
@@ -262,7 +259,7 @@ Element2DC1Beam ::GetStiffnessMatrix(MatrixType & Ke) const
 }
 
 void
-Element2DC1Beam ::GetMassMatrix(MatrixType & Me) const
+Element2DC1Beam::GetMassMatrix(MatrixType & Me) const
 {
   const unsigned int NDOF = this->GetNumberOfDegreesOfFreedom();
   MatrixType         m(NDOF, NDOF, 0.0);
@@ -349,5 +346,4 @@ Element2DC1Beam::PrintSelf(std::ostream & os, Indent indent) const
   os << indent << "Materials: " << this->m_mat << std::endl;
 }
 
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem

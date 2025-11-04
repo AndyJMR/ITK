@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,36 +28,39 @@
 #ifndef itkBSplineResampleImageFilterBase_hxx
 #define itkBSplineResampleImageFilterBase_hxx
 
-#include "itkBSplineResampleImageFilterBase.h"
+#include "itkPrintHelper.h"
+
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TInputImage, typename TOutputImage>
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::BSplineResampleImageFilterBase()
+  : m_SplineOrder(-1)
 {
-  m_SplineOrder = -1;
   // Because of inheritance the user must explicitly set this for m_SplineOrder
   // != 0.
   this->SetSplineOrder(0);
 }
 
-/**
- * Standard "PrintSelf" method
- */
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
-  os << indent << "Spline Order: " << m_SplineOrder << std::endl;
+
+  os << indent << "SplineOrder: " << m_SplineOrder << std::endl;
+  os << indent << "GSize: " << m_GSize << std::endl;
+  os << indent << "HSize: " << m_HSize << std::endl;
+
+  os << indent << "G: " << m_G << std::endl;
+  os << indent << "H: " << m_H << std::endl;
+
+  os << indent << "Scratch: " << m_Scratch << std::endl;
 }
 
-/**
- * Intializes the Pyramid Spline Filter parameters for an "l2" filter
- */
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::InitializePyramidSplineFilter(int SplineOrder)
@@ -181,10 +184,6 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::SetSplineOrder(int sp
   this->Modified();
 }
 
-/** Reduce1DImage - reduces the vector of data (in) by a
- *     factor of 2 and writes the results to the location specified
- *     by the Iterator (out).  inTraverseSize is the size of the in vector.
- */
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Reduce1DImage(const std::vector<double> & in,
@@ -192,25 +191,19 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Reduce1DImage(const s
                                                                          unsigned int                inTraverseSize,
                                                                          ProgressReporter &          progress)
 {
-  int i1, i2;
+  const unsigned int outTraverseSize = inTraverseSize / 2;
 
-  unsigned int outK, inK;
-  unsigned int outTraverseSize = inTraverseSize / 2;
-
-  inTraverseSize = outTraverseSize * 2; // ensures that an even number is used.
-  unsigned int inModK;                  // number for modulus math of in
-  inModK = inTraverseSize - 1;
-
-  double outVal;
+  inTraverseSize = outTraverseSize * 2;           // ensures that an even number is used.
+  const unsigned int inModK = inTraverseSize - 1; // number for modulus math of in
 
   // TODO:  m_GSize < 2 has not been tested.
   if (m_GSize < 2)
   {
-    for (outK = 0; outK < outTraverseSize; outK++)
+    for (unsigned int outK = 0; outK < outTraverseSize; ++outK)
     {
-      inK = 2 * outK;
-      i2 = inK + 1;
-      if (i2 > (int)inModK)
+      const unsigned int inK = 2 * outK;
+      int                i2 = inK + 1;
+      if (i2 > static_cast<int>(inModK))
       {
         // Original was
         // i2=inModK-i2;
@@ -226,17 +219,17 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Reduce1DImage(const s
 
   else
   {
-    for (outK = 0; outK < outTraverseSize; outK++)
+    for (unsigned int outK = 0; outK < outTraverseSize; ++outK)
     {
-      inK = 2L * outK;
+      const unsigned int inK = 2L * outK;
 
-      outVal = in[inK] * m_G[0];
+      double outVal = in[inK] * m_G[0];
 
-      for (int i = 1; i < m_GSize; i++)
+      for (int i = 1; i < m_GSize; ++i)
       {
         // Calculate indices for left and right of symmetrical filter.
-        i1 = inK - i;
-        i2 = inK + i;
+        int i1 = inK - i;
+        int i2 = inK + i;
         // reflect at boundaries if necessary
         if (i1 < 0)
         {
@@ -245,7 +238,7 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Reduce1DImage(const s
           // if (i1 > inModK)
           // i1=inModK-i1;  //TODO: I don't think this is correct.
         }
-        if (i2 > (int)inModK)
+        if (i2 > static_cast<int>(inModK))
         {
           if (inModK)
           {
@@ -264,10 +257,6 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Reduce1DImage(const s
   }
 }
 
-/** Expand1DImage - expands the vector of data (in) by a
- *     factor of 2 and writes the results to the location specified
- *     by the Iterator (out).  inTraverseSize is the size of the in vector.
- */
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Expand1DImage(const std::vector<double> & in,
@@ -275,22 +264,14 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Expand1DImage(const s
                                                                          unsigned int                inTraverseSize,
                                                                          ProgressReporter &          progress)
 {
-  int i1, i2;
-
-  int          outK;
-  unsigned int inK;
-  unsigned int outTraverseSize = inTraverseSize * 2;
+  const unsigned int outTraverseSize = inTraverseSize * 2;
   // inTraverseSize = outTraverseSize/2;  // ensures that an even number is used.
-  int inModK; // number for modulus math of in
-
-  inModK = inTraverseSize - 1;
-
-  double outVal;
+  const int inModK = inTraverseSize - 1; // number for modulus math of in
 
   // TODO:  m_GSize < 2 has not been tested.
   if (m_HSize < 2)
   {
-    for (inK = 0; inK < inTraverseSize; inK++)
+    for (unsigned int inK = 0; inK < inTraverseSize; ++inK)
     {
       out.Set(static_cast<OutputImagePixelType>(in[inK]));
       ++out;
@@ -302,12 +283,12 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Expand1DImage(const s
 
   else
   {
-    for (outK = 0; outK < (int)outTraverseSize; outK++)
+    for (int outK = 0; outK < static_cast<int>(outTraverseSize); ++outK)
     {
-      outVal = 0.0;
-      for (int k = (outK % 2); k < (int)m_HSize; k += 2)
+      double outVal = 0.0;
+      for (int k = (outK % 2); k < static_cast<int>(m_HSize); k += 2)
       {
-        i1 = (outK - k) / 2;
+        int i1 = (outK - k) / 2;
         if (i1 < 0)
         {
           i1 = (-i1) % inModK;
@@ -317,9 +298,9 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Expand1DImage(const s
         }
         outVal = outVal + m_H[k] * in[i1];
       }
-      for (int k = 2 - (outK % 2); k < (int)m_HSize; k += 2)
+      for (int k = 2 - (outK % 2); k < static_cast<int>(m_HSize); k += 2)
       {
-        i2 = (outK + k) / 2;
+        int i2 = (outK + k) / 2;
         if (i2 > inModK)
         {
           i2 = i2 % inModK;
@@ -338,29 +319,20 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::Expand1DImage(const s
   }
 }
 
-/**  Reduce an Image by a factor of 2 in each dimension.
- */
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ReduceNDImage(OutputImageIterator & outItr)
 {
-  // Set up variables for waking the image regions.
-  RegionType validRegion;
-  SizeType   startSize;
-  SizeType   currentSize;
-
   // Does not support streaming
-  typename Superclass::InputImagePointer inputPtr = const_cast<TInputImage *>(this->GetInput());
-  startSize = inputPtr->GetBufferedRegion().GetSize();
+  const typename Superclass::InputImagePointer inputPtr = const_cast<TInputImage *>(this->GetInput());
+  SizeType                                     startSize = inputPtr->GetBufferedRegion().GetSize();
 
   // Initialize scratchImage space and allocate memory
   InitializeScratch(startSize);
-  typename TOutputImage::Pointer scratchImage;
-  scratchImage = TOutputImage::New();
+  auto scratchImage = TOutputImage::New();
   scratchImage->CopyInformation(inputPtr);
-  RegionType scratchRegion;
-  scratchRegion = inputPtr->GetBufferedRegion();
-  currentSize = startSize;
+  RegionType scratchRegion = inputPtr->GetBufferedRegion();
+  SizeType   currentSize = startSize;
   // scratchImage only needs the 1/2 the space of the original
   // image for the first dimension.
   // TODO: Is dividing by 2 correct or do I need something more complicated for
@@ -372,6 +344,7 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ReduceNDImage(OutputI
   scratchImage->Allocate();
 
   currentSize = startSize;
+  RegionType validRegion;
   validRegion.SetSize(currentSize);
   validRegion.SetIndex(inputPtr->GetBufferedRegion().GetIndex());
 
@@ -386,12 +359,11 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ReduceNDImage(OutputI
    * OutputImage for direct writing into the final variable. */
 
   // The first time through the loop our input image is inputPtr
-  typename TInputImage::ConstPointer workingImage;
-  workingImage = inputPtr;
+  const typename TInputImage::ConstPointer workingImage = inputPtr;
 
-  unsigned int     count = scratchRegion.GetNumberOfPixels() * ImageDimension;
-  ProgressReporter progress(this, 0, count, 10);
-  for (unsigned int n = 0; n < ImageDimension; n++)
+  const unsigned int count = scratchRegion.GetNumberOfPixels() * ImageDimension;
+  ProgressReporter   progress(this, 0, count, 10);
+  for (unsigned int n = 0; n < ImageDimension; ++n)
   {
     // Setup iterators for input image.
     ConstInputImageIterator  inIterator1(workingImage, validRegion);
@@ -455,33 +427,25 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ReduceNDImage(OutputI
   }
 }
 
-/**  Expand an Image by a factor of 2 in each dimension.
- */
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ExpandNDImage(OutputImageIterator & outItr)
 {
   // Set up variables for waking the image regions.
-  RegionType validRegion;
-  SizeType   startSize;
-  SizeType   currentSize;
-
   // Does not support streaming
-  typename Superclass::InputImagePointer inputPtr = const_cast<TInputImage *>(this->GetInput());
-  startSize = inputPtr->GetBufferedRegion().GetSize();
+  const typename Superclass::InputImagePointer inputPtr = const_cast<TInputImage *>(this->GetInput());
+  SizeType                                     startSize = inputPtr->GetBufferedRegion().GetSize();
 
   // Initialize scratchImage space and allocate memory
   InitializeScratch(startSize);
-  typename TOutputImage::Pointer scratchImage;
-  scratchImage = TOutputImage::New();
+  auto scratchImage = TOutputImage::New();
   scratchImage->CopyInformation(inputPtr);
-  RegionType scratchRegion;
-  scratchRegion = inputPtr->GetBufferedRegion();
-  currentSize = startSize;
+  RegionType scratchRegion = inputPtr->GetBufferedRegion();
+  SizeType   currentSize = startSize;
 
   // scratchImage 2 times the space of the original image .
 
-  for (unsigned int n = 0; n < ImageDimension; n++)
+  for (unsigned int n = 0; n < ImageDimension; ++n)
   {
     currentSize[n] = currentSize[n] * 2;
   }
@@ -490,6 +454,7 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ExpandNDImage(OutputI
   scratchImage->Allocate();
 
   currentSize = startSize;
+  RegionType validRegion;
   validRegion.SetSize(currentSize);
   validRegion.SetIndex(inputPtr->GetBufferedRegion().GetIndex());
 
@@ -504,14 +469,13 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ExpandNDImage(OutputI
   **/
 
   // The first time through the loop our input image is m_Image
-  typename TInputImage::ConstPointer workingImage;
-  workingImage = inputPtr;
+  const typename TInputImage::ConstPointer workingImage = inputPtr;
 
-  RegionType workingRegion = validRegion;
+  const RegionType workingRegion = validRegion;
 
-  unsigned int     count = scratchRegion.GetNumberOfPixels() * ImageDimension;
-  ProgressReporter progress(this, 0, count, 10);
-  for (unsigned int n = 0; n < ImageDimension; n++)
+  const unsigned int count = scratchRegion.GetNumberOfPixels() * ImageDimension;
+  ProgressReporter   progress(this, 0, count, 10);
+  for (unsigned int n = 0; n < ImageDimension; ++n)
   {
     // Setup iterators for input image.
     ConstInputImageIterator  inIterator1(workingImage, workingRegion);
@@ -571,14 +535,13 @@ BSplineResampleImageFilterBase<TInputImage, TOutputImage>::ExpandNDImage(OutputI
   }
 }
 
-// Allocate scratch space
 template <typename TInputImage, typename TOutputImage>
 void
 BSplineResampleImageFilterBase<TInputImage, TOutputImage>::InitializeScratch(SizeType DataLength)
 {
   unsigned int maxLength = 0;
 
-  for (unsigned int n = 0; n < ImageDimension; n++)
+  for (unsigned int n = 0; n < ImageDimension; ++n)
   {
     if (DataLength[n] > maxLength)
     {

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,13 +36,15 @@ template <typename TMesh,
 class QuadEdgeMeshDecimationCriterion : public Object
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(QuadEdgeMeshDecimationCriterion);
+
   using Self = QuadEdgeMeshDecimationCriterion;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
   using Superclass = Object;
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(QuadEdgeMeshDecimationCriterion, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(QuadEdgeMeshDecimationCriterion);
 
   using MeshType = TMesh;
   using ElementType = TElement;
@@ -64,6 +66,7 @@ public:
     this->m_MeasureBound = bound;
   }
 
+  itkBooleanMacro(TopologicalChange);
   itkGetConstMacro(TopologicalChange, bool);
   itkSetMacro(TopologicalChange, bool);
 
@@ -72,35 +75,28 @@ public:
 
 protected:
   QuadEdgeMeshDecimationCriterion()
-  {
-    this->m_TopologicalChange = true;
-    this->m_SizeCriterion = true;
-    this->m_NumberOfElements = 0;
-    this->m_MeasureBound = itk::NumericTraits<MeasureType>::ZeroValue();
-  }
+    : m_TopologicalChange(true)
+    , m_SizeCriterion(true)
+    , m_MeasureBound(MeasureType{})
+  {}
 
   ~QuadEdgeMeshDecimationCriterion() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override
   {
     Superclass::PrintSelf(os, indent);
-    os << indent << "TopologicalChange: " << (m_TopologicalChange ? "On" : "Off") << std::endl;
-    os << indent << "SizeCriterion: " << (m_SizeCriterion ? "On" : "Off") << std::endl;
+    itkPrintSelfBooleanMacro(TopologicalChange);
+    itkPrintSelfBooleanMacro(SizeCriterion);
     os << indent << "NumberOfElements: " << m_NumberOfElements << std::endl;
     os << indent << "MeasureBound: " << m_MeasureBound << std::endl;
   }
 
-  bool m_TopologicalChange;
-  bool m_SizeCriterion;
+  bool m_TopologicalChange{};
+  bool m_SizeCriterion{};
 
-  SizeValueType m_NumberOfElements;
+  SizeValueType m_NumberOfElements{};
 
-  MeasureType m_MeasureBound;
-
-private:
-  QuadEdgeMeshDecimationCriterion(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
+  MeasureType m_MeasureBound{};
 };
 
 /**
@@ -113,40 +109,40 @@ template <typename TMesh,
           typename TMeasure = double,
           typename TPriorityQueueWrapper =
             MinPriorityQueueElementWrapper<typename TMesh::QEType *, std::pair<bool, TMeasure>>>
-class NumberOfPointsCriterion : public QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>
+class ITK_TEMPLATE_EXPORT NumberOfPointsCriterion
+  : public QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(NumberOfPointsCriterion);
+
   using Self = NumberOfPointsCriterion;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
   using Superclass = QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>;
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(NumberOfPointsCriterion, QuadEdgeMeshDecimationCriterion);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(NumberOfPointsCriterion);
 
   /** New macro for creation of through a Smart Pointer   */
   itkNewMacro(Self);
 
-  using MeshType = typename Superclass::MeshType;
-  using ElementType = typename Superclass::ElementType;
-  using MeasureType = typename Superclass::MeasureType;
-  using PriorityQueueWrapperType = typename Superclass::PriorityQueueWrapperType;
-  using PriorityType = typename Superclass::PriorityType;
+  using typename Superclass::MeshType;
+  using typename Superclass::ElementType;
+  using typename Superclass::MeasureType;
+  using typename Superclass::PriorityQueueWrapperType;
+  using typename Superclass::PriorityType;
 
   inline bool
-  is_satisfied(MeshType * iMesh, const ElementType & itkNotUsed(iElement), const MeasureType & itkNotUsed(iValue)) const
+  is_satisfied(MeshType *          iMesh,
+               const ElementType & itkNotUsed(iElement),
+               const MeasureType & itkNotUsed(iValue)) const override
   {
-    return (iMesh->GetNumberOfPoints() <= this->m_NumberOfElements);
+    return iMesh->GetNumberOfPoints() <= this->m_NumberOfElements;
   }
 
 protected:
   NumberOfPointsCriterion() = default;
-  ~NumberOfPointsCriterion() = default;
-
-private:
-  NumberOfPointsCriterion(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
+  ~NumberOfPointsCriterion() override = default;
 };
 
 /**
@@ -159,43 +155,41 @@ template <typename TMesh,
           typename TMeasure = double,
           typename TPriorityQueueWrapper =
             MinPriorityQueueElementWrapper<typename TMesh::QEType *, std::pair<bool, TMeasure>>>
-class NumberOfFacesCriterion : public QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>
+class ITK_TEMPLATE_EXPORT NumberOfFacesCriterion
+  : public QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(NumberOfFacesCriterion);
+
   using Self = NumberOfFacesCriterion;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
   using Superclass = QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>;
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(NumberOfFacesCriterion, QuadEdgeMeshDecimationCriterion);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(NumberOfFacesCriterion);
 
   /** New macro for creation of through a Smart Pointer   */
   itkNewMacro(Self);
 
-  using MeshType = typename Superclass::MeshType;
+  using typename Superclass::MeshType;
   using CellsContainerConstIterator = typename MeshType::CellsContainerConstIterator;
-  using ElementType = typename Superclass::ElementType;
-  using MeasureType = typename Superclass::MeasureType;
-  using PriorityQueueWrapperType = typename Superclass::PriorityQueueWrapperType;
-  using PriorityType = typename Superclass::PriorityType;
+  using typename Superclass::ElementType;
+  using typename Superclass::MeasureType;
+  using typename Superclass::PriorityQueueWrapperType;
+  using typename Superclass::PriorityType;
 
   bool
   is_satisfied(MeshType *          iMesh,
                const ElementType & itkNotUsed(iElement),
                const MeasureType & itkNotUsed(iValue)) const override
   {
-    return (iMesh->GetNumberOfFaces() <= this->m_NumberOfElements);
+    return iMesh->GetNumberOfFaces() <= this->m_NumberOfElements;
   }
 
 protected:
   NumberOfFacesCriterion() = default;
   ~NumberOfFacesCriterion() override = default;
-
-private:
-  NumberOfFacesCriterion(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
 };
 
 /**
@@ -212,30 +206,32 @@ class MaxMeasureBoundCriterion
   : public QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(MaxMeasureBoundCriterion);
+
   using Self = MaxMeasureBoundCriterion;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
   using Superclass = QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>;
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(MaxMeasureBoundCriterion, QuadEdgeMeshDecimationCriterion);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MaxMeasureBoundCriterion);
 
   /** New macro for creation of through a Smart Pointer   */
   itkNewMacro(Self);
 
-  using MeshType = typename Superclass::MeshType;
+  using typename Superclass::MeshType;
   using CellsContainerConstIterator = typename MeshType::CellsContainerConstIterator;
-  using ElementType = typename Superclass::ElementType;
-  using MeasureType = typename Superclass::MeasureType;
-  using PriorityQueueWrapperType = typename Superclass::PriorityQueueWrapperType;
-  using PriorityType = typename Superclass::PriorityType;
+  using typename Superclass::ElementType;
+  using typename Superclass::MeasureType;
+  using typename Superclass::PriorityQueueWrapperType;
+  using typename Superclass::PriorityType;
 
   bool
   is_satisfied(MeshType *          itkNotUsed(iMesh),
                const ElementType & itkNotUsed(iElement),
                const MeasureType & iValue) const override
   {
-    return (iValue <= this->m_MeasureBound);
+    return iValue <= this->m_MeasureBound;
   }
 
 protected:
@@ -243,11 +239,6 @@ protected:
     : Superclass()
   {}
   ~MaxMeasureBoundCriterion() override = default;
-
-private:
-  MaxMeasureBoundCriterion(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
 };
 
 /**
@@ -264,38 +255,35 @@ class MinMeasureBoundCriterion
   : public QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(MinMeasureBoundCriterion);
+
   using Self = MinMeasureBoundCriterion;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
   using Superclass = QuadEdgeMeshDecimationCriterion<TMesh, TElement, TMeasure, TPriorityQueueWrapper>;
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(MinMeasureBoundCriterion, QuadEdgeMeshDecimationCriterion);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MinMeasureBoundCriterion);
 
   /** New macro for creation of through a Smart Pointer   */
   itkNewMacro(Self);
 
-  using MeshType = typename Superclass::MeshType;
+  using typename Superclass::MeshType;
   using CellsContainerConstIterator = typename MeshType::CellsContainerConstIterator;
-  using ElementType = typename Superclass::ElementType;
-  using MeasureType = typename Superclass::MeasureType;
-  using PriorityQueueWrapperType = typename Superclass::PriorityQueueWrapperType;
-  using PriorityType = typename Superclass::PriorityType;
+  using typename Superclass::ElementType;
+  using typename Superclass::MeasureType;
+  using typename Superclass::PriorityQueueWrapperType;
+  using typename Superclass::PriorityType;
 
   inline bool
-  is_satisfied(MeshType *, const ElementType &, const MeasureType & iValue) const
+  is_satisfied(MeshType *, const ElementType &, const MeasureType & iValue) const override
   {
-    return (iValue >= this->m_MeasureBound);
+    return iValue >= this->m_MeasureBound;
   }
 
 protected:
   MinMeasureBoundCriterion() = default;
-  ~MinMeasureBoundCriterion() = default;
-
-private:
-  MinMeasureBoundCriterion(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
+  ~MinMeasureBoundCriterion() override = default;
 };
 } // namespace itk
 

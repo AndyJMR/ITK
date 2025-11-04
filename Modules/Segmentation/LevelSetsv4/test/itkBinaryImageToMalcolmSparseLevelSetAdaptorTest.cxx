@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,17 +19,20 @@
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
 #include "itkBinaryImageToLevelSetImageAdaptor.h"
+#include "itkTestingMacros.h"
 
 int
 itkBinaryImageToMalcolmSparseLevelSetAdaptorTest(int argc, char * argv[])
 {
   if (argc < 3)
   {
-    std::cerr << "Missing Arguments" << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage:" << std::endl;
+    std::cerr << itkNameOfTestExecutableMacro(argv) << " inputFilename outputFilename [debugPrint]" << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using InputPixelType = unsigned char;
   bool debugPrint = false;
@@ -41,56 +44,53 @@ itkBinaryImageToMalcolmSparseLevelSetAdaptorTest(int argc, char * argv[])
   using InputImageType = itk::Image<InputPixelType, Dimension>;
   using InputReaderType = itk::ImageFileReader<InputImageType>;
 
-  InputReaderType::Pointer reader = InputReaderType::New();
+  auto reader = InputReaderType::New();
   reader->SetFileName(argv[1]);
   try
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << err << std::endl;
     return EXIT_FAILURE;
   }
-  InputImageType::Pointer input = reader->GetOutput();
+  const InputImageType::Pointer input = reader->GetOutput();
   std::cout << "Input image read" << std::endl;
 
   using LevelSetType = itk::MalcolmSparseLevelSetImage<Dimension>;
   using BinaryToSparseAdaptorType = itk::BinaryImageToLevelSetImageAdaptor<InputImageType, LevelSetType>;
 
-  BinaryToSparseAdaptorType::Pointer adaptor = BinaryToSparseAdaptorType::New();
+  auto adaptor = BinaryToSparseAdaptorType::New();
   adaptor->SetInputImage(input);
   adaptor->Initialize();
   std::cout << "Finished converting to sparse format" << std::endl;
 
-  LevelSetType::Pointer sparseLevelSet = adaptor->GetModifiableLevelSet();
+  const LevelSetType::Pointer sparseLevelSet = adaptor->GetModifiableLevelSet();
 
   using StatusImageType = itk::Image<signed char, Dimension>;
-  StatusImageType::Pointer statusImage = StatusImageType::New();
+  auto statusImage = StatusImageType::New();
   statusImage->SetRegions(input->GetLargestPossibleRegion());
   statusImage->CopyInformation(input);
-  statusImage->Allocate();
-  statusImage->FillBuffer(0);
+  statusImage->AllocateInitialized();
 
   using StatusIteratorType = itk::ImageRegionIteratorWithIndex<StatusImageType>;
   StatusIteratorType sIt(statusImage, statusImage->GetLargestPossibleRegion());
   sIt.GoToBegin();
 
-  StatusImageType::IndexType idx;
-
   while (!sIt.IsAtEnd())
   {
-    idx = sIt.GetIndex();
+    const StatusImageType::IndexType idx = sIt.GetIndex();
     sIt.Set(sparseLevelSet->Evaluate(idx));
     if (debugPrint)
     {
-      std::cout << int(sparseLevelSet->Evaluate(idx)) << std::endl;
+      std::cout << static_cast<int>(sparseLevelSet->Evaluate(idx)) << std::endl;
     }
     ++sIt;
   }
 
   using StatusWriterType = itk::ImageFileWriter<StatusImageType>;
-  StatusWriterType::Pointer writer = StatusWriterType::New();
+  auto writer = StatusWriterType::New();
   writer->SetFileName(argv[2]);
   writer->SetInput(statusImage);
 
@@ -98,7 +98,7 @@ itkBinaryImageToMalcolmSparseLevelSetAdaptorTest(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << err << std::endl;
     return EXIT_FAILURE;
@@ -109,15 +109,15 @@ itkBinaryImageToMalcolmSparseLevelSetAdaptorTest(int argc, char * argv[])
 
   while (lIt != layer.end())
   {
-    std::cout << lIt->first << ' ' << int(lIt->second) << std::endl;
+    std::cout << lIt->first << ' ' << static_cast<int>(lIt->second) << std::endl;
     ++lIt;
   }
 
   using LabelObjectType = itk::LabelObject<unsigned long, 2>;
   using LabelObjectPointer = LabelObjectType::Pointer;
 
-  LabelObjectPointer labelObject = LabelObjectType::New();
-  LabelObjectPointer labelObjectSrc = sparseLevelSet->GetAsLabelObject<unsigned long>();
+  const LabelObjectPointer labelObject = LabelObjectType::New();
+  const LabelObjectPointer labelObjectSrc = sparseLevelSet->GetAsLabelObject<unsigned long>();
   labelObject->CopyAllFrom<LabelObjectType>(labelObjectSrc);
   labelObject->SetLabel(sparseLevelSet->PlusOneLayer());
 

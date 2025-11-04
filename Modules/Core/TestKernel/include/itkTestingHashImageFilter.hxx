@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,19 +18,15 @@
 #ifndef itkTestingHashImageFilter_hxx
 #define itkTestingHashImageFilter_hxx
 
-#include "itkTestingHashImageFilter.h"
 #include "itkByteSwapper.h"
 
 #include "itksys/MD5.h"
 
-namespace itk
-{
-namespace Testing
+namespace itk::Testing
 {
 
 template <typename TImageType>
 HashImageFilter<TImageType>::HashImageFilter()
-  : m_HashFunction(MD5)
 {
   // create data object
   this->ProcessObject::SetNthOutput(1, this->MakeOutput(1).GetPointer());
@@ -40,8 +36,8 @@ HashImageFilter<TImageType>::HashImageFilter()
 
 
 template <typename TImageType>
-typename HashImageFilter<TImageType>::DataObjectPointer
-HashImageFilter<TImageType>::MakeOutput(DataObjectPointerArraySizeType idx)
+auto
+HashImageFilter<TImageType>::MakeOutput(DataObjectPointerArraySizeType idx) -> DataObjectPointer
 {
   if (idx == 1)
   {
@@ -67,40 +63,37 @@ HashImageFilter<TImageType>::AfterThreadedGenerateData()
 
   try
   {
-    typename ImageType::ConstPointer input = this->GetInput();
+    const typename ImageType::ConstPointer input = this->GetInput();
 
     // make a good guess about the number of components in each pixel
     size_t numberOfComponent = sizeof(PixelType) / sizeof(ValueType);
 
     if (strcmp(input->GetNameOfClass(), "VectorImage") == 0)
     {
-      // spacial case for VectorImages
+      // special case for VectorImages
       numberOfComponent = ImageType::AccessorFunctorType::GetVectorLength(input);
     }
     else if (sizeof(PixelType) % sizeof(ValueType) != 0)
     {
-      itkExceptionMacro("Unsupported data type for hashing!");
+      itkExceptionStringMacro("Unsupported data type for hashing!");
     }
 
     // we feel bad about accessing the data this way
-    auto * buffer = static_cast<ValueType *>(const_cast<void *>((const void *)input->GetBufferPointer()));
+    const void * const buffer = input->GetBufferPointer();
 
-    typename ImageType::RegionType largestRegion = input->GetBufferedRegion();
-    const size_t                   numberOfValues = largestRegion.GetNumberOfPixels() * numberOfComponent;
-
+    const typename ImageType::RegionType largestRegion = input->GetBufferedRegion();
+    const size_t                         numberOfValues = largestRegion.GetNumberOfPixels() * numberOfComponent;
 
     // Possible byte swap so we always calculate on little endian data
-    if (Swapper::SystemIsBigEndian())
-    {
-      Swapper::SwapRangeFromSystemToLittleEndian(buffer, static_cast<typename Swapper::BufferSizeType>(numberOfValues));
-    }
+    const auto ByteSwapBigEndian = [buffer, numberOfValues] {
+      Swapper::SwapRangeFromSystemToLittleEndian(static_cast<ValueType *>(const_cast<void *>(buffer)),
+                                                 static_cast<typename Swapper::BufferSizeType>(numberOfValues));
+    };
 
-    itksysMD5_Append(md5, (unsigned char *)buffer, static_cast<int>(numberOfValues * sizeof(ValueType)));
-
-    if (Swapper::SystemIsBigEndian())
-    {
-      Swapper::SwapRangeFromSystemToLittleEndian(buffer, static_cast<typename Swapper::BufferSizeType>(numberOfValues));
-    }
+    ByteSwapBigEndian();
+    itksysMD5_Append(
+      md5, static_cast<const unsigned char *>(buffer), static_cast<int>(numberOfValues * sizeof(ValueType)));
+    ByteSwapBigEndian();
 
     ////////
     // NOTE: THIS IS NOT A nullptr TERMINATED STRING!!!
@@ -114,7 +107,7 @@ HashImageFilter<TImageType>::AfterThreadedGenerateData()
   }
   catch (...)
   {
-    // free all resources when an exception occours
+    // free all resources when an exception occurs
     itksysMD5_Delete(md5);
     throw;
   }
@@ -145,7 +138,6 @@ HashImageFilter<TImageType>::PrintSelf(std::ostream & os, Indent indent) const
   os << indent << "HashFunction: " << m_HashFunction << std::endl;
 }
 
-} // end namespace Testing
-} // end namespace itk
+} // namespace itk::Testing
 
 #endif // itkTestingHashImageFilter_hxx

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,9 @@
 #ifndef itkTransformToDisplacementFieldFilter_hxx
 #define itkTransformToDisplacementFieldFilter_hxx
 
-#include "itkTransformToDisplacementFieldFilter.h"
 
 #include "itkIdentityTransform.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkImageScanlineIterator.h"
 
@@ -102,8 +101,8 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::SetInput
 }
 
 template <typename TOutputImage, typename TParametersValueType>
-const typename TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::TransformInputType *
-TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::GetInput() const
+auto
+TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::GetInput() const -> const TransformInputType *
 {
   return itkDynamicCastInDebugMode<const TransformInputType *>(this->GetPrimaryInput());
 }
@@ -128,9 +127,7 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::Generate
   }
   else
   {
-    typename TOutputImage::RegionType outputLargestPossibleRegion;
-    outputLargestPossibleRegion.SetSize(m_Size);
-    outputLargestPossibleRegion.SetIndex(m_OutputStartIndex);
+    const typename TOutputImage::RegionType outputLargestPossibleRegion(m_OutputStartIndex, m_Size);
     output->SetLargestPossibleRegion(outputLargestPossibleRegion);
   }
 
@@ -180,19 +177,17 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::Nonlinea
   OutputImageType *     output = this->GetOutput();
   const TransformType * transform = this->GetInput()->Get();
 
-  // Create an iterator that will walk the output region for this thread.
-  using OutputIteratorType = ImageScanlineIterator<TOutputImage>;
-  OutputIteratorType outIt(output, outputRegionForThread);
-
   // Define a few variables that will be used to translate from an input pixel
   // to an output pixel
-  PointType outputPoint;      // Coordinates of output pixel
-  PointType transformedPoint; // Coordinates of transformed pixel
-  PixelType displacement;     // the difference
+  PointType outputPoint;       // Coordinates of output pixel
+  PointType transformedPoint;  // Coordinates of transformed pixel
+  PixelType displacementPixel; // the difference, cast to pixel type
 
-  // Walk the output region
-  outIt.GoToBegin();
-  while (!outIt.IsAtEnd())
+
+  TotalProgressReporter progress(this, output->GetRequestedRegion().GetNumberOfPixels());
+
+  // Walk the output region for this thread.
+  for (ImageScanlineIterator outIt(output, outputRegionForThread); !outIt.IsAtEnd(); outIt.NextLine())
   {
     while (!outIt.IsAtEndOfLine())
     {
@@ -202,11 +197,16 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::Nonlinea
       // Compute corresponding input pixel position
       transformedPoint = transform->TransformPoint(outputPoint);
 
-      displacement = transformedPoint - outputPoint;
-      outIt.Set(displacement);
+      const typename PointType::VectorType displacementVector = transformedPoint - outputPoint;
+      // Cast PointType -> PixelType
+      for (IndexValueType idx = 0; idx < ImageDimension; ++idx)
+      {
+        displacementPixel[idx] = static_cast<typename PixelType::ValueType>(displacementVector[idx]);
+      }
+      outIt.Set(displacementPixel);
       ++outIt;
     }
-    outIt.NextLine();
+    progress.Completed(outputRegionForThread.GetSize()[0]);
   }
 }
 
@@ -222,18 +222,13 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::LinearTh
 
   const OutputImageRegionType & largestPossibleRegion = outputPtr->GetLargestPossibleRegion();
 
-  // Create an iterator that will walk the output region for this thread.
-  using OutputIteratorType = ImageScanlineIterator<TOutputImage>;
-  OutputIteratorType outIt(outputPtr, outputRegionForThread);
-
   // Define a few indices that will be used to translate from an input pixel
   // to an output pixel
   PointType outputPoint; // Coordinates of current output pixel
   PointType inputPoint;
 
-
-  // loop over the vector image
-  while (!outIt.IsAtEnd())
+  // Loop over the vector image, walk the output region for this thread.
+  for (ImageScanlineIterator outIt(outputPtr, outputRegionForThread); !outIt.IsAtEnd(); outIt.NextLine())
   {
 
     // Compare with the ResampleImageFilter
@@ -258,7 +253,7 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::LinearTh
     {
       // Perform linear interpolation between startIndex and endIndex
       const double alpha =
-        (scanlineIndex - largestPossibleRegion.GetIndex(0)) / double(largestPossibleRegion.GetSize(0));
+        (scanlineIndex - largestPossibleRegion.GetIndex(0)) / static_cast<double>(largestPossibleRegion.GetSize(0));
       const double oneMinusAlpha = 1.0 - alpha;
 
       PixelType displacement;
@@ -272,8 +267,6 @@ TransformToDisplacementFieldFilter<TOutputImage, TParametersValueType>::LinearTh
       ++outIt;
       ++scanlineIndex;
     }
-
-    outIt.NextLine();
   }
 }
 

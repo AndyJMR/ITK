@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,28 +24,60 @@
 
 namespace itk
 {
-/** \class RGBColormapFilterEnumType
+/** \class ScalarToRGBColormapImageFilterEnums
+ * \brief Contains all enum classes for ScalarToRGBColormapImageFilter class
  * \ingroup ITKColormap
- * Enum type that provides for an easy interface to existing colormaps. */
-enum class RGBColormapFilterEnumType : uint8_t
+ */
+class ScalarToRGBColormapImageFilterEnums
 {
-  Red,
-  Green,
-  Blue,
-  Grey,
-  Hot,
-  Cool,
-  Spring,
-  Summer,
-  Autumn,
-  Winter,
-  Copper,
-  Jet,
-  HSV,
-  OverUnder
+public:
+  /** \class RGBColormapFilter
+   * \ingroup ITKColormap
+   * Enum type that provides for an easy interface to existing colormaps. */
+  enum class RGBColormapFilter : uint8_t
+  {
+    Red,
+    Green,
+    Blue,
+    Grey,
+    Hot,
+    Cool,
+    Spring,
+    Summer,
+    Autumn,
+    Winter,
+    Copper,
+    Jet,
+    HSV,
+    OverUnder
+  };
 };
+#if !defined(ITK_LEGACY_REMOVE)
+using RGBColormapFilterEnum = ScalarToRGBColormapImageFilterEnums::RGBColormapFilter;
+using RGBColormapFilterEnumType = ScalarToRGBColormapImageFilterEnums::RGBColormapFilter;
+// We need to expose the enum values at the class level
+// for backwards compatibility
+static constexpr RGBColormapFilterEnum Red = RGBColormapFilterEnum::Red;
+static constexpr RGBColormapFilterEnum Green = RGBColormapFilterEnum::Green;
+static constexpr RGBColormapFilterEnum Blue = RGBColormapFilterEnum::Blue;
+static constexpr RGBColormapFilterEnum Grey = RGBColormapFilterEnum::Grey;
+static constexpr RGBColormapFilterEnum Hot = RGBColormapFilterEnum::Hot;
+static constexpr RGBColormapFilterEnum Cool = RGBColormapFilterEnum::Cool;
+static constexpr RGBColormapFilterEnum Spring = RGBColormapFilterEnum::Spring;
+static constexpr RGBColormapFilterEnum Summer = RGBColormapFilterEnum::Summer;
+static constexpr RGBColormapFilterEnum Autumn = RGBColormapFilterEnum::Autumn;
+static constexpr RGBColormapFilterEnum Winter = RGBColormapFilterEnum::Winter;
+static constexpr RGBColormapFilterEnum Copper = RGBColormapFilterEnum::Copper;
+static constexpr RGBColormapFilterEnum Jet = RGBColormapFilterEnum::Jet;
+static constexpr RGBColormapFilterEnum HSV = RGBColormapFilterEnum::HSV;
+static constexpr RGBColormapFilterEnum OverUnder = RGBColormapFilterEnum::OverUnder;
+#endif
+/** Define how to print enumerations */
+extern ITKColormap_EXPORT std::ostream &
+operator<<(std::ostream & out, const ScalarToRGBColormapImageFilterEnums::RGBColormapFilter value);
 
-/** \class ScalarToRGBColormapImageFilter
+/**
+ * \class ScalarToRGBColormapImageFilter
  * \brief Implements pixel-wise intensity->rgb mapping operation on one image.
  *
  * This class is parameterized over the type of the input image and
@@ -53,9 +85,9 @@ enum class RGBColormapFilterEnumType : uint8_t
  *
  * The input image's scalar pixel values are mapped into a color map.
  * The color map is specified by passing the SetColormap function one of the
- * predefined maps. The following selects the "RGBColormapFilterEnumType::Hot" colormap:
+ * predefined maps. The following selects the "RGBColormapFilterEnum::Hot" colormap:
    \code
-   RGBFilterType::Pointer colormapImageFilter = RGBFilterType::New();
+   auto colormapImageFilter = RGBFilterType::New();
    colormapImageFilter->SetColormap( RGBFilterType::Hot );
    \endcode
  *
@@ -69,7 +101,7 @@ enum class RGBColormapFilterEnumType : uint8_t
    // Create the custom colormap
    using ColormapType = itk::Function::CustomColormapFunction<RealImageType::PixelType,
    RGBImageType::PixelType>;
-   ColormapType::Pointer colormap = ColormapType::New();
+   auto colormap = ColormapType::New();
    // Setup the red channel of the colormap
    ColormapType::ChannelType redChannel;
    redChannel.push_back(0); redChannel.push_back(255);
@@ -82,8 +114,7 @@ enum class RGBColormapFilterEnumType : uint8_t
  * This code was contributed in the Insight Journal paper:
  * "Meeting Andy Warhol Somewhere Over the Rainbow: RGB Colormapping and ITK"
  * by Tustison N., Zhang H., Lehmann G., Yushkevich P., Gee J.
- * https://hdl.handle.net/1926/1452
- * http://www.insight-journal.org/browse/publication/285
+ * https://doi.org/10.54294/tmojbk
  *
  * \sa BinaryFunctionImageFilter TernaryFunctionImageFilter
  *
@@ -99,7 +130,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT ScalarToRGBColormapImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ScalarToRGBColormapImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ScalarToRGBColormapImageFilter);
 
   /** Standard class type aliases. */
   using Self = ScalarToRGBColormapImageFilter;
@@ -110,8 +141,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ScalarToRGBColormapImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ScalarToRGBColormapImageFilter);
 
   /** Some type alias. */
   using InputImageType = TInputImage;
@@ -125,40 +156,46 @@ public:
 
   using ColormapType = Function::ColormapFunction<InputImagePixelType, OutputImagePixelType>;
 
-  /** Set/Get the colormap object. */
-  itkSetObjectMacro(Colormap, ColormapType);
-  itkGetModifiableObjectMacro(Colormap, ColormapType);
-
+  using RGBColormapFilterEnum = ScalarToRGBColormapImageFilterEnums::RGBColormapFilter;
+#if !defined(ITK_LEGACY_REMOVE)
   /** Reverse compatibility for enum values */
-  using ColormapEnumType = RGBColormapFilterEnumType;
+  using ColormapEnumType = RGBColormapFilterEnum;
+#endif
+
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr ColormapEnumType Red = ColormapEnumType::Red;
-  static constexpr ColormapEnumType Green = ColormapEnumType::Green;
-  static constexpr ColormapEnumType Blue = ColormapEnumType::Blue;
-  static constexpr ColormapEnumType Grey = ColormapEnumType::Grey;
-  static constexpr ColormapEnumType Hot = ColormapEnumType::Hot;
-  static constexpr ColormapEnumType Cool = ColormapEnumType::Cool;
-  static constexpr ColormapEnumType Spring = ColormapEnumType::Spring;
-  static constexpr ColormapEnumType Summer = ColormapEnumType::Summer;
-  static constexpr ColormapEnumType Autumn = ColormapEnumType::Autumn;
-  static constexpr ColormapEnumType Winter = ColormapEnumType::Winter;
-  static constexpr ColormapEnumType Copper = ColormapEnumType::Copper;
-  static constexpr ColormapEnumType Jet = ColormapEnumType::Jet;
-  static constexpr ColormapEnumType HSV = ColormapEnumType::HSV;
-  static constexpr ColormapEnumType OverUnder = ColormapEnumType::OverUnder;
+  static constexpr RGBColormapFilterEnum Red = RGBColormapFilterEnum::Red;
+  static constexpr RGBColormapFilterEnum Green = RGBColormapFilterEnum::Green;
+  static constexpr RGBColormapFilterEnum Blue = RGBColormapFilterEnum::Blue;
+  static constexpr RGBColormapFilterEnum Grey = RGBColormapFilterEnum::Grey;
+  static constexpr RGBColormapFilterEnum Hot = RGBColormapFilterEnum::Hot;
+  static constexpr RGBColormapFilterEnum Cool = RGBColormapFilterEnum::Cool;
+  static constexpr RGBColormapFilterEnum Spring = RGBColormapFilterEnum::Spring;
+  static constexpr RGBColormapFilterEnum Summer = RGBColormapFilterEnum::Summer;
+  static constexpr RGBColormapFilterEnum Autumn = RGBColormapFilterEnum::Autumn;
+  static constexpr RGBColormapFilterEnum Winter = RGBColormapFilterEnum::Winter;
+  static constexpr RGBColormapFilterEnum Copper = RGBColormapFilterEnum::Copper;
+  static constexpr RGBColormapFilterEnum Jet = RGBColormapFilterEnum::Jet;
+  static constexpr RGBColormapFilterEnum HSV = RGBColormapFilterEnum::HSV;
+  static constexpr RGBColormapFilterEnum OverUnder = RGBColormapFilterEnum::OverUnder;
 #endif
 
-  void SetColormap(ColormapEnumType);
+  /** Set/Get the colormap object. */
+  /** @ITKStartGrouping */
+  itkSetObjectMacro(Colormap, ColormapType);
+  itkGetModifiableObjectMacro(Colormap, ColormapType);
+  /** @ITKEndGrouping */
+  void SetColormap(RGBColormapFilterEnum);
 
   /** Set/Get UseInputImageExtremaForScaling. If true, the colormap uses the
    * min and max values from the image to scale appropriately. Otherwise,
    * these values can be set in the colormap manually. */
+  /** @ITKStartGrouping */
   itkSetMacro(UseInputImageExtremaForScaling, bool);
   itkGetConstMacro(UseInputImageExtremaForScaling, bool);
   itkBooleanMacro(UseInputImageExtremaForScaling);
-
+  /** @ITKEndGrouping */
 protected:
   ScalarToRGBColormapImageFilter();
   ~ScalarToRGBColormapImageFilter() override = default;
@@ -205,14 +242,10 @@ protected:
 
 private:
 private:
-  typename ColormapType::Pointer m_Colormap;
+  typename ColormapType::Pointer m_Colormap{};
 
-  bool m_UseInputImageExtremaForScaling;
+  bool m_UseInputImageExtremaForScaling{};
 };
-
-/** Define how to print enumerations */
-extern ITKColormap_EXPORT std::ostream &
-                          operator<<(std::ostream & out, const RGBColormapFilterEnumType value);
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

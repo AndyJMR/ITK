@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,8 +16,10 @@
  *
  *=========================================================================*/
 
+#include <set>
 #include "itkGradientDescentOptimizer.h"
 #include "itkMath.h"
+#include "itkTestingMacros.h"
 
 
 /**
@@ -44,7 +46,7 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
   itkNewMacro(Self);
-  itkTypeMacro(gradientCostFunction, SingleValuedCostFunction);
+  itkOverrideGetNameOfClassMacro(gradientCostFunction);
 
   enum
   {
@@ -62,14 +64,14 @@ public:
   GetValue(const ParametersType & parameters) const override
   {
 
-    double x = parameters[0];
-    double y = parameters[1];
+    const double x = parameters[0];
+    const double y = parameters[1];
 
     std::cout << "GetValue( ";
-    std::cout << x << " ";
+    std::cout << x << ' ';
     std::cout << y << ") = ";
 
-    MeasureType measure = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
+    const MeasureType measure = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
 
     std::cout << measure << std::endl;
 
@@ -80,11 +82,11 @@ public:
   GetDerivative(const ParametersType & parameters, DerivativeType & derivative) const override
   {
 
-    double x = parameters[0];
-    double y = parameters[1];
+    const double x = parameters[0];
+    const double y = parameters[1];
 
     std::cout << "GetDerivative( ";
-    std::cout << x << " ";
+    std::cout << x << ' ';
     std::cout << y << ") = ";
 
     DerivativeType temp(SpaceDimension);
@@ -115,12 +117,14 @@ itkGradientDescentOptimizerTest(int, char *[])
   using OptimizerType = itk::GradientDescentOptimizer;
 
 
-  // Declaration of a itkOptimizer
-  OptimizerType::Pointer itkOptimizer = OptimizerType::New();
+  // Declaration of an itkOptimizer
+  auto itkOptimizer = OptimizerType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(itkOptimizer, GradientDescentOptimizer, SingleValuedNonLinearOptimizer);
 
 
   // Declaration of the CostFunction
-  gradientCostFunction::Pointer costFunction = gradientCostFunction::New();
+  auto costFunction = gradientCostFunction::New();
 
 
   itkOptimizer->SetCostFunction(costFunction);
@@ -136,17 +140,29 @@ itkGradientDescentOptimizerTest(int, char *[])
   initialPosition[0] = 100;
   initialPosition[1] = -100;
 
-  itkOptimizer->MinimizeOn();
-  itkOptimizer->SetLearningRate(0.1);
-  itkOptimizer->SetNumberOfIterations(50);
+
+  constexpr bool maximize{ false };
+  ITK_TEST_SET_GET_BOOLEAN(itkOptimizer, Maximize, maximize);
+
+  constexpr bool minimize{ !maximize };
+  ITK_TEST_SET_GET_BOOLEAN(itkOptimizer, Minimize, minimize);
+
+  constexpr double learningRate{ 0.1 };
+  itkOptimizer->SetLearningRate(learningRate);
+  ITK_TEST_SET_GET_VALUE(learningRate, itkOptimizer->GetLearningRate());
+
+  constexpr itk::SizeValueType numberOfIterations{ 50 };
+  itkOptimizer->SetNumberOfIterations(numberOfIterations);
+  ITK_TEST_SET_GET_VALUE(numberOfIterations, itkOptimizer->GetNumberOfIterations());
 
   itkOptimizer->SetInitialPosition(initialPosition);
+  ITK_TEST_SET_GET_VALUE(initialPosition, itkOptimizer->GetInitialPosition());
 
   try
   {
     itkOptimizer->StartOptimization();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception thrown ! " << std::endl;
     std::cout << "An error occurred during Optimization" << std::endl;
@@ -157,29 +173,38 @@ itkGradientDescentOptimizerTest(int, char *[])
 
   ParametersType finalPosition = itkOptimizer->GetCurrentPosition();
   std::cout << "Solution        = (";
-  std::cout << finalPosition[0] << ",";
-  std::cout << finalPosition[1] << ")" << std::endl;
+  std::cout << finalPosition[0] << ',';
+  std::cout << finalPosition[1] << ')' << std::endl;
 
   //
   // check results to see if it is within range
   //
-  bool   pass = true;
-  double trueParameters[2] = { 2, -2 };
-  for (unsigned int j = 0; j < 2; j++)
+  bool             pass = true;
+  constexpr double trueParameters[2]{ 2, -2 };
+  for (unsigned int j = 0; j < 2; ++j)
   {
     if (itk::Math::abs(finalPosition[j] - trueParameters[j]) > 0.01)
+    {
       pass = false;
+    }
   }
 
-  // Exercise various member functions.
-  std::cout << "Maximize: " << itkOptimizer->GetMaximize() << std::endl;
-  std::cout << "LearningRate: " << itkOptimizer->GetLearningRate();
-  std::cout << std::endl;
-  std::cout << "NumberOfIterations: " << itkOptimizer->GetNumberOfIterations();
-  std::cout << std::endl;
-
-  itkOptimizer->Print(std::cout);
   std::cout << "Stop description   = " << itkOptimizer->GetStopConditionDescription() << std::endl;
+  std::cout << "StopCondition: " << itkOptimizer->GetStopCondition() << std::endl;
+  std::cout << "Value: " << itkOptimizer->GetValue() << std::endl;
+  std::cout << "Gradient: " << itkOptimizer->GetGradient() << std::endl;
+
+  // Test streaming enumeration for GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer elements
+  const std::set<itk::GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer>
+    allStopConditionGradientDescentOptimizer{
+      itk::GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer::MaximumNumberOfIterations,
+      itk::GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer::MetricError
+    };
+  for (const auto & ee : allStopConditionGradientDescentOptimizer)
+  {
+    std::cout << "STREAMED ENUM VALUE GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer: " << ee
+              << std::endl;
+  }
 
   if (!pass)
   {

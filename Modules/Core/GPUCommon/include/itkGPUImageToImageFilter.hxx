@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,21 +18,18 @@
 #ifndef itkGPUImageToImageFilter_hxx
 #define itkGPUImageToImageFilter_hxx
 
-#include "itkGPUImageToImageFilter.h"
 
 namespace itk
 {
 
 template <typename TInputImage, typename TOutputImage, typename TParentImageFilter>
 GPUImageToImageFilter<TInputImage, TOutputImage, TParentImageFilter>::GPUImageToImageFilter()
-  : m_GPUEnabled(true)
 {
   m_GPUKernelManager = GPUKernelManager::New();
 }
 
 template <typename TInputImage, typename TOutputImage, typename TParentImageFilter>
-GPUImageToImageFilter<TInputImage, TOutputImage, TParentImageFilter>::~GPUImageToImageFilter()
-{}
+GPUImageToImageFilter<TInputImage, TOutputImage, TParentImageFilter>::~GPUImageToImageFilter() = default;
 
 template <typename TInputImage, typename TOutputImage, typename TParentImageFilter>
 void
@@ -75,15 +72,15 @@ void
 GPUImageToImageFilter<TInputImage, TOutputImage, TParentImageFilter>::GraftOutput(DataObject * output)
 {
   using GPUOutputImage = typename itk::GPUTraits<TOutputImage>::Type;
-  GPUOutputImage * gpuImage = dynamic_cast<GPUOutputImage *>(output);
+  auto * gpuImage = dynamic_cast<GPUOutputImage *>(output);
   if (gpuImage)
   {
     this->GraftOutput(gpuImage);
   }
   else
   {
-    itkExceptionMacro(<< "itk::GPUImageToImageFilter::GraftOutput() cannot cast " << typeid(output).name() << " to "
-                      << typeid(GPUOutputImage *).name());
+    itkExceptionMacro("itk::GPUImageToImageFilter::GraftOutput() cannot cast " << typeid(output).name() << " to "
+                                                                               << typeid(GPUOutputImage *).name());
   }
 }
 
@@ -105,15 +102,15 @@ GPUImageToImageFilter<TInputImage, TOutputImage, TParentImageFilter>::GraftOutpu
                                                                                   DataObject * output)
 {
   using GPUOutputImage = typename itk::GPUTraits<TOutputImage>::Type;
-  GPUOutputImage * gpuImage = dynamic_cast<GPUOutputImage *>(output);
+  auto * gpuImage = dynamic_cast<GPUOutputImage *>(output);
   if (gpuImage)
   {
     this->GraftOutput(key, gpuImage);
   }
   else
   {
-    itkExceptionMacro(<< "itk::GPUImageToImageFilter::GraftOutput() cannot cast " << typeid(output).name() << " to "
-                      << typeid(GPUOutputImage *).name());
+    itkExceptionMacro("itk::GPUImageToImageFilter::GraftOutput() cannot cast " << typeid(output).name() << " to "
+                                                                               << typeid(GPUOutputImage *).name());
   }
 }
 

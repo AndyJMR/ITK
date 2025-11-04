@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,7 +35,7 @@ namespace itk
  * contain a single unique, non-negative, integral value
  * (e.g. test.1.png, test2.png, foo.3, etc.).
  *
- * The file name is created from a sprintf-style series format which
+ * The file name is created from a snprintf-style series format which
  * should contain an integer format string like "%d". Bad formats will
  * cause the series reader to throw an exception.
  *
@@ -54,7 +54,7 @@ namespace itk
 class ITKIOImageBase_EXPORT NumericSeriesFileNames : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(NumericSeriesFileNames);
+  ITK_DISALLOW_COPY_AND_MOVE(NumericSeriesFileNames);
 
   /** Standard class type aliases. */
   using Self = NumericSeriesFileNames;
@@ -64,33 +64,37 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(NumericSeriesFileNames, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(NumericSeriesFileNames);
 
   /* -------- Define the API for NumericSeriesFileNames ----------- */
 
   /** Use this method to set the starting index of the numeric series.
    * The default value is 1. */
+  /** @ITKStartGrouping */
   itkSetMacro(StartIndex, SizeValueType);
   itkGetConstMacro(StartIndex, SizeValueType);
-
+  /** @ITKEndGrouping */
   /** Set the end index of the numeric series. The default is 1. */
+  /** @ITKStartGrouping */
   itkSetMacro(EndIndex, SizeValueType);
   itkGetConstMacro(EndIndex, SizeValueType);
-
+  /** @ITKEndGrouping */
   /** Set the increment of the index of the numeric series. The
    * default value is 1.  */
+  /** @ITKStartGrouping */
   itkSetMacro(IncrementIndex, SizeValueType);
   itkGetConstMacro(IncrementIndex, SizeValueType);
-
+  /** @ITKEndGrouping */
   /** The format string used to generate the series. Different subclasses
    * require different characteristics of this string. For example, the
    * subclass NumericSeriesFileNames requires a "%d" or some integral
    * format specified to be embedded in the string. Default is "%d".
    */
+  /** @ITKStartGrouping */
   itkSetStringMacro(SeriesFormat);
   itkGetStringMacro(SeriesFormat);
-
+  /** @ITKEndGrouping */
   /** Returns a vector containing the series' file names. The file
    * names are ordered by Index. */
   const std::vector<std::string> &
@@ -108,9 +112,9 @@ private:
   SizeValueType m_IncrementIndex{ 1 };
 
   /** A string for formatting the names of files in the series. */
-  std::string m_SeriesFormat;
+  std::string m_SeriesFormat{};
 
-  std::vector<std::string> m_FileNames;
+  std::vector<std::string> m_FileNames{};
 };
 } // namespace itk
 

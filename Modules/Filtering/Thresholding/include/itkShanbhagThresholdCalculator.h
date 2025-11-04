@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,11 +24,11 @@
 namespace itk
 {
 
-/** \class ShanbhagThresholdCalculator
+/**
+ * \class ShanbhagThresholdCalculator
  * \brief Computes the Shanbhag threshold for an image. Aka intermeans
  *
- * Shanhbag A.G. (1994) "Utilization of Information Measure as a Means of
- * Image Thresholding" Graphical Models and Image Processing, 56(5): 414-419
+ * For algorithmic details see \cite shanbhag1994.
  *
  * This class is templated over the input histogram type.
  * \warning This calculator assumes that the input histogram has only one dimension.
@@ -38,8 +38,7 @@ namespace itk
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/10380/3279  or
- * http://www.insight-journal.org/browse/publication/811
+ * https://doi.org/10.54294/efycla
  *
  * \ingroup Operators
  * \ingroup ITKThresholding
@@ -48,7 +47,7 @@ template <typename THistogram, typename TOutput = double>
 class ITK_TEMPLATE_EXPORT ShanbhagThresholdCalculator : public HistogramThresholdCalculator<THistogram, TOutput>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ShanbhagThresholdCalculator);
+  ITK_DISALLOW_COPY_AND_MOVE(ShanbhagThresholdCalculator);
 
   /** Standard class type aliases. */
   using Self = ShanbhagThresholdCalculator;
@@ -59,8 +58,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ShanbhagThresholdCalculator, HistogramThresholdCalculator);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ShanbhagThresholdCalculator);
 
   /** Type definition for the input image. */
   using HistogramType = THistogram;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,14 +20,18 @@
 #include "itkVariableLengthVector.h"
 #include "itkMath.h"
 
-#define ASSERT(cond, text)                                                                                             \
-  CLANG_PRAGMA_PUSH                                                                                                    \
-  CLANG_SUPPRESS_Wfloat_equal if (!(cond)) CLANG_PRAGMA_POP                                                            \
-  {                                                                                                                    \
-    std::cerr << __FILE__ << ":" << __LINE__ << ":"                                                                    \
-              << "Assertion failed: " << #cond << ": " << text << std::endl;                                           \
-    result = EXIT_FAILURE;                                                                                             \
-  }
+#define ASSERT(cond, text)                                                                                         \
+  ITK_GCC_PRAGMA_PUSH                                                                                              \
+  ITK_GCC_SUPPRESS_Wfloat_equal                                                                                    \
+  if (!(cond))                                                                                                     \
+  {                                                                                                                \
+    std::cerr << __FILE__ << ':' << __LINE__ << ':' << "Assertion failed: " << #cond << ": " << text << std::endl; \
+    result = EXIT_FAILURE;                                                                                         \
+  }                                                                                                                \
+  ITK_GCC_PRAGMA_POP                                                                                               \
+  ITK_MACROEND_NOOP_STATEMENT
+
+// spell-check-disable
 
 int
 itkVariableLengthVectorTest(int, char *[])
@@ -57,19 +61,19 @@ itkVariableLengthVectorTest(int, char *[])
 
   std::cout << h << std::endl; // should be [-1.1 -1.1 -1.1]
 
-  h = (FloatVariableLengthVectorType)g;
+  h = FloatVariableLengthVectorType(g);
   if (h != static_cast<FloatVariableLengthVectorType>(g))
   {
     std::cerr << "Casts: [FAILED]" << std::endl;
   }
 
   {
-    auto * d = new double[3];
+    double d[3];
     d[0] = 0.1;
     d[1] = 0.2;
     d[2] = 0.3;
     {
-      DoubleVariableLengthVectorType x(d, 3, false);
+      const DoubleVariableLengthVectorType x(d, 3, false);
     }
     {
       DoubleVariableLengthVectorType x(d, 3, false);
@@ -101,18 +105,18 @@ itkVariableLengthVectorTest(int, char *[])
     // Tests for SetSize(size, allocation policy, values keeping policy)
     {
       DoubleVariableLengthVectorType ref(d, 3, false);
-      ASSERT(ref.IsAProxy(), "Unexpected Reference VLV value")
-      ASSERT((ref[0] == 0.1) && (d[0] == 0.1), "Unexpected Reference VLV value")
+      ASSERT(ref.IsAProxy(), "Unexpected Reference VLV value");
+      ASSERT((ref[0] == 0.1) && (d[0] == 0.1), "Unexpected Reference VLV value");
 
       DoubleVariableLengthVectorType x(d, 3, false);
-      ASSERT(x.IsAProxy(), "Unexpected VLV value")
-      ASSERT((x[0] == 0.1) && (x[0] == 0.1), "Unexpected VLV value")
+      ASSERT(x.IsAProxy(), "Unexpected VLV value");
+      ASSERT((x[0] == 0.1) && (x[0] == 0.1), "Unexpected VLV value");
 
       // ===[ Keep old values
       // ---[ Shrink To Fit
       x.SetSize(5, DoubleVariableLengthVectorType::ShrinkToFit(), DoubleVariableLengthVectorType::KeepOldValues());
-      ASSERT(!x.IsAProxy(), "After resizing a proxy, it shall not be a proxy anymore")
-      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept")
+      ASSERT(!x.IsAProxy(), "After resizing a proxy, it shall not be a proxy anymore");
+      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept");
       x[3] = 3.0;
       x[4] = 4.0;
       double * start = &x[0];
@@ -128,7 +132,7 @@ itkVariableLengthVectorTest(int, char *[])
       // ---[ Don't Shrink To Fit
       x.SetSize(5, DoubleVariableLengthVectorType::DontShrinkToFit(), DoubleVariableLengthVectorType::KeepOldValues());
       ASSERT(!x.IsAProxy(), "After resizing, it shall never be a proxy");
-      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept")
+      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept");
       ASSERT(&x[0] != start, "DontShrinkToFit shall induce a resizing when the size grows");
       x[3] = 3.0;
       x[4] = 4.0;
@@ -136,31 +140,31 @@ itkVariableLengthVectorTest(int, char *[])
 
       x.SetSize(3, DoubleVariableLengthVectorType::DontShrinkToFit(), DoubleVariableLengthVectorType::KeepOldValues());
       ASSERT(!x.IsAProxy(), "After resizing, it shall never be a proxy");
-      ASSERT(ref == x, "Old Values shall have been kept")
+      ASSERT(ref == x, "Old Values shall have been kept");
       ASSERT(&x[0] == start, "DontShrinkToFit shall not induce a resizing when the size diminishes");
       start = &x[0];
 
       x.SetSize(3, DoubleVariableLengthVectorType::DontShrinkToFit(), DoubleVariableLengthVectorType::KeepOldValues());
       ASSERT(!x.IsAProxy(), "After resizing, it shall never be a proxy");
-      ASSERT(ref == x, "Old Values shall have been kept")
+      ASSERT(ref == x, "Old Values shall have been kept");
       ASSERT(&x[0] == start, "DontShrinkToFit shall not induce a resizing when the size stays the same");
 
       // ---[ Always Reallocate
       x.SetSize(5, DoubleVariableLengthVectorType::AlwaysReallocate(), DoubleVariableLengthVectorType::KeepOldValues());
       ASSERT(!x.IsAProxy(), "After resizing, it shall never be a proxy");
-      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept")
+      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept");
       ASSERT(&x[0] != start, "AlwaysReallocate shall induce a reallocation when resizing");
       start = &x[0];
 
       x.SetSize(3, DoubleVariableLengthVectorType::AlwaysReallocate(), DoubleVariableLengthVectorType::KeepOldValues());
       ASSERT(!x.IsAProxy(), "After resizing, it shall never be a proxy");
-      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept")
+      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept");
       ASSERT(&x[0] != start, "AlwaysReallocate shall induce a reallocation when resizing");
       start = &x[0];
 
       x.SetSize(3, DoubleVariableLengthVectorType::AlwaysReallocate(), DoubleVariableLengthVectorType::KeepOldValues());
       ASSERT(!x.IsAProxy(), "After resizing, it shall never be a proxy");
-      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept")
+      ASSERT(ref[0] == x[0] && ref[1] == x[1] && ref[2] == x[2], "Old Values shall have been kept");
       ASSERT(&x[0] != start, "AlwaysReallocate shall induce a reallocation when resizing, even with the same size");
       start = &x[0];
 
@@ -282,134 +286,133 @@ itkVariableLengthVectorTest(int, char *[])
       //    x.FastAssign(ref4);
       // is an invalid instruction: Indeed FastAssign preconditions are not met.
     }
-
-    delete[] d;
   }
 
 
   { // Testing arithmetic operations (and rvalue references)
-    { FloatVariableLengthVectorType v = f + f + f;
-  ASSERT(v[0] == 3.0 && v[1] == 6.0 && v[2] == 9.0, "Chained additions failed");
-}
-{ // rvref + lv
-  FloatVariableLengthVectorType v = (f + f) + f;
-  ASSERT(v[0] == 3.0 && v[1] == 6.0 && v[2] == 9.0, "Chained additions failed");
-}
-{ // lv + rvref
-  FloatVariableLengthVectorType v = f + (f + f);
-  ASSERT(v[0] == 3.0 && v[1] == 6.0 && v[2] == 9.0, "Chained additions failed");
-}
-{ // 2xlv+lv ; rvref + rvref
-  FloatVariableLengthVectorType v = (f + f) + (f + f);
-  ASSERT(v[0] == 4.0 && v[1] == 8.0 && v[2] == 12.0, "Chained additions failed");
-}
+    {
+      FloatVariableLengthVectorType v = f + f + f;
+      ASSERT(v[0] == 3.0 && v[1] == 6.0 && v[2] == 9.0, "Chained additions failed");
+    }
+    { // rvref + lv
+      FloatVariableLengthVectorType v = (f + f) + f;
+      ASSERT(v[0] == 3.0 && v[1] == 6.0 && v[2] == 9.0, "Chained additions failed");
+    }
+    { // lv + rvref
+      FloatVariableLengthVectorType v = f + (f + f);
+      ASSERT(v[0] == 3.0 && v[1] == 6.0 && v[2] == 9.0, "Chained additions failed");
+    }
+    { // 2xlv+lv ; rvref + rvref
+      FloatVariableLengthVectorType v = (f + f) + (f + f);
+      ASSERT(v[0] == 4.0 && v[1] == 8.0 && v[2] == 12.0, "Chained additions failed");
+    }
 
-{
-  FloatVariableLengthVectorType v = f - f - f;
-  ASSERT(v[0] == -1.0 && v[1] == -2.0 && v[2] == -3.0, "Chained subtractions failed");
-}
-{ // rvref - lv
-  FloatVariableLengthVectorType v = (f - f) - f;
-  ASSERT(v[0] == -1.0 && v[1] == -2.0 && v[2] == -3.0, "Chained subtractions failed");
-}
-{ // lv - rvref
-  FloatVariableLengthVectorType v = f - (f - f);
-  ASSERT(v[0] == 1.0 && v[1] == 2.0 && v[2] == 3.0, "Chained subtractions failed");
-}
-{ // 2xlv-lv ; rvref - rvref
-  FloatVariableLengthVectorType v = (f - f) - (f - f);
-  ASSERT(v[0] == 0.0 && v[1] == 0.0 && v[2] == 0.0, "Chained subtractions failed");
-}
+    {
+      FloatVariableLengthVectorType v = f - f - f;
+      ASSERT(v[0] == -1.0 && v[1] == -2.0 && v[2] == -3.0, "Chained subtractions failed");
+    }
+    { // rvref - lv
+      FloatVariableLengthVectorType v = (f - f) - f;
+      ASSERT(v[0] == -1.0 && v[1] == -2.0 && v[2] == -3.0, "Chained subtractions failed");
+    }
+    { // lv - rvref
+      FloatVariableLengthVectorType v = f - (f - f);
+      ASSERT(v[0] == 1.0 && v[1] == 2.0 && v[2] == 3.0, "Chained subtractions failed");
+    }
+    { // 2xlv-lv ; rvref - rvref
+      FloatVariableLengthVectorType v = (f - f) - (f - f);
+      ASSERT(v[0] == 0.0 && v[1] == 0.0 && v[2] == 0.0, "Chained subtractions failed");
+    }
 
-{ // c + lv
-  FloatVariableLengthVectorType v = 2.f + f;
-  ASSERT(v[0] == 3.0 && v[1] == 4.0 && v[2] == 5.0, "Addition with scalar failed");
-}
-{ // lv + c
-  FloatVariableLengthVectorType v = f + 2.f;
-  ASSERT(v[0] == 3.0 && v[1] == 4.0 && v[2] == 5.0, "Addition with scalar failed");
-}
-{ // rvref + c
-  FloatVariableLengthVectorType v = (f + f) + 2.f;
-  ASSERT(v[0] == 4.0 && v[1] == 6.0 && v[2] == 8.0, "Addition with scalar failed");
-}
-{ // c + rvref
-  FloatVariableLengthVectorType v = 2.f + (f + f);
-  ASSERT(v[0] == 4.0 && v[1] == 6.0 && v[2] == 8.0, "Addition with scalar failed");
-}
+    { // c + lv
+      FloatVariableLengthVectorType v = 2.f + f;
+      ASSERT(v[0] == 3.0 && v[1] == 4.0 && v[2] == 5.0, "Addition with scalar failed");
+    }
+    { // lv + c
+      FloatVariableLengthVectorType v = f + 2.f;
+      ASSERT(v[0] == 3.0 && v[1] == 4.0 && v[2] == 5.0, "Addition with scalar failed");
+    }
+    { // rvref + c
+      FloatVariableLengthVectorType v = (f + f) + 2.f;
+      ASSERT(v[0] == 4.0 && v[1] == 6.0 && v[2] == 8.0, "Addition with scalar failed");
+    }
+    { // c + rvref
+      FloatVariableLengthVectorType v = 2.f + (f + f);
+      ASSERT(v[0] == 4.0 && v[1] == 6.0 && v[2] == 8.0, "Addition with scalar failed");
+    }
 
-{ // c - lv
-  FloatVariableLengthVectorType v = 2.f - f;
-  ASSERT(v[0] == 1.0 && v[1] == 0.0 && v[2] == -1.0, "Subtraction with scalar failed");
-}
-{ // lv - c
-  FloatVariableLengthVectorType v = f - 2.f;
-  ASSERT(v[0] == -1.0 && v[1] == 0.0 && v[2] == 1.0, "Subtraction with scalar failed");
-}
-{ // rvref - c
-  FloatVariableLengthVectorType v = (f + f) - 2.f;
-  ASSERT(v[0] == 0.0 && v[1] == 2.0 && v[2] == 4.0, "Subtraction with scalar failed");
-}
-{ // c - rvref
-  FloatVariableLengthVectorType v = 2.f - (f + f);
-  ASSERT(v[0] == 0.0 && v[1] == -2.0 && v[2] == -4.0, "Subtraction with scalar failed");
-}
+    { // c - lv
+      FloatVariableLengthVectorType v = 2.f - f;
+      ASSERT(v[0] == 1.0 && v[1] == 0.0 && v[2] == -1.0, "Subtraction with scalar failed");
+    }
+    { // lv - c
+      FloatVariableLengthVectorType v = f - 2.f;
+      ASSERT(v[0] == -1.0 && v[1] == 0.0 && v[2] == 1.0, "Subtraction with scalar failed");
+    }
+    { // rvref - c
+      FloatVariableLengthVectorType v = (f + f) - 2.f;
+      ASSERT(v[0] == 0.0 && v[1] == 2.0 && v[2] == 4.0, "Subtraction with scalar failed");
+    }
+    { // c - rvref
+      FloatVariableLengthVectorType v = 2.f - (f + f);
+      ASSERT(v[0] == 0.0 && v[1] == -2.0 && v[2] == -4.0, "Subtraction with scalar failed");
+    }
 
-{ // c * lv
-  FloatVariableLengthVectorType v = 2 * f;
-  ASSERT(v[0] == 2.0 && v[1] == 4.0 && v[2] == 6.0, "Multiplication with scalar failed");
-}
-{ // lv * c
-  FloatVariableLengthVectorType v = f * 2;
-  ASSERT(v[0] == 2.0 && v[1] == 4.0 && v[2] == 6.0, "Multiplication with scalar failed");
-}
-{ // rvref * c
-  FloatVariableLengthVectorType v = (f + f) * 2;
-  ASSERT(v[0] == 4.0 && v[1] == 8.0 && v[2] == 12.0, "Multiplication with scalar failed");
-}
-{ // c * rvref
-  FloatVariableLengthVectorType v = 2 * (f + f);
-  ASSERT(v[0] == 4.0 && v[1] == 8.0 && v[2] == 12.0, "Multiplication with scalar failed");
-}
+    { // c * lv
+      FloatVariableLengthVectorType v = 2 * f;
+      ASSERT(v[0] == 2.0 && v[1] == 4.0 && v[2] == 6.0, "Multiplication with scalar failed");
+    }
+    { // lv * c
+      FloatVariableLengthVectorType v = f * 2;
+      ASSERT(v[0] == 2.0 && v[1] == 4.0 && v[2] == 6.0, "Multiplication with scalar failed");
+    }
+    { // rvref * c
+      FloatVariableLengthVectorType v = (f + f) * 2;
+      ASSERT(v[0] == 4.0 && v[1] == 8.0 && v[2] == 12.0, "Multiplication with scalar failed");
+    }
+    { // c * rvref
+      FloatVariableLengthVectorType v = 2 * (f + f);
+      ASSERT(v[0] == 4.0 && v[1] == 8.0 && v[2] == 12.0, "Multiplication with scalar failed");
+    }
 
-{ // lv / c
-  FloatVariableLengthVectorType v = f / 2;
-  ASSERT(v[0] == 0.5 && v[1] == 1.0 && v[2] == 1.5, "Division with scalar failed");
-}
-{ // rvref / c
-  FloatVariableLengthVectorType v = (f + f) / 2;
-  ASSERT(v[0] == 1.0 && v[1] == 2.0 && v[2] == 3.0, "Division with scalar failed");
-}
-}
+    { // lv / c
+      FloatVariableLengthVectorType v = f / 2;
+      ASSERT(v[0] == 0.5 && v[1] == 1.0 && v[2] == 1.5, "Division with scalar failed");
+    }
+    { // rvref / c
+      FloatVariableLengthVectorType v = (f + f) / 2;
+      ASSERT(v[0] == 1.0 && v[1] == 2.0 && v[2] == 3.0, "Division with scalar failed");
+    }
+  }
 
-{   // Testing arithmetic operations and on the fly conversions.
-  { // f[0]=1.0; f[1] = 2.0; f[2] = 3.0;
-    // g[0]=4.0; g[1] = 5.0; g[2] = 6.0;
-    // g += f+1
-    FloatVariableLengthVectorType v = f + 2 * g;
-ASSERT(v[0] == 13.0 && v[1] == 18.0 && v[2] == 23.0, "On-the-fly conversion failed; v=" << v);
-}
-{
-  DoubleVariableLengthVectorType v = f + 2 * g;
-  ASSERT(v[0] == 13.0 && v[1] == 18.0 && v[2] == 23.0, "On-the-fly conversion failed; v=" << v);
-}
-}
+  {   // Testing arithmetic operations and on the fly conversions.
+    { // f[0]=1.0; f[1] = 2.0; f[2] = 3.0;
+      // g[0]=4.0; g[1] = 5.0; g[2] = 6.0;
+      // g += f+1
+      FloatVariableLengthVectorType v = f + 2 * g;
+      ASSERT(v[0] == 13.0 && v[1] == 18.0 && v[2] == 23.0, "On-the-fly conversion failed; v=" << v);
+    }
+    {
+      DoubleVariableLengthVectorType v = f + 2 * g;
+      ASSERT(v[0] == 13.0 && v[1] == 18.0 && v[2] == 23.0, "On-the-fly conversion failed; v=" << v);
+    }
+  }
 
-{
-  // Testing empty vectors
-  FloatVariableLengthVectorType v1;
-  v1.Fill(0);
-  FloatVariableLengthVectorType v2 = v1;
-  v1 = v2;
+  {
+    // Testing empty vectors
+    FloatVariableLengthVectorType       v1{};
+    const FloatVariableLengthVectorType v2 = v1;
+    v1 = v2;
 
-  FloatVariableLengthVectorType v3, v4;
-  v1 = 2 * v2 + (v3 - v4) / 6;
+    const FloatVariableLengthVectorType v3;
+    const FloatVariableLengthVectorType v4;
+    v1 = 2 * v2 + (v3 - v4) / 6;
 
-  v1.SetSize(0, FloatVariableLengthVectorType::DontShrinkToFit(), FloatVariableLengthVectorType::KeepOldValues());
-  v1.SetSize(1, FloatVariableLengthVectorType::DontShrinkToFit(), FloatVariableLengthVectorType::KeepOldValues());
-}
+    v1.SetSize(0, FloatVariableLengthVectorType::DontShrinkToFit(), FloatVariableLengthVectorType::KeepOldValues());
+    v1.SetSize(1, FloatVariableLengthVectorType::DontShrinkToFit(), FloatVariableLengthVectorType::KeepOldValues());
+  }
 
-std::cout << (result == EXIT_SUCCESS ? "[PASSED]" : "[FAILED]") << std::endl;
+  std::cout << (result == EXIT_SUCCESS ? "[PASSED]" : "[FAILED]") << std::endl;
 
-return result;
+  return result;
 }

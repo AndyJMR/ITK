@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class PadImageFilterBase
+/**
+ * \class PadImageFilterBase
  * \brief Increase the image size by padding. Superclass for filters that fill
  * in extra pixels.
  *
@@ -47,7 +48,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT PadImageFilterBase : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PadImageFilterBase);
+  ITK_DISALLOW_COPY_AND_MOVE(PadImageFilterBase);
 
   /** Standard class type aliases. */
   using Self = PadImageFilterBase;
@@ -72,22 +73,26 @@ public:
   using OutputImageSizeType = typename TOutputImage::SizeType;
   using InputImageSizeType = typename TInputImage::SizeType;
   using SizeType = typename TInputImage::SizeType;
-  using SizeValueType = typename TInputImage::SizeValueType;
+  using SizeValueType = itk::SizeValueType;
 
   /** Typedef to describe the boundary condition. */
   using BoundaryConditionType = ImageBoundaryCondition<TInputImage, TOutputImage>;
-  using BoundaryConditionPointerType = BoundaryConditionType *;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using BoundaryConditionPointerType [[deprecated("Please just use `BoundaryConditionType *` instead!")]] =
+    BoundaryConditionType *;
+#endif
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PadImageFilterBase, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PadImageFilterBase);
 
   /** ImageDimension enumeration. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
 
   /** Set/get the boundary condition. */
-  itkSetMacro(BoundaryCondition, BoundaryConditionPointerType);
-  itkGetConstMacro(BoundaryCondition, BoundaryConditionPointerType);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(BoundaryCondition, BoundaryConditionType *);
+  itkGetConstMacro(BoundaryCondition, BoundaryConditionType *);
+  /** @ITKEndGrouping */
 protected:
   PadImageFilterBase();
   ~PadImageFilterBase() override = default;
@@ -109,11 +114,12 @@ protected:
 
   /** Method for subclasses to set the boundary condition. */
   void
-  InternalSetBoundaryCondition(const BoundaryConditionPointerType boundaryCondition);
+  InternalSetBoundaryCondition(BoundaryConditionType * const boundaryCondition);
 
 private:
-  BoundaryConditionPointerType m_BoundaryCondition;
+  BoundaryConditionType * m_BoundaryCondition{};
 };
+
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

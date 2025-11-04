@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,17 +28,6 @@
 #ifndef itkInPlaceLabelMapFilter_hxx
 #define itkInPlaceLabelMapFilter_hxx
 
-#include "itkInPlaceLabelMapFilter.h"
-
-/*
- *
- * This code was contributed in the Insight Journal paper:
- * "Label object representation and manipulation with ITK"
- * by Lehmann G.
- * https://hdl.handle.net/1926/584
- * http://www.insight-journal.org/browse/publication/176
- *
- */
 
 namespace itk
 {
@@ -48,7 +37,7 @@ void
 InPlaceLabelMapFilter<TInputImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "InPlace: " << (this->m_InPlace ? "On" : "Off") << std::endl;
+  itkPrintSelfBooleanMacro(InPlace);
   if (this->CanRunInPlace())
   {
     os << indent << "The input and output to this filter are the same type. The filter can be run in place."
@@ -71,24 +60,22 @@ InPlaceLabelMapFilter<TInputImage>::AllocateOutputs()
     // Graft this first input to the output.  Later, we'll need to
     // remove the input's hold on the bulk data.
     //
-    OutputImagePointer inputAsOutput = dynamic_cast<TOutputImage *>(const_cast<TInputImage *>(this->GetInput()));
+    const OutputImagePointer inputAsOutput = const_cast<TInputImage *>(this->GetInput());
 
     if (inputAsOutput)
     {
       // save the largest possible region to restore it after the graft output.
       // the largest possible region is not that important with LabelMap and
       // can be managed by the filter, even when running inplace
-      RegionType region = this->GetOutput()->GetLargestPossibleRegion();
+      const RegionType region = this->GetOutput()->GetLargestPossibleRegion();
       this->GraftOutput(inputAsOutput);
       this->GetOutput()->SetRegions(region);
     }
 
     // If there are more than one outputs, allocate the remaining outputs
-    for (unsigned int i = 1; i < this->GetNumberOfIndexedOutputs(); i++)
+    for (unsigned int i = 1; i < this->GetNumberOfIndexedOutputs(); ++i)
     {
-      OutputImagePointer outputPtr;
-
-      outputPtr = this->GetOutput(i);
+      const OutputImagePointer outputPtr = this->GetOutput(i);
       outputPtr->SetBufferedRegion(outputPtr->GetRequestedRegion());
       outputPtr->Allocate();
     }
@@ -112,7 +99,7 @@ InPlaceLabelMapFilter<TInputImage>::AllocateOutputs()
       itkAssertInDebugAndIgnoreInReleaseMacro(labelObject != nullptr);
       itkAssertInDebugAndIgnoreInReleaseMacro(labelObject->GetLabel() == it.GetLabel());
 
-      typename LabelObjectType::Pointer newLabelObject = LabelObjectType::New();
+      auto newLabelObject = LabelObjectType::New();
       newLabelObject->template CopyAllFrom<LabelObjectType>(labelObject);
 
       output->AddLabelObject(newLabelObject);

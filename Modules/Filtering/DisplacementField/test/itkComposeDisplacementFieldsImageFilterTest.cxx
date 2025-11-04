@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,7 +22,7 @@
 int
 itkComposeDisplacementFieldsImageFilterTest(int, char *[])
 {
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
 
   using VectorType = itk::Vector<float, ImageDimension>;
   using DisplacementFieldType = itk::Image<VectorType, ImageDimension>;
@@ -38,9 +38,9 @@ itkComposeDisplacementFieldsImageFilterTest(int, char *[])
   spacing.Fill(0.5);
   size.Fill(100);
 
-  VectorType ones(1);
+  auto ones = itk::MakeFilled<VectorType>(1);
 
-  DisplacementFieldType::Pointer field = DisplacementFieldType::New();
+  auto field = DisplacementFieldType::New();
   field->SetOrigin(origin);
   field->SetSpacing(spacing);
   field->SetRegions(size);
@@ -49,7 +49,7 @@ itkComposeDisplacementFieldsImageFilterTest(int, char *[])
   field->FillBuffer(ones);
 
   using ComposerType = itk::ComposeDisplacementFieldsImageFilter<DisplacementFieldType>;
-  ComposerType::Pointer composer = ComposerType::New();
+  auto composer = ComposerType::New();
   composer->SetDisplacementField(field);
   composer->SetWarpingField(field);
   composer->Update();
@@ -62,7 +62,7 @@ itkComposeDisplacementFieldsImageFilterTest(int, char *[])
   {
     composer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown " << std::endl;
     std::cerr << excp << std::endl;

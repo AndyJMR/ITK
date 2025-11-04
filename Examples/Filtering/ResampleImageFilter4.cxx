@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -55,7 +55,8 @@ main(int argc, char * argv[])
   if (argc < 4)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << "  inputImageFile  outputImageFile  degrees" << std::endl;
+    std::cerr << argv[0] << "  inputImageFile  outputImageFile  degrees"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -69,17 +70,18 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<InputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
 
   const double angleInDegrees = std::stod(argv[3]);
 
-  using FilterType = itk::ResampleImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::ResampleImageFilter<InputImageType, OutputImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
 
   //  Software Guide : BeginLatex
@@ -96,12 +98,13 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using TransformType = itk::AffineTransform<double, Dimension>;
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   // Software Guide : EndCodeSnippet
 
 
-  using InterpolatorType = itk::LinearInterpolateImageFunction<InputImageType, double>;
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  using InterpolatorType =
+    itk::LinearInterpolateImageFunction<InputImageType, double>;
+  auto interpolator = InterpolatorType::New();
 
   filter->SetInterpolator(interpolator);
 
@@ -121,7 +124,8 @@ main(int argc, char * argv[])
 
   const InputImageType::SpacingType & spacing = inputImage->GetSpacing();
   const InputImageType::PointType &   origin = inputImage->GetOrigin();
-  InputImageType::SizeType size = inputImage->GetLargestPossibleRegion().GetSize();
+  InputImageType::SizeType            size =
+    inputImage->GetLargestPossibleRegion().GetSize();
 
   filter->SetOutputOrigin(origin);
   filter->SetOutputSpacing(spacing);
@@ -148,8 +152,8 @@ main(int argc, char * argv[])
   // \center
   // \includegraphics[width=0.44\textwidth]{BrainProtonDensitySliceBorder20}
   // \includegraphics[width=0.44\textwidth]{ResampleImageFilterOutput10}
-  // \itkcaption[Effect of the Resample filter rotating an image]{Effect of the
-  // resample filter rotating an image.}
+  // \itkcaption[Effect of the Resample filter rotating an image]{Effect of
+  // the resample filter rotating an image.}
   // \label{fig:ResampleImageFilterOutput10}
   // \end{figure}
   //
@@ -222,7 +226,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;

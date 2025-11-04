@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,10 +22,12 @@
 // This class will typically be used for representing in a concise way the
 // output of an image segmentation algorithm in 2D.  The
 // \code{PolyLineParametricPath} however could also be used for representing
-// any open or close curve in N-Dimensions as a linear piece-wise approximation.
+// any open or close curve in N-Dimensions as a linear piece-wise
+// approximation.
 //
 //
-// First, the header file of the \code{PolyLineParametricPath} class must be included.
+// First, the header file of the \code{PolyLineParametricPath} class must be
+// included.
 //
 // Software Guide : EndLatex
 
@@ -44,7 +46,8 @@ main(int argc, char * argv[])
   if (argc < 2)
   {
     std::cerr << "Missing arguments" << std::endl;
-    std::cerr << "Usage: PolyLineParametricPath  inputImageFileName" << std::endl;
+    std::cerr << "Usage: PolyLineParametricPath  inputImageFileName"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -65,7 +68,7 @@ main(int argc, char * argv[])
 
   using ReaderType = itk::ImageFileReader<ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
 
   reader->SetFileName(argv[1]);
 
@@ -73,7 +76,7 @@ main(int argc, char * argv[])
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cout << "Problem reading the input image " << std::endl;
     std::cout << excp << std::endl;
@@ -81,9 +84,8 @@ main(int argc, char * argv[])
   }
 
   // Software Guide : BeginCodeSnippet
-  ImageType::ConstPointer image = reader->GetOutput();
-  PathType::Pointer       path = PathType::New();
-  path->Initialize();
+  const ImageType::ConstPointer image = reader->GetOutput();
+  auto                          path = PathType::New();
 
   using ContinuousIndexType = PathType::ContinuousIndexType;
   ContinuousIndexType cindex;
@@ -99,9 +101,15 @@ main(int argc, char * argv[])
   point[0] = origin[0] + spacing[0] * size[0];
   point[1] = origin[1] + spacing[1] * size[1];
 
-  image->TransformPhysicalPointToContinuousIndex(origin, cindex);
+  using ContinuousIndexValueType = ContinuousIndexType::ValueType;
+
+  cindex =
+    image->TransformPhysicalPointToContinuousIndex<ContinuousIndexValueType>(
+      origin);
   path->AddVertex(cindex);
-  image->TransformPhysicalPointToContinuousIndex(point, cindex);
+  cindex =
+    image->TransformPhysicalPointToContinuousIndex<ContinuousIndexValueType>(
+      point);
   path->AddVertex(cindex);
   // Software Guide : EndCodeSnippet
 

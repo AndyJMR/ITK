@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -60,13 +60,13 @@ public:
   using OutputPixelType = typename OutputDomainType::PixelType;
 
   using NodePairType = NodePair<NodeType, OutputPixelType>;
-  using NodePairContainerType = VectorContainer<IdentifierType, NodePairType>;
+  using NodePairContainerType = VectorContainer<NodePairType>;
   using NodePairContainerPointer = typename NodePairContainerType::Pointer;
   using NodePairContainerIterator = typename NodePairContainerType::Iterator;
   using NodePairContainerConstIterator = typename NodePairContainerType::ConstIterator;
 
   /*
-  using NodeContainerType = VectorContainer< IdentifierType, NodeType >;
+  using NodeContainerType = VectorContainer<NodeType>;
   using NodeContainerPointer = typename NodeContainerType::Pointer;
   using NodeContainerIterator = typename NodeContainerType::Iterator;
   using NodeContainerConstIterator = typename NodeContainerType::ConstIterator;
@@ -92,11 +92,9 @@ public:
     Topology
   };
 
-#ifdef ITK_USE_CONCEPT_CHECKING
   itkConceptMacro(DoubleConvertibleOutputCheck, (Concept::Convertible<double, OutputPixelType>));
 
   itkConceptMacro(OutputOStreamWritableCheck, (Concept::OStreamWritable<OutputPixelType>));
-#endif
 };
 
 

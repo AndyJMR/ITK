@@ -13,8 +13,8 @@
 //
 //-----------------------------------------------------------------------------
 
-#include <vnl/vnl_matrix_fixed.h>
+#include "vnl_matrix_fixed.h"
 
-typedef vnl_matrix_fixed<double,3,1> vnl_double_3x1;
+typedef vnl_matrix_fixed<double, 3, 1> vnl_double_3x1;
 
 #endif // vnl_double_3x1_h_

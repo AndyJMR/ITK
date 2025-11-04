@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,17 +23,19 @@
 #include <fstream>
 #include "itkImageIOBase.h"
 #include "itkSingletonMacro.h"
+#include "itkMetaDataObject.h"
 #include "metaObject.h"
 #include "metaImage.h"
 
 namespace itk
 {
-/** \class MetaImageIO
+/**
+ * \class MetaImageIO
  *
  *  \brief Read MetaImage file format.
  *
  *  For a detailed description of using this format, please see
- *  https://www.itk.org/Wiki/ITK/MetaIO/Documentation
+ *  https://insightsoftwareconsortium.github.io/ITKWikiArchive/Wiki/ITK/MetaIO/Documentation
  *
  *  \ingroup IOFilters
  * \ingroup ITKIOMeta
@@ -41,7 +43,7 @@ namespace itk
 class ITKIOMeta_EXPORT MetaImageIO : public ImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MetaImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(MetaImageIO);
 
   /** Standard class type aliases. */
   using Self = MetaImageIO;
@@ -51,8 +53,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MetaImageIO, Superclass);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MetaImageIO);
 
   /** The different types of ImageIO's can support data of varying
    * dimensionality. For example, some file formats are strictly 2D
@@ -107,7 +109,7 @@ public:
 
   /** set the precision in the MetaImage member
    */
-  virtual void
+  void
   SetDoublePrecision(unsigned int precision)
   {
     m_MetaImage.SetDoublePrecision(precision);
@@ -118,7 +120,7 @@ public:
    * streamable region, which will be smaller than the LargestPossibleRegion and
    * greater or equal to the RequestedRegion */
   ImageIORegion
-  GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requested) const override;
+  GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requestedRegion) const override;
 
   unsigned int
   GetActualNumberOfSplitsForWriting(unsigned int          numberOfRequestedSplits,
@@ -159,11 +161,13 @@ public:
     return true;
   }
 
-  /** Determing the subsampling factor in case
+  /** Determining the subsampling factor in case
    *  we want a coarse version of the image/
    * \warning this is only used when streaming is on. */
+  /** @ITKStartGrouping */
   itkSetMacro(SubSamplingFactor, unsigned int);
   itkGetConstMacro(SubSamplingFactor, unsigned int);
+  /** @ITKEndGrouping */
 
   /**
    * Set the default precision when writing out the MetaImage header.
@@ -175,27 +179,59 @@ public:
    * This function is not thread safe.
    * Default value after static initialization is 17.
    */
+  /** @ITKStartGrouping */
   static void
   SetDefaultDoublePrecision(unsigned int precision);
   static unsigned int
   GetDefaultDoublePrecision();
-
+  /** @ITKEndGrouping */
 protected:
   MetaImageIO();
   ~MetaImageIO() override;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
+  template <unsigned int VNRows, unsigned int VNColumns = VNRows>
+  bool
+  WriteMatrixInMetaData(std::ostringstream &       strs,
+                        const MetaDataDictionary & metaDict,
+                        const std::string &        metaString) const;
 
 private:
   /** Only used to synchronize the global variable across static libraries.*/
   itkGetGlobalDeclarationMacro(unsigned int, DefaultDoublePrecision);
 
-  MetaImage m_MetaImage;
+  MetaImage m_MetaImage{};
 
-  unsigned int m_SubSamplingFactor;
+  unsigned int m_SubSamplingFactor{};
 
   static unsigned int * m_DefaultDoublePrecision;
 };
+
+template <unsigned int VNRows, unsigned int VNColumns>
+bool
+MetaImageIO::WriteMatrixInMetaData(std::ostringstream &       strs,
+                                   const MetaDataDictionary & metaDict,
+                                   const std::string &        metaString) const
+{
+  itk::Matrix<double, VNRows, VNColumns> mval;
+  if (ExposeMetaData<itk::Matrix<double, VNRows, VNColumns>>(metaDict, metaString, mval))
+  {
+    for (unsigned int i = 0; i < VNRows; ++i)
+    {
+      for (unsigned int j = 0; j < VNColumns; ++j)
+      {
+        strs << mval[i][j];
+        if (i != VNRows - 1 || j != VNColumns - 1)
+        {
+          strs << ' ';
+        }
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 } // end namespace itk
 
 #endif // itkMetaImageIO_h

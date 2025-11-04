@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains the classes for the input and output
-of itkTransform object in  Matlab format.")
+set(
+  DOCUMENTATION
+  "This module contains the classes for the input and output
+of itkTransform object in  Matlab format."
+)
 
-itk_module(ITKIOTransformMatlab
+itk_module(
+  ITKIOTransformMatlab
   ENABLE_SHARED
   DEPENDS
     ITKIOTransformBase
@@ -9,6 +13,5 @@ itk_module(ITKIOTransformMatlab
     ITKTestKernel
   FACTORY_NAMES
     TransformIO::Matlab
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

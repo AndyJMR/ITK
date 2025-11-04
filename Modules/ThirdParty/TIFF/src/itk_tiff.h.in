@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -31,12 +31,10 @@
 
 /* Use the tiff library configured for ITK.  */
 #cmakedefine ITK_USE_SYSTEM_TIFF
-#cmakedefine ITK_TIFF_HAS_TIFFFieldReadCount
-#cmakedefine ITK_TIFF_HAS_TIFFField
 #ifdef ITK_USE_SYSTEM_TIFF
 # include <tiffio.h>
 #else
-# include "itktiff/tiffio.h"
+# include "itktiff/libtiff/tiffio.h"
 #endif
 
 #endif

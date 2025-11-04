@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 #include "itkSingleValuedNonLinearVnlOptimizer.h"
 #include "vnl/algo/vnl_amoeba.h"
 #include "ITKOptimizersExport.h"
+#include <memory> // For unique_ptr.
 
 namespace itk
 {
@@ -43,7 +44,7 @@ namespace itk
  * automatically (by constructing a very small simplex around the
  * initial position) or uses a user supplied simplex size.
  *
- * The method SetOptimizeWithRestarts() indicates that the amoeabe algorithm
+ * The method SetOptimizeWithRestarts() indicates that the amoeba algorithm
  * should be rerun after if converges. This heuristic increases the chances
  * of escaping from a local optimum. Each time the simplex is initialized with
  * the best solution obtained by the previous runs. The edge length is half of
@@ -66,7 +67,7 @@ namespace itk
 class ITKOptimizers_EXPORT AmoebaOptimizer : public SingleValuedNonLinearVnlOptimizer
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(AmoebaOptimizer);
+  ITK_DISALLOW_COPY_AND_MOVE(AmoebaOptimizer);
 
   /** Standard "Self" type alias. */
   using Self = AmoebaOptimizer;
@@ -78,8 +79,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(AmoebaOptimizer, SingleValuedNonLinearVnlOptimizer);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(AmoebaOptimizer);
 
   /**  Parameters type.
    *  It defines a position in the optimization search space. */
@@ -99,9 +100,10 @@ public:
   /** Set/Get the maximum number of iterations. The optimization algorithm will
    * terminate after the maximum number of iterations has been reached.
    * The default value is defined as DEFAULT_MAXIMAL_NUMBER_OF_ITERATIONS. */
+  /** @ITKStartGrouping */
   itkSetMacro(MaximumNumberOfIterations, NumberOfIterationsType);
   itkGetConstMacro(MaximumNumberOfIterations, NumberOfIterationsType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the mode which determines how the amoeba algorithm
    * defines the initial simplex.  Default is
    * AutomaticInitialSimplexOn. If AutomaticInitialSimplex is on, the
@@ -110,42 +112,47 @@ public:
    * used to define the initial simplex, setting the ith corner of the
    * simplex as [x0[0], x0[1], ..., x0[i]+InitialSimplexDelta[i], ...,
    * x0[d-1]]. */
+  /** @ITKStartGrouping */
   itkSetMacro(AutomaticInitialSimplex, bool);
   itkBooleanMacro(AutomaticInitialSimplex);
   itkGetConstMacro(AutomaticInitialSimplex, bool);
-
+  /** @ITKEndGrouping */
   /** Set/Get the mode that determines if we want to use multiple runs of the
    * Amoeba optimizer. If true, then the optimizer is rerun after it converges.
    * The additional runs are performed using a simplex initialized with the
    * best solution obtained by the previous runs. The edge length is half of
    * that from the previous iteration.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(OptimizeWithRestarts, bool);
   itkBooleanMacro(OptimizeWithRestarts);
   itkGetConstMacro(OptimizeWithRestarts, bool);
-
+  /** @ITKEndGrouping */
   /** Set/Get the deltas that are used to define the initial simplex
    * when AutomaticInitialSimplex is off. */
+  /** @ITKStartGrouping */
   void
   SetInitialSimplexDelta(ParametersType initialSimplexDelta, bool automaticInitialSimplex = false);
   itkGetConstMacro(InitialSimplexDelta, ParametersType);
-
+  /** @ITKEndGrouping */
   /** The optimization algorithm will terminate when the simplex
    * diameter and the difference in cost function values at the corners of
    * the simplex falls below user specified thresholds. The simplex
    * diameter threshold is set via SetParametersConvergenceTolerance().*/
+  /** @ITKStartGrouping */
   itkSetMacro(ParametersConvergenceTolerance, double);
   itkGetConstMacro(ParametersConvergenceTolerance, double);
-
+  /** @ITKEndGrouping */
   /** The optimization algorithm will terminate when the simplex
    * diameter and the difference in cost function values at the corners of
    * the simplex falls below user specified thresholds. The cost function
    * convergence threshold is set via SetFunctionConvergenceTolerance().*/
+  /** @ITKStartGrouping */
   itkSetMacro(FunctionConvergenceTolerance, double);
   itkGetConstMacro(FunctionConvergenceTolerance, double);
-
+  /** @ITKEndGrouping */
   /** Report the reason for stopping. */
-  const std::string
+  std::string
   GetStopConditionDescription() const override;
 
   /** Return Current Value */
@@ -169,15 +176,15 @@ private:
   void
   ValidateSettings();
 
-  NumberOfIterationsType        m_MaximumNumberOfIterations;
-  ParametersType::ValueType     m_ParametersConvergenceTolerance;
-  CostFunctionType::MeasureType m_FunctionConvergenceTolerance;
-  bool                          m_AutomaticInitialSimplex;
-  ParametersType                m_InitialSimplexDelta;
-  bool                          m_OptimizeWithRestarts;
-  vnl_amoeba *                  m_VnlOptimizer;
+  NumberOfIterationsType        m_MaximumNumberOfIterations{};
+  ParametersType::ValueType     m_ParametersConvergenceTolerance{};
+  CostFunctionType::MeasureType m_FunctionConvergenceTolerance{};
+  bool                          m_AutomaticInitialSimplex{};
+  ParametersType                m_InitialSimplexDelta{};
+  bool                          m_OptimizeWithRestarts{};
+  std::unique_ptr<vnl_amoeba>   m_VnlOptimizer;
 
-  std::ostringstream m_StopConditionDescription;
+  std::ostringstream m_StopConditionDescription{};
 };
 } // end namespace itk
 

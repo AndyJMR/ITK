@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,6 @@
  *=========================================================================*/
 #ifndef itkAutoCropLabelMapFilter_hxx
 #define itkAutoCropLabelMapFilter_hxx
-#include "itkAutoCropLabelMapFilter.h"
 
 namespace itk
 {
@@ -44,20 +43,15 @@ AutoCropLabelMapFilter<TInputImage>::GenerateOutputInformation()
   const InputImageType * input = this->GetInput();
 
   // update the input if needed
-  if (input->GetSource())
+  ProcessObject * upstream = input->GetSource();
+  if (upstream)
   {
-    ProcessObject * upstream = input->GetSource();
-    if (upstream)
-    {
-      upstream->Update();
-    }
+    upstream->Update();
   }
 
   // find the bounding box of the objects
-  IndexType minIdx;
-  minIdx.Fill(NumericTraits<typename TInputImage::IndexValueType>::max());
-  IndexType maxIdx;
-  maxIdx.Fill(NumericTraits<typename TInputImage::IndexValueType>::NonpositiveMin());
+  auto minIdx = IndexType::Filled(NumericTraits<typename TInputImage::IndexValueType>::max());
+  auto maxIdx = IndexType::Filled(NumericTraits<typename TInputImage::IndexValueType>::NonpositiveMin());
 
   const InputImageType * inputImage = this->GetInput();
 
@@ -74,7 +68,7 @@ AutoCropLabelMapFilter<TInputImage>::GenerateOutputInformation()
       const typename TInputImage::IndexValueType length = lit.GetLine().GetLength();
 
       // update the mins and maxs
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         if (idx[i] < minIdx[i])
         {
@@ -100,12 +94,11 @@ AutoCropLabelMapFilter<TInputImage>::GenerateOutputInformation()
   SizeType             regionSize;
   InputImageRegionType cropRegion;
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     regionSize[i] = maxIdx[i] - minIdx[i] + 1;
   }
-  cropRegion.SetIndex(minIdx);
-  cropRegion.SetSize(regionSize);
+  cropRegion = { minIdx, regionSize };
 
   // pad the crop border while ensuring border is not larger than the largest
   // possible region of the input image

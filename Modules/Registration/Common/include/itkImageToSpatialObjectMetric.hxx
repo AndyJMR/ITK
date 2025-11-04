@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,36 +18,28 @@
 #ifndef itkImageToSpatialObjectMetric_hxx
 #define itkImageToSpatialObjectMetric_hxx
 
-#include "itkImageToSpatialObjectMetric.h"
 
 namespace itk
 {
-/** Constructor */
+
 template <typename TFixedImage, typename TMovingSpatialObject>
 ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>::ImageToSpatialObjectMetric()
+  : m_Transform(nullptr)
+  , m_Interpolator(nullptr)
+  , m_MovingSpatialObject(nullptr)
+  , m_FixedImage(nullptr)
+{}
 
-{
-  m_FixedImage = nullptr;          // has to be provided by the user.
-  m_MovingSpatialObject = nullptr; // has to be provided by the user.
-  m_Transform = nullptr;           // has to be provided by the user.
-  m_Interpolator = nullptr;        // has to be provided by the user.
-}
-
-/** Return the number of parameters required by the Transform */
 template <typename TFixedImage, typename TMovingSpatialObject>
 unsigned int
 ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>::GetNumberOfParameters() const
 {
   if (!m_Transform)
   {
-    itkExceptionMacro(<< "Transform is not present");
+    itkExceptionStringMacro("Transform is not present");
   }
   return m_Transform->GetNumberOfParameters();
 }
-
-/**
- * Initialize
- */
 
 template <typename TFixedImage, typename TMovingSpatialObject>
 void
@@ -55,29 +47,26 @@ ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>::Initialize()
 {
   if (!m_Transform)
   {
-    itkExceptionMacro(<< "Transform is not present");
+    itkExceptionStringMacro("Transform is not present");
   }
 
   if (!m_Interpolator)
   {
-    itkExceptionMacro(<< "Interpolator is not present");
+    itkExceptionStringMacro("Interpolator is not present");
   }
 
   if (!m_MovingSpatialObject)
   {
-    itkExceptionMacro(<< "MovingSpatialObject is not present");
+    itkExceptionStringMacro("MovingSpatialObject is not present");
   }
 
   if (!m_FixedImage)
   {
-    itkExceptionMacro(<< "FixedImage is not present");
+    itkExceptionStringMacro("FixedImage is not present");
   }
 
   // If the image is provided by a source, update the source.
-  if (m_FixedImage->GetSource())
-  {
-    m_FixedImage->GetSource()->Update();
-  }
+  m_FixedImage->UpdateSource();
 
   m_Interpolator->SetInputImage(m_FixedImage);
 
@@ -86,17 +75,24 @@ ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>::Initialize()
   this->InvokeEvent(InitializeEvent());
 }
 
-/** PrintSelf */
 template <typename TFixedImage, typename TMovingSpatialObject>
 void
 ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Moving Spatial Object: " << m_MovingSpatialObject.GetPointer() << std::endl;
-  os << indent << "Fixed  Image: " << m_FixedImage.GetPointer() << std::endl;
-  os << indent << "Transform:    " << m_Transform.GetPointer() << std::endl;
-  os << indent << "Interpolator: " << m_Interpolator.GetPointer() << std::endl;
-  os << indent << "Last Transform parameters = " << m_LastTransformParameters << std::endl;
+
+
+  os << indent << "MatchMeasure: " << static_cast<typename NumericTraits<MeasureType>::PrintType>(m_MatchMeasure)
+     << std::endl;
+  os << indent << "MatchMeasureDerivatives: " << m_MatchMeasureDerivatives << std::endl;
+
+  itkPrintSelfObjectMacro(Transform);
+  itkPrintSelfObjectMacro(Interpolator);
+
+  itkPrintSelfObjectMacro(MovingSpatialObject);
+  itkPrintSelfObjectMacro(FixedImage);
+
+  os << indent << "LastTransformParameters: " << m_LastTransformParameters << std::endl;
 }
 } // end namespace itk
 

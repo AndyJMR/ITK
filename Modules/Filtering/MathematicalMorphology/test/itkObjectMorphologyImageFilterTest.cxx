@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,11 +33,11 @@ int
 itkObjectMorphologyImageFilterTest(int, char *[])
 {
   // Define the dimension of the images
-  constexpr unsigned int myDimension = 3;
+  constexpr unsigned int myDimension{ 3 };
 
   // Define the values of the input images
-  constexpr unsigned short fgValue = 1;
-  constexpr unsigned short bgValue = 0;
+  constexpr unsigned short fgValue{ 1 };
+  constexpr unsigned short bgValue{ 0 };
 
   // Declare the types of the images
   using myImageType = itk::Image<unsigned short, myDimension>;
@@ -52,7 +52,7 @@ itkObjectMorphologyImageFilterTest(int, char *[])
   using myRegionType = itk::ImageRegion<myDimension>;
 
   // Create an image
-  myImageType::Pointer inputImage = myImageType::New();
+  auto inputImage = myImageType::New();
 
   // Define their size, and start index
   mySizeType size;
@@ -65,15 +65,13 @@ itkObjectMorphologyImageFilterTest(int, char *[])
   index[1] = 0;
   index[2] = 0;
 
-  myRegionType region;
-  region.SetIndex(index);
-  region.SetSize(size);
+  myRegionType region{ index, size };
 
   // Initialize Image
   inputImage->SetRegions(region);
   inputImage->Allocate();
 
-  // Declare Iterator types apropriated for each image
+  // Declare Iterator types appropriate for each image
   using myIteratorType = itk::ImageRegionIterator<myImageType>;
 
   // Initialize the content of Image
@@ -122,10 +120,10 @@ itkObjectMorphologyImageFilterTest(int, char *[])
   using binErodeFilterType = itk::BinaryErodeImageFilter<myImageType, myImageType, myKernelType>;
 
   // Create the filter
-  myDilateFilterType::Pointer  dilateFilter = myDilateFilterType::New();
-  myErodeFilterType::Pointer   erodeFilter = myErodeFilterType::New();
-  binDilateFilterType::Pointer binDilateFilter = binDilateFilterType::New();
-  binErodeFilterType::Pointer  binErodeFilter = binErodeFilterType::New();
+  auto dilateFilter = myDilateFilterType::New();
+  auto erodeFilter = myErodeFilterType::New();
+  auto binDilateFilter = binDilateFilterType::New();
+  auto binErodeFilter = binErodeFilterType::New();
 
   // Create the structuring element
   myKernelType           ball;
@@ -146,48 +144,41 @@ itkObjectMorphologyImageFilterTest(int, char *[])
   double  elapsedTime;
 
   // Execute the filter
-  try
-  {
-    std::cout << "Object Dilate..." << std::endl;
-    start = clock();
-    dilateFilter->Update();
-    end = clock();
+  std::cout << "Object Dilate..." << std::endl;
 
-    elapsedTime = (end - start) / (double)CLOCKS_PER_SEC;
+  start = clock();
 
-    //  Print the content of the result image
-    std::cout << "  Success: " << std::endl;
-    std::cout << "    Time = " << elapsedTime << std::endl;
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught during dilate filter Update\n" << e;
-    return -1;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(dilateFilter->Update());
+
+
+  end = clock();
+
+  elapsedTime = (end - start) / double{ CLOCKS_PER_SEC };
+
+  // Print the content of the result image
+  std::cout << "  Success: " << std::endl;
+  std::cout << "    Time = " << elapsedTime << std::endl;
 
   binDilateFilter->SetInput(inputImage);
   binDilateFilter->SetKernel(ball);
   binDilateFilter->SetDilateValue(fgValue);
   myImageType::Pointer outputBinImage = binDilateFilter->GetOutput();
-  try
-  {
-    std::cout << "Binary Dilate..." << std::endl;
 
-    start = clock();
-    binDilateFilter->Update();
-    end = clock();
+  // Execute the filter
+  std::cout << "Binary Dilate..." << std::endl;
 
-    elapsedTime = (end - start) / (double)CLOCKS_PER_SEC;
+  start = clock();
 
-    //  Print the content of the result image
-    std::cout << "  Success: " << std::endl;
-    std::cout << "    Time = " << elapsedTime << std::endl;
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught during dilate filter Update\n" << e;
-    return -1;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(binDilateFilter->Update());
+
+
+  end = clock();
+
+  elapsedTime = (end - start) / double{ CLOCKS_PER_SEC };
+
+  // Print the content of the result image
+  std::cout << "  Success: " << std::endl;
+  std::cout << "    Time = " << elapsedTime << std::endl;
 
   // Create an iterator for going through the image output
   myIteratorType itObj(outputImage, outputImage->GetBufferedRegion());
@@ -206,13 +197,13 @@ itkObjectMorphologyImageFilterTest(int, char *[])
       unsigned int  x, y;
       itk::Index<3> i;
       i[2] = count / (size[1] * size[0]);
-      for (y = 0; y < size[1]; y++)
+      for (y = 0; y < size[1]; ++y)
       {
         i[1] = y;
-        for (x = 0; x < size[0]; x++)
+        for (x = 0; x < size[0]; ++x)
         {
           i[0] = x;
-          std::cerr << outputImage->GetPixel(i) << outputBinImage->GetPixel(i) << " ";
+          std::cerr << outputImage->GetPixel(i) << outputBinImage->GetPixel(i) << ' ';
         }
         std::cerr << std::endl;
       }
@@ -223,7 +214,7 @@ itkObjectMorphologyImageFilterTest(int, char *[])
     ++count;
   }
   end = clock();
-  elapsedTime = (end - start) / (double)CLOCKS_PER_SEC;
+  elapsedTime = (end - start) / double{ CLOCKS_PER_SEC };
   std::cout << "  Success: " << std::endl;
   std::cout << "    Time = " << elapsedTime << std::endl;
 
@@ -241,24 +232,20 @@ itkObjectMorphologyImageFilterTest(int, char *[])
   myImageType::Pointer output2Image = erodeFilter->GetOutput();
 
   // Execute the filter
-  try
-  {
-    std::cout << "Object Erode..." << std::endl;
-    start = clock();
-    erodeFilter->Update();
-    end = clock();
+  std::cout << "Object Erode..." << std::endl;
 
-    elapsedTime = (end - start) / (double)CLOCKS_PER_SEC;
+  start = clock();
 
-    //  Print the content of the result image
-    std::cout << "  Success: " << std::endl;
-    std::cout << "    Time = " << elapsedTime << std::endl;
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught during erode filter Update\n" << e;
-    return -1;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(erodeFilter->Update());
+
+
+  end = clock();
+
+  elapsedTime = (end - start) / double{ CLOCKS_PER_SEC };
+
+  // Print the content of the result image
+  std::cout << "  Success: " << std::endl;
+  std::cout << "    Time = " << elapsedTime << std::endl;
 
   binErodeFilter->SetInput(outputImage);
   binErodeFilter->SetKernel(ball);
@@ -266,24 +253,20 @@ itkObjectMorphologyImageFilterTest(int, char *[])
   myImageType::Pointer outputBin2Image = binErodeFilter->GetOutput();
 
   // Execute the filter
-  try
-  {
-    std::cout << "Binary Erode..." << std::endl;
-    start = clock();
-    binErodeFilter->Update();
-    end = clock();
+  std::cout << "Binary Erode..." << std::endl;
 
-    elapsedTime = (end - start) / (double)CLOCKS_PER_SEC;
+  start = clock();
 
-    //  Print the content of the result image
-    std::cout << "  Success: " << std::endl;
-    std::cout << "    Time = " << elapsedTime << std::endl;
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught during erode filter Update\n" << e;
-    return -1;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(binErodeFilter->Update());
+
+
+  end = clock();
+
+  elapsedTime = (end - start) / double{ CLOCKS_PER_SEC };
+
+  // Print the content of the result image
+  std::cout << "  Success: " << std::endl;
+  std::cout << "    Time = " << elapsedTime << std::endl;
 
   // Create an iterator for going through the image output
   myIteratorType it2Obj(output2Image, output2Image->GetBufferedRegion());
@@ -302,13 +285,13 @@ itkObjectMorphologyImageFilterTest(int, char *[])
       unsigned int  x, y;
       itk::Index<3> i;
       i[2] = count / (size[1] * size[0]);
-      for (y = 0; y < size[1]; y++)
+      for (y = 0; y < size[1]; ++y)
       {
         i[1] = y;
-        for (x = 0; x < size[0]; x++)
+        for (x = 0; x < size[0]; ++x)
         {
           i[0] = x;
-          std::cout << output2Image->GetPixel(i) << outputBin2Image->GetPixel(i) << " ";
+          std::cout << output2Image->GetPixel(i) << outputBin2Image->GetPixel(i) << ' ';
         }
         std::cout << std::endl;
       }
@@ -319,10 +302,12 @@ itkObjectMorphologyImageFilterTest(int, char *[])
     ++count;
   }
   end = clock();
-  elapsedTime = (end - start) / (double)CLOCKS_PER_SEC;
+  elapsedTime = (end - start) / double{ CLOCKS_PER_SEC };
   std::cout << "  Success: " << std::endl;
   std::cout << "    Time = " << elapsedTime << std::endl;
 
   // All objects should be automatically destroyed at this point
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

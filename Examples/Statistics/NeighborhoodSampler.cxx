@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,9 +23,9 @@
 //
 // When we want to create an \subdoxygen{Statistics}{Subsample} object that
 // includes only the measurement vectors within a radius from a center in a
-// sample, we can use the \subdoxygen{Statistics}{NeighborhoodSampler}. In this
-// example, we will use the \subdoxygen{Statistics}{ListSample} as the input
-// sample.
+// sample, we can use the \subdoxygen{Statistics}{NeighborhoodSampler}. In
+// this example, we will use the \subdoxygen{Statistics}{ListSample} as the
+// input sample.
 //
 // We include the header files for the ListSample and the
 // NeighborhoodSampler classes.
@@ -64,9 +64,10 @@ main()
   // Software Guide : BeginCodeSnippet
   using MeasurementType = int;
   constexpr unsigned int MeasurementVectorLength = 2;
-  using MeasurementVectorType = itk::Vector<MeasurementType, MeasurementVectorLength>;
+  using MeasurementVectorType =
+    itk::Vector<MeasurementType, MeasurementVectorLength>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
   sample->SetMeasurementVectorSize(MeasurementVectorLength);
 
   MeasurementVectorType mv;
@@ -98,7 +99,7 @@ main()
 
   // Software Guide : BeginCodeSnippet
   using SamplerType = itk::Statistics::NeighborhoodSampler<SampleType>;
-  SamplerType::Pointer sampler = SamplerType::New();
+  auto sampler = SamplerType::New();
 
   sampler->SetInputSample(sample);
   SamplerType::CenterType center(MeasurementVectorLength);

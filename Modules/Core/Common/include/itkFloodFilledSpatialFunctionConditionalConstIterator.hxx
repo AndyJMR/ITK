@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkFloodFilledSpatialFunctionConditionalConstIterator_hxx
 #define itkFloodFilledSpatialFunctionConditionalConstIterator_hxx
 
-#include "itkFloodFilledSpatialFunctionConditionalConstIterator.h"
 
 namespace itk
 {
@@ -70,9 +69,9 @@ FloodFilledSpatialFunctionConditionalConstIterator<TImage, TFunction>::IsPixelIn
       // along each dimension
       ContinuousIndex<double, TImage::ImageDimension> contIndex;
 
-      for (unsigned int i = 0; i < TImage::ImageDimension; i++)
+      for (unsigned int i = 0; i < TImage::ImageDimension; ++i)
       {
-        contIndex[i] = (double)index[i] + 0.5;
+        contIndex[i] = static_cast<double>(index[i]) + 0.5;
       }
 
       // Get the physical location of this index
@@ -110,21 +109,20 @@ FloodFilledSpatialFunctionConditionalConstIterator<TImage, TFunction>::IsPixelIn
       // means of determining index inclusion.
 
       // To reiterate... DO NOT use this on images higher than 16D
-      unsigned int counter;
-      unsigned int counterCopy;
-      unsigned int dim = TImage::ImageDimension;
-      auto         numReps = static_cast<unsigned int>(std::pow(static_cast<double>(2.0), static_cast<double>(dim)));
 
-      IndexType tempIndex;
+      constexpr unsigned int dim = TImage::ImageDimension;
+      constexpr unsigned int numReps{ 1ULL << dim };
+
 
       // First we loop over the binary counter
-      for (counter = 0; counter < numReps; counter++)
+      for (unsigned int counter = 0; counter < numReps; ++counter)
       {
         // Next we use the binary values in the counter to form
         // an index to look at
-        for (unsigned int i = 0; i < dim; i++)
+        IndexType tempIndex;
+        for (unsigned int i = 0; i < dim; ++i)
         {
-          counterCopy = counter;
+          const unsigned int counterCopy = counter;
           tempIndex[i] = index[i] + static_cast<int>((counterCopy >> i) & 0x0001);
         }
 
@@ -155,20 +153,19 @@ FloodFilledSpatialFunctionConditionalConstIterator<TImage, TFunction>::IsPixelIn
       // generated indices are true
 
       // To reiterate... DO NOT use this on images higher than 16D
-      unsigned int counter;
-      unsigned int counterCopy;
-      unsigned int dim = TImage::ImageDimension;
-      auto         numReps = static_cast<unsigned int>(std::pow(static_cast<double>(2.0), static_cast<double>(dim)));
-      IndexType    tempIndex;
+
+      constexpr unsigned int dim = TImage::ImageDimension;
+      constexpr unsigned int numReps{ 1ULL << dim };
 
       // First we loop over the binary counter
-      for (counter = 0; counter < numReps; counter++)
+      for (unsigned int counter = 0; counter < numReps; ++counter)
       {
         // Next we use the binary values in the counter to form
         // an index to look at
-        for (unsigned int i = 0; i < dim; i++)
+        IndexType tempIndex;
+        for (unsigned int i = 0; i < dim; ++i)
         {
-          counterCopy = counter;
+          const unsigned int counterCopy = counter;
           tempIndex[i] = index[i] + static_cast<int>((counterCopy >> i) & 0x0001);
         }
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,8 @@
 
 namespace itk
 {
-/** \class PCAShapeSignedDistanceFunction
+/**
+ * \class PCAShapeSignedDistanceFunction
  * \brief Compute the signed distance from a N-dimensional PCA Shape.
  *
  * This class computes the signed distance from a N-dimensional shape defined
@@ -62,22 +63,22 @@ namespace itk
  *
  * \ingroup ITKSignedDistanceFunction
  */
-template <typename TCoordRep, unsigned int VSpaceDimension, typename TImage = Image<double, VSpaceDimension>>
+template <typename TCoordinate, unsigned int VSpaceDimension, typename TImage = Image<double, VSpaceDimension>>
 class ITK_TEMPLATE_EXPORT PCAShapeSignedDistanceFunction
-  : public ShapeSignedDistanceFunction<TCoordRep, VSpaceDimension>
+  : public ShapeSignedDistanceFunction<TCoordinate, VSpaceDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PCAShapeSignedDistanceFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(PCAShapeSignedDistanceFunction);
 
   /** Standard class type aliases. */
   using Self = PCAShapeSignedDistanceFunction;
-  using Superclass = ShapeSignedDistanceFunction<TCoordRep, VSpaceDimension>;
+  using Superclass = ShapeSignedDistanceFunction<TCoordinate, VSpaceDimension>;
 
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PCAShapeSignedDistanceFunction, ShapeSignedDistancFunction);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PCAShapeSignedDistanceFunction);
 
   /** New macro for creation of through the object factory. */
   itkNewMacro(Self);
@@ -86,19 +87,19 @@ public:
   static constexpr unsigned int SpaceDimension = Superclass::SpaceDimension;
 
   /** CoordRep type alias support */
-  using CoordRepType = typename Superclass::CoordRepType;
+  using typename Superclass::CoordinateType;
 
-  /** InputeType type alias support */
-  using InputType = typename Superclass::InputType;
+  /** InputType type alias support */
+  using typename Superclass::InputType;
 
   /** OutputType type alias support */
-  using OutputType = typename Superclass::OutputType;
+  using typename Superclass::OutputType;
 
   /** Point type alias support */
-  using PointType = typename Superclass::PointType;
+  using typename Superclass::PointType;
 
   /** Parameters type alias support */
-  using ParametersType = typename Superclass::ParametersType;
+  using typename Superclass::ParametersType;
 
   /** Image type alias support */
   using ImageType = TImage;
@@ -106,20 +107,20 @@ public:
   using ImagePointerVector = std::vector<ImagePointer>;
 
   /** Transform type alias support */
-  using TransformType = Transform<CoordRepType, Self::SpaceDimension, Self::SpaceDimension>;
+  using TransformType = Transform<CoordinateType, Self::SpaceDimension, Self::SpaceDimension>;
 
   /** Interpolator type alias support */
-  using InterpolatorType = InterpolateImageFunction<ImageType, CoordRepType>;
+  using InterpolatorType = InterpolateImageFunction<ImageType, CoordinateType>;
   using InterpolatorPointer = typename InterpolatorType::Pointer;
   using InterpolatorPointerVector = std::vector<InterpolatorPointer>;
 
   /** extrapolator type alias support */
-  using ExtrapolatorType = ExtrapolateImageFunction<ImageType, CoordRepType>;
+  using ExtrapolatorType = ExtrapolateImageFunction<ImageType, CoordinateType>;
   using ExtrapolatorPointer = typename ExtrapolatorType::Pointer;
   using ExtrapolatorPointerVector = std::vector<ExtrapolatorPointer>;
 
   /** function type alias support */
-  using FunctionType = ImageFunction<ImageType, double, CoordRepType>;
+  using FunctionType = ImageFunction<ImageType, double, CoordinateType>;
   using FunctionPointer = typename FunctionType::Pointer;
   using FunctionPointerVector = std::vector<FunctionPointer>;
 
@@ -131,8 +132,10 @@ public:
   itkGetConstMacro(NumberOfPrincipalComponents, unsigned int);
 
   /** Set/Get the mean image. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(MeanImage, ImageType);
   itkGetModifiableObjectMacro(MeanImage, ImageType);
+  /** @ITKEndGrouping */
 
   /** Set/Get the principal component images. */
   void
@@ -145,23 +148,27 @@ public:
 
   /** Set/Get the principal component standard deviations. These values corresponds
    * to the square root of the eigenvalues of the principal components. */
+  /** @ITKStartGrouping */
   itkSetMacro(PrincipalComponentStandardDeviations, ParametersType);
   itkGetConstMacro(PrincipalComponentStandardDeviations, ParametersType);
+  /** @ITKEndGrouping */
 
   /** Set/Get transform. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(Transform, TransformType);
   itkGetModifiableObjectMacro(Transform, TransformType);
+  /** @ITKEndGrouping */
 
   /** A PCAShape is defined by a set of shape and pose parameters. */
   void
   SetParameters(const ParametersType &) override;
 
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfShapeParameters() const override
   {
     return m_NumberOfPrincipalComponents;
   }
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfPoseParameters() const override
   {
     return m_Transform ? m_Transform->GetNumberOfParameters() : 0;
@@ -185,22 +192,22 @@ protected:
 
 private:
   /** intrinsic data members */
-  unsigned int m_NumberOfPrincipalComponents;
-  unsigned int m_NumberOfTransformParameters;
+  unsigned int m_NumberOfPrincipalComponents{};
+  unsigned int m_NumberOfTransformParameters{};
 
-  ImagePointer       m_MeanImage;
-  ImagePointerVector m_PrincipalComponentImages;
-  ParametersType     m_PrincipalComponentStandardDeviations;
+  ImagePointer       m_MeanImage{};
+  ImagePointerVector m_PrincipalComponentImages{};
+  ParametersType     m_PrincipalComponentStandardDeviations{};
 
   /** transform and interpolator/extrapolator for image interpolation */
-  typename TransformType::Pointer m_Transform;
+  typename TransformType::Pointer m_Transform{};
 
-  InterpolatorPointerVector m_Interpolators;
-  ExtrapolatorPointerVector m_Extrapolators;
+  InterpolatorPointerVector m_Interpolators{};
+  ExtrapolatorPointerVector m_Extrapolators{};
 
   /** shape and pose parameters */
-  ParametersType m_WeightOfPrincipalComponents;
-  ParametersType m_TransformParameters;
+  ParametersType m_WeightOfPrincipalComponents{};
+  ParametersType m_TransformParameters{};
 };
 } // end namespace itk
 

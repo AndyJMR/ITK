@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,35 +20,34 @@
 #include "itkImageRegionIterator.h"
 
 #include "itkScalarImageToTextureFeaturesFilter.h"
+#include "itkDenseFrequencyContainer2.h"
 
 int
 itkScalarImageToTextureFeaturesFilterTest(int, char *[])
 {
 
   // Data definitions
-  constexpr unsigned int IMGWIDTH = 5;
-  constexpr unsigned int IMGHEIGHT = 5;
-  constexpr unsigned int NDIMENSION = 2;
+  constexpr unsigned int IMGWIDTH{ 5 };
+  constexpr unsigned int IMGHEIGHT{ 5 };
+  constexpr unsigned int NDIMENSION{ 2 };
 
 
   //------------------------------------------------------
   // Create a simple test images
   //------------------------------------------------------
   using InputImageType = itk::Image<unsigned char, NDIMENSION>;
+  using MaskImageType = itk::Image<bool, NDIMENSION>;
 
   using InputImageIterator = itk::ImageRegionIterator<InputImageType>;
+  using MaskImageIterator = itk::ImageRegionIterator<MaskImageType>;
 
 
-  InputImageType::Pointer image = InputImageType::New();
+  auto image = InputImageType::New();
 
-  InputImageType::SizeType inputImageSize = { { IMGWIDTH, IMGHEIGHT } };
+  constexpr InputImageType::SizeType inputImageSize{ IMGWIDTH, IMGHEIGHT };
 
-  InputImageType::IndexType index;
-  index.Fill(0);
-  InputImageType::RegionType region;
-
-  region.SetSize(inputImageSize);
-  region.SetIndex(index);
+  constexpr InputImageType::IndexType index{};
+  InputImageType::RegionType          region{ index, inputImageSize };
 
   //--------------------------------------------------------------------------
   // Set up the image first. It looks like:
@@ -65,7 +64,7 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
   // setup the iterator
   InputImageIterator imageIt(image, image->GetBufferedRegion());
 
-  for (int i = 0; i < 5; i++)
+  for (int i = 0; i < 5; ++i)
     for (int j = 0; j < 5; j++, ++imageIt)
     {
       imageIt.Set(j % 2 + 1);
@@ -80,32 +79,31 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
   //  1 1 1 1 1
   //--------------------------------------------------------------------------
 
-  InputImageType::Pointer mask = InputImageType::New();
+  auto mask = MaskImageType::New();
   mask->SetRegions(region);
   mask->Allocate();
 
   // setup the iterator
-  InputImageIterator maskIt(mask, mask->GetBufferedRegion());
+  MaskImageIterator maskIt(mask, mask->GetBufferedRegion());
   maskIt.GoToBegin();
-  for (int i = 0; i < 5; i++)
+  for (int i = 0; i < 5; ++i)
     for (int j = 0; j < 5; j++, ++maskIt)
     {
-      maskIt.Set(1);
+      maskIt.Set(true);
     }
 
   //--------------------------------------------------------------------------
   // Test the texFilter
   //--------------------------------------------------------------------------
-  bool passed = true;
-
   try
   {
 
-    using TextureFilterType = itk::Statistics::ScalarImageToTextureFeaturesFilter<InputImageType>;
+    using TextureFilterType = itk::Statistics::
+      ScalarImageToTextureFeaturesFilter<InputImageType, itk::Statistics::DenseFrequencyContainer2, MaskImageType>;
 
     // First test: just use the defaults.
-    TextureFilterType::Pointer texFilter = TextureFilterType::New();
-
+    auto texFilter = TextureFilterType::New();
+    bool passed = true;
     // Invoke update before adding an input. An exception should be
     // thrown.
     try
@@ -115,7 +113,7 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
       std::cerr << "Failed to throw expected exception due to nullptr input: " << std::endl;
       return EXIT_FAILURE;
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cout << "Expected exception caught: " << excp << std::endl;
     }
@@ -124,17 +122,13 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
 
     if (texFilter->GetInput() != nullptr)
     {
-      std::cerr << "GetInput() should return nullptr since the input is\
-                    not set yet "
-                << std::endl;
+      std::cerr << "GetInput() should return nullptr since the input is not set yet " << std::endl;
       passed = false;
     }
 
     if (texFilter->GetMaskImage() != nullptr)
     {
-      std::cerr << "GetMaskImage() should return nullptr since the mask image is\
-                    not set yet "
-                << std::endl;
+      std::cerr << "GetMaskImage() should return nullptr since the mask image is not set yet " << std::endl;
       passed = false;
     }
 
@@ -148,7 +142,7 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
       std::cerr << "Failed to throw expected exception due to nullptr input: " << std::endl;
       return EXIT_FAILURE;
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cout << "Expected exception caught: " << excp << std::endl;
     }
@@ -196,34 +190,36 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
       passed = false;
     }
 
-    TextureFilterType::FeatureValueVectorPointer means, stds;
-    means = texFilter->GetFeatureMeans();
-    stds = texFilter->GetFeatureStandardDeviations();
+    TextureFilterType::FeatureValueVectorPointer means = texFilter->GetFeatureMeans();
+    TextureFilterType::FeatureValueVectorPointer stds = texFilter->GetFeatureStandardDeviations();
 
-    double expectedMeans[6] = { 0.505, 0.992738, 0.625, 0.75, 0.0959999, 0.2688 };
-    double expectedDeviations[6] = { 0.00866027, 0.0125788, 0.216506351, 0.433012702, 0.166277, 0.465575 };
+    constexpr double expectedMeans[6]{ 0.505, 0.992738, 0.625, 0.75, 0.0959999, 0.2688 };
+    constexpr double expectedDeviations[6]{ 0.00866027, 0.0125788, 0.216506351, 0.433012702, 0.166277, 0.465575 };
 
-    TextureFilterType::FeatureValueVector::ConstIterator mIt;
-    TextureFilterType::FeatureValueVector::ConstIterator sIt;
 
-    int counter;
-    for (counter = 0, mIt = means->Begin(); mIt != means->End(); ++mIt, counter++)
     {
-      if (itk::Math::abs(expectedMeans[counter] - mIt.Value()) > 0.0001)
+      TextureFilterType::FeatureValueVector::ConstIterator mIt = means->Begin();
+      for (int counter = 0; mIt != means->End(); ++mIt, counter++)
       {
-        std::cerr << "Error. Mean for feature " << counter << " is " << mIt.Value() << ", expected "
-                  << expectedMeans[counter] << "." << std::endl;
-        passed = false;
+        if (itk::Math::abs(expectedMeans[counter] - mIt.Value()) > 0.0001)
+        {
+          std::cerr << "Error. Mean for feature " << counter << " is " << mIt.Value() << ", expected "
+                    << expectedMeans[counter] << '.' << std::endl;
+          passed = false;
+        }
       }
     }
 
-    for (counter = 0, sIt = stds->Begin(); sIt != stds->End(); ++sIt, counter++)
     {
-      if (itk::Math::abs(expectedDeviations[counter] - sIt.Value()) > 0.0001)
+      TextureFilterType::FeatureValueVector::ConstIterator sIt = stds->Begin();
+      for (int counter = 0; sIt != stds->End(); ++sIt, counter++)
       {
-        std::cerr << "Error. Deiviation for feature " << counter << " is " << sIt.Value() << ", expected "
-                  << expectedDeviations[counter] << "." << std::endl;
-        passed = false;
+        if (itk::Math::abs(expectedDeviations[counter] - sIt.Value()) > 0.0001)
+        {
+          std::cerr << "Error. Deviation for feature " << counter << " is " << sIt.Value() << ", expected "
+                    << expectedDeviations[counter] << '.' << std::endl;
+          passed = false;
+        }
       }
     }
 
@@ -233,26 +229,32 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
     means = texFilter->GetFeatureMeans();
     stds = texFilter->GetFeatureStandardDeviations();
 
-    double expectedMeans2[6] = { 0.5, 1.0, 0.5, 1.0, 0.0, 0.0 };
-    double expectedDeviations2[6] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+    constexpr double expectedMeans2[6]{ 0.5, 1.0, 0.5, 1.0, 0.0, 0.0 };
+    constexpr double expectedDeviations2[6]{ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 
-    for (counter = 0, mIt = means->Begin(); mIt != means->End(); ++mIt, counter++)
     {
-      if (itk::Math::abs(expectedMeans2[counter] - mIt.Value()) > 0.0001)
+      TextureFilterType::FeatureValueVector::ConstIterator mIt = means->Begin();
+      for (int counter = 0; mIt != means->End(); ++mIt, counter++)
       {
-        std::cerr << "Error. Mean for feature " << counter << " is " << mIt.Value() << ", expected "
-                  << expectedMeans2[counter] << "." << std::endl;
-        passed = false;
+        if (itk::Math::abs(expectedMeans2[counter] - mIt.Value()) > 0.0001)
+        {
+          std::cerr << "Error. Mean for feature " << counter << " is " << mIt.Value() << ", expected "
+                    << expectedMeans2[counter] << '.' << std::endl;
+          passed = false;
+        }
       }
     }
 
-    for (counter = 0, sIt = stds->Begin(); sIt != stds->End(); ++sIt, counter++)
     {
-      if (itk::Math::abs(expectedDeviations2[counter] - sIt.Value()) > 0.0001)
+      TextureFilterType::FeatureValueVector::ConstIterator sIt = stds->Begin();
+      for (int counter = 0; sIt != stds->End(); ++sIt, counter++)
       {
-        std::cerr << "Error. Deiviation for feature " << counter << " is " << sIt.Value() << ", expected "
-                  << expectedDeviations2[counter] << "." << std::endl;
-        passed = false;
+        if (itk::Math::abs(expectedDeviations2[counter] - sIt.Value()) > 0.0001)
+        {
+          std::cerr << "Error. Deviation for feature " << counter << " is " << sIt.Value() << ", expected "
+                    << expectedDeviations2[counter] << '.' << std::endl;
+          passed = false;
+        }
       }
     }
 
@@ -270,10 +272,9 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
 
     const TextureFilterType::OffsetVector * offsets2 = texFilter->GetOffsets();
 
-    TextureFilterType::OffsetVector::ConstIterator vIt;
-    TextureFilterType::OffsetVector::ConstIterator vIt2;
-
-    for (vIt = offsets->Begin(), vIt2 = offsets2->Begin(); vIt != offsets->End(); ++vIt, ++vIt2)
+    for (TextureFilterType::OffsetVector::ConstIterator vIt = offsets->Begin(), vIt2 = offsets2->Begin();
+         vIt != offsets->End();
+         ++vIt, ++vIt2)
     {
       if (vIt.Value() != vIt2.Value())
       {
@@ -287,36 +288,42 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
     means = texFilter->GetFeatureMeans();
     stds = texFilter->GetFeatureStandardDeviations();
 
-    double expectedMeans3[6] = { 0.5, 1.0, 0.5, 1.0, 0.0, 0.0 };
-    double expectedDeviations3[6] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+    constexpr double expectedMeans3[6]{ 0.5, 1.0, 0.5, 1.0, 0.0, 0.0 };
+    constexpr double expectedDeviations3[6]{ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 
-    for (counter = 0, mIt = means->Begin(); mIt != means->End(); ++mIt, counter++)
     {
-      if (itk::Math::abs(expectedMeans3[counter] - mIt.Value()) > 0.0001)
+      TextureFilterType::FeatureValueVector::ConstIterator mIt = means->Begin();
+      for (int counter = 0; mIt != means->End(); ++mIt, counter++)
       {
-        std::cerr << "Error. Mean for feature " << counter << " is " << mIt.Value() << ", expected "
-                  << expectedMeans3[counter] << "." << std::endl;
-        passed = false;
+        if (itk::Math::abs(expectedMeans3[counter] - mIt.Value()) > 0.0001)
+        {
+          std::cerr << "Error. Mean for feature " << counter << " is " << mIt.Value() << ", expected "
+                    << expectedMeans3[counter] << '.' << std::endl;
+          passed = false;
+        }
       }
     }
 
-    for (counter = 0, sIt = stds->Begin(); sIt != stds->End(); ++sIt, counter++)
     {
-      if (itk::Math::abs(expectedDeviations3[counter] - sIt.Value()) > 0.0001)
+      TextureFilterType::FeatureValueVector::ConstIterator sIt = stds->Begin();
+      for (int counter = 0; sIt != stds->End(); ++sIt, counter++)
       {
-        std::cerr << "Error. Deiviation for feature " << counter << " is " << sIt.Value() << ", expected "
-                  << expectedDeviations3[counter] << "." << std::endl;
-        passed = false;
+        if (itk::Math::abs(expectedDeviations3[counter] - sIt.Value()) > 0.0001)
+        {
+          std::cerr << "Error. Deviation for feature " << counter << " is " << sIt.Value() << ", expected "
+                    << expectedDeviations3[counter] << '.' << std::endl;
+          passed = false;
+        }
       }
     }
 
     // Test Set/Get Requested features
-    using TextureFeaturesFilterType = TextureFilterType::TextureFeaturesFilterType;
+    const TextureFilterType::FeatureNameVectorPointer requestedFeatures = TextureFilterType::FeatureNameVector::New();
 
-    TextureFilterType::FeatureNameVectorPointer requestedFeatures = TextureFilterType::FeatureNameVector::New();
-
-    requestedFeatures->push_back(TextureFeaturesFilterType::Inertia);
-    requestedFeatures->push_back(TextureFeaturesFilterType::ClusterShade);
+    requestedFeatures->push_back(
+      static_cast<uint8_t>(itk::Statistics::HistogramToTextureFeaturesFilterEnums::TextureFeature::Inertia));
+    requestedFeatures->push_back(
+      static_cast<uint8_t>(itk::Statistics::HistogramToTextureFeaturesFilterEnums::TextureFeature::ClusterShade));
     texFilter->SetRequestedFeatures(requestedFeatures);
 
     const TextureFilterType::FeatureNameVector * requestedFeatures2 = texFilter->GetRequestedFeatures();
@@ -324,14 +331,16 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
     TextureFilterType::FeatureNameVector::ConstIterator fIt;
 
     fIt = requestedFeatures2->Begin();
-    if (fIt.Value() != TextureFeaturesFilterType::Inertia)
+    if (fIt.Value() !=
+        static_cast<uint8_t>(itk::Statistics::HistogramToTextureFeaturesFilterEnums::TextureFeature::Inertia))
     {
       std::cerr << "Requested feature name not correctly set" << std::endl;
       passed = false;
     }
-    fIt++;
+    ++fIt;
 
-    if (fIt.Value() != TextureFeaturesFilterType::ClusterShade)
+    if (fIt.Value() !=
+        static_cast<uint8_t>(itk::Statistics::HistogramToTextureFeaturesFilterEnums::TextureFeature::ClusterShade))
     {
       std::cerr << "Requested feature name not correctly set" << std::endl;
       passed = false;
@@ -342,13 +351,11 @@ itkScalarImageToTextureFeaturesFilterTest(int, char *[])
       std::cerr << "Test failed" << std::endl;
       return EXIT_FAILURE;
     }
-    else
-    {
-      std::cerr << "Test succeeded" << std::endl;
-      return EXIT_SUCCESS;
-    }
+
+    std::cerr << "Test succeeded" << std::endl;
+    return EXIT_SUCCESS;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;

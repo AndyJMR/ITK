@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,6 @@
 #include <algorithm>
 #include <iostream>
 #include <string>
-#include <algorithm>
 
 #if defined(ITK_USE_PTHREADS)
 #  include "itkPlatformMultiThreaderPosix.cxx"
@@ -57,7 +56,7 @@ PlatformMultiThreader::PlatformMultiThreader()
 #endif
 
     m_SpawnedThreadActiveFlag[i] = 0;
-    m_SpawnedThreadActiveFlagLock[i] = nullptr;
+    m_SpawnedThreadActiveFlagMutex[i] = nullptr;
     m_SpawnedThreadInfoArray[i].WorkUnitID = i;
   }
 }
@@ -80,7 +79,7 @@ PlatformMultiThreader::SetNumberOfWorkUnits(ThreadIdType numberOfWorkUnits)
 void
 PlatformMultiThreader::SetSingleMethod(ThreadFunctionType f, void * data)
 {
-  m_SingleMethod = f;
+  m_SingleMethod = std::move(f);
   m_SingleData = data;
 }
 
@@ -95,7 +94,7 @@ PlatformMultiThreader::SetMultipleMethod(ThreadIdType index, ThreadFunctionType 
   // You can only set the method for 0 through NumberOfWorkUnits-1
   if (index >= m_NumberOfWorkUnits)
   {
-    itkExceptionMacro(<< "Can't set method " << index << " with a thread count of " << m_NumberOfWorkUnits);
+    itkExceptionMacro("Can't set method " << index << " with a thread count of " << m_NumberOfWorkUnits);
   }
   else
   {
@@ -113,18 +112,11 @@ PlatformMultiThreader::SingleMethodExecute()
 
   if (!m_SingleMethod)
   {
-    itkExceptionMacro(<< "No single method set!");
+    itkExceptionStringMacro("No single method set!");
   }
 
   // obey the global maximum number of threads limit
   m_NumberOfWorkUnits = std::min(MultiThreaderBase::GetGlobalMaximumNumberOfThreads(), m_NumberOfWorkUnits);
-
-  // Init process_id table because a valid process_id (i.e., non-zero), is
-  // checked in the WaitForSingleMethodThread loops
-  for (thread_loop = 1; thread_loop < m_NumberOfWorkUnits; ++thread_loop)
-  {
-    process_id[thread_loop] = ITK_DEFAULT_THREAD_ID;
-  }
 
   // Spawn a set of threads through the SingleMethodProxy. Exceptions
   // thrown from a thread will be caught by the SingleMethodProxy. A
@@ -146,7 +138,7 @@ PlatformMultiThreader::SingleMethodExecute()
       process_id[thread_loop] = this->SpawnDispatchSingleMethodThread(&m_ThreadInfoArray[thread_loop]);
     }
   }
-  catch (std::exception & e)
+  catch (const std::exception & e)
   {
     // get the details of the exception to rethrow them
     exceptionDetails = e.what();
@@ -170,7 +162,7 @@ PlatformMultiThreader::SingleMethodExecute()
     m_ThreadInfoArray[0].NumberOfWorkUnits = m_NumberOfWorkUnits;
     m_SingleMethod((void *)(&m_ThreadInfoArray[0]));
   }
-  catch (ProcessAborted &)
+  catch (const ProcessAborted &)
   {
     // Need cleanup and rethrow ProcessAborted
     // close down other threads
@@ -187,7 +179,7 @@ PlatformMultiThreader::SingleMethodExecute()
     // rethrow
     throw;
   }
-  catch (std::exception & e)
+  catch (const std::exception & e)
   {
     // get the details of the exception to rethrow them
     exceptionDetails = e.what();
@@ -210,12 +202,12 @@ PlatformMultiThreader::SingleMethodExecute()
 
       this->SpawnWaitForSingleMethodThread(process_id[thread_loop]);
 
-      if (m_ThreadInfoArray[thread_loop].ThreadExitCode != WorkUnitInfo::SUCCESS)
+      if (m_ThreadInfoArray[thread_loop].ThreadExitCode != WorkUnitInfo::ThreadExitCodeEnum::SUCCESS)
       {
         exceptionOccurred = true;
       }
     }
-    catch (std::exception & e)
+    catch (const std::exception & e)
     {
       // get the details of the exception to rethrow them
       exceptionDetails = e.what();
@@ -231,11 +223,11 @@ PlatformMultiThreader::SingleMethodExecute()
   {
     if (exceptionDetails.empty())
     {
-      itkExceptionMacro("Exception occurred during SingleMethodExecute");
+      itkExceptionStringMacro("Exception occurred during SingleMethodExecute");
     }
     else
     {
-      itkExceptionMacro(<< "Exception occurred during SingleMethodExecute" << std::endl << exceptionDetails);
+      itkExceptionMacro("Exception occurred during SingleMethodExecute" << std::endl << exceptionDetails);
     }
   }
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -48,7 +48,7 @@ test_FileListVideoIO(const char *  input,
   int ret = EXIT_SUCCESS;
 
   // Create the VideoIO
-  itk::FileListVideoIO::Pointer fileListIO = itk::FileListVideoIO::New();
+  const itk::FileListVideoIO::Pointer fileListIO = itk::FileListVideoIO::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(fileListIO, FileListVideoIO, VideoIOBase);
 
@@ -64,18 +64,18 @@ test_FileListVideoIO(const char *  input,
     ret = EXIT_FAILURE;
   }
 
-  // Test CanReadFile on non-existant file
-  std::string nonExistantFile = "Bad/Path/To/Nothing";
-  if (fileListIO->CanReadFile(nonExistantFile.c_str()))
+  // Test CanReadFile on non-existent file
+  const std::string nonExistentFile = "Bad/Path/To/Nothing";
+  if (fileListIO->CanReadFile(nonExistentFile.c_str()))
   {
-    std::cerr << "Should have failed to open \"" << nonExistantFile << "\"" << std::endl;
+    std::cerr << "Should have failed to open \"" << nonExistentFile << '"' << std::endl;
     ret = EXIT_FAILURE;
   }
 
   // Test CanReadFile on non-image file list
   if (fileListIO->CanReadFile(nonVideoInput))
   {
-    std::cerr << "Should have failed to open \"" << nonVideoInput << "\"" << std::endl;
+    std::cerr << "Should have failed to open \"" << nonVideoInput << '"' << std::endl;
     ret = EXIT_FAILURE;
   }
 
@@ -98,7 +98,7 @@ test_FileListVideoIO(const char *  input,
     paramMessage << "Height mismatch: (expected) " << inHeight << " != (got) " << fileListIO->GetDimensions(1)
                  << std::endl;
   }
-  double epsilon = 0.0001;
+  constexpr double epsilon{ 0.0001 };
   if (!itk::Math::FloatAlmostEqual(fileListIO->GetFramesPerSecond(), inFpS, 10, epsilon))
   {
     infoSet = false;
@@ -127,7 +127,7 @@ test_FileListVideoIO(const char *  input,
   std::cout << "Comparing all " << fileListIO->GetFrameTotal() << " frames" << std::endl;
 
   // Set up ImageFileReader
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
 
   // Loop through all frames
   std::vector<std::string> filenames = fileListIO->SplitFileNames(input);
@@ -138,8 +138,8 @@ test_FileListVideoIO(const char *  input,
     reader->Update();
 
     // Read the image using FileListVideoIO
-    size_t bufferSize = fileListIO->GetImageSizeInBytes();
-    auto * buffer = new PixelType[bufferSize];
+    const size_t bufferSize = fileListIO->GetImageSizeInBytes();
+    auto *       buffer = new PixelType[bufferSize];
     fileListIO->Read(static_cast<void *>(buffer));
 
     // Compare Spacing, Origin, Direction
@@ -177,7 +177,7 @@ test_FileListVideoIO(const char *  input,
   std::cout << "FileListVideoIO::SetNextFrameToRead" << std::endl;
 
   // try seeking to the end
-  SizeValueType seekFrame = fileListIO->GetFrameTotal() - 1;
+  const SizeValueType seekFrame = fileListIO->GetFrameTotal() - 1;
   if (!fileListIO->SetNextFrameToRead(seekFrame))
   {
     std::cerr << "Failed to seek to second I-Frame..." << std::endl;
@@ -185,11 +185,11 @@ test_FileListVideoIO(const char *  input,
   }
 
   // Save the current parameters
-  double       fps = fileListIO->GetFramesPerSecond();
-  unsigned int width = fileListIO->GetDimensions(0);
-  unsigned int height = fileListIO->GetDimensions(1);
-  const char * fourCC = "MP42";
-  unsigned int nChannels = fileListIO->GetNumberOfComponents();
+  const double       fps = fileListIO->GetFramesPerSecond();
+  unsigned int       width = fileListIO->GetDimensions(0);
+  unsigned int       height = fileListIO->GetDimensions(1);
+  const char *       fourCC = "MP42";
+  const unsigned int nChannels = fileListIO->GetNumberOfComponents();
 
   // Reset the VideoIO
   fileListIO->FinishReadingOrWriting();
@@ -201,13 +201,13 @@ test_FileListVideoIO(const char *  input,
   std::vector<itk::SizeValueType> size;
   size.push_back(width);
   size.push_back(height);
-  fileListIO->SetWriterParameters(fps, size, fourCC, nChannels, itk::ImageIOBase::UCHAR);
+  fileListIO->SetWriterParameters(fps, size, fourCC, nChannels, itk::IOComponentEnum::UCHAR);
 
   // Make sure they set correctly
   if (itk::Math::NotExactlyEquals(fileListIO->GetFramesPerSecond(), fps) || fileListIO->GetDimensions(0) != width ||
       fileListIO->GetDimensions(1) != height || fileListIO->GetNumberOfComponents() != nChannels)
   {
-    std::cerr << "Didn't set writer parmeters correctly" << std::endl;
+    std::cerr << "Didn't set writer parameters correctly" << std::endl;
     std::cerr << "  FpS -> Got: " << fileListIO->GetFramesPerSecond() << " Expected: " << fps << std::endl;
     std::cerr << "  width -> Got: " << fileListIO->GetDimensions(0) << " Expected: " << width << std::endl;
     std::cerr << "  height -> Got: " << fileListIO->GetDimensions(1) << " Expected: " << height << std::endl;
@@ -240,8 +240,8 @@ test_FileListVideoIO(const char *  input,
   fileListIO->SetFileName(output);
 
   // Set up a two more VideoIOs to read while we're writing
-  itk::FileListVideoIO::Pointer fileListIO2 = itk::FileListVideoIO::New();
-  itk::FileListVideoIO::Pointer fileListIO3 = itk::FileListVideoIO::New();
+  const itk::FileListVideoIO::Pointer fileListIO2 = itk::FileListVideoIO::New();
+  const itk::FileListVideoIO::Pointer fileListIO3 = itk::FileListVideoIO::New();
   fileListIO2->SetFileName(input);
   fileListIO2->ReadImageInformation();
   fileListIO3->SetFileName(output);
@@ -250,8 +250,8 @@ test_FileListVideoIO(const char *  input,
   for (unsigned int i = 0; i < inNumFrames; ++i)
   {
     // Set up a buffer to read to
-    size_t bufferSize = fileListIO2->GetImageSizeInBytes();
-    auto * buffer = new PixelType[bufferSize];
+    const size_t bufferSize = fileListIO2->GetImageSizeInBytes();
+    auto *       buffer = new PixelType[bufferSize];
 
     // Read into the buffer
     fileListIO2->Read(static_cast<void *>(buffer));
@@ -275,6 +275,15 @@ test_FileListVideoIO(const char *  input,
   // Finish writing
   fileListIO2->FinishReadingOrWriting();
   fileListIO->FinishReadingOrWriting();
+
+
+  // Test streaming enumeration for VideoIOBaseEnums::ReadFrom elements
+  const std::set<itk::VideoIOBaseEnums::ReadFrom> allReadFrom{ itk::VideoIOBaseEnums::ReadFrom::ReadFromFile,
+                                                               itk::VideoIOBaseEnums::ReadFrom::ReadFromCamera };
+  for (const auto & ee : allReadFrom)
+  {
+    std::cout << "STREAMED ENUM VALUE VideoIOBaseEnums::ReadFrom: " << ee << std::endl;
+  }
 
   std::cout << "Test finished" << std::endl;
 

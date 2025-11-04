@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains the third party <a
-href=\"http://dicom.offis.de/dcmtk/\">DCMTK</a> DCMTK is a collection of libraries and applications implementing large parts the DICOM standard.")
+set(
+  DOCUMENTATION
+  "This module contains the third party <a
+href=\"https://dicom.offis.de/dcmtk/\">DCMTK</a> DCMTK is a collection of libraries and applications implementing large parts the DICOM standard."
+)
 
-itk_module(ITKIODCMTK
+itk_module(
+  ITKIODCMTK
   ENABLE_SHARED
   PRIVATE_DEPENDS
     ITKDCMTK
@@ -11,7 +15,6 @@ itk_module(ITKIODCMTK
     ITKImageIntensity
   FACTORY_NAMES
     ImageIO::DCMTK
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
   EXCLUDE_FROM_DEFAULT
 )

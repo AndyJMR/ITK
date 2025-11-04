@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,25 +15,24 @@
  *  limitations under the License.
  *
  *=========================================================================*/
-#include "../include/itkMRFImageFilter.h"
+#include "itkMRFImageFilter.h"
 
 namespace itk
 {
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const MRFStopType value)
+operator<<(std::ostream & out, const MRFImageFilterEnums::MRFStop value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case MRFStopType::MaximumNumberOfIterations:
-      s = "MRFStopType::MaximumNumberOfIterations";
-      break;
-    case MRFStopType::ErrorTolerance:
-      s = "MRFStopType::ErrorTolerance";
-      break;
-    default:
-      s = "MRFStopType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case MRFImageFilterEnums::MRFStop::MaximumNumberOfIterations:
+        return "itk::MRFImageFilterEnums::MRFStop::MaximumNumberOfIterations";
+      case MRFImageFilterEnums::MRFStop::ErrorTolerance:
+        return "itk::MRFImageFilterEnums::MRFStop::ErrorTolerance";
+      default:
+        return "INVALID VALUE FOR itk::MRFImageFilterEnums::MRFStop";
+    }
+  }();
 }
 } // namespace itk

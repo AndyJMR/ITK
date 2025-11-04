@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -60,8 +60,8 @@ itkReviewPrintTest(int, char *[])
   using OutputImageType = itk::Image<PixelType, 3>;
 
   // Dummy variable just to force the full instantiation of the class
-  CharType::Pointer        dummyImage = CharType::New();
-  VectorImageType::Pointer dummy2 = VectorImageType::New();
+  auto dummyImage = CharType::New();
+  auto dummy2 = VectorImageType::New();
 
   itk::ContourExtractor2DImageFilter<Input2DImageType>::Pointer ContourExtractor2DImageFilterObj =
     itk::ContourExtractor2DImageFilter<Input2DImageType>::New();
@@ -75,7 +75,7 @@ itkReviewPrintTest(int, char *[])
     itk::LabelOverlayImageFilter<Input2DImageType, CharType, RGBImageType>::New();
   std::cout << "-------------LabelOverlayImageFilter " << LabelOverlayImageFilterObj;
 
-  QuadEdgeMeshType::Pointer QuadEdgeMeshObj = QuadEdgeMeshType::New();
+  auto QuadEdgeMeshObj = QuadEdgeMeshType::New();
   std::cout << "-------------QuadEdgeMesh " << QuadEdgeMeshObj;
 
   itk::ValuedRegionalMaximaImageFilter<Input2DImageType, Input2DImageType>::Pointer ValuedRegionalMaximaImageFilterObj =

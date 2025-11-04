@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkConstantVelocityFieldTransformParametersAdaptor_hxx
 #define itkConstantVelocityFieldTransformParametersAdaptor_hxx
 
-#include "itkConstantVelocityFieldTransformParametersAdaptor.h"
 
 #include "itkIdentityTransform.h"
 #include "itkResampleImageFilter.h"
@@ -40,7 +39,7 @@ void
 ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredSize(const SizeType & size)
 {
   bool isModified = false;
-  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; d++)
+  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; ++d)
   {
     if (Math::NotExactlyEquals(this->m_RequiredFixedParameters[d], size[d]))
     {
@@ -57,11 +56,11 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredSize(con
 }
 
 template <typename TTransform>
-const typename ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SizeType
-ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredSize() const
+auto
+ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredSize() const -> const SizeType
 {
   SizeType size;
-  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; d++)
+  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; ++d)
   {
     size[d] = static_cast<SizeValueType>(this->m_RequiredFixedParameters[d]);
   }
@@ -73,7 +72,7 @@ void
 ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredOrigin(const PointType & origin)
 {
   bool isModified = false;
-  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; d++)
+  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; ++d)
   {
     if (Math::NotExactlyEquals(this->m_RequiredFixedParameters[ConstantVelocityFieldDimension + d], origin[d]))
     {
@@ -90,11 +89,11 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredOrigin(c
 }
 
 template <typename TTransform>
-const typename ConstantVelocityFieldTransformParametersAdaptor<TTransform>::PointType
-ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredOrigin() const
+auto
+ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredOrigin() const -> const PointType
 {
   PointType origin;
-  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; d++)
+  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; ++d)
   {
     origin[d] = this->m_RequiredFixedParameters[ConstantVelocityFieldDimension + d];
   }
@@ -106,7 +105,7 @@ void
 ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredSpacing(const SpacingType & spacing)
 {
   bool isModified = false;
-  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; d++)
+  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; ++d)
   {
     if (Math::NotExactlyEquals(this->m_RequiredFixedParameters[2 * ConstantVelocityFieldDimension + d], spacing[d]))
     {
@@ -123,11 +122,11 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredSpacing(
 }
 
 template <typename TTransform>
-const typename ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SpacingType
-ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredSpacing() const
+auto
+ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredSpacing() const -> const SpacingType
 {
   SpacingType spacing;
-  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; d++)
+  for (SizeValueType d = 0; d < ConstantVelocityFieldDimension; ++d)
   {
     spacing[d] = this->m_RequiredFixedParameters[2 * ConstantVelocityFieldDimension + d];
   }
@@ -139,9 +138,9 @@ void
 ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredDirection(const DirectionType & direction)
 {
   bool isModified = false;
-  for (SizeValueType di = 0; di < ConstantVelocityFieldDimension; di++)
+  for (SizeValueType di = 0; di < ConstantVelocityFieldDimension; ++di)
   {
-    for (SizeValueType dj = 0; dj < ConstantVelocityFieldDimension; dj++)
+    for (SizeValueType dj = 0; dj < ConstantVelocityFieldDimension; ++dj)
     {
       if (Math::NotExactlyEquals(this->m_RequiredFixedParameters[3 * ConstantVelocityFieldDimension +
                                                                  (di * ConstantVelocityFieldDimension + dj)],
@@ -162,13 +161,13 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::SetRequiredDirectio
 }
 
 template <typename TTransform>
-const typename ConstantVelocityFieldTransformParametersAdaptor<TTransform>::DirectionType
-ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredDirection() const
+auto
+ConstantVelocityFieldTransformParametersAdaptor<TTransform>::GetRequiredDirection() const -> const DirectionType
 {
   DirectionType direction;
-  for (SizeValueType di = 0; di < ConstantVelocityFieldDimension; di++)
+  for (SizeValueType di = 0; di < ConstantVelocityFieldDimension; ++di)
   {
-    for (SizeValueType dj = 0; dj < ConstantVelocityFieldDimension; dj++)
+    for (SizeValueType dj = 0; dj < ConstantVelocityFieldDimension; ++dj)
     {
       direction[di][dj] =
         this
@@ -184,8 +183,7 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::AdaptTransformParam
 {
   if (!this->m_Transform)
   {
-    itkExceptionMacro("Transform has not been set.");
-    return;
+    itkExceptionStringMacro("Transform has not been set.");
   }
 
   if (this->m_RequiredFixedParameters == this->m_Transform->GetFixedParameters())
@@ -199,15 +197,15 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::AdaptTransformParam
   const DirectionType newFieldDirection = this->GetRequiredDirection();
 
   using IdentityTransformType = IdentityTransform<ParametersValueType, ConstantVelocityFieldDimension>;
-  typename IdentityTransformType::Pointer identityTransform = IdentityTransformType::New();
+  auto identityTransform = IdentityTransformType::New();
   identityTransform->SetIdentity();
 
   using LinearInterpolatorType = LinearInterpolateImageFunction<ConstantVelocityFieldType, ParametersValueType>;
-  typename LinearInterpolatorType::Pointer interpolator = LinearInterpolatorType::New();
+  auto interpolator = LinearInterpolatorType::New();
   interpolator->SetInputImage(this->m_Transform->GetConstantVelocityField());
 
   using ResamplerType = ResampleImageFilter<ConstantVelocityFieldType, ConstantVelocityFieldType, ParametersValueType>;
-  typename ResamplerType::Pointer resampler = ResamplerType::New();
+  auto resampler = ResamplerType::New();
   resampler->SetInput(this->m_Transform->GetConstantVelocityField());
   resampler->SetOutputDirection(newFieldDirection);
   resampler->SetOutputOrigin(newFieldOrigin);
@@ -216,7 +214,7 @@ ConstantVelocityFieldTransformParametersAdaptor<TTransform>::AdaptTransformParam
   resampler->SetTransform(identityTransform);
   resampler->SetInterpolator(interpolator);
 
-  typename ConstantVelocityFieldType::Pointer newConstantVelocityField = resampler->GetOutput();
+  const typename ConstantVelocityFieldType::Pointer newConstantVelocityField = resampler->GetOutput();
   newConstantVelocityField->Update();
   newConstantVelocityField->DisconnectPipeline();
 

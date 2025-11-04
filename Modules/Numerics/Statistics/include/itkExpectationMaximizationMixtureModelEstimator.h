@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,15 +18,35 @@
 #ifndef itkExpectationMaximizationMixtureModelEstimator_h
 #define itkExpectationMaximizationMixtureModelEstimator_h
 
+#include "ITKStatisticsExport.h"
 #include "itkMixtureModelComponentBase.h"
 #include "itkGaussianMembershipFunction.h"
 #include "itkSimpleDataObjectDecorator.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
+/** \class ExpectationMaximizationMixtureModelEstimatorEnums
+ * \brief Contains all enum classes used by ExpectationMaximizationMixtureModelEstimator class.
+ * \ingroup ITKStatistics
+ */
+class ExpectationMaximizationMixtureModelEstimatorEnums
 {
-/** \class ExpectationMaximizationMixtureModelEstimator
+public:
+  /**
+   * \ingroup ITKStatistics
+   * Termination status after running optimization */
+  enum class TERMINATION_CODE : uint8_t
+  {
+    CONVERGED = 0,
+    NOT_CONVERGED = 1
+  };
+};
+// Define how to print enumeration
+extern ITKStatistics_EXPORT std::ostream &
+operator<<(std::ostream & out, const ExpectationMaximizationMixtureModelEstimatorEnums::TERMINATION_CODE value);
+
+/**
+ * \class ExpectationMaximizationMixtureModelEstimator
  *  \brief This class generates the parameter estimates for a mixture
  *  model using expectation maximization strategy.
  *
@@ -58,7 +78,6 @@ namespace Statistics
  * \sphinxexample{Numerics/Statistics/DistributeSamplingUsingGMM,Distribute Sampling Using GMM EM}
  * \endsphinx
  */
-
 template <typename TSample>
 class ITK_TEMPLATE_EXPORT ExpectationMaximizationMixtureModelEstimator : public Object
 {
@@ -69,10 +88,11 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Standard macros */
-  itkTypeMacro(ExpectationMaximizationMixtureModelEstimator, Object);
+  /** \see LightObject::GetNameOfClass() */
+  /** @ITKStartGrouping */
+  itkOverrideGetNameOfClassMacro(ExpectationMaximizationMixtureModelEstimator);
   itkNewMacro(Self);
-
+  /** @ITKEndGrouping */
   /** TSample template argument related type alias */
   using SampleType = TSample;
   using MeasurementType = typename TSample::MeasurementType;
@@ -113,7 +133,7 @@ public:
   /** Set/Gets the initial proportion values. The size of proportion
    * vector should be same as the number of component (or classes) */
   void
-  SetInitialProportions(ProportionVectorType & propotion);
+  SetInitialProportions(ProportionVectorType & proportions);
 
   const ProportionVectorType &
   GetInitialProportions() const;
@@ -159,15 +179,15 @@ public:
   void
   Update();
 
-  /** Termination status after running optimization */
-  enum TERMINATION_CODE
-  {
-    CONVERGED = 0,
-    NOT_CONVERGED = 1
-  };
+  using TERMINATION_CODE_ENUM = ExpectationMaximizationMixtureModelEstimatorEnums::TERMINATION_CODE;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr TERMINATION_CODE_ENUM CONVERGED = TERMINATION_CODE_ENUM::CONVERGED;
+  static constexpr TERMINATION_CODE_ENUM NOT_CONVERGED = TERMINATION_CODE_ENUM::NOT_CONVERGED;
+#endif
 
   /** Gets the termination status */
-  TERMINATION_CODE
+  TERMINATION_CODE_ENUM
   GetTerminationCode() const;
 
   /** Gets the membership function specified by componentIndex
@@ -204,21 +224,20 @@ protected:
 
 private:
   /** Target data sample pointer*/
-  const TSample * m_Sample;
+  const TSample * m_Sample{};
 
   int m_MaxIteration{ 100 };
   int m_CurrentIteration{ 0 };
 
-  TERMINATION_CODE     m_TerminationCode;
-  ComponentVectorType  m_ComponentVector;
-  ProportionVectorType m_InitialProportions;
-  ProportionVectorType m_Proportions;
+  TERMINATION_CODE_ENUM m_TerminationCode{ TERMINATION_CODE_ENUM::NOT_CONVERGED };
+  ComponentVectorType   m_ComponentVector{};
+  ProportionVectorType  m_InitialProportions{};
+  ProportionVectorType  m_Proportions{};
 
-  MembershipFunctionVectorObjectPointer  m_MembershipFunctionsObject;
-  MembershipFunctionsWeightsArrayPointer m_MembershipFunctionsWeightArrayObject;
+  MembershipFunctionVectorObjectPointer  m_MembershipFunctionsObject{};
+  MembershipFunctionsWeightsArrayPointer m_MembershipFunctionsWeightArrayObject{};
 }; // end of class
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkExpectationMaximizationMixtureModelEstimator.hxx"

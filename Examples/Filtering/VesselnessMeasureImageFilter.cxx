@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,8 +18,8 @@
 
 // The example takes an image (say MRA image), computes the vesselness measure
 // of the image using the HessianRecursiveGaussianImageFilter and the
-// Hessian3DToVesselnessMeasureImageFilter. The goal is to detect bright tubular
-// structures in the image.
+// Hessian3DToVesselnessMeasureImageFilter. The goal is to detect bright
+// tubular structures in the image.
 
 #include "itkHessian3DToVesselnessMeasureImageFilter.h"
 #include "itkHessianRecursiveGaussianImageFilter.h"
@@ -42,18 +42,18 @@ main(int argc, char * argv[])
   using InputImageType = itk::Image<InputPixelType, Dimension>;
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using HessianFilterType = itk::HessianRecursiveGaussianImageFilter<InputImageType>;
+  using HessianFilterType =
+    itk::HessianRecursiveGaussianImageFilter<InputImageType>;
   using VesselnessMeasureFilterType =
     itk::Hessian3DToVesselnessMeasureImageFilter<OutputPixelType>;
   using ReaderType = itk::ImageFileReader<InputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  HessianFilterType::Pointer           hessianFilter = HessianFilterType::New();
-  VesselnessMeasureFilterType::Pointer vesselnessFilter =
-    VesselnessMeasureFilterType::New();
+  auto hessianFilter = HessianFilterType::New();
+  auto vesselnessFilter = VesselnessMeasureFilterType::New();
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   reader->SetFileName(argv[1]);
   hessianFilter->SetInput(reader->GetOutput());

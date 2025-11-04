@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,7 @@ MINCTransformIOFactory::MINCTransformIOFactory()
                          CreateObjectFunction<MINCTransformIOTemplate<double>>::New());
 }
 
-MINCTransformIOFactory::~MINCTransformIOFactory() {}
+MINCTransformIOFactory::~MINCTransformIOFactory() = default;
 
 const char *
 MINCTransformIOFactory::GetITKSourceVersion() const
@@ -54,25 +54,18 @@ MINCTransformIOFactory::GetITKSourceVersion() const
 const char *
 MINCTransformIOFactory::GetDescription() const
 {
-  return "MINC XFM TransformIO Factory, allows the"
-         " loading of Minc XFM transforms into insight";
+  return "MINC XFM TransformIO Factory, allows the loading of Minc XFM transforms into insight";
 }
 
 // Undocumented API used to register during static initialization.
 // DO NOT CALL DIRECTLY.
-static bool MINCTransformIOFactoryHasBeenRegistered;
-
 void ITKIOTransformMINC_EXPORT
-     MINCTransformIOFactoryRegister__Private()
+MINCTransformIOFactoryRegister__Private()
 {
-  if (!MINCTransformIOFactoryHasBeenRegistered)
-  {
-    MINCTransformIOFactoryHasBeenRegistered = true;
-    MINCTransformIOFactory::RegisterOneFactory();
+  ObjectFactoryBase::RegisterInternalFactoryOnce<MINCTransformIOFactory>();
 
-    // TransformFactory< DisplacementFieldTransform<double,3> >::RegisterTransform ();
-    // register additional transform type
-  }
+  // TransformFactory< DisplacementFieldTransform<double,3> >::RegisterTransform ();
+  // register additional transform type
 }
 
 } // end namespace itk

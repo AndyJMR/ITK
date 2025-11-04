@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,8 +34,7 @@ namespace itk
  * This code was contributed in the Insight Journal paper:
  * "Efficient implementation of kernel filtering"
  * by Beare R., Lehmann G
- * https://hdl.handle.net/1926/555
- * http://www.insight-journal.org/browse/publication/160
+ * https://doi.org/10.54294/igq8fn
  *
  * \author Richard Beare
  * \ingroup ITKReview
@@ -49,7 +48,7 @@ class FastApproximateRankImageFilter
       RankImageFilter<TInputImage, TInputImage, FlatStructuringElement<TInputImage::ImageDimension>>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FastApproximateRankImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(FastApproximateRankImageFilter);
 
   /** Standard class type aliases. */
   using Self = FastApproximateRankImageFilter;
@@ -64,8 +63,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(FastApproximateRankImageFilter, MiniPipelineSeparableImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FastApproximateRankImageFilter);
 
   /** Image related type alias. */
   using InputImageType = TInputImage;
@@ -74,7 +73,7 @@ public:
   using IndexType = typename TInputImage::IndexType;
   using PixelType = typename TInputImage::PixelType;
   using OffsetType = typename TInputImage::OffsetType;
-  using FilterType = typename Superclass::FilterType;
+  using typename Superclass::FilterType;
 
   /** Image related type alias. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
@@ -87,7 +86,7 @@ public:
     if (m_Rank != rank)
     {
       m_Rank = rank;
-      for (unsigned i = 0; i < TInputImage::ImageDimension - 1; i++)
+      for (unsigned int i = 0; i < TInputImage::ImageDimension - 1; ++i)
       {
         this->m_Filters[i]->SetRank(m_Rank);
       }
@@ -99,13 +98,13 @@ public:
 
 protected:
   FastApproximateRankImageFilter()
+
   {
     // to avoid valgrind warning
-    m_Rank = 0.0;
     this->SetRank(0.5);
   }
 
-  ~FastApproximateRankImageFilter() override {}
+  ~FastApproximateRankImageFilter() override = default;
 
   void
   PrintSelf(std::ostream & os, Indent indent) const override
@@ -115,7 +114,7 @@ protected:
   }
 
 private:
-  float m_Rank;
+  float m_Rank{};
 };
 } // namespace itk
 

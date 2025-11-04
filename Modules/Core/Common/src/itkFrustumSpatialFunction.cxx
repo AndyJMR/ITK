@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,20 +20,18 @@
 namespace itk
 {
 std::ostream &
-operator<<(std::ostream & out, const RotationPlaneType value)
+operator<<(std::ostream & out, const FrustumSpatialFunctionEnums::RotationPlane value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case RotationPlaneType::RotateInXZPlane:
-      s = "FrustumSpatialFunction< VDimension, TInput >::FrustumRotationPlaneType::RotateInXZPlane";
-      break;
-    case RotationPlaneType::RotateInYZPlane:
-      s = "FrustumSpatialFunction< VDimension, TInput >::FrustumRotationPlaneType::RotateInYZPlane";
-      break;
-    default:
-      s = "INVALID VALUE FOR RotationPlaneType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case FrustumSpatialFunctionEnums::RotationPlane::RotateInXZPlane:
+        return "FrustumSpatialFunctionEnums::RotationPlane::RotateInXZPlane";
+      case FrustumSpatialFunctionEnums::RotationPlane::RotateInYZPlane:
+        return "FrustumSpatialFunctionEnums::RotationPlane::RotateInYZPlane";
+      default:
+        return "INVALID VALUE FOR RotationPlaneEnum";
+    }
+  }();
 }
 } // end namespace itk

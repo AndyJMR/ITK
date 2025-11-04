@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,7 @@
  *  1/2 x^T A x - b^T x
  *
  *  Where A is represented as an itkMatrix and
- *  b is represented as a itkVector
+ *  b is represented as an itkVector
  *
  *  The system in this example is:
  *
@@ -46,7 +46,7 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
   itkNewMacro(Self);
-  itkTypeMacro(conjugateCostFunction, SingleValuedCostFunction);
+  itkOverrideGetNameOfClassMacro(conjugateCostFunction);
 
   enum
   {
@@ -68,14 +68,14 @@ public:
   GetValue(const ParametersType & position) const override
   {
 
-    double x = position[0];
-    double y = position[1];
+    const double x = position[0];
+    const double y = position[1];
 
     std::cout << "GetValue ( ";
     std::cout << x << " , " << y;
     std::cout << ") = ";
 
-    double val = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
+    const double val = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
 
     std::cout << val << std::endl;
 
@@ -86,8 +86,8 @@ public:
   GetDerivative(const ParametersType & position, DerivativeType & derivative) const override
   {
 
-    double x = position[0];
-    double y = position[1];
+    const double x = position[0];
+    const double y = position[1];
 
     std::cout << "GetDerivative ( ";
     std::cout << x << " , " << y;
@@ -96,9 +96,9 @@ public:
     derivative = DerivativeType(SpaceDimension);
     derivative[0] = 3 * x + 2 * y - 2;
     derivative[1] = 2 * x + 6 * y + 8;
-    std::cout << "(";
+    std::cout << '(';
     std::cout << derivative[0] << " , ";
-    std::cout << derivative[1] << ")" << std::endl;
+    std::cout << derivative[1] << ')' << std::endl;
   }
 
   unsigned int
@@ -119,7 +119,7 @@ public:
   itkNewMacro(Self);
 
 protected:
-  CommandIterationUpdateConjugateGradient() { m_IterationNumber = 0; }
+  CommandIterationUpdateConjugateGradient() {}
 
 public:
   using OptimizerType = itk::ConjugateGradientOptimizer;
@@ -148,7 +148,7 @@ public:
   }
 
 private:
-  unsigned long m_IterationNumber;
+  unsigned long m_IterationNumber{ 0 };
 
   itk::FunctionEvaluationIterationEvent m_FunctionEvent;
   itk::GradientEvaluationIterationEvent m_GradientEvent;
@@ -163,12 +163,12 @@ itkConjugateGradientOptimizerTest(int, char *[])
 
   using vnlOptimizerType = OptimizerType::InternalOptimizerType;
 
-  // Declaration of a itkOptimizer
-  OptimizerType::Pointer itkOptimizer = OptimizerType::New();
+  // Declaration of an itkOptimizer
+  auto itkOptimizer = OptimizerType::New();
 
 
   // Declaration of the CostFunction adaptor
-  conjugateCostFunction::Pointer costFunction = conjugateCostFunction::New();
+  auto costFunction = conjugateCostFunction::New();
 
 
   itkOptimizer->SetCostFunction(costFunction);
@@ -176,11 +176,11 @@ itkConjugateGradientOptimizerTest(int, char *[])
 
   vnlOptimizerType * vnlOptimizer = itkOptimizer->GetOptimizer();
 
-  const double  F_Tolerance = 1e-3;       // Function value tolerance
-  const double  G_Tolerance = 1e-4;       // Gradient magnitude tolerance
-  const double  X_Tolerance = 1e-8;       // Search space tolerance
-  const double  Epsilon_Function = 1e-10; // Step
-  constexpr int Max_Iterations = 100;     // Maximum number of iterations
+  constexpr double F_Tolerance{ 1e-3 };       // Function value tolerance
+  constexpr double G_Tolerance{ 1e-4 };       // Gradient magnitude tolerance
+  constexpr double X_Tolerance{ 1e-8 };       // Search space tolerance
+  constexpr double Epsilon_Function{ 1e-10 }; // Step
+  constexpr int    Max_Iterations{ 100 };     // Maximum number of iterations
 
   vnlOptimizer->set_f_tolerance(F_Tolerance);
   vnlOptimizer->set_g_tolerance(G_Tolerance);
@@ -203,7 +203,7 @@ itkConjugateGradientOptimizerTest(int, char *[])
 
   itkOptimizer->SetInitialPosition(currentValue);
 
-  CommandIterationUpdateConjugateGradient::Pointer observer = CommandIterationUpdateConjugateGradient::New();
+  auto observer = CommandIterationUpdateConjugateGradient::New();
   itkOptimizer->AddObserver(itk::IterationEvent(), observer);
   itkOptimizer->AddObserver(itk::FunctionEvaluationIterationEvent(), observer);
 
@@ -212,7 +212,7 @@ itkConjugateGradientOptimizerTest(int, char *[])
   {
     itkOptimizer->StartOptimization();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception thrown ! " << std::endl;
     std::cout << "An error occurred during Optimization" << std::endl;
@@ -234,19 +234,20 @@ itkConjugateGradientOptimizerTest(int, char *[])
   // check results to see if it is within range
   //
 
-  OptimizerType::ParametersType finalPosition;
-  finalPosition = itkOptimizer->GetCurrentPosition();
+  OptimizerType::ParametersType finalPosition = itkOptimizer->GetCurrentPosition();
 
   std::cout << "Solution        = (";
-  std::cout << finalPosition[0] << ",";
-  std::cout << finalPosition[1] << ")" << std::endl;
+  std::cout << finalPosition[0] << ',';
+  std::cout << finalPosition[1] << ')' << std::endl;
 
-  bool   pass = true;
-  double trueParameters[2] = { 2, -2 };
-  for (unsigned int j = 0; j < 2; j++)
+  bool             pass = true;
+  constexpr double trueParameters[2]{ 2, -2 };
+  for (unsigned int j = 0; j < 2; ++j)
   {
     if (itk::Math::abs(finalPosition[j] - trueParameters[j]) > 0.01)
+    {
       pass = false;
+    }
   }
 
   if (!pass)
@@ -257,16 +258,15 @@ itkConjugateGradientOptimizerTest(int, char *[])
 
   // Get the final value of the optimizer
   std::cout << "Testing GetValue() : ";
-  OptimizerType::MeasureType finalValue = itkOptimizer->GetValue();
-  if (std::fabs(finalValue + 10.0) > 0.01)
+  const OptimizerType::MeasureType finalValue = itkOptimizer->GetValue();
+  if (itk::Math::abs(finalValue + 10.0) > 0.01)
   {
     std::cout << "[FAILURE]" << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "[SUCCESS]" << std::endl;
-  }
+
+  std::cout << "[SUCCESS]" << std::endl;
+
 
   std::cout << "Test passed." << std::endl;
   return EXIT_SUCCESS;

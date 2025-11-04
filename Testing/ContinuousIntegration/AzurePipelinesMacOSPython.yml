@@ -3,20 +3,41 @@ name: ITK.macOS.Python
 trigger:
   branches:
     include:
-    - master
+    - main
     - release*
+  paths:
+    exclude:
+    - '*.md'
+    - LICENSE
+    - NOTICE
+    - Documentation/*
+    - Utilities/Debugger/*
+    - Utilities/ITKv5Preparation/*
+    - Utilities/Maintenance/*
+pr:
+  paths:
+    exclude:
+    - '*.md'
+    - LICENSE
+    - NOTICE
+    - Documentation/*
+    - Utilities/Debugger/*
+    - Utilities/ITKv5Preparation/*
+    - Utilities/Maintenance/*
 variables:
-  ExternalDataVersion: 5.0.0
+  ExternalDataVersion: 5.4.3
 jobs:
 - job: macOS
   timeoutInMinutes: 0
   cancelTimeoutInMinutes: 300
   pool:
-    vmImage: 'macOS 10.13'
+    # https://github.com/actions/runner-images?tab=readme-ov-file#available-images
+    vmImage: macos-13
   steps:
     - checkout: self
       clean: true
       fetchDepth: 5
+
     - bash: |
         set -x
         if [ -n "$(System.PullRequest.SourceCommitId)" ]; then
@@ -24,11 +45,18 @@ jobs:
         fi
       displayName: 'Checkout pull request HEAD'
 
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.9'
+        architecture: 'x64'
+
     - bash: |
         set -x
         sudo pip3 install ninja numpy
+        sudo pip3 install ninja numpy>=1.20 typing-extensions
         sudo python3 -m pip install --upgrade setuptools
         sudo python3 -m pip install scikit-ci-addons
+        sudo python3 -m pip install lxml dask distributed
       displayName: 'Install dependencies'
 
     - bash: |
@@ -38,18 +66,20 @@ jobs:
 
         curl -L https://github.com/InsightSoftwareConsortium/ITK/releases/download/v$(ExternalDataVersion)/InsightData-$(ExternalDataVersion).tar.gz -O
         cmake -E tar xfz InsightData-$(ExternalDataVersion).tar.gz
-        cmake -E rename InsightToolkit-$(ExternalDataVersion)/.ExternalData/MD5 $(Build.SourcesDirectory)/.ExternalData/MD5
+        cmake -E rename InsightToolkit-$(ExternalDataVersion)/.ExternalData/CID $(Build.SourcesDirectory)/.ExternalData/CID
       workingDirectory: $(Agent.BuildDirectory)
       displayName: 'Download dashboard script and testing data'
 
     - bash: |
         python_executable=`which python3`
+        python_root_dir=$(dirname $(dirname ${python_executable}))
         cat > dashboard.cmake << EOF
         set(CTEST_BUILD_CONFIGURATION "Release")
         set(CTEST_CMAKE_GENERATOR "Ninja")
         set(BUILD_NAME_SUFFIX "-Python")
         set(dashboard_cache "
-          PYTHON_EXECUTABLE:FILEPATH=${python_executable}
+          Python3_ROOT_DIR:PATH=${python_root_dir}
+          Python3_EXECUTABLE:FILEPATH=${python_executable}
           DISABLE_MODULE_TESTS:BOOL=ON
           BUILD_SHARED_LIBS:BOOL=OFF
           BUILD_EXAMPLES:BOOL=OFF

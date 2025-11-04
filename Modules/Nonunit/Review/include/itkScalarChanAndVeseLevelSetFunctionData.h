@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,40 +28,23 @@ namespace itk
  *
  * This class holds cache data used during the computation of the LevelSet updates.
  *
- * Based on the paper:
+ * Based on the paper \cite chan1999.
  *
- *        "An active contour model without edges"
- *         T. Chan and L. Vese.
- *         In Scale-Space Theories in Computer Vision, pages 141-151, 1999.
  *
  * \author Mosaliganti K., Smith B., Gelas A., Gouaillard A., Megason S.
  *
- *  This code was taken from the Insight Journal paper:
- *
- *      "Cell Tracking using Coupled Active Surfaces for Nuclei and Membranes"
- *      http://www.insight-journal.org/browse/publication/642
- *      https://hdl.handle.net/10380/3055
- *
- *  That is based on the papers:
- *
- *      "Level Set Segmentation: Active Contours without edge"
- *      http://www.insight-journal.org/browse/publication/322
- *      https://hdl.handle.net/1926/1532
- *
- *      and
- *
- *      "Level set segmentation using coupled active surfaces"
- *      http://www.insight-journal.org/browse/publication/323
- *      https://hdl.handle.net/1926/1533
- *
+ *  This code was taken from the Insight Journal paper \cite Mosaliganti_2009_c
+ *  that is based on the papers \cite Mosaliganti_2009_a and
+ *  \cite  Mosaliganti_2009_b.
  *
  * \ingroup ITKReview
  */
 template <typename TInputImage, typename TFeatureImage>
-class ScalarChanAndVeseLevelSetFunctionData : public RegionBasedLevelSetFunctionData<TInputImage, TFeatureImage>
+class ITK_TEMPLATE_EXPORT ScalarChanAndVeseLevelSetFunctionData
+  : public RegionBasedLevelSetFunctionData<TInputImage, TFeatureImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ScalarChanAndVeseLevelSetFunctionData);
+  ITK_DISALLOW_COPY_AND_MOVE(ScalarChanAndVeseLevelSetFunctionData);
 
   using Self = ScalarChanAndVeseLevelSetFunctionData;
   using Superclass = RegionBasedLevelSetFunctionData<TInputImage, TFeatureImage>;
@@ -73,47 +56,43 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  itkTypeMacro(ScalarChanAndVeseLevelSetFunctionData, RegionBasedLevelSetFunctionData);
+  itkOverrideGetNameOfClassMacro(ScalarChanAndVeseLevelSetFunctionData);
 
   using InputImageType = TInputImage;
-  using InputImagePointer = typename Superclass::InputImagePointer;
-  using InputImageConstPointer = typename Superclass::InputImageConstPointer;
-  using InputPixelType = typename Superclass::InputPixelType;
-  using InputRegionType = typename Superclass::InputRegionType;
-  using InputSizeType = typename Superclass::InputSizeType;
-  using InputSizeValueType = typename Superclass::InputSizeValueType;
-  using InputSpacingType = typename Superclass::InputSpacingType;
-  using InputIndexType = typename Superclass::InputIndexType;
-  using InputIndexValueType = typename Superclass::InputIndexValueType;
-  using InputPointType = typename Superclass::InputPointType;
+  using typename Superclass::InputImagePointer;
+  using typename Superclass::InputImageConstPointer;
+  using typename Superclass::InputPixelType;
+  using typename Superclass::InputRegionType;
+  using typename Superclass::InputSizeType;
+  using typename Superclass::InputSizeValueType;
+  using typename Superclass::InputSpacingType;
+  using typename Superclass::InputIndexType;
+  using typename Superclass::InputIndexValueType;
+  using typename Superclass::InputPointType;
 
   using FeatureImageType = TFeatureImage;
-  using FeatureImagePointer = typename Superclass::FeatureImagePointer;
-  using FeatureImageConstPointer = typename Superclass::FeatureImageConstPointer;
-  using FeaturePixelType = typename Superclass::FeaturePixelType;
-  using FeatureRegionType = typename Superclass::FeatureRegionType;
-  using FeatureSizeType = typename Superclass::FeatureSizeType;
-  using FeatureSizeValueType = typename Superclass::FeatureSizeValueType;
-  using FeatureSpacingType = typename Superclass::FeatureSpacingType;
-  using FeatureIndexType = typename Superclass::FeatureIndexType;
-  using FeaturePointType = typename Superclass::FeaturePointType;
+  using typename Superclass::FeatureImagePointer;
+  using typename Superclass::FeatureImageConstPointer;
+  using typename Superclass::FeaturePixelType;
+  using typename Superclass::FeatureRegionType;
+  using typename Superclass::FeatureSizeType;
+  using typename Superclass::FeatureSizeValueType;
+  using typename Superclass::FeatureSpacingType;
+  using typename Superclass::FeatureIndexType;
+  using typename Superclass::FeaturePointType;
 
-  double m_BackgroundConstantValues;
-  double m_ForegroundConstantValues;
-  double m_WeightedSumOfPixelValuesInsideLevelSet;
-  double m_WeightedSumOfPixelValuesOutsideLevelSet;
+  double m_BackgroundConstantValues{};
+  double m_ForegroundConstantValues{};
+  double m_WeightedSumOfPixelValuesInsideLevelSet{};
+  double m_WeightedSumOfPixelValuesOutsideLevelSet{};
 
 protected:
   ScalarChanAndVeseLevelSetFunctionData()
     : Superclass()
-  {
-    m_BackgroundConstantValues = 0.;
-    m_ForegroundConstantValues = 0.;
-    m_WeightedSumOfPixelValuesInsideLevelSet = 0.;
-    m_WeightedSumOfPixelValuesOutsideLevelSet = 0.;
-  }
 
-  ~ScalarChanAndVeseLevelSetFunctionData() override {}
+  {}
+
+  ~ScalarChanAndVeseLevelSetFunctionData() override = default;
 };
 } // end namespace itk
 

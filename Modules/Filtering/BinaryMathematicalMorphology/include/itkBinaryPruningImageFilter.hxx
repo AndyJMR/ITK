@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,7 +20,6 @@
 
 #include <iostream>
 
-#include "itkBinaryPruningImageFilter.h"
 #include "itkImageRegionIterator.h"
 
 namespace itk
@@ -30,21 +29,20 @@ namespace itk
  */
 template <typename TInputImage, typename TOutputImage>
 BinaryPruningImageFilter<TInputImage, TOutputImage>::BinaryPruningImageFilter()
+  : m_Iteration(3)
 {
   this->SetNumberOfRequiredOutputs(1);
 
-  OutputImagePointer pruneImage = OutputImageType::New();
+  const OutputImagePointer pruneImage = OutputImageType::New();
   this->SetNthOutput(0, pruneImage.GetPointer());
-
-  m_Iteration = 3;
 }
 
 /**
  *  Return the pruning Image pointer
  */
 template <typename TInputImage, typename TOutputImage>
-typename BinaryPruningImageFilter<TInputImage, TOutputImage>::OutputImageType *
-BinaryPruningImageFilter<TInputImage, TOutputImage>::GetPruning()
+auto
+BinaryPruningImageFilter<TInputImage, TOutputImage>::GetPruning() -> OutputImageType *
 {
   return dynamic_cast<OutputImageType *>(this->ProcessObject::GetOutput(0));
 }
@@ -56,23 +54,20 @@ template <typename TInputImage, typename TOutputImage>
 void
 BinaryPruningImageFilter<TInputImage, TOutputImage>::PrepareData()
 {
-  itkDebugMacro(<< "PrepareData Start");
-  OutputImagePointer pruneImage = GetPruning();
+  itkDebugMacro("PrepareData Start");
+  const OutputImagePointer pruneImage = GetPruning();
 
-  InputImagePointer inputImage = dynamic_cast<const TInputImage *>(ProcessObject::GetInput(0));
+  const InputImagePointer inputImage = dynamic_cast<const TInputImage *>(ProcessObject::GetInput(0));
 
   pruneImage->SetBufferedRegion(pruneImage->GetRequestedRegion());
   pruneImage->Allocate();
 
-  typename OutputImageType::RegionType region = pruneImage->GetRequestedRegion();
+  const typename OutputImageType::RegionType region = pruneImage->GetRequestedRegion();
 
   ImageRegionConstIterator<TInputImage> it(inputImage, region);
   ImageRegionIterator<TOutputImage>     ot(pruneImage, region);
 
-  it.GoToBegin();
-  ot.GoToBegin();
-
-  itkDebugMacro(<< "PrepareData: Copy input to output");
+  itkDebugMacro("PrepareData: Copy input to output");
 
   while (!ot.IsAtEnd())
   {
@@ -80,7 +75,7 @@ BinaryPruningImageFilter<TInputImage, TOutputImage>::PrepareData()
     ++it;
     ++ot;
   }
-  itkDebugMacro(<< "PrepareData End");
+  itkDebugMacro("PrepareData End");
 }
 
 /**
@@ -90,23 +85,22 @@ template <typename TInputImage, typename TOutputImage>
 void
 BinaryPruningImageFilter<TInputImage, TOutputImage>::ComputePruneImage()
 {
-  itkDebugMacro(<< "ComputeThinImage Start");
-  OutputImagePointer pruneImage = GetPruning();
+  itkDebugMacro("ComputeThinImage Start");
+  const OutputImagePointer pruneImage = GetPruning();
 
-  typename OutputImageType::RegionType region = pruneImage->GetRequestedRegion();
+  const typename OutputImageType::RegionType region = pruneImage->GetRequestedRegion();
 
-  typename NeighborhoodIteratorType::RadiusType radius;
-  radius.Fill(1);
+  auto                     radius = MakeFilled<typename NeighborhoodIteratorType::RadiusType>(1);
   NeighborhoodIteratorType ot(radius, pruneImage, region);
 
-  typename NeighborhoodIteratorType::OffsetType offset1 = { { -1, -1 } };
-  typename NeighborhoodIteratorType::OffsetType offset2 = { { -1, 0 } };
-  typename NeighborhoodIteratorType::OffsetType offset3 = { { -1, 1 } };
-  typename NeighborhoodIteratorType::OffsetType offset4 = { { 0, 1 } };
-  typename NeighborhoodIteratorType::OffsetType offset5 = { { 1, 1 } };
-  typename NeighborhoodIteratorType::OffsetType offset6 = { { 1, 0 } };
-  typename NeighborhoodIteratorType::OffsetType offset7 = { { 1, -1 } };
-  typename NeighborhoodIteratorType::OffsetType offset8 = { { 0, -1 } };
+  const typename NeighborhoodIteratorType::OffsetType offset1 = { { -1, -1 } };
+  const typename NeighborhoodIteratorType::OffsetType offset2 = { { -1, 0 } };
+  const typename NeighborhoodIteratorType::OffsetType offset3 = { { -1, 1 } };
+  const typename NeighborhoodIteratorType::OffsetType offset4 = { { 0, 1 } };
+  const typename NeighborhoodIteratorType::OffsetType offset5 = { { 1, 1 } };
+  const typename NeighborhoodIteratorType::OffsetType offset6 = { { 1, 0 } };
+  const typename NeighborhoodIteratorType::OffsetType offset7 = { { 1, -1 } };
+  const typename NeighborhoodIteratorType::OffsetType offset8 = { { 0, -1 } };
 
   unsigned int count = 0;
   while (count < m_Iteration)
@@ -116,8 +110,7 @@ BinaryPruningImageFilter<TInputImage, TOutputImage>::ComputePruneImage()
     {
       if (ot.GetCenterPixel())
       {
-        PixelType genus;
-        genus = ot.GetPixel(offset1) + ot.GetPixel(offset2);
+        PixelType genus = ot.GetPixel(offset1) + ot.GetPixel(offset2);
         genus += ot.GetPixel(offset3) + ot.GetPixel(offset4);
         genus += ot.GetPixel(offset5) + ot.GetPixel(offset6);
         genus += ot.GetPixel(offset7) + ot.GetPixel(offset8);
@@ -132,7 +125,7 @@ BinaryPruningImageFilter<TInputImage, TOutputImage>::ComputePruneImage()
     }
     ++count;
   }
-  itkDebugMacro(<< "ComputeThinImage End");
+  itkDebugMacro("ComputeThinImage End");
 }
 
 /**
@@ -144,7 +137,7 @@ BinaryPruningImageFilter<TInputImage, TOutputImage>::GenerateData()
 {
   this->PrepareData();
 
-  itkDebugMacro(<< "GenerateData: Computing Thinning Image");
+  itkDebugMacro("GenerateData: Computing Thinning Image");
   this->ComputePruneImage();
 } // end GenerateData()
 

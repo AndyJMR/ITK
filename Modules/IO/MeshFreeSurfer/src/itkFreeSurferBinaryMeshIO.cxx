@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,21 +18,22 @@
 
 #include "itkFreeSurferBinaryMeshIO.h"
 
-#include <itksys/SystemTools.hxx>
+#include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 
 namespace itk
 {
-FreeSurferBinaryMeshIO ::FreeSurferBinaryMeshIO()
+FreeSurferBinaryMeshIO::FreeSurferBinaryMeshIO()
 
 {
   this->AddSupportedWriteExtension(".fsb");
   this->AddSupportedWriteExtension(".fcv");
 }
 
-FreeSurferBinaryMeshIO ::~FreeSurferBinaryMeshIO() = default;
+FreeSurferBinaryMeshIO::~FreeSurferBinaryMeshIO() = default;
 
 bool
-FreeSurferBinaryMeshIO ::CanReadFile(const char * fileName)
+FreeSurferBinaryMeshIO::CanReadFile(const char * fileName)
 {
   if (!itksys::SystemTools::FileExists(fileName, true))
   {
@@ -49,7 +50,7 @@ FreeSurferBinaryMeshIO ::CanReadFile(const char * fileName)
 }
 
 bool
-FreeSurferBinaryMeshIO ::CanWriteFile(const char * fileName)
+FreeSurferBinaryMeshIO::CanWriteFile(const char * fileName)
 {
   if (itksys::SystemTools::GetFilenameLastExtension(fileName) != ".fsb" &&
       itksys::SystemTools::GetFilenameLastExtension(fileName) != ".fcv")
@@ -61,11 +62,11 @@ FreeSurferBinaryMeshIO ::CanWriteFile(const char * fileName)
 }
 
 void
-FreeSurferBinaryMeshIO ::OpenFile()
+FreeSurferBinaryMeshIO::OpenFile()
 {
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No input FileName");
+    itkExceptionStringMacro("No input FileName");
   }
 
   if (!itksys::SystemTools::FileExists(m_FileName.c_str()))
@@ -82,7 +83,7 @@ FreeSurferBinaryMeshIO ::OpenFile()
 }
 
 void
-FreeSurferBinaryMeshIO ::CloseFile()
+FreeSurferBinaryMeshIO::CloseFile()
 {
   if (m_InputFile.is_open())
   {
@@ -91,15 +92,15 @@ FreeSurferBinaryMeshIO ::CloseFile()
 }
 
 void
-FreeSurferBinaryMeshIO ::ReadMeshInformation()
+FreeSurferBinaryMeshIO::ReadMeshInformation()
 {
   // Define input file stream and attach it to input file
   OpenFile();
 
   // Define required variables
-  constexpr unsigned int fileTypeIdLength = 3;
+  constexpr unsigned int fileTypeIdLength{ 3 };
   unsigned char          fileTypeId[fileTypeIdLength];
-  this->m_FileType = BINARY;
+  this->m_FileType = IOFileEnum::BINARY;
 
   // Read file type
   m_InputFile.read(reinterpret_cast<char *>(fileTypeId), fileTypeIdLength);
@@ -117,12 +118,10 @@ FreeSurferBinaryMeshIO ::ReadMeshInformation()
   // If input file is freesurfer binary surface file
   if (m_FileTypeIdentifier == (-2 & 0x00ffffff))
   {
-    constexpr unsigned int numberOfCellPoints = 3;
-    // Read input commend
-    int byte;
-
+    constexpr unsigned int numberOfCellPoints{ 3 };
+    // Read input comment
     //  Extract Comment, and ignore it.
-    byte = m_InputFile.get();
+    int byte = m_InputFile.get();
 
     std::string comment = "";
 
@@ -132,7 +131,7 @@ FreeSurferBinaryMeshIO ::ReadMeshInformation()
       byte = m_InputFile.get();
       if (byte == EOF)
       {
-        itkExceptionMacro(<< "Unexpected EOF");
+        itkExceptionStringMacro("Unexpected EOF");
       }
     }
     // Try to get the second '\n', but if the '\n' is not there, we put the byte
@@ -142,19 +141,19 @@ FreeSurferBinaryMeshIO ::ReadMeshInformation()
     {
       if (byte == EOF)
       {
-        itkExceptionMacro(<< "Unexpected EOF");
+        itkExceptionStringMacro("Unexpected EOF");
       }
       m_InputFile.unget();
     }
 
     // Read the number of points and number of cells
-    itk::uint32_t numberOfPoints;
-    m_InputFile.read((char *)(&numberOfPoints), sizeof(numberOfPoints));
+    itk::uint32_t numberOfPoints = 0;
+    m_InputFile.read(reinterpret_cast<char *>(&numberOfPoints), sizeof(numberOfPoints));
     itk::ByteSwapper<itk::uint32_t>::SwapFromSystemToBigEndian(&numberOfPoints);
     this->m_NumberOfPoints = static_cast<SizeValueType>(numberOfPoints);
 
-    itk::uint32_t numberOfCells;
-    m_InputFile.read((char *)(&numberOfCells), sizeof(numberOfCells));
+    itk::uint32_t numberOfCells = 0;
+    m_InputFile.read(reinterpret_cast<char *>(&numberOfCells), sizeof(numberOfCells));
     itk::ByteSwapper<itk::uint32_t>::SwapFromSystemToBigEndian(&numberOfCells);
     this->m_NumberOfCells = static_cast<SizeValueType>(numberOfCells);
 
@@ -173,10 +172,10 @@ FreeSurferBinaryMeshIO ::ReadMeshInformation()
     }
 
     // Set default point component type
-    this->m_PointComponentType = FLOAT;
+    this->m_PointComponentType = IOComponentEnum::FLOAT;
 
     // Set default cell component type
-    this->m_CellComponentType = UINT;
+    this->m_CellComponentType = IOComponentEnum::UINT;
     this->m_CellBufferSize = this->m_NumberOfCells * (numberOfCellPoints + 2);
 
     m_FilePosition = m_InputFile.tellg();
@@ -191,43 +190,43 @@ FreeSurferBinaryMeshIO ::ReadMeshInformation()
     this->m_UpdateCellData = false;
 
     // Read numberOfValuesPerPoint and numberOfPoints and numberOfCells
-    itk::uint32_t numberOfPoints;
-    m_InputFile.read((char *)(&numberOfPoints), sizeof(numberOfPoints));
+    itk::uint32_t numberOfPoints = 0;
+    m_InputFile.read(reinterpret_cast<char *>(&numberOfPoints), sizeof(numberOfPoints));
     itk::ByteSwapper<itk::uint32_t>::SwapFromSystemToBigEndian(&numberOfPoints);
     this->m_NumberOfPoints = static_cast<SizeValueType>(numberOfPoints);
     this->m_NumberOfPointPixels = this->m_NumberOfPoints;
 
-    itk::uint32_t numberOfCells;
-    m_InputFile.read((char *)(&numberOfCells), sizeof(numberOfCells));
+    itk::uint32_t numberOfCells = 0;
+    m_InputFile.read(reinterpret_cast<char *>(&numberOfCells), sizeof(numberOfCells));
     itk::ByteSwapper<itk::uint32_t>::SwapFromSystemToBigEndian(&numberOfCells);
     this->m_NumberOfCells = static_cast<SizeValueType>(numberOfCells);
 
-    itk::uint32_t numberOfValuesPerPoint;
-    m_InputFile.read((char *)(&numberOfValuesPerPoint), sizeof(numberOfValuesPerPoint));
+    itk::uint32_t numberOfValuesPerPoint = 0;
+    m_InputFile.read(reinterpret_cast<char *>(&numberOfValuesPerPoint), sizeof(numberOfValuesPerPoint));
     itk::ByteSwapper<itk::uint32_t>::SwapFromSystemToBigEndian(&numberOfValuesPerPoint);
 
     m_FilePosition = m_InputFile.tellg();
   }
   else
   {
-    itkExceptionMacro(<< "Unvalid file type " << m_FileTypeIdentifier);
+    itkExceptionMacro("Invalid file type " << m_FileTypeIdentifier);
   }
 
   // Set default point pixel component and point pixel type
-  this->m_PointPixelComponentType = FLOAT;
-  this->m_NumberOfPointPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
-  this->m_PointPixelType = SCALAR;
+  this->m_PointPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_NumberOfPointPixelComponents = 1;
+  this->m_PointPixelType = IOPixelEnum::SCALAR;
 
   // Set default cell pixel component and point pixel type
-  this->m_CellPixelComponentType = FLOAT;
-  this->m_NumberOfCellPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
-  this->m_CellPixelType = SCALAR;
+  this->m_CellPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_NumberOfCellPixelComponents = 1;
+  this->m_CellPixelType = IOPixelEnum::SCALAR;
 
   CloseFile();
 }
 
 void
-FreeSurferBinaryMeshIO ::ReadPoints(void * buffer)
+FreeSurferBinaryMeshIO::ReadPoints(void * buffer)
 {
   OpenFile();
   m_InputFile.seekg(m_FilePosition, std::ios::beg);
@@ -240,22 +239,24 @@ FreeSurferBinaryMeshIO ::ReadPoints(void * buffer)
 }
 
 void
-FreeSurferBinaryMeshIO ::ReadCells(void * buffer)
+FreeSurferBinaryMeshIO::ReadCells(void * buffer)
 {
-  constexpr unsigned int numberOfCellPoints = 3;
-  auto *                 data = new itk::uint32_t[this->m_NumberOfCells * numberOfCellPoints];
+  constexpr unsigned int numberOfCellPoints{ 3 };
+  const auto             data = make_unique_for_overwrite<itk::uint32_t[]>(this->m_NumberOfCells * numberOfCellPoints);
 
-  m_InputFile.read(reinterpret_cast<char *>(data), this->m_NumberOfCells * numberOfCellPoints * sizeof(itk::uint32_t));
-  itk::ByteSwapper<itk::uint32_t>::SwapRangeFromSystemToBigEndian(data, this->m_NumberOfCells * numberOfCellPoints);
+  m_InputFile.read(reinterpret_cast<char *>(data.get()),
+                   this->m_NumberOfCells * numberOfCellPoints * sizeof(itk::uint32_t));
+  itk::ByteSwapper<itk::uint32_t>::SwapRangeFromSystemToBigEndian(data.get(),
+                                                                  this->m_NumberOfCells * numberOfCellPoints);
 
-  this->WriteCellsBuffer(data, static_cast<unsigned int *>(buffer), TRIANGLE_CELL, 3, this->m_NumberOfCells);
-  delete[] data;
+  this->WriteCellsBuffer(
+    data.get(), static_cast<unsigned int *>(buffer), CellGeometryEnum::TRIANGLE_CELL, 3, this->m_NumberOfCells);
 
   CloseFile();
 }
 
 void
-FreeSurferBinaryMeshIO ::ReadPointData(void * buffer)
+FreeSurferBinaryMeshIO::ReadPointData(void * buffer)
 {
   OpenFile();
   m_InputFile.seekg(m_FilePosition, std::ios::beg);
@@ -269,16 +270,16 @@ FreeSurferBinaryMeshIO ::ReadPointData(void * buffer)
 }
 
 void
-FreeSurferBinaryMeshIO ::ReadCellData(void * itkNotUsed(buffer))
+FreeSurferBinaryMeshIO::ReadCellData(void * itkNotUsed(buffer))
 {}
 
 void
-FreeSurferBinaryMeshIO ::WriteMeshInformation()
+FreeSurferBinaryMeshIO::WriteMeshInformation()
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -295,10 +296,10 @@ FreeSurferBinaryMeshIO ::WriteMeshInformation()
   if (this->m_UpdatePoints && this->m_UpdateCells)
   {
     // MAGIC_NUMBER = 16777214 ( little endian )
-    const char buffer[3] = { static_cast<char>(255), static_cast<char>(255), static_cast<char>(254) };
+    constexpr char buffer[3]{ static_cast<char>(255), static_cast<char>(255), static_cast<char>(254) };
     outputFile.write(buffer, 3);
 
-    std::string creator = "Created by ITK  \n\n";
+    const std::string creator = "Created by ITK  \n\n";
     outputFile.write(const_cast<char *>(creator.c_str()), creator.size());
 
     auto numberOfPoints = static_cast<itk::uint32_t>(this->m_NumberOfPoints);
@@ -309,12 +310,12 @@ FreeSurferBinaryMeshIO ::WriteMeshInformation()
   else if (this->m_UpdatePointData && (!this->m_UpdatePoints && !this->m_UpdateCells))
   {
     // MAGIC_NUMBER = 16777215 ( little endian )
-    const char buffer[3] = { static_cast<char>(255), static_cast<char>(255), static_cast<char>(255) };
+    constexpr char buffer[3]{ static_cast<char>(255), static_cast<char>(255), static_cast<char>(255) };
     outputFile.write(buffer, 3);
 
-    auto          numberOfPoints = static_cast<itk::uint32_t>(this->m_NumberOfPointPixels);
-    auto          numberOfCells = static_cast<itk::uint32_t>(this->m_NumberOfCells);
-    itk::uint32_t numberOfValuesPerPoint = 1;
+    auto                    numberOfPoints = static_cast<itk::uint32_t>(this->m_NumberOfPointPixels);
+    auto                    numberOfCells = static_cast<itk::uint32_t>(this->m_NumberOfCells);
+    constexpr itk::uint32_t numberOfValuesPerPoint{ 1 };
     itk::ByteSwapper<itk::uint32_t>::SwapWriteRangeFromSystemToBigEndian(&numberOfPoints, 1, &outputFile);
     itk::ByteSwapper<itk::uint32_t>::SwapWriteRangeFromSystemToBigEndian(&numberOfCells, 1, &outputFile);
     itk::ByteSwapper<itk::uint32_t>::SwapWriteRangeFromSystemToBigEndian(&numberOfValuesPerPoint, 1, &outputFile);
@@ -324,12 +325,12 @@ FreeSurferBinaryMeshIO ::WriteMeshInformation()
 }
 
 void
-FreeSurferBinaryMeshIO ::WritePoints(void * buffer)
+FreeSurferBinaryMeshIO::WritePoints(void * buffer)
 {
   // check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -345,78 +346,78 @@ FreeSurferBinaryMeshIO ::WritePoints(void * buffer)
   // Write points
   switch (this->m_PointComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WritePoints(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WritePoints(static_cast<char *>(buffer), outputFile);
 
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WritePoints(static_cast<unsigned short *>(buffer), outputFile);
 
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WritePoints(static_cast<short *>(buffer), outputFile);
 
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WritePoints(static_cast<unsigned int *>(buffer), outputFile);
 
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WritePoints(static_cast<int *>(buffer), outputFile);
 
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WritePoints(static_cast<unsigned long *>(buffer), outputFile);
 
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WritePoints(static_cast<long *>(buffer), outputFile);
 
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       WritePoints(static_cast<unsigned long long *>(buffer), outputFile);
 
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       WritePoints(static_cast<long long *>(buffer), outputFile);
 
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WritePoints(static_cast<float *>(buffer), outputFile);
 
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WritePoints(static_cast<double *>(buffer), outputFile);
 
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WritePoints(static_cast<long double *>(buffer), outputFile);
 
@@ -424,7 +425,7 @@ FreeSurferBinaryMeshIO ::WritePoints(void * buffer)
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown point pixel component type" << std::endl);
+      itkExceptionStringMacro("Unknown point pixel component type");
     }
   }
 
@@ -432,12 +433,12 @@ FreeSurferBinaryMeshIO ::WritePoints(void * buffer)
 }
 
 void
-FreeSurferBinaryMeshIO ::WriteCells(void * buffer)
+FreeSurferBinaryMeshIO::WriteCells(void * buffer)
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -453,74 +454,74 @@ FreeSurferBinaryMeshIO ::WriteCells(void * buffer)
   // Write triangles
   switch (this->m_CellComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WriteCells(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WriteCells(static_cast<char *>(buffer), outputFile);
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WriteCells(static_cast<unsigned short *>(buffer), outputFile);
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WriteCells(static_cast<short *>(buffer), outputFile);
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WriteCells(static_cast<unsigned int *>(buffer), outputFile);
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WriteCells(static_cast<int *>(buffer), outputFile);
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WriteCells(static_cast<unsigned long *>(buffer), outputFile);
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WriteCells(static_cast<long *>(buffer), outputFile);
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       WriteCells(static_cast<unsigned long long *>(buffer), outputFile);
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       WriteCells(static_cast<long long *>(buffer), outputFile);
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WriteCells(static_cast<float *>(buffer), outputFile);
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WriteCells(static_cast<double *>(buffer), outputFile);
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WriteCells(static_cast<long double *>(buffer), outputFile);
       break;
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown cell component type" << std::endl);
+      itkExceptionStringMacro("Unknown cell component type");
     }
   }
 
@@ -528,12 +529,12 @@ FreeSurferBinaryMeshIO ::WriteCells(void * buffer)
 }
 
 void
-FreeSurferBinaryMeshIO ::WritePointData(void * buffer)
+FreeSurferBinaryMeshIO::WritePointData(void * buffer)
 {
   // check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -549,78 +550,78 @@ FreeSurferBinaryMeshIO ::WritePointData(void * buffer)
   // Write point data
   switch (this->m_PointPixelComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WritePointData(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WritePointData(static_cast<char *>(buffer), outputFile);
 
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WritePointData(static_cast<unsigned short *>(buffer), outputFile);
 
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WritePointData(static_cast<short *>(buffer), outputFile);
 
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WritePointData(static_cast<unsigned int *>(buffer), outputFile);
 
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WritePointData(static_cast<int *>(buffer), outputFile);
 
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WritePointData(static_cast<unsigned long *>(buffer), outputFile);
 
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WritePointData(static_cast<long *>(buffer), outputFile);
 
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       WritePointData(static_cast<unsigned long long *>(buffer), outputFile);
 
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       WritePointData(static_cast<long long *>(buffer), outputFile);
 
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WritePointData(static_cast<float *>(buffer), outputFile);
 
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WritePointData(static_cast<double *>(buffer), outputFile);
 
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WritePointData(static_cast<long double *>(buffer), outputFile);
 
@@ -628,7 +629,7 @@ FreeSurferBinaryMeshIO ::WritePointData(void * buffer)
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown point data pixel component type" << std::endl);
+      itkExceptionStringMacro("Unknown point data pixel component type");
     }
   }
 
@@ -636,15 +637,15 @@ FreeSurferBinaryMeshIO ::WritePointData(void * buffer)
 }
 
 void
-FreeSurferBinaryMeshIO ::WriteCellData(void * itkNotUsed(buffer))
+FreeSurferBinaryMeshIO::WriteCellData(void * itkNotUsed(buffer))
 {}
 
 void
-FreeSurferBinaryMeshIO ::Write()
+FreeSurferBinaryMeshIO::Write()
 {}
 
 void
-FreeSurferBinaryMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
+FreeSurferBinaryMeshIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 }

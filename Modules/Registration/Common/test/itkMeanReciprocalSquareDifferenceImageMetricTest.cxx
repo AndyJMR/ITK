@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 #include "itkMeanReciprocalSquareDifferenceImageToImageMetric.h"
 #include "itkGaussianImageSource.h"
 #include "itkStdStreamStateSave.h"
+#include "itkTestingMacros.h"
 
 #include <iostream>
 
@@ -39,13 +40,13 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
 
   // Save the format stream variables for std::cout
   // They will be restored when coutState goes out of scope
-  itk::StdStreamStateSave coutState(std::cout);
+  const itk::StdStreamStateSave coutState(std::cout);
 
   //------------------------------------------------------------
   // Create two simple images
   //------------------------------------------------------------
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
 
   using PixelType = unsigned char;
 
@@ -66,11 +67,11 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   FixedImageType::SpacingValueType  fixedImageSpacing[] = { 1.0f, 1.0f };
   MovingImageType::SpacingValueType movingImageSpacing[] = { 1.0f, 1.0f };
 
-  FixedImageType::PointValueType  fixedImageOrigin[] = { 0.0f, 0.0f };
-  MovingImageType::PointValueType movingImageOrigin[] = { 0.0f, 0.0f };
+  constexpr FixedImageType::PointValueType  fixedImageOrigin[]{ 0.0f, 0.0f };
+  constexpr MovingImageType::PointValueType movingImageOrigin[]{ 0.0f, 0.0f };
 
-  MovingImageSourceType::Pointer movingImageSource = MovingImageSourceType::New();
-  FixedImageSourceType::Pointer  fixedImageSource = FixedImageSourceType::New();
+  auto movingImageSource = MovingImageSourceType::New();
+  auto fixedImageSource = FixedImageSourceType::New();
 
   fixedImageSource->SetSize(fixedImageSize);
   fixedImageSource->SetOrigin(fixedImageOrigin);
@@ -87,8 +88,8 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   movingImageSource->Update(); // Force the filter to run
   fixedImageSource->Update();  // Force the filter to run
 
-  MovingImageType::Pointer movingImage = movingImageSource->GetOutput();
-  FixedImageType::Pointer  fixedImage = fixedImageSource->GetOutput();
+  const MovingImageType::Pointer movingImage = movingImageSource->GetOutput();
+  const FixedImageType::Pointer  fixedImage = fixedImageSource->GetOutput();
 
 
   //-----------------------------------------------------------
@@ -99,8 +100,10 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   using TransformBaseType = MetricType::TransformType;
   using ParametersType = TransformBaseType::ParametersType;
 
-  MetricType::Pointer metric = MetricType::New();
-  metric->Print(std::cout);
+  auto metric = MetricType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(metric, MeanReciprocalSquareDifferenceImageToImageMetric, ImageToImageMetric);
+
 
   //-----------------------------------------------------------
   // Plug the Images into the metric
@@ -114,7 +117,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
 
   using TransformType = itk::TranslationTransform<CoordinateRepresentationType, ImageDimension>;
 
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
   metric->SetTransform(transform);
 
@@ -124,7 +127,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   //------------------------------------------------------------
   using InterpolatorType = itk::LinearInterpolateImageFunction<MovingImageType, double>;
 
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   interpolator->SetInputImage(movingImage);
 
@@ -143,7 +146,13 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   // The lambda value is the intensity difference that should
   // make the metric drop by 50%
   //------------------------------------------------------------
-  metric->SetLambda(10);
+  constexpr double lambda{ 10.0 };
+  metric->SetLambda(lambda);
+  ITK_TEST_SET_GET_VALUE(lambda, metric->GetLambda());
+
+  constexpr double delta{ 0.00011 };
+  metric->SetDelta(delta);
+  ITK_TEST_SET_GET_VALUE(delta, metric->GetDelta());
 
 
   //------------------------------------------------------------
@@ -155,7 +164,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   {
     metric->Initialize();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Metric initialization failed" << std::endl;
     std::cout << "Reason " << e.GetDescription() << std::endl;
@@ -170,7 +179,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   ParametersType parameters(transform->GetNumberOfParameters());
 
   // initialize the offset/vector part
-  for (unsigned int k = 0; k < ImageDimension; k++)
+  for (unsigned int k = 0; k < ImageDimension; ++k)
   {
     parameters[k] = 0.0f;
   }
@@ -181,7 +190,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
   // for parameters[1] = {-10,10}  (arbitrary choice...)
   //---------------------------------------------------------
 
-  MetricType::MeasureType    measure;
+  MetricType::MeasureType    measure = NAN;
   MetricType::DerivativeType derivative;
 
   std::cout << "param[1]   Metric    d(Metric)/d(param[1] " << std::endl;
@@ -216,7 +225,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
 
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception received (as expected) " << std::endl;
     std::cout << "Description : " << e.GetDescription() << std::endl;
@@ -233,7 +242,7 @@ itkMeanReciprocalSquareDifferenceImageMetricTest(int, char *[])
 
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception received (as expected) " << std::endl;
     std::cout << "Description : " << e.GetDescription() << std::endl;

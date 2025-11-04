@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,71 +18,66 @@
 #ifndef itkSpatialObjectWriter_hxx
 #define itkSpatialObjectWriter_hxx
 
-#include "itkSpatialObjectWriter.h"
 
 namespace itk
 {
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
-SpatialObjectWriter<NDimensions, PixelType, TMeshTraits>::SpatialObjectWriter()
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::SpatialObjectWriter()
+  : m_FileName("")
+  , m_SpatialObject(nullptr)
+  , m_MetaToSpatialConverter(MetaSceneConverterType::New())
+{}
+
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+void
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::SetMetaIOVersion(unsigned int ver)
 {
-  m_FileName = "";
-  m_SpatialObject = nullptr;
-  m_Scene = nullptr;
-  m_BinaryPoints = false;
-  m_WriteImagesInSeparateFile = false;
-  m_MetaToSpatialConverter = MetaSceneConverterType::New();
+  m_MetaToSpatialConverter->SetMetaIOVersion(ver);
+}
+
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+unsigned int
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::GetMetaIOVersion() const
+{
+  return m_MetaToSpatialConverter->GetMetaIOVersion();
 }
 
 /** Set the precision at which the transform should be written */
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
 void
-SpatialObjectWriter<NDimensions, PixelType, TMeshTraits>::SetTransformPrecision(unsigned int precision)
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::SetTransformPrecision(unsigned int precision)
 {
   m_MetaToSpatialConverter->SetTransformPrecision(precision);
 }
 
 /** Get the precision at which the transform should be written */
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
 unsigned int
-SpatialObjectWriter<NDimensions, PixelType, TMeshTraits>::GetTransformPrecision()
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::GetTransformPrecision()
 {
   return m_MetaToSpatialConverter->GetTransformPrecision();
 }
 
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
 void
-SpatialObjectWriter<NDimensions, PixelType, TMeshTraits>::Update()
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::Update()
 {
   m_MetaToSpatialConverter->SetBinaryPoints(m_BinaryPoints);
   m_MetaToSpatialConverter->SetWriteImagesInSeparateFile(m_WriteImagesInSeparateFile);
 
-  if (m_Scene != nullptr)
+  if (m_SpatialObject.IsNotNull())
   {
-    m_MetaToSpatialConverter->WriteMeta(m_Scene, m_FileName.c_str());
-    m_Scene = nullptr;
-  }
-  else
-  {
-    if (m_SpatialObject.IsNotNull())
-    {
-      typename SceneType::Pointer tScene = SceneType::New();
-      tScene->AddChild(m_SpatialObject);
-      // Check if IDs are valid because IDs are used to determine
-      //    parent-child hierarchy
-      tScene->FixIdValidity();
-
-      m_MetaToSpatialConverter->WriteMeta(tScene, m_FileName.c_str());
-      m_SpatialObject = nullptr;
-    }
+    m_MetaToSpatialConverter->WriteMeta(m_SpatialObject, m_FileName.c_str());
+    m_SpatialObject = nullptr;
   }
 }
 
 /** Add a converter for a new MetaObject/SpatialObject type */
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
 void
-SpatialObjectWriter<NDimensions, PixelType, TMeshTraits>::RegisterMetaConverter(const char * metaTypeName,
-                                                                                const char * spatialObjectTypeName,
-                                                                                MetaConverterBaseType * converter)
+SpatialObjectWriter<VDimension, PixelType, TMeshTraits>::RegisterMetaConverter(const char * metaTypeName,
+                                                                               const char * spatialObjectTypeName,
+                                                                               MetaConverterBaseType * converter)
 {
   this->m_MetaToSpatialConverter->RegisterMetaConverter(metaTypeName, spatialObjectTypeName, converter);
 }

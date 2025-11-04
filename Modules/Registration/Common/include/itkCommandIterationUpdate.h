@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -69,26 +69,21 @@ public:
   {
     if (typeid(event) == typeid(itk::StartEvent))
     {
-      std::cout << std::endl << "Position              Value";
-      std::cout << std::endl << std::endl;
+      std::cout << std::endl << "Position              Value" << std::endl << std::endl;
     }
     else if (typeid(event) == typeid(itk::IterationEvent))
     {
-      std::cout << m_Optimizer->GetCurrentIteration() << " = ";
-      std::cout << m_Optimizer->GetValue() << " : ";
-      std::cout << m_Optimizer->GetCurrentPosition() << std::endl;
+      std::cout << m_Optimizer->GetCurrentIteration() << " = " << m_Optimizer->GetValue() << " : "
+                << m_Optimizer->GetCurrentPosition() << std::endl;
     }
     else if (typeid(event) == typeid(itk::EndEvent))
     {
-      std::cout << std::endl << std::endl;
-      std::cout << "After " << m_Optimizer->GetCurrentIteration();
-      std::cout << "  iterations " << std::endl;
-      std::cout << "Solution is    = " << m_Optimizer->GetCurrentPosition();
-      std::cout << std::endl;
-      std::cout << "With value     = " << m_Optimizer->GetValue();
-      std::cout << std::endl;
-      std::cout << "Stop condition = " << m_Optimizer->GetStopCondition();
-      std::cout << std::endl;
+      std::cout << std::endl
+                << std::endl
+                << "After " << m_Optimizer->GetCurrentIteration() << "  iterations " << std::endl
+                << "Solution is    = " << m_Optimizer->GetCurrentPosition() << std::endl
+                << "With value     = " << m_Optimizer->GetValue() << std::endl
+                << "Stop condition = " << m_Optimizer->GetStopCondition() << std::endl;
     }
   }
 
@@ -96,7 +91,7 @@ public:
   /**
    * Run-time type information (and related methods).
    */
-  itkTypeMacro(CommandIterationUpdate, ::itk::Command);
+  itkOverrideGetNameOfClassMacro(CommandIterationUpdate);
 
 
   /**
@@ -131,7 +126,7 @@ private:
   /**
    *  WeakPointer to the Optimizer
    */
-  WeakPointer<OptimizerType> m_Optimizer;
+  WeakPointer<OptimizerType> m_Optimizer{};
 };
 
 } // end namespace itk

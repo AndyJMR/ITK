@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -47,8 +47,8 @@
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
 
-#define NUM_CLASSES 3
-#define MAX_NUM_ITER 1
+constexpr int NUM_CLASSES = 3;
+constexpr int MAX_NUM_ITER = 1;
 
 int
 main(int argc, char * argv[])
@@ -74,7 +74,8 @@ main(int argc, char * argv[])
   constexpr unsigned short NUMBANDS = 1;
   constexpr unsigned short NDIMENSION = 3;
 
-  using VecImageType = itk::Image<itk::Vector<unsigned short, NUMBANDS>, NDIMENSION>;
+  using VecImageType =
+    itk::Image<itk::Vector<unsigned short, NUMBANDS>, NDIMENSION>;
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -91,29 +92,16 @@ main(int argc, char * argv[])
   using ClassImageType = itk::Image<unsigned short, NDIMENSION>;
   // Software Guide : EndCodeSnippet
 
-
-  // We instantiate reader and writer types
-  //
-  using ReaderType = itk::ImageFileReader<ClassImageType>;
-  using WriterType = itk::ImageFileWriter<ClassImageType>;
-
-  ReaderType::Pointer inputimagereader = ReaderType::New();
-  ReaderType::Pointer trainingimagereader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  inputimagereader->SetFileName(argv[1]);
-  trainingimagereader->SetFileName(argv[2]);
-  writer->SetFileName(argv[3]);
-
+  const auto input_image = itk::ReadImage<ClassImageType>(argv[1]);
+  const auto training_image = itk::ReadImage<ClassImageType>(argv[2]);
 
   // We convert the input into vector images
   //
-  VecImageType::Pointer vecImage = VecImageType::New();
+  auto vecImage = VecImageType::New();
   using VecImagePixelType = VecImageType::PixelType;
-  VecImageType::SizeType vecImgSize = { { 181, 217, 1 } };
+  constexpr VecImageType::SizeType vecImgSize = { { 181, 217, 1 } };
 
-  VecImageType::IndexType index;
-  index.Fill(0);
+  constexpr VecImageType::IndexType index{};
 
   VecImageType::RegionType region;
 
@@ -133,13 +121,9 @@ main(int argc, char * argv[])
   VecIterator vecIt(vecImage, vecImage->GetBufferedRegion());
   vecIt.GoToBegin();
 
-  inputimagereader->Update();
-  trainingimagereader->Update();
-
   using ClassIterator = itk::ImageRegionIterator<ClassImageType>;
 
-  ClassIterator inputIt(inputimagereader->GetOutput(),
-                        inputimagereader->GetOutput()->GetBufferedRegion());
+  ClassIterator inputIt(input_image, input_image->GetBufferedRegion());
   inputIt.GoToBegin();
 
   // Set up the vector to store the image  data
@@ -165,21 +149,23 @@ main(int argc, char * argv[])
     stat::MahalanobisDistanceMembershipFunction<VecImagePixelType>;
   using MembershipFunctionPointer = MembershipFunctionType::Pointer;
 
-  using MembershipFunctionPointerVector = std::vector<MembershipFunctionPointer>;
+  using MembershipFunctionPointerVector =
+    std::vector<MembershipFunctionPointer>;
 
   //----------------------------------------------------------------------
   // Set the image model estimator (train the class models)
   //----------------------------------------------------------------------
 
-  using ImageGaussianModelEstimatorType = itk::
-    ImageGaussianModelEstimator<VecImageType, MembershipFunctionType, ClassImageType>;
+  using ImageGaussianModelEstimatorType =
+    itk::ImageGaussianModelEstimator<VecImageType,
+                                     MembershipFunctionType,
+                                     ClassImageType>;
 
-  ImageGaussianModelEstimatorType::Pointer applyEstimateModel =
-    ImageGaussianModelEstimatorType::New();
+  auto applyEstimateModel = ImageGaussianModelEstimatorType::New();
 
   applyEstimateModel->SetNumberOfModels(NUM_CLASSES);
   applyEstimateModel->SetInputImage(vecImage);
-  applyEstimateModel->SetTrainingImage(trainingimagereader->GetOutput());
+  applyEstimateModel->SetTrainingImage(training_image);
 
 
   // Run the gaussian classifier algorithm
@@ -200,12 +186,12 @@ main(int argc, char * argv[])
   using DecisionRuleBasePointer = itk::Statistics::DecisionRule::Pointer;
 
   using DecisionRuleType = itk::Statistics::MinimumDecisionRule;
-  DecisionRuleType::Pointer myDecisionRule = DecisionRuleType::New();
+  auto myDecisionRule = DecisionRuleType::New();
 
   std::cout << " site 3 " << std::endl;
 
   //----------------------------------------------------------------------
-  // Set the classifier to be used and assigne the parameters for the
+  // Set the classifier to be used and assigned the parameters for the
   // supervised classifier algorithm except the input image which is
   // grabbed from the Gibbs application pipeline.
   //----------------------------------------------------------------------
@@ -219,15 +205,16 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using ClassifierType = itk::ImageClassifierBase<VecImageType, ClassImageType>;
+  using ClassifierType =
+    itk::ImageClassifierBase<VecImageType, ClassImageType>;
   using ClassifierPointer = ClassifierType::Pointer;
-  ClassifierPointer myClassifier = ClassifierType::New();
+  const ClassifierPointer myClassifier = ClassifierType::New();
   // Software Guide : EndCodeSnippet
 
   // Set the Classifier parameters
   myClassifier->SetNumberOfClasses(NUM_CLASSES);
 
-  // Set the decison rule
+  // Set the decision rule
   myClassifier->SetDecisionRule((DecisionRuleBasePointer)myDecisionRule);
 
   // Add the membership functions
@@ -236,7 +223,7 @@ main(int argc, char * argv[])
     myClassifier->AddMembershipFunction(membershipFunctions[i]);
   }
 
-  // Set the Gibbs Prior labeller
+  // Set the Gibbs Prior labeler
   //  Software Guide : BeginLatex
   //
   //  After that we can define the multi-channel Gibbs prior model.
@@ -244,16 +231,17 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using GibbsPriorFilterType = itk::RGBGibbsPriorFilter<VecImageType, ClassImageType>;
-  GibbsPriorFilterType::Pointer applyGibbsImageFilter = GibbsPriorFilterType::New();
+  using GibbsPriorFilterType =
+    itk::RGBGibbsPriorFilter<VecImageType, ClassImageType>;
+  auto applyGibbsImageFilter = GibbsPriorFilterType::New();
   // Software Guide : EndCodeSnippet
 
-  // Set the MRF labeller parameters
+  // Set the MRF labeler parameters
   //  Software Guide : BeginLatex
   //
   //  The parameters for the Gibbs prior filter are defined
-  //  below. \code{NumberOfClasses} indicates how many different objects are in
-  //  the image.  The maximum number of iterations is the number of
+  //  below. \code{NumberOfClasses} indicates how many different objects are
+  //  in the image.  The maximum number of iterations is the number of
   //  minimization steps.  \code{ClusterSize} sets the lower limit on the
   //  object's size.  The boundary gradient is the estimate of the variance
   //  between objects and background at the boundary region.
@@ -280,7 +268,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   applyGibbsImageFilter->SetInput(vecImage);
   applyGibbsImageFilter->SetClassifier(myClassifier);
-  applyGibbsImageFilter->SetTrainingImage(trainingimagereader->GetOutput());
+  applyGibbsImageFilter->SetTrainingImage(training_image);
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -295,8 +283,7 @@ main(int argc, char * argv[])
 
   std::cout << "applyGibbsImageFilter: " << applyGibbsImageFilter;
 
-  writer->SetInput(applyGibbsImageFilter->GetOutput());
-  writer->Update();
+  itk::WriteImage(applyGibbsImageFilter->GetOutput(), argv[3]);
 
   //  Software Guide : BeginLatex
   //
@@ -309,8 +296,8 @@ main(int argc, char * argv[])
   //  \end{verbatim}
   //  \normalsize
   //
-  //  \code{brainweb89train} is a training image that helps to estimate the object
-  //  statistics.
+  //  \code{brainweb89train} is a training image that helps to estimate the
+  //  object statistics.
   //
   //  Note that in order to successfully segment other images, one has to
   //  create suitable training images for them. We can also segment color

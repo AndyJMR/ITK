@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@
 #include <iostream>
 #include "itkComposeImageFilter.h"
 #include "itkMath.h"
+#include "itkTestingMacros.h"
 
 int
 itkCompose3DCovariantVectorImageFilterTest(int, char *[])
@@ -34,25 +35,15 @@ itkCompose3DCovariantVectorImageFilterTest(int, char *[])
 
   using RegionType = InputImageType::RegionType;
   using SizeType = InputImageType::SizeType;
-  using IndexType = InputImageType::IndexType;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  InputImageType::Pointer zeroImage = InputImageType::New();
-  InputImageType::Pointer oneImage = InputImageType::New();
-  InputImageType::Pointer twoImage = InputImageType::New();
+  auto zeroImage = InputImageType::New();
+  auto oneImage = InputImageType::New();
+  auto twoImage = InputImageType::New();
 
-  SizeType size;
-  size[0] = 2;
-  size[1] = 2;
-  size[2] = 2;
-
-  IndexType start;
-  start.Fill(0);
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  constexpr SizeType size{ 2, 2, 2 };
+  RegionType         region{ size };
 
   zeroImage->SetRegions(region);
   oneImage->SetRegions(region);
@@ -70,21 +61,11 @@ itkCompose3DCovariantVectorImageFilterTest(int, char *[])
   filter->SetInput2(oneImage);
   filter->SetInput3(twoImage);
 
-  try
-  {
-    filter->Update();
-  }
-
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Exception caught !" << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
   using OutputImageType = FilterType::OutputImageType;
 
-  OutputImageType::Pointer threeVectorImage = filter->GetOutput();
+  const OutputImageType::Pointer threeVectorImage = filter->GetOutput();
 
   using OutputIterator = itk::ImageRegionIterator<OutputImageType>;
   using InputIterator = itk::ImageRegionIterator<InputImageType>;
@@ -127,7 +108,6 @@ itkCompose3DCovariantVectorImageFilterTest(int, char *[])
     ++i2;
   }
 
-  std::cout << "Test Passed !" << std::endl;
-
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,11 @@
 #ifndef itkImageAlgorithm_hxx
 #define itkImageAlgorithm_hxx
 
-#include "itkImageAlgorithm.h"
 #include "itkArray.h"
 #include "itkImageRegionIterator.h"
 #include "itkImageScanlineIterator.h"
 
+#include <array>
 
 namespace itk
 {
@@ -37,8 +37,8 @@ ImageAlgorithm::DispatchedCopy(const InputImageType *                       inIm
 {
   if (inRegion.GetSize()[0] == outRegion.GetSize()[0])
   {
-    itk::ImageScanlineConstIterator<InputImageType> it(inImage, inRegion);
-    itk::ImageScanlineIterator<OutputImageType>     ot(outImage, outRegion);
+    itk::ImageScanlineConstIterator it(inImage, inRegion);
+    itk::ImageScanlineIterator      ot(outImage, outRegion);
 
     while (!it.IsAtEnd())
     {
@@ -197,25 +197,24 @@ ImageAlgorithm::EnlargeRegionOverBox(const typename InputImageType::RegionType &
 {
   typename OutputImageType::RegionType outputRegion;
 
-  // Get the index of the corners of the input region,
-  // map them to physical space, and convert them
-  // to index for this image.
-  // The region has 2^ImageDimension corners, each
-  // of them either on the inferior or superior edge
+  // Get the index of the corners of the input region, map them to input physical space.
+  // Convert input physical corners to output physical corners using transform
+  // and finally map output physical corners to index of output image.
+  // The input region has 2^ImageDimension corners, each
+  // of which is either on the inferior or superior edge
   // along each dimension.
-  unsigned int numberOfCorners = 1;
-  for (unsigned int dim = 0; dim < OutputImageType::ImageDimension; ++dim)
-  {
-    numberOfCorners *= 2;
-  }
-  using ContinuousIndexType = ContinuousIndex<double, OutputImageType::ImageDimension>;
-  std::vector<ContinuousIndexType> corners(numberOfCorners);
+  static constexpr unsigned int numberOfInputCorners{ 1u << InputImageType::ImageDimension };
+  using ContinuousIndexValueType = ContinuousIndex<SpacePrecisionType>::ValueType;
+  using ContinuousInputIndexType = ContinuousIndex<ContinuousIndexValueType, InputImageType::ImageDimension>;
+  using ContinuousOutputIndexType = ContinuousIndex<ContinuousIndexValueType, OutputImageType::ImageDimension>;
 
-  for (unsigned int count = 0; count < numberOfCorners; ++count)
+  std::array<ContinuousOutputIndexType, numberOfInputCorners> outputCorners{};
+
+
+  for (unsigned int count = 0; count < numberOfInputCorners; ++count)
   {
-    ContinuousIndexType currentCornerIndex;
-    currentCornerIndex.Fill(0);
-    unsigned int localCount = count;
+    ContinuousInputIndexType currentInputCornerIndex{};
+    unsigned int             localCount = count;
 
     // For each dimension, set the current index to either
     // the highest or lowest index along this dimension.
@@ -223,28 +222,42 @@ ImageAlgorithm::EnlargeRegionOverBox(const typename InputImageType::RegionType &
     // be taken into account, including the half-pixel border,
     // we start half a pixel before index 0 and stop half a pixel
     // after size
-    for (unsigned int dim = 0; dim < OutputImageType::ImageDimension; ++dim)
+    for (unsigned int dim = 0; dim < InputImageType::ImageDimension; ++dim)
     {
       if (localCount % 2)
       {
-        currentCornerIndex[dim] = inputRegion.GetIndex(dim) + inputRegion.GetSize(dim) + 0.5;
+        currentInputCornerIndex[dim] = inputRegion.GetIndex(dim) + inputRegion.GetSize(dim) + 0.5;
       }
       else
       {
-        currentCornerIndex[dim] = inputRegion.GetIndex(dim) - 0.5;
+        currentInputCornerIndex[dim] = inputRegion.GetIndex(dim) - 0.5;
       }
 
       localCount /= 2;
     }
 
-    using PointType = Point<SpacePrecisionType, OutputImageType::ImageDimension>;
-    PointType point;
-    inputImage->TransformContinuousIndexToPhysicalPoint(currentCornerIndex, point);
+    using InputPointType = Point<SpacePrecisionType, InputImageType::ImageDimension>;
+    const InputPointType inputPoint =
+      inputImage->template TransformContinuousIndexToPhysicalPoint<SpacePrecisionType, ContinuousIndexValueType>(
+        currentInputCornerIndex);
+    using OutputPointType = Point<SpacePrecisionType, OutputImageType::ImageDimension>;
+    OutputPointType outputPoint{};
     if (transform != nullptr)
     {
-      point = transform->TransformPoint(point);
+      outputPoint = transform->TransformPoint(inputPoint);
     }
-    outputImage->TransformPhysicalPointToContinuousIndex(point, corners[count]);
+    else
+    {
+      // if InputDimension < OutputDimension then embed point in Output space.
+      // else if InputDimension == OutputDimension copy the points.
+      // else if InputDimension > OutputDimension project the point to first N-Dimensions of Output space.
+      for (unsigned int d = 0; d < std::min(inputPoint.GetPointDimension(), outputPoint.GetPointDimension()); ++d)
+      {
+        outputPoint[d] = inputPoint[d];
+      }
+    }
+    outputCorners[count] =
+      outputImage->template TransformPhysicalPointToContinuousIndex<ContinuousIndexValueType>(outputPoint);
   }
 
   // Compute a rectangular region from the vector of corner indexes
@@ -255,14 +268,14 @@ ImageAlgorithm::EnlargeRegionOverBox(const typename InputImageType::RegionType &
 
     // For each dimension, set the output index to the minimum
     // of the corners' indexes, and the output size to their maximum
-    for (unsigned int count = 0; count < numberOfCorners; ++count)
+    for (unsigned int count = 0; count < numberOfInputCorners; ++count)
     {
-      auto continuousIndexFloor = Math::Floor<IndexValueType>(corners[count][dim]);
+      auto continuousIndexFloor = Math::Floor<IndexValueType>(outputCorners[count][dim]);
       if (continuousIndexFloor < outputRegion.GetIndex(dim))
       {
         outputRegion.SetIndex(dim, continuousIndexFloor);
       }
-      auto continuousIndexCeil = Math::Ceil<IndexValueType>(corners[count][dim]);
+      auto continuousIndexCeil = Math::Ceil<IndexValueType>(outputCorners[count][dim]);
       if (continuousIndexCeil > static_cast<IndexValueType>(outputRegion.GetSize(dim)))
       {
         outputRegion.SetSize(dim, continuousIndexCeil);

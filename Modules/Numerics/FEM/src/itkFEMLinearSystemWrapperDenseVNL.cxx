@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,9 +18,7 @@
 
 #include "itkFEMLinearSystemWrapperDenseVNL.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 void
 LinearSystemWrapperDenseVNL::InitializeMatrix(unsigned int matrixIndex)
@@ -165,7 +163,7 @@ LinearSystemWrapperDenseVNL::GetSolutionValue(unsigned int i, unsigned int solut
 void
 LinearSystemWrapperDenseVNL::Solve()
 {
-  if ((m_Matrices->size() == 0) || (m_Vectors->size() == 0) || (m_Solutions->size() == 0))
+  if ((m_Matrices->empty()) || (m_Vectors->empty()) || (m_Solutions->empty()))
   {
     throw FEMException(__FILE__, __LINE__, "FEM error!");
   }
@@ -191,8 +189,7 @@ LinearSystemWrapperDenseVNL::Solve()
 void
 LinearSystemWrapperDenseVNL::SwapMatrices(unsigned int MatrixIndex1, unsigned int MatrixIndex2)
 {
-  vnl_matrix<Float> * tmp;
-  tmp = (*m_Matrices)[MatrixIndex1];
+  vnl_matrix<Float> * tmp = (*m_Matrices)[MatrixIndex1];
   (*m_Matrices)[MatrixIndex1] = (*m_Matrices)[MatrixIndex2];
   (*m_Matrices)[MatrixIndex2] = tmp;
 }
@@ -200,8 +197,7 @@ LinearSystemWrapperDenseVNL::SwapMatrices(unsigned int MatrixIndex1, unsigned in
 void
 LinearSystemWrapperDenseVNL::SwapVectors(unsigned int VectorIndex1, unsigned int VectorIndex2)
 {
-  vnl_vector<Float> tmp;
-  tmp = *(*m_Vectors)[VectorIndex1];
+  vnl_vector<Float> tmp = *(*m_Vectors)[VectorIndex1];
   *(*m_Vectors)[VectorIndex1] = *(*m_Vectors)[VectorIndex2];
   *(*m_Vectors)[VectorIndex2] = tmp;
 }
@@ -209,8 +205,7 @@ LinearSystemWrapperDenseVNL::SwapVectors(unsigned int VectorIndex1, unsigned int
 void
 LinearSystemWrapperDenseVNL::SwapSolutions(unsigned int SolutionIndex1, unsigned int SolutionIndex2)
 {
-  vnl_vector<Float> * tmp;
-  tmp = (*m_Solutions)[SolutionIndex1];
+  vnl_vector<Float> * tmp = (*m_Solutions)[SolutionIndex1];
   (*m_Solutions)[SolutionIndex1] = (*m_Solutions)[SolutionIndex2];
   (*m_Solutions)[SolutionIndex2] = tmp;
 }
@@ -273,16 +268,15 @@ LinearSystemWrapperDenseVNL::ScaleSolution(Float scale, unsigned int solutionInd
 
 LinearSystemWrapperDenseVNL::~LinearSystemWrapperDenseVNL()
 {
-  unsigned int i;
-  for (i = 0; i < m_NumberOfMatrices; i++)
+  for (unsigned int i = 0; i < m_NumberOfMatrices; ++i)
   {
     this->DestroyMatrix(i);
   }
-  for (i = 0; i < m_NumberOfVectors; i++)
+  for (unsigned int i = 0; i < m_NumberOfVectors; ++i)
   {
     this->DestroyVector(i);
   }
-  for (i = 0; i < m_NumberOfSolutions; i++)
+  for (unsigned int i = 0; i < m_NumberOfSolutions; ++i)
   {
     this->DestroySolution(i);
   }
@@ -292,5 +286,4 @@ LinearSystemWrapperDenseVNL::~LinearSystemWrapperDenseVNL()
   delete m_Solutions;
 }
 
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem

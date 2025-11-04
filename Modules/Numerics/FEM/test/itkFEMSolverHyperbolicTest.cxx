@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 #include "itkFEMSpatialObjectReader.h"
 #include "itkFEMLinearSystemWrapperDenseVNL.h"
 #include "itkFEMLinearSystemWrapperItpack.h"
+#include "itkTestingMacros.h"
 
 
 using FEMSolverType = itk::fem::SolverHyperbolic<2>;
@@ -31,13 +32,11 @@ PrintK(FEMSolverType * S)
 {
   itk::fem::LinearSystemWrapper::Pointer lsw = S->GetLinearSystemWrapper();
 
-  std::cout << std::endl
-            << "k"
-            << "=[";
-  for (unsigned int j = 0; j < lsw->GetSystemOrder(); j++)
+  std::cout << std::endl << 'k' << "=[";
+  for (unsigned int j = 0; j < lsw->GetSystemOrder(); ++j)
   {
     std::cout << " [";
-    for (unsigned int k = 0; k < lsw->GetSystemOrder(); k++)
+    for (unsigned int k = 0; k < lsw->GetSystemOrder(); ++k)
     {
       std::cout << lsw->GetMatrixValue(j, k);
       if ((k + 1) < lsw->GetSystemOrder())
@@ -51,7 +50,7 @@ PrintK(FEMSolverType * S)
     }
     else
     {
-      std::cout << "]";
+      std::cout << ']';
     }
   }
   std::cout << "];" << std::endl;
@@ -63,10 +62,8 @@ PrintF(FEMSolverType * S)
 {
   itk::fem::LinearSystemWrapper::Pointer lsw = S->GetLinearSystemWrapper();
 
-  std::cout << std::endl
-            << "f"
-            << "=[";
-  for (unsigned int j = 0; j < lsw->GetSystemOrder(); j++)
+  std::cout << std::endl << 'f' << "=[";
+  for (unsigned int j = 0; j < lsw->GetSystemOrder(); ++j)
   {
     if (j > 0)
     {
@@ -83,15 +80,14 @@ PrintNodalCoordinates(FEMSolverType * S)
 {
   std::cout << std::endl << "Nodal coordinates: " << std::endl;
 
-  std::cout << "xyz"
-            << "=[";
+  std::cout << "xyz=[";
 
   int numberOfNodes = S->GetInput()->GetNumberOfNodes();
-  for (int i = 0; i < numberOfNodes; i++)
+  for (int i = 0; i < numberOfNodes; ++i)
   {
     std::cout << " [";
     std::cout << S->GetInput()->GetNode(i)->GetCoordinates();
-    std::cout << "]";
+    std::cout << ']';
   }
   std::cout << "];" << std::endl;
 }
@@ -109,11 +105,11 @@ PrintElementCoordinates(FEMSolverType * S)
 
   int numberOfElements = S->GetInput()->GetNumberOfElements();
 
-  for (int i = 0; i < numberOfElements; i++)
+  for (int i = 0; i < numberOfElements; ++i)
   {
     std::cout << "e(" << ct << ",:,:)=[";
 
-    for (unsigned int n = 0; n < S->GetInput()->GetElement(i)->GetNumberOfNodes(); n++)
+    for (unsigned int n = 0; n < S->GetInput()->GetElement(i)->GetNumberOfNodes(); ++n)
     {
       itk::fem::Element::VectorType nc = S->GetInput()->GetElement(i)->GetNodeCoordinates(n);
 
@@ -139,60 +135,53 @@ PrintSolution(FEMSolverType * S)
   const unsigned int invalidID = itk::fem::Element::InvalidDegreeOfFreedomID;
   int                numberOfNodes = S->GetInput()->GetNumberOfNodes();
 
-  for (int i = 0; i < numberOfNodes; i++)
+  for (int i = 0; i < numberOfNodes; ++i)
   {
-    std::cout << "Solution Node " << i << ":";
-    for (unsigned int d = 0, dof; (dof = S->GetInput()->GetNode(i)->GetDegreeOfFreedom(d)) != invalidID; d++)
+    std::cout << "Solution Node " << i << ':';
+    for (unsigned int d = 0, dof; (dof = S->GetInput()->GetNode(i)->GetDegreeOfFreedom(d)) != invalidID; ++d)
     {
-      std::cout << " " << S->GetSolution(dof);
+      std::cout << ' ' << S->GetSolution(dof);
     }
     std::cout << std::endl;
   }
 }
 
 int
-itkFEMSolverHyperbolicTest(int ac, char * av[])
+itkFEMSolverHyperbolicTest(int argc, char * argv[])
 {
 
-  if (ac < 4)
+  if (argc < 4)
   {
-    std::cout << "Usage: " << av[0];
-    std::cout << " input-file iterations lsw (0=VNL, 1=Dense VNL, 2=Itpack)";
-    std::cout << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cout << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cout << " inputFileName iterations lsw (0=VNL, 1=Dense VNL, 2=Itpack)" << std::endl;
     return EXIT_FAILURE;
   }
 
   itk::FEMFactoryBase::GetFactory()->RegisterDefaultTypes();
 
-  unsigned int        niter = std::stoi(av[2]);
-  unsigned int        w = std::stoi(av[3]);
+  unsigned int        niter = std::stoi(argv[2]);
+  unsigned int        w = std::stoi(argv[3]);
   std::vector<double> solution;
-  if (ac > 4)
+  if (argc > 4)
   {
-    solution.resize(ac - 4);
-    for (int i = 4; i < ac; i++)
+    solution.resize(argc - 4);
+    for (int i = 4; i < argc; ++i)
     {
-      solution[i - 4] = std::stod(av[i]);
+      solution[i - 4] = std::stod(argv[i]);
     }
   }
 
   using FEMSpatialObjectReaderType = itk::FEMSpatialObjectReader<2>;
   using FEMSpatialObjectReaderPointer = FEMSpatialObjectReaderType::Pointer;
-  FEMSpatialObjectReaderPointer SpatialReader = FEMSpatialObjectReaderType::New();
-  SpatialReader->SetFileName(av[1]);
-  try
-  {
-    SpatialReader->Update();
-  }
-  catch (::itk::fem::FEMException & e)
-  {
-    std::cout << "Error reading FEM problem: " << av[1] << "!\n";
-    e.Print(std::cout);
-    return EXIT_FAILURE;
-  }
+  FEMSpatialObjectReaderPointer spatialReader = FEMSpatialObjectReaderType::New();
+  spatialReader->SetFileName(argv[1]);
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(spatialReader->Update());
+
 
   using FEMObjectSpatialObjectType = itk::FEMObjectSpatialObject<2>;
-  FEMObjectSpatialObjectType::ChildrenListType * children = SpatialReader->GetGroup()->GetChildren();
+  FEMObjectSpatialObjectType::ChildrenListType * children = spatialReader->GetGroup()->GetChildren();
   FEMObjectSpatialObjectType::Pointer            femSO =
     dynamic_cast<FEMObjectSpatialObjectType *>((*(children->begin())).GetPointer());
   if (!femSO)
@@ -204,14 +193,31 @@ itkFEMSolverHyperbolicTest(int ac, char * av[])
 
   femSO->GetFEMObject()->FinalizeMesh();
 
-  /**
-   * Third, create the FEM solver object and generate the solution
-   */
+  // Third, create the FEM solver object and generate the solution
 
-  FEMSolverType::Pointer SH = FEMSolverType::New();
+  auto SH = FEMSolverType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(SH, SolverHyperbolic, Solver);
+
+
   SH->SetInput(femSO->GetFEMObject());
-  SH->SetTimeStep(.5);
+  ITK_TEST_SET_GET_VALUE(femSO->GetFEMObject(), SH->GetInput());
+
+  FEMSolverType::Float gamma = 0.5;
+  SH->SetGamma(gamma);
+  ITK_TEST_SET_GET_VALUE(gamma, SH->GetGamma());
+
+  FEMSolverType::Float beta = 0.25;
+  SH->SetBeta(beta);
+  ITK_TEST_SET_GET_VALUE(beta, SH->GetBeta());
+
   SH->SetNumberOfIterations(niter);
+  ITK_TEST_SET_GET_VALUE(niter, SH->GetNumberOfIterations());
+
+  FEMSolverType::Float timeStep = 0.5;
+  SH->SetTimeStep(timeStep);
+  ITK_TEST_SET_GET_VALUE(timeStep, SH->GetTimeStep());
+
 
   itk::fem::LinearSystemWrapperDenseVNL lsw_dvnl;
   itk::fem::LinearSystemWrapperItpack   lsw_itpack;
@@ -221,51 +227,44 @@ itkFEMSolverHyperbolicTest(int ac, char * av[])
   {
     case 0:
       // VNL
-      std::cout << std::endl << ">>>>>Using LinearSystemWrapperVNL" << std::endl;
+      std::cout << std::endl << "Using LinearSystemWrapperVNL" << std::endl;
       SH->SetLinearSystemWrapper(&lsw_vnl);
       break;
     case 1:
       // Dense VNL
-      std::cout << std::endl << ">>>>>Using LinearSystemWrapperDenseVNL" << std::endl;
+      std::cout << std::endl << "Using LinearSystemWrapperDenseVNL" << std::endl;
       SH->SetLinearSystemWrapper(&lsw_dvnl);
       break;
     case 2:
       // IT Pack
-      std::cout << std::endl << ">>>>>Using LinearSystemWrapperItpack" << std::endl;
+      std::cout << std::endl << "Using LinearSystemWrapperItpack" << std::endl;
       SH->SetLinearSystemWrapper(&lsw_itpack);
       break;
     default:
       // Sparse VNL - default
-      std::cout << std::endl << ">>>>>Using LinearSystemWrapperVNL" << std::endl;
+      std::cout << std::endl << "Using LinearSystemWrapperVNL" << std::endl;
       SH->SetLinearSystemWrapper(&lsw_vnl);
       break;
   }
 
-  try
-  {
-    SH->Update();
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cerr << "ITK exception detected: " << err;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(SH->Update());
+
 
   PrintK(SH);
   PrintF(SH);
   PrintNodalCoordinates(SH);
   PrintSolution(SH);
 
-  if (ac > 4)
+  if (argc > 4)
   {
     int                numberOfNodes = SH->GetInput()->GetNumberOfNodes();
     const unsigned int invalidID = itk::fem::Element::InvalidDegreeOfFreedomID;
-    for (int i = 0; i < numberOfNodes; i++)
+    for (int i = 0; i < numberOfNodes; ++i)
     {
-      for (unsigned int d = 0, dof; (dof = SH->GetInput()->GetNode(i)->GetDegreeOfFreedom(d)) != invalidID; d++)
+      for (unsigned int d = 0, dof; (dof = SH->GetInput()->GetNode(i)->GetDegreeOfFreedom(d)) != invalidID; ++d)
       {
         double result = SH->GetSolution(dof);
-        if (fabs(result - solution[dof]) > 1.0e-5)
+        if (itk::Math::abs(result - solution[dof]) > 1.0e-5)
         {
           std::cerr << "Error: Solution outside the expected range: " << result << ", " << dof << std::endl;
           return EXIT_FAILURE;
@@ -273,5 +272,8 @@ itkFEMSolverHyperbolicTest(int ac, char * av[])
       }
     }
   }
+
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

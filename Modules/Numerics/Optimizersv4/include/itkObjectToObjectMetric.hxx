@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkObjectToObjectMetric_hxx
 #define itkObjectToObjectMetric_hxx
 
-#include "itkObjectToObjectMetric.h"
 #include "itkTransform.h"
 #include "itkIdentityTransform.h"
 #include "itkCompositeTransform.h"
@@ -26,30 +25,17 @@
 namespace itk
 {
 
-/*
- * constructor
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
           typename TParametersValueType>
 ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParametersValueType>::ObjectToObjectMetric()
+  // Both transforms default to an identity transform.
+  : m_FixedTransform(IdentityTransform<TParametersValueType, Self::MovingDimension>::New())
+  , m_MovingTransform(IdentityTransform<TParametersValueType, Self::FixedDimension>::New())
+  , m_VirtualImage(nullptr)
+{}
 
-{
-  /* Both transforms default to an identity transform */
-  using MovingIdentityTransformType = IdentityTransform<TParametersValueType, Self::MovingDimension>;
-  using FixedIdentityTransformType = IdentityTransform<TParametersValueType, Self::FixedDimension>;
-  this->m_FixedTransform = FixedIdentityTransformType::New();
-  this->m_MovingTransform = MovingIdentityTransformType::New();
-
-  this->m_VirtualImage = nullptr;
-
-  this->m_UserHasSetVirtualDomain = false;
-}
-
-/*
- * Initialize
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -59,12 +45,12 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
 {
   if (!this->m_FixedTransform)
   {
-    itkExceptionMacro("Fixed transform is not present");
+    itkExceptionStringMacro("Fixed transform is not present");
   }
 
   if (!this->m_MovingTransform)
   {
-    itkExceptionMacro("Moving transform is not present");
+    itkExceptionStringMacro("Moving transform is not present");
   }
 
   /* Special checks for when the moving transform is dense/high-dimensional */
@@ -75,7 +61,7 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
      * if first applied transform is DisplacementFieldTransform */
     this->VerifyDisplacementFieldSizeAndPhysicalSpace();
 
-    /* Verify virtual image pixel type is scalar. This effects the calcualtion
+    /* Verify virtual image pixel type is scalar. This effects the calculation
      * of offsets in ComputeParameterOffsetFromVirtualIndex().
      * NOTE:  Can this be checked at compile time? ConceptChecking has a
      * HasPixelTraits class, but looks like it just verifies that type T
@@ -83,17 +69,12 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
      */
     if (PixelTraits<VirtualPixelType>::Dimension != 1)
     {
-      itkExceptionMacro("VirtualPixelType must be scalar for use "
-                        "with high-dimensional transform. "
-                        "Dimensionality is "
+      itkExceptionMacro("VirtualPixelType must be scalar for use with high-dimensional transform. Dimensionality is "
                         << PixelTraits<VirtualPixelType>::Dimension);
     }
   }
 }
 
-/*
- * SetTransform
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -105,9 +86,6 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   this->SetMovingTransform(transform);
 }
 
-/*
- * GetTransform
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -119,9 +97,6 @@ const typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualI
   return this->GetMovingTransform();
 }
 
-/*
- * UpdateTransformParameters
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -131,14 +106,11 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   const DerivativeType & derivative,
   TParametersValueType   factor)
 {
-  /* Rely on transform::UpdateTransformParameters to verify proper
-   * size of derivative */
+  // Rely on transform::UpdateTransformParameters to verify proper
+  // size of derivative.
   this->m_MovingTransform->UpdateTransformParameters(derivative, factor);
 }
 
-/*
- * GetNumberOfParameters
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -151,9 +123,6 @@ typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, 
   return this->m_MovingTransform->GetNumberOfParameters();
 }
 
-/*
- * GetParameters
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -165,9 +134,6 @@ const typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualI
   return this->m_MovingTransform->GetParameters();
 }
 
-/*
- * SetParameters
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -179,9 +145,6 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   this->m_MovingTransform->SetParametersByValue(params);
 }
 
-/*
- * GetNumberOfLocalParameters
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -194,9 +157,6 @@ typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, 
   return this->m_MovingTransform->GetNumberOfLocalParameters();
 }
 
-/*
- * HasLocalSupport
- */
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
@@ -204,8 +164,8 @@ template <unsigned int TFixedDimension,
 bool
 ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParametersValueType>::HasLocalSupport() const
 {
-  return (this->m_MovingTransform->GetTransformCategory() ==
-          MovingTransformType::TransformCategoryType::DisplacementField);
+  return this->m_MovingTransform->GetTransformCategory() ==
+         MovingTransformType::TransformCategoryEnum::DisplacementField;
 }
 
 template <unsigned int TFixedDimension,
@@ -220,10 +180,8 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   {
     return this->m_VirtualImage->TransformPhysicalPointToIndex(point, index);
   }
-  else
-  {
-    itkExceptionMacro("m_VirtualImage is undefined. Cannot transform.");
-  }
+
+  itkExceptionStringMacro("m_VirtualImage is undefined. Cannot transform.");
 }
 
 template <unsigned int TFixedDimension,
@@ -240,7 +198,7 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   }
   else
   {
-    itkExceptionMacro("m_VirtualImage is undefined. Cannot transform.");
+    itkExceptionStringMacro("m_VirtualImage is undefined. Cannot transform.");
   }
 }
 
@@ -301,10 +259,8 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   {
     return this->GetTimeStamp();
   }
-  else
-  {
-    return this->GetVirtualImage()->GetTimeStamp();
-  }
+
+  return this->GetVirtualImage()->GetTimeStamp();
 }
 
 template <unsigned int TFixedDimension,
@@ -358,14 +314,12 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
     VirtualIndexType index;
     if (!this->m_VirtualImage->TransformPhysicalPointToIndex(point, index))
     {
-      itkExceptionMacro(" point is not inside virtual domain. Cannot compute offset. ");
+      itkExceptionStringMacro(" point is not inside virtual domain. Cannot compute offset. ");
     }
     return this->ComputeParameterOffsetFromVirtualIndex(index, numberOfLocalParameters);
   }
-  else
-  {
-    itkExceptionMacro("m_VirtualImage is undefined. Cannot calculate offset.");
-  }
+
+  itkExceptionStringMacro("m_VirtualImage is undefined. Cannot calculate offset.");
 }
 
 template <unsigned int TFixedDimension,
@@ -379,13 +333,11 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
 {
   if (m_VirtualImage)
   {
-    OffsetValueType offset = this->m_VirtualImage->ComputeOffset(index) * numberOfLocalParameters;
+    const OffsetValueType offset = this->m_VirtualImage->ComputeOffset(index) * numberOfLocalParameters;
     return offset;
   }
-  else
-  {
-    itkExceptionMacro("m_VirtualImage is undefined. Cannot calculate offset.");
-  }
+
+  itkExceptionStringMacro("m_VirtualImage is undefined. Cannot calculate offset.");
 }
 
 template <unsigned int TFixedDimension,
@@ -401,12 +353,9 @@ typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, 
   {
     return this->m_VirtualImage->GetSpacing();
   }
-  else
-  {
-    VirtualSpacingType spacing;
-    spacing.Fill(NumericTraits<typename VirtualSpacingType::ValueType>::OneValue());
-    return spacing;
-  }
+
+  auto spacing = MakeFilled<VirtualSpacingType>(NumericTraits<typename VirtualSpacingType::ValueType>::OneValue());
+  return spacing;
 }
 
 template <unsigned int TFixedDimension,
@@ -422,31 +371,27 @@ typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, 
   {
     return this->m_VirtualImage->GetDirection();
   }
-  else
-  {
-    VirtualDirectionType direction;
-    direction.Fill(NumericTraits<typename VirtualDirectionType::ValueType>::OneValue());
-    return direction;
-  }
+
+  auto direction =
+    MakeFilled<VirtualDirectionType>(NumericTraits<typename VirtualDirectionType::ValueType>::OneValue());
+  return direction;
 }
 
 template <unsigned int TFixedDimension,
           unsigned int TMovingDimension,
           typename TVirtualImage,
           typename TParametersValueType>
-typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParametersValueType>::VirtualOriginType
+auto
 ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParametersValueType>::GetVirtualOrigin() const
+  -> VirtualOriginType
 {
   if (this->m_VirtualImage)
   {
     return this->m_VirtualImage->GetOrigin();
   }
-  else
-  {
-    VirtualOriginType origin;
-    origin.Fill(NumericTraits<typename VirtualOriginType::ValueType>::ZeroValue());
-    return origin;
-  }
+
+  VirtualOriginType origin{};
+  return origin;
 }
 
 template <unsigned int TFixedDimension,
@@ -461,10 +406,8 @@ const typename ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualI
   {
     return this->m_VirtualImage->GetBufferedRegion();
   }
-  else
-  {
-    itkExceptionMacro("m_VirtualImage is undefined. Cannot return region. ");
-  }
+
+  itkExceptionStringMacro("m_VirtualImage is undefined. Cannot return region. ");
 }
 
 template <unsigned int TFixedDimension,
@@ -513,21 +456,20 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   const MovingDisplacementFieldTransformType * displacementTransform = this->GetMovingDisplacementFieldTransform();
   if (displacementTransform == nullptr)
   {
-    itkExceptionMacro("Expected the moving transform to be of type DisplacementFieldTransform or derived, "
-                      "or a CompositeTransform with DisplacementFieldTransform as the last to have been added.");
+    itkExceptionStringMacro("Expected the moving transform to be of type DisplacementFieldTransform or derived, or a "
+                            "CompositeTransform with DisplacementFieldTransform as the last to have been added.");
   }
   using FieldType = typename MovingDisplacementFieldTransformType::DisplacementFieldType;
-  typename FieldType::ConstPointer field = displacementTransform->GetDisplacementField();
-  typename FieldType::RegionType   fieldRegion = field->GetBufferedRegion();
-  VirtualRegionType                virtualRegion = this->GetVirtualRegion();
+  const typename FieldType::ConstPointer field = displacementTransform->GetDisplacementField();
+  const typename FieldType::RegionType   fieldRegion = field->GetBufferedRegion();
+  const VirtualRegionType                virtualRegion = this->GetVirtualRegion();
   if (virtualRegion.GetSize() != fieldRegion.GetSize() || virtualRegion.GetIndex() != fieldRegion.GetIndex())
   {
     itkExceptionMacro(
-      "Virtual domain and moving transform displacement field"
-      " must have the same size and index for BufferedRegion."
+      "Virtual domain and moving transform displacement field must have the same size and index for BufferedRegion."
       << std::endl
       << "Virtual size/index: " << virtualRegion.GetSize() << " / " << virtualRegion.GetIndex() << std::endl
-      << "Displacement field size/index: " << fieldRegion.GetSize() << " / " << fieldRegion.GetIndex() << std::endl);
+      << "Displacement field size/index: " << fieldRegion.GetSize() << " / " << fieldRegion.GetIndex());
   }
 
   /* check that the image occupy the same physical space, and that
@@ -536,21 +478,24 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
 
   /* tolerance for origin and spacing depends on the size of pixel
    * tolerance for directions a fraction of the unit cube. */
-  const double coordinateTol = 1.0e-6 * this->GetVirtualSpacing()[0];
-  const double directionTol = 1.0e-6;
+  const double     coordinateTol = 1.0e-6 * this->GetVirtualSpacing()[0];
+  constexpr double directionTol{ 1.0e-6 };
 
   if (!this->GetVirtualOrigin().GetVnlVector().is_equal(field->GetOrigin().GetVnlVector(), coordinateTol) ||
       !this->GetVirtualSpacing().GetVnlVector().is_equal(field->GetSpacing().GetVnlVector(), coordinateTol) ||
-      !this->GetVirtualDirection().GetVnlMatrix().as_ref().is_equal(field->GetDirection().GetVnlMatrix(), directionTol))
+      !this->GetVirtualDirection().GetVnlMatrix().is_equal(field->GetDirection().GetVnlMatrix(), directionTol))
   {
-    std::ostringstream originString, spacingString, directionString;
+    std::ostringstream originString;
+
     originString << "Virtual Origin: " << this->GetVirtualOrigin()
                  << ", DisplacementField Origin: " << field->GetOrigin() << std::endl;
+    std::ostringstream spacingString;
     spacingString << "Virtual Spacing: " << this->GetVirtualSpacing()
                   << ", DisplacementField Spacing: " << field->GetSpacing() << std::endl;
+    std::ostringstream directionString;
     directionString << "Virtual Direction: " << this->GetVirtualDirection()
                     << ", DisplacementField Direction: " << field->GetDirection() << std::endl;
-    itkExceptionMacro(<< "Virtual Domain and DisplacementField do not "
+    itkExceptionMacro("Virtual Domain and DisplacementField do not "
                       << "occupy the same physical space! You may be able to "
                       << "simply call displacementField->CopyInformation( "
                       << "metric->GetVirtualImage() ) to align them. " << std::endl
@@ -570,12 +515,11 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
   if (this->m_NumberOfValidPoints == 0)
   {
     value = NumericTraits<MeasureType>::max();
-    derivative.Fill(NumericTraits<DerivativeValueType>::ZeroValue());
-    itkWarningMacro("No valid points were found during metric evaluation. "
-                    "For image metrics, verify that the images overlap appropriately. "
-                    "For instance, you can align the image centers by translation. "
-                    "For point-set metrics, verify that the fixed points, once transformed "
-                    "into the virtual domain space, actually lie within the virtual domain.");
+    derivative.Fill(DerivativeValueType{});
+    itkWarningMacro(
+      "No valid points were found during metric evaluation. For image metrics, verify that the images overlap "
+      "appropriately. For instance, you can align the image centers by translation. For point-set metrics, verify that "
+      "the fixed points, once transformed into the virtual domain space, actually lie within the virtual domain.");
     return false;
   }
   return true;
@@ -592,14 +536,14 @@ ObjectToObjectMetric<TFixedDimension, TMovingDimension, TVirtualImage, TParamete
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "ObjectToObjectMetric: " << std::endl;
-
   itkPrintSelfObjectMacro(FixedTransform);
   itkPrintSelfObjectMacro(MovingTransform);
   itkPrintSelfObjectMacro(VirtualImage);
 
-  os << indent << "m_UserHasSetVirtualDomain: " << this->m_UserHasSetVirtualDomain << std::endl
-     << indent << "m_NumberOfValidPoints: " << this->m_NumberOfValidPoints << std::endl;
+  itkPrintSelfBooleanMacro(UserHasSetVirtualDomain);
+  os << indent
+     << "NumberOfValidPoints: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfValidPoints)
+     << std::endl;
 }
 
 } // namespace itk

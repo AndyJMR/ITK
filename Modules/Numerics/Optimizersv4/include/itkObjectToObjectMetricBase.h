@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,31 +24,47 @@
 
 namespace itk
 {
-/** \class SourceTypeOfGradient
- * \ingroup ITKOptimizersv4
- * Source of the gradient(s) used by the metric
- * (e.g. image gradients, in the case of
- * image to image metrics). Defaults to Moving. */
-enum class SourceTypeOfGradient : uint8_t
-{
-  GRADIENT_SOURCE_FIXED = 0,
-  GRADIENT_SOURCE_MOVING,
-  GRADIENT_SOURCE_BOTH
-};
-
-/** \class CategoryTypeForMetric
+/** \class ObjectToObjectMetricBaseTemplateEnums
+ *\brief This class contains all the enum classes used by the ObjectToObjectMetricBaseTemplate class.
  * \ingroup ITKOptimizersv4
  */
-enum class CategoryTypeForMetric : uint8_t
+class ObjectToObjectMetricBaseTemplateEnums
 {
-  UNKNOWN_METRIC = 0,
-  OBJECT_METRIC = 1,
-  IMAGE_METRIC = 2,
-  POINT_SET_METRIC = 3,
-  MULTI_METRIC = 4
-};
+public:
+  /**
+   * \class GradientSource
+   * \ingroup ITKOptimizersv4
+   * Source of the gradient(s) used by the metric
+   * (e.g. image gradients, in the case of
+   * image to image metrics). Defaults to Moving. */
+  enum class GradientSource : uint8_t
+  {
+    GRADIENT_SOURCE_FIXED = 0,
+    GRADIENT_SOURCE_MOVING,
+    GRADIENT_SOURCE_BOTH
+  };
 
-/** \class ObjectToObjectMetricBaseTemplate
+  /**
+   * \class MetricCategory
+   * \ingroup ITKOptimizersv4
+   */
+  enum class MetricCategory : uint8_t
+  {
+    UNKNOWN_METRIC = 0,
+    OBJECT_METRIC = 1,
+    IMAGE_METRIC = 2,
+    POINT_SET_METRIC = 3,
+    MULTI_METRIC = 4
+  };
+};
+// Define how to print enumeration
+extern ITKOptimizersv4_EXPORT std::ostream &
+operator<<(std::ostream & out, const ObjectToObjectMetricBaseTemplateEnums::GradientSource value);
+extern ITKOptimizersv4_EXPORT std::ostream &
+operator<<(std::ostream & out, const ObjectToObjectMetricBaseTemplateEnums::MetricCategory value);
+
+/**
+ * \class ObjectToObjectMetricBaseTemplate
  * \brief Base class for all object-to-object similarity metrics added in ITKv4.
  *
  * This is the abstract base class for a hierarchy of similarity metrics
@@ -75,7 +91,7 @@ class ITK_TEMPLATE_EXPORT ObjectToObjectMetricBaseTemplate
   : public SingleValuedCostFunctionv4Template<TInternalComputationValueType>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ObjectToObjectMetricBaseTemplate);
+  ITK_DISALLOW_COPY_AND_MOVE(ObjectToObjectMetricBaseTemplate);
 
   /** Standard class type aliases. */
   using Self = ObjectToObjectMetricBaseTemplate;
@@ -83,21 +99,21 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ObjectToObjectMetricBaseTemplate, SingleValuedCostFunctionv4Template);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ObjectToObjectMetricBaseTemplate);
 
   /** Type used for representing object components  */
   using CoordinateRepresentationType = TInternalComputationValueType;
 
   /**  Type of the measure. */
-  using MeasureType = typename Superclass::MeasureType;
+  using typename Superclass::MeasureType;
 
   /**  Type of the derivative. */
-  using DerivativeType = typename Superclass::DerivativeType;
+  using typename Superclass::DerivativeType;
   using DerivativeValueType = typename DerivativeType::ValueType;
 
   /**  Type of the parameters. */
-  using ParametersType = typename Superclass::ParametersType;
+  using typename Superclass::ParametersType;
   using ParametersValueType = TInternalComputationValueType;
 
   /**  Type of object. */
@@ -105,36 +121,38 @@ public:
   using ObjectConstPointer = typename ObjectType::ConstPointer;
 
   /** Get/Set the Fixed Object.  */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(FixedObject, ObjectType);
   itkGetConstObjectMacro(FixedObject, ObjectType);
-
+  /** @ITKEndGrouping */
   /** Get/Set the Moving Object.  */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(MovingObject, ObjectType);
   itkGetConstObjectMacro(MovingObject, ObjectType);
-
-  /** Enables backwards compatibility for enum values */
-  using GradientSourceType = SourceTypeOfGradient;
+  /** @ITKEndGrouping */
+  using GradientSourceEnum = itk::ObjectToObjectMetricBaseTemplateEnums::GradientSource;
 #if !defined(ITK_LEGACY_REMOVE)
+  /** Enables backwards compatibility for enum values */
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr GradientSourceType GRADIENT_SOURCE_FIXED = GradientSourceType::GRADIENT_SOURCE_FIXED;
-  static constexpr GradientSourceType GRADIENT_SOURCE_MOVING = GradientSourceType::GRADIENT_SOURCE_MOVING;
-  static constexpr GradientSourceType GRADIENT_SOURCE_BOTH = GradientSourceType::GRADIENT_SOURCE_BOTH;
+  static constexpr GradientSourceEnum GRADIENT_SOURCE_FIXED = GradientSourceEnum::GRADIENT_SOURCE_FIXED;
+  static constexpr GradientSourceEnum GRADIENT_SOURCE_MOVING = GradientSourceEnum::GRADIENT_SOURCE_MOVING;
+  static constexpr GradientSourceEnum GRADIENT_SOURCE_BOTH = GradientSourceEnum::GRADIENT_SOURCE_BOTH;
 #endif
 
   /**
    * Set source of gradient.  This variable allows the user to switch
    * between calculating the gradient with respect to the fixed
    * object or moving object.
-   * \sa GradientSourceType
+   * \sa GradientSourceEnum
    */
-  itkSetMacro(GradientSource, GradientSourceType);
+  itkSetMacro(GradientSource, GradientSourceEnum);
 
   /**
    * Get gradient source.
    * See \c GetGradientSourceIncludesFixed and \c GetGradientSourceIncludesMoving
    * for convenience methods. */
-  itkGetConstMacro(GradientSource, GradientSourceType);
+  itkGetConstMacro(GradientSource, GradientSourceEnum);
 
   /** Return true of \c m_GradientSource is either \c GRADIENT_SOURCE_FIXED or
    * \c GRADIENT_SOURCE_BOTH. Convenience method. */
@@ -177,11 +195,12 @@ public:
   /** Methods for working with the metric's 'active' transform, e.g. the
    * transform being optimized in the case of registration. Some of these are
    * used in non-metric classes, e.g. optimizers. */
+  /** @ITKStartGrouping */
   NumberOfParametersType
   GetNumberOfParameters() const override = 0;
   virtual NumberOfParametersType
   GetNumberOfLocalParameters() const = 0;
-
+  /** @ITKEndGrouping */
   /** Set the active transform's parameters by value*/
   virtual void
   SetParameters(ParametersType & params) = 0;
@@ -213,20 +232,21 @@ public:
   MeasureType
   GetCurrentValue() const;
 
-  typedef enum
-  {
-    UNKNOWN_METRIC = 0,
-    OBJECT_METRIC = 1,
-    IMAGE_METRIC = 2,
-    POINT_SET_METRIC = 3,
-    MULTI_METRIC = 4
-  } MetricCategoryType;
+  using MetricCategoryEnum = itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr MetricCategoryEnum UNKNOWN_METRIC = MetricCategoryEnum::UNKNOWN_METRIC;
+  static constexpr MetricCategoryEnum OBJECT_METRIC = MetricCategoryEnum::OBJECT_METRIC;
+  static constexpr MetricCategoryEnum IMAGE_METRIC = MetricCategoryEnum::IMAGE_METRIC;
+  static constexpr MetricCategoryEnum POINT_SET_METRIC = MetricCategoryEnum::POINT_SET_METRIC;
+  static constexpr MetricCategoryEnum MULTI_METRIC = MetricCategoryEnum::MULTI_METRIC;
+#endif
 
   /** Get metric category */
-  virtual MetricCategoryType
+  virtual MetricCategoryEnum
   GetMetricCategory() const
   {
-    return UNKNOWN_METRIC;
+    return MetricCategoryEnum::UNKNOWN_METRIC;
   }
 
 protected:
@@ -237,24 +257,17 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   /** Fixed and Moving Objects */
-  ObjectConstPointer m_FixedObject;
-  ObjectConstPointer m_MovingObject;
+  ObjectConstPointer m_FixedObject{};
+  ObjectConstPointer m_MovingObject{};
 
-  GradientSourceType m_GradientSource;
+  GradientSourceEnum m_GradientSource{};
 
   /** Metric value, stored after evaluating */
-  mutable MeasureType m_Value;
+  mutable MeasureType m_Value{};
 };
 
 /** This helps to meet backward compatibility */
 using ObjectToObjectMetricBase = ObjectToObjectMetricBaseTemplate<double>;
-
-/** Define how to print enumerations */
-extern ITKOptimizersv4_EXPORT std::ostream &
-                              operator<<(std::ostream & out, const SourceTypeOfGradient value);
-extern ITKOptimizersv4_EXPORT std::ostream &
-                              operator<<(std::ostream & out, const CategoryTypeForMetric value);
-
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

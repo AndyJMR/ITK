@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,7 +20,6 @@
 
 #include "itkProgressReporter.h"
 #include "itkVnlFFTCommon.h"
-#include "itkVnlInverseFFTImageFilter.h"
 
 namespace itk
 {
@@ -30,8 +29,8 @@ void
 VnlInverseFFTImageFilter<TInputImage, TOutputImage>::GenerateData()
 {
   // Get pointers to the input and output.
-  typename InputImageType::ConstPointer inputPtr = this->GetInput();
-  typename OutputImageType::Pointer     outputPtr = this->GetOutput();
+  const typename InputImageType::ConstPointer inputPtr = this->GetInput();
+  const typename OutputImageType::Pointer     outputPtr = this->GetOutput();
 
   if (!inputPtr || !outputPtr)
   {
@@ -40,7 +39,7 @@ VnlInverseFFTImageFilter<TInputImage, TOutputImage>::GenerateData()
 
   // We don't have a nice progress to report, but at least this simple line
   // reports the beginning and the end of the process.
-  ProgressReporter progress(this, 0, 1);
+  const ProgressReporter progress(this, 0, 1);
 
   const OutputSizeType outputSize = outputPtr->GetLargestPossibleRegion().GetSize();
 
@@ -51,20 +50,20 @@ VnlInverseFFTImageFilter<TInputImage, TOutputImage>::GenerateData()
   const InputPixelType * in = inputPtr->GetBufferPointer();
 
   unsigned int vectorSize = 1;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     if (!VnlFFTCommon::IsDimensionSizeLegal(outputSize[i]))
     {
-      itkExceptionMacro(<< "Cannot compute FFT of image with size " << outputSize
-                        << ". VnlInverseFFTImageFilter operates "
-                        << "only on images whose size in each dimension has"
-                        << "only a combination of 2,3, and 5 as prime factors.");
+      itkExceptionMacro("Cannot compute FFT of image with size "
+                        << outputSize
+                        << ". VnlInverseFFTImageFilter operates only on images whose size in each dimension has only a "
+                           "combination of 2,3, and 5 as prime factors.");
     }
     vectorSize *= outputSize[i];
   }
 
   SignalVectorType signal(vectorSize);
-  for (unsigned int i = 0; i < vectorSize; i++)
+  for (unsigned int i = 0; i < vectorSize; ++i)
   {
     signal[i] = in[i];
   }
@@ -81,7 +80,7 @@ VnlInverseFFTImageFilter<TInputImage, TOutputImage>::GenerateData()
   // should have been accounted for by the VNL inverse Fourier transform,
   // but it is not.  So, we take care of it by dividing the signal by
   // the vectorSize.
-  for (unsigned int i = 0; i < vectorSize; i++)
+  for (unsigned int i = 0; i < vectorSize; ++i)
   {
     out[i] = signal[i].real() / vectorSize;
   }

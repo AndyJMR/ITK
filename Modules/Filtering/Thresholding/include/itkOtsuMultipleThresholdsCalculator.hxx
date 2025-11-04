@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #define itkOtsuMultipleThresholdsCalculator_hxx
 
 #include "itkMath.h"
-#include "itkOtsuMultipleThresholdsCalculator.h"
 
 namespace itk
 {
@@ -28,12 +27,12 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::OtsuMultipleThresholdsCalcula
 
 {
   m_Output.resize(m_NumberOfThresholds);
-  std::fill(m_Output.begin(), m_Output.end(), NumericTraits<MeasurementType>::ZeroValue());
+  std::fill(m_Output.begin(), m_Output.end(), MeasurementType{});
 }
 
 template <typename TInputHistogram>
-const typename OtsuMultipleThresholdsCalculator<TInputHistogram>::OutputType &
-OtsuMultipleThresholdsCalculator<TInputHistogram>::GetOutput()
+auto
+OtsuMultipleThresholdsCalculator<TInputHistogram>::GetOutput() -> const OutputType &
 {
   return m_Output;
 }
@@ -45,16 +44,13 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::IncrementThresholds(InstanceI
                                                                        MeanVectorType &               classMean,
                                                                        FrequencyVectorType &          classFrequency)
 {
-  typename TInputHistogram::ConstPointer histogram = this->GetInputHistogram();
+  const typename TInputHistogram::ConstPointer histogram = this->GetInputHistogram();
 
   const SizeValueType numberOfHistogramBins = histogram->Size();
   const auto          numberOfClasses = static_cast<const SizeValueType>(classMean.size());
 
-  unsigned int k;
-  int          j;
-
   // From the upper threshold down
-  for (j = static_cast<int>(m_NumberOfThresholds - 1); j >= 0; j--)
+  for (int j = static_cast<int>(m_NumberOfThresholds - 1); j >= 0; j--)
   {
     // If this threshold can be incremented (i.e. we're not at the end of the
     // histogram)
@@ -78,12 +74,12 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::IncrementThresholds(InstanceI
       }
       else
       {
-        classMean[j] = NumericTraits<MeanType>::ZeroValue();
+        classMean[j] = MeanType{};
       }
 
       // Set higher thresholds adjacent to their previous ones, and update mean
       // and frequency of the respective classes
-      for (k = j + 1; k < m_NumberOfThresholds; k++)
+      for (unsigned int k = j + 1; k < m_NumberOfThresholds; ++k)
       {
         thresholdIndexes[k] = thresholdIndexes[k - 1] + 1;
         classFrequency[k] = histogram->GetFrequency(thresholdIndexes[k]);
@@ -93,7 +89,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::IncrementThresholds(InstanceI
         }
         else
         {
-          classMean[k] = NumericTraits<MeanType>::ZeroValue();
+          classMean[k] = MeanType{};
         }
       }
 
@@ -101,7 +97,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::IncrementThresholds(InstanceI
       classFrequency[numberOfClasses - 1] = histogram->GetTotalFrequency();
       classMean[numberOfClasses - 1] = globalMean * histogram->GetTotalFrequency();
 
-      for (k = 0; k < numberOfClasses - 1; k++)
+      for (unsigned int k = 0; k < numberOfClasses - 1; ++k)
       {
         classFrequency[numberOfClasses - 1] -= classFrequency[k];
         classMean[numberOfClasses - 1] -= classMean[k] * static_cast<MeanType>(classFrequency[k]);
@@ -113,20 +109,18 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::IncrementThresholds(InstanceI
       }
       else
       {
-        classMean[numberOfClasses - 1] = NumericTraits<MeanType>::ZeroValue();
+        classMean[numberOfClasses - 1] = MeanType{};
       }
 
       // Exit the for loop if a threshold has been incremented
       break;
     }
-    else // If this threshold can't be incremented
+    // If this threshold can't be incremented
+    // If it's the lowest threshold
+    if (j == 0)
     {
-      // If it's the lowest threshold
-      if (j == 0)
-      {
-        // We couldn't increment because we're done
-        return false;
-      }
+      // We couldn't increment because we're done
+      return false;
     }
   }
   // We incremented
@@ -137,21 +131,21 @@ template <typename TInputHistogram>
 void
 OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
 {
-  typename TInputHistogram::ConstPointer histogram = this->GetInputHistogram();
+  const typename TInputHistogram::ConstPointer histogram = this->GetInputHistogram();
 
   // TODO: as an improvement, the class could accept multi-dimensional
   // histograms
   // and the user could specify the dimension to apply the algorithm to.
   if (histogram->GetSize().Size() != 1)
   {
-    itkExceptionMacro(<< "Histogram must be 1-dimensional.");
+    itkExceptionStringMacro("Histogram must be 1-dimensional.");
   }
 
   // Compute global mean
-  typename TInputHistogram::ConstIterator iter = histogram->Begin();
-  typename TInputHistogram::ConstIterator end = histogram->End();
+  typename TInputHistogram::ConstIterator       iter = histogram->Begin();
+  const typename TInputHistogram::ConstIterator end = histogram->End();
 
-  MeanType            globalMean = NumericTraits<MeanType>::ZeroValue();
+  MeanType            globalMean{};
   const FrequencyType globalFrequency = histogram->GetTotalFrequency();
   while (iter != end)
   {
@@ -160,13 +154,11 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   }
   globalMean /= static_cast<MeanType>(globalFrequency);
 
-  SizeValueType numberOfClasses = m_NumberOfThresholds + 1;
+  const SizeValueType numberOfClasses = m_NumberOfThresholds + 1;
 
   // Initialize thresholds
   InstanceIdentifierVectorType thresholdIndexes(m_NumberOfThresholds);
-
-  SizeValueType j;
-  for (j = 0; j < m_NumberOfThresholds; j++)
+  for (SizeValueType j = 0; j < m_NumberOfThresholds; ++j)
   {
     thresholdIndexes[j] = j;
   }
@@ -174,9 +166,9 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   InstanceIdentifierVectorType maxVarThresholdIndexes = thresholdIndexes;
 
   // Compute frequency and mean of initial classes
-  FrequencyType       freqSum = NumericTraits<FrequencyType>::ZeroValue();
+  FrequencyType       freqSum{};
   FrequencyVectorType classFrequency(numberOfClasses);
-  for (j = 0; j < numberOfClasses - 1; j++)
+  for (SizeValueType j = 0; j < numberOfClasses - 1; ++j)
   {
     classFrequency[j] = histogram->GetFrequency(thresholdIndexes[j]);
     freqSum += classFrequency[j];
@@ -184,16 +176,16 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   classFrequency[numberOfClasses - 1] = globalFrequency - freqSum;
 
   // Convert the frequencies to probabilities (i.e. normalize the histogram).
-  SizeValueType    histSize = histogram->GetSize()[0];
-  WeightVectorType imgPDF(histSize);
-  for (j = 0; j < histSize; j++)
+  const SizeValueType histSize = histogram->GetSize()[0];
+  WeightVectorType    imgPDF(histSize);
+  for (SizeValueType j = 0; j < histSize; ++j)
   {
     imgPDF[j] = (WeightType)histogram->GetFrequency(j) / (WeightType)globalFrequency;
   }
 
-  MeanType       meanSum = NumericTraits<MeanType>::ZeroValue();
+  MeanType       meanSum{};
   MeanVectorType classMean(numberOfClasses);
-  for (j = 0; j < numberOfClasses - 1; j++)
+  for (SizeValueType j = 0; j < numberOfClasses - 1; ++j)
   {
     if (NumericTraits<FrequencyType>::IsPositive(classFrequency[j]))
     {
@@ -201,7 +193,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
     }
     else
     {
-      classMean[j] = NumericTraits<MeanType>::ZeroValue();
+      classMean[j] = MeanType{};
     }
     meanSum += classMean[j] * static_cast<MeanType>(classFrequency[j]);
   }
@@ -213,19 +205,19 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   }
   else
   {
-    classMean[numberOfClasses - 1] = NumericTraits<MeanType>::ZeroValue();
+    classMean[numberOfClasses - 1] = MeanType{};
   }
 
   //
   // The "volatile" modifier is used here for preventing the variable from
   // being kept in 80 bit FPU registers when using 32-bit x86 processors with
-  // SSE instructions disabled. A case that arised in the Debian 32-bits
+  // SSE instructions disabled. A case that arose in the Debian 32-bits
   // distribution.
   //
 #ifndef ITK_COMPILER_SUPPORTS_SSE2_32
-  volatile VarianceType maxVarBetween = NumericTraits<VarianceType>::ZeroValue();
+  volatile VarianceType maxVarBetween{};
 #else
-  VarianceType maxVarBetween = NumericTraits<VarianceType>::ZeroValue();
+  VarianceType maxVarBetween{};
 #endif
   //
   // The introduction of the "volatile" modifier forces the compiler to keep
@@ -233,7 +225,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   // format. In this way making numerical results consistent across platforms.
   //
 
-  for (j = 0; j < numberOfClasses; j++)
+  for (SizeValueType j = 0; j < numberOfClasses; ++j)
   {
     maxVarBetween +=
       (static_cast<VarianceType>(classFrequency[j])) * static_cast<VarianceType>((classMean[j]) * (classMean[j]));
@@ -241,10 +233,10 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   maxVarBetween /= static_cast<VarianceType>(globalFrequency);
 
   // Sum the relevant weights for valley emphasis
-  WeightType valleyEmphasisFactor = NumericTraits<WeightType>::ZeroValue();
+  WeightType valleyEmphasisFactor{};
   if (m_ValleyEmphasis)
   {
-    for (j = 0; j < numberOfClasses - 1; j++)
+    for (SizeValueType j = 0; j < numberOfClasses - 1; ++j)
     {
       valleyEmphasisFactor = imgPDF[thresholdIndexes[j]];
     }
@@ -260,13 +252,13 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
     //
     // The "volatile" modifier is used here for preventing the variable from
     // being kept in 80 bit FPU registers when using 32-bit x86 processors with
-    // SSE instructions disabled. A case that arised in the Debian 32-bits
+    // SSE instructions disabled. A case that arose in the Debian 32-bits
     // distribution.
     //
 #ifndef ITK_COMPILER_SUPPORTS_SSE2_32
-    volatile VarianceType varBetween = NumericTraits<VarianceType>::ZeroValue();
+    volatile VarianceType varBetween{};
 #else
-    VarianceType varBetween = NumericTraits<VarianceType>::ZeroValue();
+    VarianceType varBetween{};
 #endif
     //
     // The introduction of the "volatile" modifier forces the compiler to keep
@@ -274,7 +266,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
     // format. In this way making numerical results consistent across platforms.
     //
 
-    for (j = 0; j < numberOfClasses; j++)
+    for (SizeValueType j = 0; j < numberOfClasses; ++j)
     {
       // The true between-class variance \sigma_B^2 for any number of classes is defined as:
       // \sigma_B^2 = \sum_{k=1}^{M} \omega_k (\mu_k - \mu_T)^2
@@ -298,8 +290,8 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
     if (m_ValleyEmphasis)
     {
       // Sum relevant weights to get valley emphasis factor
-      valleyEmphasisFactor = NumericTraits<WeightType>::ZeroValue();
-      for (j = 0; j < numberOfClasses - 1; j++)
+      valleyEmphasisFactor = WeightType{};
+      for (SizeValueType j = 0; j < numberOfClasses - 1; ++j)
       {
         valleyEmphasisFactor += imgPDF[thresholdIndexes[j]];
       }
@@ -307,7 +299,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
       varBetween = varBetween * valleyEmphasisFactor;
     }
 
-    constexpr unsigned int maxUlps = 1;
+    constexpr unsigned int maxUlps{ 1 };
     if (varBetween > maxVarBetween && !Math::FloatAlmostEqual(maxVarBetween, varBetween, maxUlps))
     {
       maxVarBetween = varBetween;
@@ -318,7 +310,7 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::Compute()
   // Copy corresponding bin max to threshold vector
   m_Output.resize(m_NumberOfThresholds);
 
-  for (j = 0; j < m_NumberOfThresholds; j++)
+  for (SizeValueType j = 0; j < m_NumberOfThresholds; ++j)
   {
     if (m_ReturnBinMidpoint)
     {
@@ -340,9 +332,9 @@ OtsuMultipleThresholdsCalculator<TInputHistogram>::PrintSelf(std::ostream & os, 
   os << indent << "NumberOfThresholds: " << m_NumberOfThresholds;
 
   os << indent << "Output: ";
-  for (SizeValueType j = 0; j < m_NumberOfThresholds; j++)
+  for (SizeValueType j = 0; j < m_NumberOfThresholds; ++j)
   {
-    os << m_Output[j] << " ";
+    os << m_Output[j] << ' ';
   }
   os << std::endl;
 }

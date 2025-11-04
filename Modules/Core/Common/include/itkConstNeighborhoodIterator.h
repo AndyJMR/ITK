@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -40,6 +40,7 @@ namespace itk
  * \ingroup ImageIterators
  *
  * \sa Neighborhood \sa ImageIterator \sa NeighborhoodIterator
+ * \sa ShapedImageNeighborhoodRange
  * \ingroup ITKCommon
  *
  * \sphinx
@@ -66,11 +67,11 @@ public:
   using Superclass = Neighborhood<InternalPixelType *, Self::Dimension>;
 
   /** Inherit type alias from superclass */
-  using OffsetType = typename Superclass::OffsetType;
-  using RadiusType = typename Superclass::RadiusType;
-  using SizeType = typename Superclass::SizeType;
-  using Iterator = typename Superclass::Iterator;
-  using ConstIterator = typename Superclass::ConstIterator;
+  using typename Superclass::OffsetType;
+  using typename Superclass::RadiusType;
+  using typename Superclass::SizeType;
+  using typename Superclass::Iterator;
+  using typename Superclass::ConstIterator;
 
   /** Typedef support for common objects */
   using ImageType = TImage;
@@ -97,7 +98,7 @@ public:
   using ImageBoundaryConditionConstPointerType = const ImageBoundaryCondition<ImageType, OutputImageType> *;
 
   /** Default constructor */
-  ConstNeighborhoodIterator();
+  ConstNeighborhoodIterator() = default;
 
   /** Virtual destructor */
   ~ConstNeighborhoodIterator() override = default;
@@ -110,7 +111,7 @@ public:
   ConstNeighborhoodIterator(const SizeType & radius, const ImageType * ptr, const RegionType & region)
   {
     this->Initialize(radius, ptr, region);
-    for (DimensionValueType i = 0; i < Dimension; i++)
+    for (DimensionValueType i = 0; i < Dimension; ++i)
     {
       m_InBounds[i] = false;
     }
@@ -171,8 +172,8 @@ public:
 
   /** Returns the N-dimensional index of the iterator's position in
    * the image. */
-  ITK_ITERATOR_VIRTUAL IndexType
-                       GetIndex() const ITK_ITERATOR_FINAL
+  IndexType
+  GetIndex() const
   {
     return m_Loop;
   }
@@ -185,12 +186,12 @@ public:
 
   /** Function that "dereferences" a ConstNeighborhoodIterator,
    * returning a Neighborhood of pixel values. */
-  ITK_ITERATOR_VIRTUAL NeighborhoodType
-                       GetNeighborhood() const ITK_ITERATOR_FINAL;
+  NeighborhoodType
+  GetNeighborhood() const;
 
   /** Returns the pixel value located at a linear array location i. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetPixel(const NeighborIndexType i) const ITK_ITERATOR_FINAL
+  PixelType
+  GetPixel(const NeighborIndexType i) const
   {
     if (!m_NeedToUseBoundaryCondition || this->InBounds())
     {
@@ -210,15 +211,15 @@ public:
    * image and the pixel value returned is an actual pixel in the
    * image. Sets "IsInBounds" to false if the location is outside the
    * image and the pixel value returned is a boundary condition. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetPixel(NeighborIndexType i, bool & IsInBounds) const ITK_ITERATOR_FINAL;
+  PixelType
+  GetPixel(NeighborIndexType n, bool & IsInBounds) const;
 
   /** Returns the pixel value located at the itk::Offset o from the center of
       the neighborhood. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetPixel(const OffsetType & o) const ITK_ITERATOR_FINAL
+  PixelType
+  GetPixel(const OffsetType & o) const
   {
-    bool inbounds;
+    bool inbounds = false;
 
     return (this->GetPixel(this->GetNeighborhoodIndex(o), inbounds));
   }
@@ -228,8 +229,8 @@ public:
    * image and the pixel value returned is an actual pixel in the
    * image. Sets "IsInBounds" to false if the offset is outside the
    * image and the pixel value returned is a boundary condition. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetPixel(const OffsetType & o, bool & IsInBounds) const ITK_ITERATOR_FINAL
+  PixelType
+  GetPixel(const OffsetType & o, bool & IsInBounds) const
   {
     return (this->GetPixel(this->GetNeighborhoodIndex(o), IsInBounds));
   }
@@ -237,8 +238,8 @@ public:
   /** Returns the pixel value located i pixels distant from the neighborhood
    *  center in the positive specified "axis" direction. No bounds checking
    *  is done on the size of the neighborhood. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetNext(const unsigned axis, NeighborIndexType i) const ITK_ITERATOR_FINAL
+  PixelType
+  GetNext(const unsigned int axis, NeighborIndexType i) const
   {
     return (this->GetPixel(this->GetCenterNeighborhoodIndex() + (i * this->GetStride(axis))));
   }
@@ -246,8 +247,8 @@ public:
   /** Returns the pixel value located one pixel distant from the neighborhood
    *  center in the specified positive axis direction. No bounds checking is
    *  done on the size of the neighborhood. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetNext(const unsigned axis) const ITK_ITERATOR_FINAL
+  PixelType
+  GetNext(const unsigned int axis) const
   {
     return (this->GetPixel(this->GetCenterNeighborhoodIndex() + this->GetStride(axis)));
   }
@@ -255,8 +256,8 @@ public:
   /** Returns the pixel value located i pixels distant from the neighborhood
    *  center in the negative specified "axis" direction. No bounds checking
    *  is done on the size of the neighborhood. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetPrevious(const unsigned axis, NeighborIndexType i) const ITK_ITERATOR_FINAL
+  PixelType
+  GetPrevious(const unsigned int axis, NeighborIndexType i) const
   {
     return (this->GetPixel(this->GetCenterNeighborhoodIndex() - (i * this->GetStride(axis))));
   }
@@ -264,26 +265,26 @@ public:
   /** Returns the pixel value located one pixel distant from the neighborhood
    *  center in the specified negative axis direction. No bounds checking is
    *  done on the size of the neighborhood. */
-  ITK_ITERATOR_VIRTUAL PixelType
-                       GetPrevious(const unsigned axis) const ITK_ITERATOR_FINAL
+  PixelType
+  GetPrevious(const unsigned int axis) const
   {
     return (this->GetPixel(this->GetCenterNeighborhoodIndex() - this->GetStride(axis)));
   }
 
   /** Returns the image index for neighbor pixel at offset o from the center of
       the neighborhood. */
-  ITK_ITERATOR_VIRTUAL IndexType
-                       GetIndex(const OffsetType & o) const ITK_ITERATOR_FINAL
+  IndexType
+  GetIndex(const OffsetType & o) const
   {
-    return (this->GetIndex() + o);
+    return this->GetIndex() + o;
   }
 
   /** Returns the image index for neighbor pixel at index i in the
       neighborhood. */
-  ITK_ITERATOR_VIRTUAL IndexType
-                       GetIndex(NeighborIndexType i) const ITK_ITERATOR_FINAL
+  IndexType
+  GetIndex(NeighborIndexType i) const
   {
-    return (this->GetIndex() + this->GetOffset(i));
+    return this->GetIndex() + this->GetOffset(i);
   }
 
   /**  Returns the region of iteration. */
@@ -325,31 +326,31 @@ public:
   }
 
   /** Method for rewinding the iterator to its beginning pixel. */
-  ITK_ITERATOR_VIRTUAL void
-  GoToBegin() ITK_ITERATOR_FINAL;
+  void
+  GoToBegin();
 
   /** Method for sending the iterator to one past the last pixel in its
    * region. */
-  ITK_ITERATOR_VIRTUAL void
-  GoToEnd() ITK_ITERATOR_FINAL;
+  void
+  GoToEnd();
 
   /** Initializes the iterator to walk a particular image and a particular
    * region of that image. */
-  ITK_ITERATOR_VIRTUAL void
-  Initialize(const SizeType & radius, const ImageType * ptr, const RegionType & region) ITK_ITERATOR_FINAL;
+  void
+  Initialize(const SizeType & radius, const ImageType * ptr, const RegionType & region);
 
   /** Method for determining whether the iterator is at the
    * beginning of its iteration region. */
-  ITK_ITERATOR_VIRTUAL bool
-  IsAtBegin() const ITK_ITERATOR_FINAL
+  bool
+  IsAtBegin() const
   {
-    return (this->GetCenterPointer() == m_Begin);
+    return this->GetCenterPointer() == m_Begin;
   }
 
   /** Method for determining whether the iterator has reached the
    * end of its iteration region. */
-  ITK_ITERATOR_VIRTUAL bool
-  IsAtEnd() const ITK_ITERATOR_FINAL
+  bool
+  IsAtEnd() const
   {
     if (this->GetCenterPointer() > m_End)
     {
@@ -361,7 +362,7 @@ public:
       e.SetDescription(msg.str().c_str());
       throw e;
     }
-    return (this->GetCenterPointer() == m_End);
+    return this->GetCenterPointer() == m_End;
   }
 
   /** Increments the pointers in the ConstNeighborhoodIterator,
@@ -387,14 +388,7 @@ public:
     return it.GetCenterPointer() == this->GetCenterPointer();
   }
 
-  /** Returns a boolean != comparison of the memory addresses of the center
-   * elements of two ConstNeighborhoodIterators of like pixel type and
-   * dimensionality.  The radii of the iterators are ignored. */
-  bool
-  operator!=(const Self & it) const
-  {
-    return it.GetCenterPointer() != this->GetCenterPointer();
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(Self);
 
   /** Returns a boolean < comparison of the memory addresses of the center
    * elements of two ConstNeighborhoodIterators of like pixel type and
@@ -457,7 +451,7 @@ public:
 
   /** Distance between two iterators */
   OffsetType
-  operator-(const Self & b)
+  operator-(const Self & b) const
   {
     return m_Loop - b.m_Loop;
   }
@@ -492,16 +486,16 @@ public:
    * object during the time it is referenced.  The overriding condition
    * can be of a different type than the default type as long as it is
    * a subclass of ImageBoundaryCondition. */
-  ITK_ITERATOR_VIRTUAL void
-  OverrideBoundaryCondition(const ImageBoundaryConditionPointerType i) ITK_ITERATOR_FINAL
+  void
+  OverrideBoundaryCondition(const ImageBoundaryConditionPointerType i)
   {
     m_BoundaryCondition = i;
   }
 
   /** Resets the boundary condition to the internal, default conditions
    * specified by the template parameter. */
-  ITK_ITERATOR_VIRTUAL void
-  ResetBoundaryCondition() ITK_ITERATOR_FINAL
+  void
+  ResetBoundaryCondition()
   {
     m_BoundaryCondition = &m_InternalBoundaryCondition;
   }
@@ -546,14 +540,14 @@ public:
   }
 
   /** Set the region to iterate over. */
-  ITK_ITERATOR_VIRTUAL void
-  SetRegion(const RegionType & region) ITK_ITERATOR_FINAL;
+  void
+  SetRegion(const RegionType & region);
 
 protected:
   /** Default method for setting the coordinate location of the iterator.
    * Loop indices correspond to the actual Image region index. */
-  ITK_ITERATOR_VIRTUAL void
-  SetLoop(const IndexType & p) ITK_ITERATOR_FINAL
+  void
+  SetLoop(const IndexType & p)
   {
     m_Loop = p;
     m_IsInBoundsValid = false;
@@ -562,71 +556,74 @@ protected:
   /** Method for setting internal loop boundaries.  This
    * method must be defined in each subclass because
    * each subclass may handle loop boundaries differently. */
-  ITK_ITERATOR_VIRTUAL void
-  SetBound(const SizeType &) ITK_ITERATOR_FINAL;
+  void
+  SetBound(const SizeType &);
 
   /** Default method for setting the values of the internal pointers
    * to itk::Image memory buffer locations.  This method should
    * generally only be called when the iterator is initialized.
    * \sa SetLocation */
-  ITK_ITERATOR_VIRTUAL void
-  SetPixelPointers(const IndexType &) ITK_ITERATOR_FINAL;
+  void
+  SetPixelPointers(const IndexType &);
 
   /** Default method for setting the index of the first pixel in the
    * iteration region. */
-  ITK_ITERATOR_VIRTUAL void
-  SetBeginIndex(const IndexType & start) ITK_ITERATOR_FINAL
+  void
+  SetBeginIndex(const IndexType & start)
   {
     m_BeginIndex = start;
   }
 
   /** Default method for setting the index of the first pixel in the
    * iteration region. */
-  ITK_ITERATOR_VIRTUAL void
-  SetEndIndex() ITK_ITERATOR_FINAL;
+  void
+  SetEndIndex();
 
   /** The starting index for iteration within the itk::Image region
    * on which this ConstNeighborhoodIterator is defined. */
-  IndexType m_BeginIndex;
+  IndexType m_BeginIndex{ { 0 } };
 
   /** An array of upper looping boundaries used during iteration. */
-  IndexType m_Bound;
+  IndexType m_Bound{ { 0 } };
 
   /** A pointer to the first pixel in the iteration region. */
-  const InternalPixelType * m_Begin;
+  const InternalPixelType * m_Begin{ nullptr };
 
   /** The image on which iteration is defined. */
-  typename ImageType::ConstWeakPointer m_ConstImage;
+  typename ImageType::ConstWeakPointer m_ConstImage{};
 
   /** A pointer to one past the last pixel in the iteration region. */
-  const InternalPixelType * m_End;
+  const InternalPixelType * m_End{ nullptr };
 
   /** The end index for iteration within the itk::Image region
    * on which this ConstNeighborhoodIterator is defined. */
-  IndexType m_EndIndex;
+  IndexType m_EndIndex{ { 0 } };
 
   /** Array of loop counters used during iteration. */
-  IndexType m_Loop;
+  IndexType m_Loop{ { 0 } };
 
   /** The region over which iteration is defined. */
-  RegionType m_Region;
+  RegionType m_Region{};
 
   /** The internal array of offsets that provide support for regions of
    *  interest.
    *  An offset for each dimension is necessary to shift pointers when wrapping
    *  around region edges because region memory is not necessarily contiguous
    *  within the buffer. */
-  OffsetType m_WrapOffset;
+  OffsetType m_WrapOffset{ { 0 } };
+
+  /** Default boundary condition. */
+  TBoundaryCondition m_InternalBoundaryCondition{};
 
   /** Pointer to the actual boundary condition that will be used.
    * By default this points to m_BoundaryCondition, but
    * OverrideBoundaryCondition allows a user to point this variable an external
    * boundary condition.  */
-  ImageBoundaryConditionPointerType m_BoundaryCondition;
+  ImageBoundaryConditionPointerType m_BoundaryCondition{ &m_InternalBoundaryCondition };
 
   /** Denotes which of the iterators dimensional sides spill outside
-   * region of interest boundaries. */
-  mutable bool m_InBounds[Dimension];
+   * region of interest boundaries. By default `false` for each dimension. */
+  mutable bool m_InBounds[Dimension]{ false };
 
   /** Denotes if iterator is entirely within bounds */
   mutable bool m_IsInBounds{ false };
@@ -637,19 +634,16 @@ protected:
   mutable bool m_IsInBoundsValid{ false };
 
   /** Lower threshold of in-bounds loop counter values. */
-  IndexType m_InnerBoundsLow;
+  IndexType m_InnerBoundsLow{};
 
   /** Upper threshold of in-bounds loop counter values. */
-  IndexType m_InnerBoundsHigh;
-
-  /** Default boundary condition. */
-  TBoundaryCondition m_InternalBoundaryCondition;
+  IndexType m_InnerBoundsHigh{};
 
   /** Does the specified region need to worry about boundary conditions? */
   bool m_NeedToUseBoundaryCondition{ false };
 
   /** Functor type used to access neighborhoods of pixel pointers */
-  NeighborhoodAccessorFunctorType m_NeighborhoodAccessorFunctor;
+  NeighborhoodAccessorFunctorType m_NeighborhoodAccessorFunctor{};
 };
 
 template <typename TImage>
@@ -667,7 +661,7 @@ inline ConstNeighborhoodIterator<TImage>
 operator+(const typename ConstNeighborhoodIterator<TImage>::OffsetType & ind,
           const ConstNeighborhoodIterator<TImage> &                      it)
 {
-  return (it + ind);
+  return it + ind;
 }
 
 template <typename TImage>

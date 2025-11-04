@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -53,7 +53,7 @@ namespace itk
  * covariance vector A*A' where A is a matrix with p x t, p = number of
  * pixels or voxels in each images and t = number of training images, we
  * calculate the eigen vectors of the inner product matrix A'*A. The resulting
- * eigen vectors (E) are then multiplied with the the matrix A to get the
+ * eigen vectors (E) are then multiplied with the matrix A to get the
  * principal components. The covariance matrix has a dimension of p x p. Since
  * number of pixels in any image being typically very high the eigen
  * decomposition becomes computationally expensive. The inner product on the
@@ -76,7 +76,7 @@ template <typename TInputImage, typename TOutputImage = Image<double, TInputImag
 class ITK_TEMPLATE_EXPORT ImagePCAShapeModelEstimator : public ImageShapeModelEstimatorBase<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImagePCAShapeModelEstimator);
+  ITK_DISALLOW_COPY_AND_MOVE(ImagePCAShapeModelEstimator);
 
   /** Standard class type aliases. */
   using Self = ImagePCAShapeModelEstimator;
@@ -87,8 +87,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImagePCAShapeModelEstimator, ImageShapeModelEstimatorBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImagePCAShapeModelEstimator);
 
   /** Type definition for the input image. */
   using InputImageType = TInputImage;
@@ -130,7 +130,7 @@ public:
 
   itkGetConstMacro(NumberOfPrincipalComponentsRequired, unsigned int);
 
-  /** Set/Get the number of training images in the input. */
+  /** Set/Get the number of training images in the input for the PCA. */
   virtual void
   SetNumberOfTrainingImages(unsigned int n);
 
@@ -147,7 +147,7 @@ protected:
 
   /** This filter must produce all of the outputs at once, as such it
    * must override the EnlargeOutputRequestedRegion method to enlarge the
-   * output request region. */
+   * output request region to the largest possible region. */
   void
   EnlargeOutputRequestedRegion(DataObject *) override;
 
@@ -158,7 +158,7 @@ protected:
   void
   GenerateInputRequestedRegion() override;
 
-  /** Starts the image modelling process */
+  /** Starts the image modeling process */
   void
   GenerateData() override;
 
@@ -172,47 +172,48 @@ private:
   /** Set up the vector to store the image  data. */
   using InputPixelType = typename TInputImage::PixelType;
 
-  /** Local functions */
-
-  /** A function that generates the cluster centers (model) corresponding to the
-   * estimates of the cluster centers (in the initial codebook).
+  /** Generates the cluster centers (model) corresponding to the estimates of
+   * the cluster centers (in the initial codebook).
    * If no codebook is provided, then use the number of classes to
    * determine the cluster centers or the Shape model. This is the
-   * the base function to call the K-means classifier. */
-
+   * the base function to call the K-means classifier.
+   * Takes the set of training images and internally computes the means and
+   * variance of the various classes defined in the training set.
+   */
   void
   EstimateShapeModels() override;
 
+  /** Estimate shape model parameters using PCA. */
   void
   EstimatePCAShapeModelParameters();
 
+  /** Calculate the inner product between the input training vector
+   * where each image is treated as a vector of n-elements. */
   void
   CalculateInnerProduct();
 
-  /** Local storage variables */
-  InputImageIteratorArray m_InputImageIteratorArray;
+  InputImageIteratorArray m_InputImageIteratorArray{};
 
-  VectorOfDoubleType m_Means;
+  VectorOfDoubleType m_Means{};
 
-  MatrixOfDoubleType m_InnerProduct;
+  MatrixOfDoubleType m_InnerProduct{};
 
-  MatrixOfDoubleType m_EigenVectors;
+  MatrixOfDoubleType m_EigenVectors{};
 
-  VectorOfDoubleType m_EigenValues;
+  VectorOfDoubleType m_EigenValues{};
 
-  VectorOfDoubleType m_EigenVectorNormalizedEnergy;
+  VectorOfDoubleType m_EigenVectorNormalizedEnergy{};
 
-  ImageSizeType m_InputImageSize;
+  ImageSizeType m_InputImageSize{ {} };
 
   unsigned int m_NumberOfPixels{ 0 };
 
-  // The number of input images for PCA
   unsigned int m_NumberOfTrainingImages{ 0 };
 
-  // The number of output Principal Components
-  unsigned int m_NumberOfPrincipalComponentsRequired;
-}; // class ImagePCAShapeModelEstimator
-} // namespace itk
+  unsigned int m_NumberOfPrincipalComponentsRequired{};
+};
+
+} // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkImagePCAShapeModelEstimator.hxx"

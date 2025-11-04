@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -70,7 +70,7 @@ main(int, char *[])
   //  Software Guide : BeginLatex
   //
   //  The \code{Mesh} type extensively uses the capabilities provided by
-  //  \href{http://www.boost.org/more/generic_programming.html}{Generic
+  //  \href{https://www.boost.org/more/generic_programming.html}{Generic
   //  Programming}. In particular, the \code{Mesh} class is parameterized over
   //  \code{PixelType}, spatial dimension, and (optionally) a parameter set
   //  called \code{MeshTraits}.  \code{PixelType} is the type of the
@@ -90,8 +90,8 @@ main(int, char *[])
   //  Software Guide : BeginLatex
   //
   //  Meshes typically require large amounts of memory. For this reason, they
-  //  are reference counted objects, managed using \doxygen{SmartPointers}. The
-  //  following line illustrates how a mesh is created by invoking the
+  //  are reference counted objects, managed using \doxygen{SmartPointers}.
+  //  The following line illustrates how a mesh is created by invoking the
   //  \code{New()} method on \code{MeshType} and assigning the result to a
   //  \code{SmartPointer}.
   //
@@ -101,17 +101,17 @@ main(int, char *[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  MeshType::Pointer mesh = MeshType::New();
+  auto mesh = MeshType::New();
   // Software Guide : EndCodeSnippet
 
 
   //  Software Guide : BeginLatex
   //
-  //  Management of points in a \code{Mesh} is identical to that in a \code{PointSet}.
-  //  The type of point associated with the mesh can be obtained through the
-  //  \code{PointType} trait. The following code shows the creation of points
-  //  compatible with the mesh type defined above and the assignment of values
-  //  to its coordinates.
+  //  Management of points in a \code{Mesh} is identical to that in a
+  //  \code{PointSet}. The type of point associated with the mesh can be
+  //  obtained through the \code{PointType} trait. The following code shows
+  //  the creation of points compatible with the mesh type defined above and
+  //  the assignment of values to its coordinates.
   //
   //  \index{itk::Mesh!PointType}
   //
@@ -140,10 +140,10 @@ main(int, char *[])
 
   //  Software Guide : BeginLatex
   //
-  //  The points can now be inserted into the \code{Mesh} using the \code{SetPoint()}
-  //  method. Note that points are copied into the mesh structure, meaning
-  //  that the local instances of the points can now be modified without
-  //  affecting the Mesh content.
+  //  The points can now be inserted into the \code{Mesh} using the
+  //  \code{SetPoint()} method. Note that points are copied into the mesh
+  //  structure, meaning that the local instances of the points can now be
+  //  modified without affecting the Mesh content.
   //
   //  \index{itk::Mesh!SetPoint()}
   //
@@ -218,12 +218,12 @@ main(int, char *[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  PointsIterator end = mesh->GetPoints()->End();
+  const PointsIterator end = mesh->GetPoints()->End();
   while (pointIterator != end)
   {
-    MeshType::PointType p = pointIterator.Value(); // access the point
-    std::cout << p << std::endl;                   // print the point
-    ++pointIterator;                               // advance to next point
+    const MeshType::PointType p = pointIterator.Value(); // access the point
+    std::cout << p << std::endl;                         // print the point
+    ++pointIterator; // advance to next point
   }
   // Software Guide : EndCodeSnippet
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,18 +18,14 @@
 #ifndef itkExpectationMaximizationMixtureModelEstimator_hxx
 #define itkExpectationMaximizationMixtureModelEstimator_hxx
 
-#include "itkExpectationMaximizationMixtureModelEstimator.h"
 #include "itkNumericTraits.h"
 #include "itkMath.h"
 
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 template <typename TSample>
 ExpectationMaximizationMixtureModelEstimator<TSample>::ExpectationMaximizationMixtureModelEstimator()
   : m_Sample(nullptr)
-  , m_TerminationCode(NOT_CONVERGED)
   , m_MembershipFunctionsObject(MembershipFunctionVectorObjectType::New())
   , m_MembershipFunctionsWeightArrayObject(MembershipFunctionsWeightsArrayObjectType::New())
 {}
@@ -42,7 +38,7 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::PrintSelf(std::ostream & 
   os << indent << "Maximum Iteration: " << this->GetMaximumIteration() << std::endl;
   os << indent << "Sample: " << this->GetSample() << std::endl;
   os << indent << "Number Of Components: " << this->GetNumberOfComponents() << std::endl;
-  for (unsigned int i = 0; i < this->GetNumberOfComponents(); i++)
+  for (unsigned int i = 0; i < this->GetNumberOfComponents(); ++i)
   {
     os << indent << "Component Membership Function[" << i << "]: " << this->GetComponentMembershipFunction(i)
        << std::endl;
@@ -75,15 +71,15 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::SetInitialProportions(Pro
 }
 
 template <typename TSample>
-const typename ExpectationMaximizationMixtureModelEstimator<TSample>::ProportionVectorType &
-ExpectationMaximizationMixtureModelEstimator<TSample>::GetInitialProportions() const
+auto
+ExpectationMaximizationMixtureModelEstimator<TSample>::GetInitialProportions() const -> const ProportionVectorType &
 {
   return m_InitialProportions;
 }
 
 template <typename TSample>
-const typename ExpectationMaximizationMixtureModelEstimator<TSample>::ProportionVectorType &
-ExpectationMaximizationMixtureModelEstimator<TSample>::GetProportions() const
+auto
+ExpectationMaximizationMixtureModelEstimator<TSample>::GetProportions() const -> const ProportionVectorType &
 {
   return m_Proportions;
 }
@@ -118,15 +114,16 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::GetNumberOfComponents() c
 }
 
 template <typename TSample>
-typename ExpectationMaximizationMixtureModelEstimator<TSample>::TERMINATION_CODE
-ExpectationMaximizationMixtureModelEstimator<TSample>::GetTerminationCode() const
+auto
+ExpectationMaximizationMixtureModelEstimator<TSample>::GetTerminationCode() const -> TERMINATION_CODE_ENUM
 {
   return m_TerminationCode;
 }
 
 template <typename TSample>
-typename ExpectationMaximizationMixtureModelEstimator<TSample>::ComponentMembershipFunctionType *
+auto
 ExpectationMaximizationMixtureModelEstimator<TSample>::GetComponentMembershipFunction(int componentIndex) const
+  -> ComponentMembershipFunctionType *
 {
   return (m_ComponentVector[componentIndex])->GetMembershipFunction();
 }
@@ -137,7 +134,7 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::CalculateDensities()
 {
   bool componentModified = false;
 
-  for (size_t i = 0; i < m_ComponentVector.size(); i++)
+  for (size_t i = 0; i < m_ComponentVector.size(); ++i)
   {
     if ((m_ComponentVector[i])->AreParametersModified())
     {
@@ -151,45 +148,38 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::CalculateDensities()
     return false;
   }
 
-  double              temp;
-  size_t              numberOfComponents = m_ComponentVector.size();
+  const size_t        numberOfComponents = m_ComponentVector.size();
   std::vector<double> tempWeights(numberOfComponents, 0.);
 
-  typename TSample::ConstIterator iter = m_Sample->Begin();
-  typename TSample::ConstIterator last = m_Sample->End();
-  // Note: The data type of componentIndex shoub be unsigned int
+  typename TSample::ConstIterator       iter = m_Sample->Begin();
+  const typename TSample::ConstIterator last = m_Sample->End();
+  // Note: The data type of componentIndex should be unsigned int
   //       because itk::Array only supports 'unsigned int' number of elements.
-  unsigned int componentIndex;
 
   using FrequencyType = typename TSample::AbsoluteFrequencyType;
-  FrequencyType                           frequency;
-  FrequencyType                           zeroFrequency = NumericTraits<FrequencyType>::ZeroValue();
-  typename TSample::MeasurementVectorType mvector;
-  double                                  density;
-  double                                  densitySum;
-  double                                  minDouble = NumericTraits<double>::epsilon();
 
-  SizeValueType measurementVectorIndex = 0;
-
+  constexpr FrequencyType zeroFrequency{};
+  constexpr double        minDouble{ NumericTraits<double>::epsilon() };
+  SizeValueType           measurementVectorIndex = 0;
   while (iter != last)
   {
-    mvector = iter.GetMeasurementVector();
-    frequency = iter.GetFrequency();
-    densitySum = 0.0;
+    typename TSample::MeasurementVectorType mvector = iter.GetMeasurementVector();
+    const FrequencyType                     frequency = iter.GetFrequency();
+    double                                  densitySum = 0.0;
     if (frequency > zeroFrequency)
     {
-      for (componentIndex = 0; componentIndex < numberOfComponents; ++componentIndex)
+      for (unsigned int componentIndex = 0; componentIndex < numberOfComponents; ++componentIndex)
       {
-        double t_prop = m_Proportions[componentIndex];
-        double t_value = m_ComponentVector[componentIndex]->Evaluate(mvector);
-        density = t_prop * t_value;
+        const double t_prop = m_Proportions[componentIndex];
+        const double t_value = m_ComponentVector[componentIndex]->Evaluate(mvector);
+        const double density = t_prop * t_value;
         tempWeights[componentIndex] = density;
         densitySum += density;
       }
 
-      for (componentIndex = 0; componentIndex < numberOfComponents; ++componentIndex)
+      for (unsigned int componentIndex = 0; componentIndex < numberOfComponents; ++componentIndex)
       {
-        temp = tempWeights[static_cast<unsigned int>(componentIndex)];
+        double temp = tempWeights[static_cast<unsigned int>(componentIndex)];
 
         // just to make sure temp does not blow up!
         if (densitySum > NumericTraits<double>::epsilon())
@@ -201,7 +191,7 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::CalculateDensities()
     }
     else
     {
-      for (componentIndex = 0; componentIndex < numberOfComponents; ++componentIndex)
+      for (unsigned int componentIndex = 0; componentIndex < numberOfComponents; ++componentIndex)
       {
         m_ComponentVector[componentIndex]->SetWeight(measurementVectorIndex, minDouble);
       }
@@ -222,25 +212,19 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::CalculateExpectation() co
 
   if (m_Sample)
   {
-    unsigned int  measurementVectorIndex;
-    SizeValueType size = m_Sample->Size();
-    double        logProportion;
-    double        temp;
+
+    const SizeValueType size = m_Sample->Size();
+
+
     for (size_t componentIndex = 0; componentIndex < m_ComponentVector.size(); ++componentIndex)
     {
-      temp = m_Proportions[static_cast<unsigned int>(componentIndex)];
+      double temp = m_Proportions[static_cast<unsigned int>(componentIndex)];
 
       // if temp is below the smallest positive double number
       // the log may blow up
-      if (temp > NumericTraits<double>::epsilon())
-      {
-        logProportion = std::log(temp);
-      }
-      else
-      {
-        logProportion = NumericTraits<double>::NonpositiveMin();
-      }
-      for (measurementVectorIndex = 0; measurementVectorIndex < size; measurementVectorIndex++)
+      const double logProportion =
+        (temp > NumericTraits<double>::epsilon()) ? std::log(temp) : NumericTraits<double>::NonpositiveMin();
+      for (unsigned int measurementVectorIndex = 0; measurementVectorIndex < size; ++measurementVectorIndex)
       {
         temp = m_ComponentVector[componentIndex]->GetWeight(measurementVectorIndex);
         if (temp > NumericTraits<double>::epsilon())
@@ -250,7 +234,7 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::CalculateExpectation() co
         else
         {
           // let's throw an exception
-          itkExceptionMacro(<< "temp is null");
+          itkExceptionStringMacro("temp is null");
         }
         // m_ComponentVector[componentIndex]->GetWeight(measurementVectorIndex) ) );
       }
@@ -263,12 +247,10 @@ template <typename TSample>
 bool
 ExpectationMaximizationMixtureModelEstimator<TSample>::UpdateComponentParameters()
 {
-  bool            updated = false;
-  ComponentType * component;
-
+  bool updated = false;
   for (size_t componentIndex = 0; componentIndex < m_ComponentVector.size(); ++componentIndex)
   {
-    component = m_ComponentVector[componentIndex];
+    ComponentType * component = m_ComponentVector[componentIndex];
     component->Update();
     if (component->AreParametersModified())
     {
@@ -283,20 +265,19 @@ template <typename TSample>
 bool
 ExpectationMaximizationMixtureModelEstimator<TSample>::UpdateProportions()
 {
-  size_t numberOfComponents = m_ComponentVector.size();
-  size_t sampleSize = m_Sample->Size();
-  auto   totalFrequency = static_cast<double>(m_Sample->GetTotalFrequency());
-  size_t i, j;
-  double tempSum;
-  bool   updated = false;
+  const size_t numberOfComponents = m_ComponentVector.size();
+  const size_t sampleSize = m_Sample->Size();
+  auto         totalFrequency = static_cast<double>(m_Sample->GetTotalFrequency());
 
-  for (i = 0; i < numberOfComponents; ++i)
+  bool updated = false;
+
+  for (size_t i = 0; i < numberOfComponents; ++i)
   {
-    tempSum = 0.;
+    double tempSum = 0.;
 
     if (totalFrequency > NumericTraits<double>::epsilon())
     {
-      for (j = 0; j < sampleSize; ++j)
+      for (size_t j = 0; j < sampleSize; ++j)
       {
         tempSum += (m_ComponentVector[static_cast<unsigned int>(i)]->GetWeight(static_cast<unsigned int>(j)) *
                     m_Sample->GetFrequency(static_cast<unsigned int>(j)));
@@ -333,23 +314,23 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::GenerateData()
     }
     else
     {
-      m_TerminationCode = CONVERGED;
+      m_TerminationCode = TERMINATION_CODE_ENUM::CONVERGED;
       break;
     }
     ++iteration;
   }
 
-  m_TerminationCode = NOT_CONVERGED;
+  m_TerminationCode = TERMINATION_CODE_ENUM::NOT_CONVERGED;
 }
 
 template <typename TSample>
-const typename ExpectationMaximizationMixtureModelEstimator<TSample>::MembershipFunctionVectorObjectType *
-ExpectationMaximizationMixtureModelEstimator<TSample>::GetOutput() const
+auto
+ExpectationMaximizationMixtureModelEstimator<TSample>::GetOutput() const -> const MembershipFunctionVectorObjectType *
 {
-  size_t                         numberOfComponents = m_ComponentVector.size();
+  const size_t                   numberOfComponents = m_ComponentVector.size();
   MembershipFunctionVectorType & membershipFunctionsVector = m_MembershipFunctionsObject->Get();
 
-  typename SampleType::MeasurementVectorSizeType measurementVectorSize = m_Sample->GetMeasurementVectorSize();
+  const typename SampleType::MeasurementVectorSizeType measurementVectorSize = m_Sample->GetMeasurementVectorSize();
 
   typename GaussianMembershipFunctionType::MeanVectorType mean;
   NumericTraits<typename GaussianMembershipFunctionType::MeanVectorType>::SetLength(mean, measurementVectorSize);
@@ -362,10 +343,10 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::GetOutput() const
   for (size_t i = 0; i < numberOfComponents; ++i)
   {
     parameters = m_ComponentVector[i]->GetFullParameters();
-    typename GaussianMembershipFunctionType::Pointer membershipFunction = GaussianMembershipFunctionType::New();
+    auto membershipFunction = GaussianMembershipFunctionType::New();
     membershipFunction->SetMeasurementVectorSize(measurementVectorSize);
     unsigned int parameterIndex = 0;
-    for (unsigned int j = 0; j < measurementVectorSize; j++)
+    for (unsigned int j = 0; j < measurementVectorSize; ++j)
     {
       mean[j] = parameters[j];
       ++parameterIndex;
@@ -389,10 +370,11 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::GetOutput() const
 }
 
 template <typename TSample>
-const typename ExpectationMaximizationMixtureModelEstimator<TSample>::MembershipFunctionsWeightsArrayObjectType *
+auto
 ExpectationMaximizationMixtureModelEstimator<TSample>::GetMembershipFunctionsWeightsArray() const
+  -> const MembershipFunctionsWeightsArrayObjectType *
 {
-  size_t                 numberOfComponents = m_ComponentVector.size();
+  const size_t           numberOfComponents = m_ComponentVector.size();
   ProportionVectorType & membershipFunctionsWeightVector = m_MembershipFunctionsWeightArrayObject->Get();
 
   membershipFunctionsWeightVector.SetSize(static_cast<SizeValueType>(numberOfComponents));
@@ -410,7 +392,6 @@ ExpectationMaximizationMixtureModelEstimator<TSample>::Update()
 {
   this->GenerateData();
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

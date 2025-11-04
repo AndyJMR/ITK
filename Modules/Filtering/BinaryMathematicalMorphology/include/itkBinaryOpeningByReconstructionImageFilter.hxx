@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkBinaryOpeningByReconstructionImageFilter_hxx
 #define itkBinaryOpeningByReconstructionImageFilter_hxx
 
-#include "itkBinaryOpeningByReconstructionImageFilter.h"
 #include "itkBinaryErodeImageFilter.h"
 #include "itkBinaryReconstructionByDilationImageFilter.h"
 #include "itkProgressAccumulator.h"
@@ -28,11 +27,9 @@ namespace itk
 
 template <typename TInputImage, typename TKernel>
 BinaryOpeningByReconstructionImageFilter<TInputImage, TKernel>::BinaryOpeningByReconstructionImageFilter()
-{
-  m_ForegroundValue = NumericTraits<PixelType>::max();
-  m_BackgroundValue = NumericTraits<PixelType>::ZeroValue();
-  m_FullyConnected = false;
-}
+  : m_ForegroundValue(NumericTraits<PixelType>::max())
+  , m_BackgroundValue(PixelType{})
+{}
 
 template <typename TInputImage, typename TKernel>
 void
@@ -42,7 +39,7 @@ BinaryOpeningByReconstructionImageFilter<TInputImage, TKernel>::GenerateInputReq
   Superclass::GenerateInputRequestedRegion();
 
   // We need all the input.
-  InputImagePointer input = const_cast<InputImageType *>(this->GetInput());
+  const InputImagePointer input = const_cast<InputImageType *>(this->GetInput());
   if (input)
   {
     input->SetRequestedRegion(input->GetLargestPossibleRegion());
@@ -57,17 +54,15 @@ BinaryOpeningByReconstructionImageFilter<TInputImage, TKernel>::GenerateData()
   this->AllocateOutputs();
 
   /** set up erosion and dilation methods */
-  typename BinaryErodeImageFilter<InputImageType, OutputImageType, TKernel>::Pointer erode =
-    BinaryErodeImageFilter<InputImageType, OutputImageType, TKernel>::New();
-  erode->SetErodeValue(m_ForegroundValue);
-  erode->SetBackgroundValue(m_BackgroundValue);
+  auto erode = BinaryErodeImageFilter<InputImageType, OutputImageType, TKernel>::New();
+  erode->SetForegroundValue(m_ForegroundValue); // Intensity value to erode
+  erode->SetBackgroundValue(m_BackgroundValue); // Replacement value of eroded voxels
   erode->SetKernel(this->GetKernel());
   erode->SetInput(this->GetInput());
   erode->ReleaseDataFlagOn();
   erode->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
 
-  typename BinaryReconstructionByDilationImageFilter<OutputImageType>::Pointer dilate =
-    BinaryReconstructionByDilationImageFilter<OutputImageType>::New();
+  auto dilate = BinaryReconstructionByDilationImageFilter<OutputImageType>::New();
   dilate->SetForegroundValue(m_ForegroundValue);
   dilate->SetBackgroundValue(m_BackgroundValue);
   dilate->SetMarkerImage(erode->GetOutput());
@@ -77,7 +72,7 @@ BinaryOpeningByReconstructionImageFilter<TInputImage, TKernel>::GenerateData()
   dilate->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
 
   /** set up the minipipeline */
-  ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
   progress->SetMiniPipelineFilter(this);
   progress->RegisterInternalFilter(erode, .8f);
   progress->RegisterInternalFilter(dilate, .2f);
@@ -98,7 +93,7 @@ BinaryOpeningByReconstructionImageFilter<TInputImage, TKernel>::PrintSelf(std::o
      << std::endl;
   os << indent << "BackgroundValue: " << static_cast<typename NumericTraits<PixelType>::PrintType>(m_BackgroundValue)
      << std::endl;
-  os << indent << "FullyConnected: " << m_FullyConnected << std::endl;
+  itkPrintSelfBooleanMacro(FullyConnected);
 }
 
 } // end namespace itk

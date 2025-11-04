@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -52,7 +52,7 @@
 //  PointSet. The pixel values associated to the point in the PointSet are the
 //  values of distance from each point to the binary mask.  The first stage is
 //  performed by the \doxygen{SpatialObjectToImageFilter}, while the second
-//  stage is performed witht eh \doxygen{BinaryMaskToNarrowBandPointSetFilter}
+//  stage is performed with the \doxygen{BinaryMaskToNarrowBandPointSetFilter}
 //
 //  \index{itk::Spatial\-Object\-To\-Image\-Filter!header}
 //  \index{itk::Binary\-Mask\-To\-Narrow\-Band\-Point\-Set\-Filter!header}
@@ -115,7 +115,7 @@ public:
 
     double magnitude2 = 0.0;
 
-    for (unsigned int i = 0; i < gradient.size(); i++)
+    for (unsigned int i = 0; i < gradient.size(); ++i)
     {
       const double fc = gradient[i] / scales[i];
       magnitude2 += fc * fc;
@@ -138,8 +138,10 @@ main(int argc, char * argv[])
   {
     std::cerr << "Missing argument" << std::endl;
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << " movingImageFileName [initialX initialY] " << std::endl;
-    std::cerr << "[rasterizedObjectFileName] [BoxSizeX BoxSizeY]" << std::endl;
+    std::cerr << argv[0] << " movingImageFileName [initialX initialY] "
+              << std::endl;
+    std::cerr << "[rasterizedObjectFileName] [BoxSizeX BoxSizeY]"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -159,9 +161,10 @@ main(int argc, char * argv[])
 
 
   using NarrowBandFilterType =
-    itk::BinaryMaskToNarrowBandPointSetFilter<MaskImageType, FixedPointSetType>;
+    itk::BinaryMaskToNarrowBandPointSetFilter<MaskImageType,
+                                              FixedPointSetType>;
 
-  using PixelType = signed short;
+  using PixelType = short;
 
   using ImageType = itk::Image<PixelType, Dimension>;
 
@@ -177,11 +180,13 @@ main(int argc, char * argv[])
 
   using OptimizerType = itk::RegularStepGradientDescentOptimizer;
 
-  using LinearInterpolatorType = itk::LinearInterpolateImageFunction<ImageType, double>;
+  using LinearInterpolatorType =
+    itk::LinearInterpolateImageFunction<ImageType, double>;
 
 
   using MetricType =
-    itk::NormalizedCorrelationPointSetToImageMetric<FixedPointSetType, ImageType>;
+    itk::NormalizedCorrelationPointSetToImageMetric<FixedPointSetType,
+                                                    ImageType>;
 
 
   using OptimizerScalesType = OptimizerType::ScalesType;
@@ -229,7 +234,7 @@ main(int argc, char * argv[])
   {
     movingImageReader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Problem reading Moving image from = " << std::endl;
     std::cerr << argv[1] << std::endl;
@@ -256,7 +261,8 @@ main(int argc, char * argv[])
   //
   spatialObject->SetSizeInObjectSpace(boxSize);
 
-  ImageType::RegionType region = movingImage->GetLargestPossibleRegion();
+  const ImageType::RegionType region =
+    movingImage->GetLargestPossibleRegion();
 
   ImageType::SizeType imageSize = region.GetSize();
 
@@ -280,7 +286,7 @@ main(int argc, char * argv[])
   if (argc > 4)
   {
     using MaskWriterType = itk::ImageFileWriter<MaskImageType>;
-    MaskWriterType::Pointer maskWriter = MaskWriterType::New();
+    auto maskWriter = MaskWriterType::New();
     maskWriter->SetInput(rasterizationFilter->GetOutput());
     maskWriter->SetFileName(argv[4]);
     maskWriter->Update();
@@ -326,11 +332,12 @@ main(int argc, char * argv[])
   transform->SetCenter(rotationCenter);
   transform->SetTranslation(initialTranslation);
 
-  registrationMethod->SetInitialTransformParameters(transform->GetParameters());
+  registrationMethod->SetInitialTransformParameters(
+    transform->GetParameters());
 
   OptimizerScalesType optimizerScales(transform->GetNumberOfParameters());
 
-  const double translationScale = 1.0 / 1000.0;
+  constexpr double translationScale = 1.0 / 1000.0;
 
   optimizerScales[0] = 1.0;
   optimizerScales[1] = translationScale;
@@ -341,11 +348,12 @@ main(int argc, char * argv[])
   try
   {
     registrationMethod->Update();
-    std::cout << "Optimizer stop condition: "
-              << registrationMethod->GetOptimizer()->GetStopConditionDescription()
-              << std::endl;
+    std::cout
+      << "Optimizer stop condition: "
+      << registrationMethod->GetOptimizer()->GetStopConditionDescription()
+      << std::endl;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Problem found during the registration" << std::endl;
     std::cerr << argv[1] << std::endl;
@@ -353,10 +361,11 @@ main(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  ParametersType transformParameters = registrationMethod->GetLastTransformParameters();
+  const ParametersType transformParameters =
+    registrationMethod->GetLastTransformParameters();
 
 
-  TransformType::OutputPointType center = transform->GetCenter();
+  const TransformType::OutputPointType center = transform->GetCenter();
 
   std::cout << "Registration parameter = " << std::endl;
   std::cout << "Rotation center = " << center << std::endl;

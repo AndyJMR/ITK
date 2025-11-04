@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,11 +19,27 @@
 #include "itkTBBMultiThreader.h"
 #include "itkNumericTraits.h"
 #include "itkProcessObject.h"
+#include "itkTotalProgressReporter.h"
 #include <iostream>
 #include <atomic>
 #include <thread>
 #include "tbb/parallel_for.h"
-#include "tbb/task_scheduler_init.h"
+
+#include "tbb/global_control.h"
+// From tbb/examples/common/utility/get_default_num_threads.h
+namespace tbb_utility
+{
+inline int
+get_default_num_threads()
+{
+#if __TBB_MIC_OFFLOAD
+#  pragma offload target(mic) out(default_num_threads)
+#endif // __TBB_MIC_OFFLOAD
+  const static size_t default_num_threads =
+    tbb::global_control::active_value(tbb::global_control::max_allowed_parallelism);
+  return static_cast<int>(default_num_threads);
+}
+} // namespace tbb_utility
 
 namespace itk
 {
@@ -31,22 +47,18 @@ namespace itk
 TBBMultiThreader::TBBMultiThreader()
 {
   ThreadIdType defaultThreads = std::max(1u, GetGlobalDefaultNumberOfThreads());
-#if defined(ITKV4_COMPATIBILITY)
-  m_NumberOfWorkUnits = defaultThreads;
-#else
   if (defaultThreads > 1) // one work unit for only one thread
   {
     m_NumberOfWorkUnits = 16 * defaultThreads;
   }
-#endif
 }
 
-TBBMultiThreader::~TBBMultiThreader() {}
+TBBMultiThreader::~TBBMultiThreader() = default;
 
 void
 TBBMultiThreader::SetSingleMethod(ThreadFunctionType f, void * data)
 {
-  m_SingleMethod = f;
+  m_SingleMethod = std::move(f);
   m_SingleData = data;
 }
 
@@ -55,10 +67,23 @@ TBBMultiThreader::SingleMethodExecute()
 {
   if (!m_SingleMethod)
   {
-    itkExceptionMacro(<< "No single method set!");
+    itkExceptionStringMacro("No single method set!");
   }
 
-  tbb::task_scheduler_init tbb_init(m_MaximumNumberOfThreads);
+  // Construct TBB static context with only m_MaximumNumberOfThreads threads
+  // https://software.intel.com/en-us/node/589744
+  // Total parallelism that TBB can utilize
+  // is limited by the current active global_control object
+  // for the dynamic extension of the given scope.
+  // ( instantiation of "global_control" object pushes the
+  //   value onto active head of the FIFO stack for 'max_allowed_parallelism'
+  //   type, and destruction of the "global_control" object pops
+  //   the 'max_allowed_parallelism' type and returns the active value
+  //   to its original state.
+  tbb::global_control l_SingleMethodExecute_tbb_global_context(
+    tbb::global_control::max_allowed_parallelism,
+    std::min<int>(tbb_utility::get_default_num_threads(), m_MaximumNumberOfThreads));
+
   // we request grain size of 1 and simple_partitioner to ensure there is no chunking
   tbb::parallel_for(
     tbb::blocked_range<int>(0, m_NumberOfWorkUnits, 1),
@@ -89,19 +114,24 @@ TBBMultiThreader::PrintSelf(std::ostream & os, Indent indent) const
 }
 
 void
-TBBMultiThreader ::ParallelizeArray(SizeValueType             firstIndex,
-                                    SizeValueType             lastIndexPlus1,
-                                    ArrayThreadingFunctorType aFunc,
-                                    ProcessObject *           filter)
+TBBMultiThreader::ParallelizeArray(SizeValueType             firstIndex,
+                                   SizeValueType             lastIndexPlus1,
+                                   ArrayThreadingFunctorType aFunc,
+                                   ProcessObject *           filter)
 {
-  MultiThreaderBase::HandleFilterProgress(filter, 0.0f);
+  if (!this->GetUpdateProgress())
+  {
+    filter = nullptr;
+  }
+  ProgressReporter progressStartEnd(filter, 0, 1);
 
   if (firstIndex + 1 < lastIndexPlus1)
   {
-    unsigned                   count = lastIndexPlus1 - firstIndex;
-    std::atomic<SizeValueType> progress(0);
-    std::thread::id            callingThread = std::this_thread::get_id();
-    tbb::task_scheduler_init   tbb_init(m_MaximumNumberOfThreads);
+    const unsigned int  count = lastIndexPlus1 - firstIndex;
+    tbb::global_control l_ParallelizeArray_tbb_global_context(
+      tbb::global_control::max_allowed_parallelism,
+      std::min<int>(tbb_utility::get_default_num_threads(), m_MaximumNumberOfThreads));
+
     // we request grain size of 1 and simple_partitioner to ensure there is no chunking
     tbb::parallel_for(
       tbb::blocked_range<SizeValueType>(firstIndex, lastIndexPlus1, 1),
@@ -109,19 +139,12 @@ TBBMultiThreader ::ParallelizeArray(SizeValueType             firstIndex,
         // Make sure that TBB did not call us with a block of "threads"
         // but rather with only one "thread" to handle
         itkAssertInDebugAndIgnoreInReleaseMacro(r.begin() + 1 == r.end());
-        MultiThreaderBase::HandleFilterProgress(filter);
+        TotalProgressReporter progress(filter, count, 100);
+        progress.CheckAbortGenerateData();
 
         aFunc(r.begin()); // invoke the function
 
-        if (filter)
-        {
-          ++progress;
-          // make sure we are updating progress only from the thead which invoked us
-          if (callingThread == std::this_thread::get_id())
-          {
-            filter->UpdateProgress(float(progress) / count);
-          }
-        }
+        progress.CompletedPixel();
       },
       tbb::simple_partitioner());
   }
@@ -129,9 +152,6 @@ TBBMultiThreader ::ParallelizeArray(SizeValueType             firstIndex,
   {
     aFunc(firstIndex);
   }
-  // else nothing needs to be executed
-
-  MultiThreaderBase::HandleFilterProgress(filter, 1.0f);
 }
 
 } // namespace itk
@@ -158,10 +178,11 @@ struct TBBImageRegionSplitter : public itk::ImageIORegion
   {
     // The following if statement is primarily used to ensure use of
     // is_splittable_in_proportion to avoid unused variable warning.
-    if (TBBImageRegionSplitter::is_splittable_in_proportion == true)
+    if (TBBImageRegionSplitter::is_splittable_in_proportion)
     {
-      *this = region;                                               // most things will be the same
-      for (int d = int(this->GetImageDimension()) - 1; d >= 0; d--) // prefer to split along highest dimension
+      *this = region; // most things will be the same
+      for (int d = static_cast<int>(this->GetImageDimension()) - 1; d >= 0;
+           d--) // prefer to split along highest dimension
       {
         if (this->GetSize(d) > 1) // split along this dimension
         {
@@ -184,10 +205,10 @@ struct TBBImageRegionSplitter : public itk::ImageIORegion
     itkGenericExceptionMacro("An ImageIORegion could not be split. Region: " << region);
   }
 
-  bool
+  [[nodiscard]] bool
   empty() const
   {
-    for (unsigned d = 0; d < this->GetImageDimension(); d++)
+    for (unsigned int d = 0; d < this->GetImageDimension(); ++d)
     {
       if (this->GetSize(d) == 0)
       {
@@ -197,10 +218,10 @@ struct TBBImageRegionSplitter : public itk::ImageIORegion
     return false;
   }
 
-  bool
+  [[nodiscard]] bool
   is_divisible() const
   {
-    for (unsigned d = 0; d < this->GetImageDimension(); d++)
+    for (unsigned int d = 0; d < this->GetImageDimension(); ++d)
     {
       if (this->GetSize(d) > 1)
       {
@@ -216,48 +237,45 @@ struct TBBImageRegionSplitter : public itk::ImageIORegion
 namespace itk
 {
 void
-TBBMultiThreader ::ParallelizeImageRegion(unsigned int         dimension,
-                                          const IndexValueType index[],
-                                          const SizeValueType  size[],
-                                          ThreadingFunctorType funcP,
-                                          ProcessObject *      filter)
+TBBMultiThreader::ParallelizeImageRegion(unsigned int         dimension,
+                                         const IndexValueType index[],
+                                         const SizeValueType  size[],
+                                         ThreadingFunctorType funcP,
+                                         ProcessObject *      filter)
 {
-  MultiThreaderBase::HandleFilterProgress(filter, 0.0f);
+  if (!this->GetUpdateProgress())
+  {
+    filter = nullptr;
+  }
+  ProgressReporter progressStartEnd(filter, 0, 1);
 
-  if (m_NumberOfWorkUnits == 1) // no multi-threading wanted
+  if (m_NumberOfWorkUnits == 1)
   {
     funcP(index, size);
   }
-  else // normal multi-threading
+  else
   {
     ImageIORegion region(dimension);
-    for (unsigned d = 0; d < dimension; d++)
+    for (unsigned int d = 0; d < dimension; ++d)
     {
       region.SetIndex(d, index[d]);
       region.SetSize(d, size[d]);
     }
-    TBBImageRegionSplitter regionSplitter = region; // use copy constructor
+    TBBImageRegionSplitter regionSplitter = region;
 
-    std::atomic<SizeValueType> pixelProgress = { 0 };
-    SizeValueType              totalCount = region.GetNumberOfPixels();
-    std::thread::id            callingThread = std::this_thread::get_id();
-    tbb::task_scheduler_init   tbb_init(m_MaximumNumberOfThreads);
+    const SizeValueType totalCount = region.GetNumberOfPixels();
+    tbb::global_control l_ParallelizeImageRegion_tbb_global_context(
+      tbb::global_control::max_allowed_parallelism,
+      std::min<int>(tbb_utility::get_default_num_threads(), m_MaximumNumberOfThreads));
+
     tbb::parallel_for(regionSplitter, [&](TBBImageRegionSplitter regionToProcess) {
-      MultiThreaderBase::HandleFilterProgress(filter);
+      TotalProgressReporter progress(filter, totalCount, 100);
+      progress.CheckAbortGenerateData();
+
       funcP(&regionToProcess.GetIndex()[0], &regionToProcess.GetSize()[0]);
-      if (filter) // filter is provided, update progress
-      {
-        SizeValueType pixelCount = regionToProcess.GetNumberOfPixels();
-        pixelProgress += pixelCount;
-        // make sure we are updating progress only from the thead which invoked filter->Update();
-        if (callingThread == std::this_thread::get_id())
-        {
-          filter->UpdateProgress(float(pixelProgress) / totalCount);
-        }
-      }
+
+      progress.Completed(regionToProcess.GetNumberOfPixels());
     }); // we implicitly use auto_partitioner for load balancing
   }
-
-  MultiThreaderBase::HandleFilterProgress(filter, 1.0f);
 }
 } // namespace itk

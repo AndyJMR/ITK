@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkVersorRigid3DTransform_hxx
 #define itkVersorRigid3DTransform_hxx
 
-#include "itkVersorRigid3DTransform.h"
 
 namespace itk
 {
@@ -34,19 +33,21 @@ VersorRigid3DTransform<TParametersValueType>::VersorRigid3DTransform(unsigned in
   : Superclass(paramDim)
 {}
 
+#if !defined(ITK_LEGACY_REMOVE)
 // Constructor with arguments
 template <typename TParametersValueType>
 VersorRigid3DTransform<TParametersValueType>::VersorRigid3DTransform(const MatrixType &       matrix,
                                                                      const OutputVectorType & offset)
   : Superclass(matrix, offset)
 {}
+#endif
 
 // Set Parameters
 template <typename TParametersValueType>
 void
 VersorRigid3DTransform<TParametersValueType>::SetParameters(const ParametersType & parameters)
 {
-  itkDebugMacro(<< "Setting parameters " << parameters);
+  itkDebugMacro("Setting parameters " << parameters);
 
   // Save parameters. Needed for proper operation of TransformUpdateParameters.
   if (&parameters != &(this->m_Parameters))
@@ -57,19 +58,14 @@ VersorRigid3DTransform<TParametersValueType>::SetParameters(const ParametersType
   // Transfer the versor part
 
   AxisType axis;
-
-  double norm = parameters[0] * parameters[0];
   axis[0] = parameters[0];
-  norm += parameters[1] * parameters[1];
   axis[1] = parameters[1];
-  norm += parameters[2] * parameters[2];
   axis[2] = parameters[2];
-  if (norm > 0)
-  {
-    norm = std::sqrt(norm);
-  }
 
-  double epsilon = 1e-10;
+  const double norm =
+    std::sqrt(parameters[0] * parameters[0] + parameters[1] * parameters[1] + parameters[2] * parameters[2]);
+
+  constexpr double epsilon{ 1e-10 };
   if (norm >= 1.0 - epsilon)
   {
     axis = axis / (norm + epsilon * norm);
@@ -79,7 +75,7 @@ VersorRigid3DTransform<TParametersValueType>::SetParameters(const ParametersType
   this->SetVarVersor(newVersor);
   this->ComputeMatrix();
 
-  itkDebugMacro(<< "Versor is now " << this->GetVersor());
+  itkDebugMacro("Versor is now " << this->GetVersor());
 
   // Transfer the translation part
   TranslationType newTranslation;
@@ -93,7 +89,7 @@ VersorRigid3DTransform<TParametersValueType>::SetParameters(const ParametersType
   // parameters and cannot know if the parameters have changed.
   this->Modified();
 
-  itkDebugMacro(<< "After setting parameters ");
+  itkDebugMacro("After setting parameters ");
 }
 
 //
@@ -106,10 +102,10 @@ VersorRigid3DTransform<TParametersValueType>::SetParameters(const ParametersType
 //
 
 template <typename TParametersValueType>
-const typename VersorRigid3DTransform<TParametersValueType>::ParametersType &
-VersorRigid3DTransform<TParametersValueType>::GetParameters() const
+auto
+VersorRigid3DTransform<TParametersValueType>::GetParameters() const -> const ParametersType &
 {
-  itkDebugMacro(<< "Getting parameters ");
+  itkDebugMacro("Getting parameters ");
 
   this->m_Parameters[0] = this->GetVersor().GetX();
   this->m_Parameters[1] = this->GetVersor().GetY();
@@ -120,7 +116,7 @@ VersorRigid3DTransform<TParametersValueType>::GetParameters() const
   this->m_Parameters[4] = this->GetTranslation()[1];
   this->m_Parameters[5] = this->GetTranslation()[2];
 
-  itkDebugMacro(<< "After getting parameters " << this->m_Parameters);
+  itkDebugMacro("After getting parameters " << this->m_Parameters);
 
   return this->m_Parameters;
 }
@@ -130,14 +126,12 @@ void
 VersorRigid3DTransform<TParametersValueType>::UpdateTransformParameters(const DerivativeType & update,
                                                                         TParametersValueType   factor)
 {
-  SizeValueType numberOfParameters = this->GetNumberOfParameters();
+  const SizeValueType numberOfParameters = this->GetNumberOfParameters();
 
   if (update.Size() != numberOfParameters)
   {
-    itkExceptionMacro("Parameter update size, " << update.Size()
-                                                << ", must "
-                                                   " be same as transform parameter size, "
-                                                << numberOfParameters << std::endl);
+    itkExceptionMacro("Parameter update size, " << update.Size() << ", must  be same as transform parameter size, "
+                                                << numberOfParameters);
   }
 
   /* Make sure m_Parameters is updated to reflect the current values in
@@ -152,7 +146,7 @@ VersorRigid3DTransform<TParametersValueType>::UpdateTransformParameters(const De
 
   VectorType rightPart;
 
-  for (unsigned int i = 0; i < 3; i++)
+  for (unsigned int i = 0; i < 3; ++i)
   {
     rightPart[i] = this->m_Parameters[i];
   }
@@ -191,7 +185,7 @@ VersorRigid3DTransform<TParametersValueType>::UpdateTransformParameters(const De
   // Composing the currentRotation with the gradientRotation
   // produces the new Rotation versor
   //
-  VersorType newRotation = currentRotation * gradientRotation;
+  const VersorType newRotation = currentRotation * gradientRotation;
 
   ParametersType newParameters(numberOfParameters);
 
@@ -201,7 +195,7 @@ VersorRigid3DTransform<TParametersValueType>::UpdateTransformParameters(const De
 
   // Optimize the non-versor parameters as the
   // RegularStepGradientDescentOptimizer
-  for (unsigned int k = 3; k < numberOfParameters; k++)
+  for (unsigned int k = 3; k < numberOfParameters; ++k)
   {
     newParameters[k] = this->m_Parameters[k] + update[k] * factor;
   }

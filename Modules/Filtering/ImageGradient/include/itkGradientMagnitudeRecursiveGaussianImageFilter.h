@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,8 @@
 
 namespace itk
 {
-/** \class GradientMagnitudeRecursiveGaussianImageFilter
+/**
+ * \class GradientMagnitudeRecursiveGaussianImageFilter
  * \brief Computes the Magnitude of the Gradient of an image by convolution
  *        with the first derivative of a Gaussian.
  *
@@ -50,7 +51,7 @@ class ITK_TEMPLATE_EXPORT GradientMagnitudeRecursiveGaussianImageFilter
   : public InPlaceImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GradientMagnitudeRecursiveGaussianImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(GradientMagnitudeRecursiveGaussianImageFilter);
 
   /** Standard class type aliases. */
   using Self = GradientMagnitudeRecursiveGaussianImageFilter;
@@ -106,30 +107,30 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(GradientMagnitudeRecursiveGaussianImageFilter, InPlaceImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GradientMagnitudeRecursiveGaussianImageFilter);
 
-  /** Set Sigma value. Sigma is measured in the units of image spacing.  */
+  /** Set/Get Sigma value. Sigma is measured in the units of image spacing.  */
+  /** @ITKStartGrouping */
   void
   SetSigma(RealType sigma);
   RealType
   GetSigma();
-
-  /** Define which normalization factor will be used for the Gaussian
+  /** @ITKEndGrouping */
+  /** Set/Get the normalization factor that will be used for the Gaussian.
+   *
    *  \sa  RecursiveGaussianImageFilter::SetNormalizeAcrossScale
    */
+  /** @ITKStartGrouping */
   void
-  SetNormalizeAcrossScale(bool normalizeInScaleSpace);
+  SetNormalizeAcrossScale(bool normalize);
   itkGetConstMacro(NormalizeAcrossScale, bool);
-
+  itkBooleanMacro(NormalizeAcrossScale);
+  /** @ITKEndGrouping */
   void
   SetNumberOfWorkUnits(ThreadIdType nb) override;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<PixelType>));
-  // End concept checking
-#endif
 
 protected:
   GradientMagnitudeRecursiveGaussianImageFilter();
@@ -160,13 +161,13 @@ private:
   using SqrSpacingFilterType = BinaryGeneratorImageFilter<RealImageType, RealImageType, RealImageType>;
   using SqrSpacingFilterPointer = typename SqrSpacingFilterType::Pointer;
 
-  GaussianFilterPointer   m_SmoothingFilters[ImageDimension - 1];
-  DerivativeFilterPointer m_DerivativeFilter;
-  SqrSpacingFilterPointer m_SqrSpacingFilter;
-  SqrtFilterPointer       m_SqrtFilter;
+  GaussianFilterPointer   m_SmoothingFilters[ImageDimension - 1]{};
+  DerivativeFilterPointer m_DerivativeFilter{};
+  SqrSpacingFilterPointer m_SqrSpacingFilter{};
+  SqrtFilterPointer       m_SqrtFilter{};
 
   /** Normalize the image across scale space */
-  bool m_NormalizeAcrossScale;
+  bool m_NormalizeAcrossScale{};
 };
 } // end namespace itk
 

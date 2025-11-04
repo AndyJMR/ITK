@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,25 +23,20 @@
 int
 itkFourierSeriesPathTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using PathType = itk::FourierSeriesPath<Dimension>;
   using InputType = PathType::InputType;
   using OffsetType = PathType::OffsetType;
   using VectorType = PathType::VectorType;
 
   bool passed = true;
-
-  InputType  input;
-  OffsetType offset;
-  VectorType cosV, sinV;
-
-  PathType::Pointer path = PathType::New();
+  auto path = PathType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(path, FourierSeriesPath, ParametricPath);
 
   // Average value is (5,5)
-  cosV.Fill(5);
-  sinV.Fill(0);
+  auto       cosV = itk::MakeFilled<VectorType>(5);
+  VectorType sinV{};
   path->AddHarmonic(cosV, sinV);
   cosV.Fill(2.7);
   sinV.Fill(3.2);
@@ -50,8 +45,10 @@ itkFourierSeriesPathTest(int, char *[])
   std::cout << "Evaluating at 0, 0.5, and 1.0: " << path->Evaluate(0) << ", " << path->Evaluate(0.5) << ", "
             << path->Evaluate(1.0) << std::endl;
   // Floating point can be imprecise, so convert to rounded int for comparison
-  if (int(0.5 + 1000 * (path->Evaluate(1.0))[0]) != int(0.5 + 1000 * (path->Evaluate(0.0))[0]) ||
-      int(0.5 + 1000 * (path->Evaluate(1.0))[1]) != int(0.5 + 1000 * (path->Evaluate(0.0))[1]))
+  if (static_cast<int>(0.5 + 1000 * (path->Evaluate(1.0))[0]) !=
+        static_cast<int>(0.5 + 1000 * (path->Evaluate(0.0))[0]) ||
+      static_cast<int>(0.5 + 1000 * (path->Evaluate(1.0))[1]) !=
+        static_cast<int>(0.5 + 1000 * (path->Evaluate(0.0))[1]))
   {
     std::cout << "Evaluate() Failed" << std::endl;
     passed = false;
@@ -68,15 +65,17 @@ itkFourierSeriesPathTest(int, char *[])
   std::cout << "Evaluating the derivative at 0, 0.5, and 1.0: " << path->EvaluateDerivative(0) << ", "
             << path->EvaluateDerivative(0.5) << ", " << path->EvaluateDerivative(1.0) << std::endl;
   // Floating point can be imprecise, so convert to rounded int for comparison
-  if (int(0.5 + 1000 * (path->EvaluateDerivative(1.0))[0]) != int(0.5 + 1000 * (path->EvaluateDerivative(0.0))[0]) ||
-      int(0.5 + 1000 * (path->EvaluateDerivative(1.0))[1]) != int(0.5 + 1000 * (path->EvaluateDerivative(0.0))[1]))
+  if (static_cast<int>(0.5 + 1000 * (path->EvaluateDerivative(1.0))[0]) !=
+        static_cast<int>(0.5 + 1000 * (path->EvaluateDerivative(0.0))[0]) ||
+      static_cast<int>(0.5 + 1000 * (path->EvaluateDerivative(1.0))[1]) !=
+        static_cast<int>(0.5 + 1000 * (path->EvaluateDerivative(0.0))[1]))
   {
     std::cout << "EvaluateDerivative() Failed" << std::endl;
     passed = false;
   }
 
-  input = 0;
-  offset = path->IncrementInput(input);
+  InputType  input = 0;
+  OffsetType offset = path->IncrementInput(input);
   std::cout << "Incrementing the input from 0 to " << input << ": " << offset << std::endl;
 
   input = 0.5;
@@ -93,9 +92,7 @@ itkFourierSeriesPathTest(int, char *[])
     std::cout << "Test passed" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Test failed" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Test failed" << std::endl;
+  return EXIT_FAILURE;
 }

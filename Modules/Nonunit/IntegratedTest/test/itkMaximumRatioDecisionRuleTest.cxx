@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,7 @@ itkMaximumRatioDecisionRuleTest(int, char *[])
 
   using MembershipVectorType = MaximumRatioDecisionRuleType::MembershipVectorType;
 
-  MaximumRatioDecisionRuleType::Pointer decisionRule = MaximumRatioDecisionRuleType::New();
+  auto decisionRule = MaximumRatioDecisionRuleType::New();
 
   std::cout << decisionRule->GetNameOfClass() << std::endl;
   std::cout << decisionRule->MaximumRatioDecisionRuleType::Superclass::GetNameOfClass() << std::endl;
@@ -35,21 +35,17 @@ itkMaximumRatioDecisionRuleTest(int, char *[])
 
   MembershipVectorType membershipScoreVector;
 
-  double membershipScore1;
-  membershipScore1 = 0.1;
+  double membershipScore1 = 0.1;
   membershipScoreVector.push_back(membershipScore1);
 
-  double membershipScore2;
-  membershipScore2 = 0.5;
+  double membershipScore2 = 0.5;
   membershipScoreVector.push_back(membershipScore2);
 
-  double membershipScore3;
-  membershipScore3 = 1.9;
+  double membershipScore3 = 1.9;
   membershipScoreVector.push_back(membershipScore3);
 
-  // add discriminantscore with a value of zero
-  double membershipScore4;
-  membershipScore4 = 0.0;
+  // add discriminant score with a value of zero
+  double membershipScore4 = 0.0;
   membershipScoreVector.push_back(membershipScore4);
 
 
@@ -61,12 +57,12 @@ itkMaximumRatioDecisionRuleTest(int, char *[])
               << " probability is not set yet " << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception= " << excp << std::endl;
   }
 
-  // Set aprior probablity
+  // Set aprior probability
   using APrioriVectorType = MaximumRatioDecisionRuleType::APrioriVectorType;
   using APrioriValueType = MaximumRatioDecisionRuleType::APrioriValueType;
 
@@ -81,7 +77,7 @@ itkMaximumRatioDecisionRuleTest(int, char *[])
   aprioriProbabilityVector.push_back(value2);
   decisionRule->SetAPriori(aprioriProbabilityVector);
 
-  // Evalue the membershipScore vector instantiated above ( 3 classes )
+  // Evaluate the membershipScore vector instantiated above ( 3 classes )
   try
   {
     decisionRule->Evaluate(membershipScoreVector);
@@ -89,7 +85,7 @@ itkMaximumRatioDecisionRuleTest(int, char *[])
               << " score vector size doesn't match with the apriori vector" << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception= " << excp << std::endl;
   }
@@ -115,7 +111,7 @@ itkMaximumRatioDecisionRuleTest(int, char *[])
   {
     decisionValue = decisionRule->Evaluate(membershipScoreVector);
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception= " << excp << std::endl;
     return EXIT_FAILURE;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,30 +17,25 @@
  *=========================================================================*/
 #ifndef itkWatershedBoundary_hxx
 #define itkWatershedBoundary_hxx
-#include "itkWatershedBoundary.h"
 
 
 #include "itkImageRegionIterator.h"
 
-namespace itk
-{
-namespace watershed
+namespace itk::watershed
 {
 template <typename TScalar, unsigned int TDimension>
 Boundary<TScalar, TDimension>::Boundary()
 {
-  unsigned int i;
-  FacePointer  p;
-  flat_hash_t  f;
+  const flat_hash_t f;
 
   std::pair<FacePointer, FacePointer> i_pair;
   std::pair<flat_hash_t, flat_hash_t> c_pair;
   std::pair<bool, bool>               v_pair;
 
   // Initialize all the members of the lists, etc.
-  for (i = 0; i < Dimension; ++i)
+  for (unsigned int i = 0; i < Dimension; ++i)
   {
-    p = face_t::New();
+    FacePointer p = face_t::New();
     i_pair.first = p;
     c_pair.first = flat_hash_t();
     v_pair.first = false;
@@ -62,6 +57,5 @@ Boundary<TScalar, TDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 }
-} // end namespace watershed
-} // end namespace itk
+} // namespace itk::watershed
 #endif

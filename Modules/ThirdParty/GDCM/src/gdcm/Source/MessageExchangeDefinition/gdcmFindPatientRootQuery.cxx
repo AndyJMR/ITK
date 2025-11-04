@@ -84,7 +84,7 @@ std::vector<Tag> FindPatientRootQuery::GetTagListByLevel(const EQueryLevel& inQu
   case eImage:
     return mImage.GetAllTags(ePatientRootType);
   default: //have to return _something_ if a query level isn't given
-	  assert(0);
+	  gdcm_assert(0);
 	  {
 		  std::vector<Tag> empty;
 		  return empty;
@@ -98,8 +98,9 @@ bool FindPatientRootQuery::ValidateQuery(bool inStrict) const
   const DataSet &ds = GetQueryDataSet();
   if (ds.Size() == 0)
     {
-    if (inStrict)
+    if (inStrict) {
       gdcmWarningMacro( "Empty DataSet in ValidateQuery" );
+    }
     return false;
     }
 
@@ -224,7 +225,7 @@ bool FindPatientRootQuery::ValidateQuery(bool inStrict) const
       Tag t = itor->GetTag();
       if (t == level.GetTag()) continue;
       if (t == language.GetTag()) continue;
-      assert( !tags.empty() );
+      gdcm_assert( !tags.empty() );
       if (std::find(tags.begin(), tags.end(), t) == tags.end())
         {
         //check to see if it's a language tag, 8,5, and if it is, ignore if it's one
@@ -250,7 +251,7 @@ bool FindPatientRootQuery::ValidateQuery(bool inStrict) const
       }
     if( thePresentTagCount != hiertags.size() )
       {
-      gdcmWarningMacro( "Missing Key found (within the hierachical search ones)" );
+      gdcmWarningMacro( "Missing Key found (within the hierarchical search ones)" );
       theReturn = false;
       }
     }

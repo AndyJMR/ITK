@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,7 +22,8 @@
 
 namespace itk
 {
-/** \class PathAndImageToPathFilter
+/**
+ * \class PathAndImageToPathFilter
  * \brief Base class for filters that take both a path and an image as input and produce a path as output.
  *
  * This class is the base class for filters that take both a path and an image
@@ -38,7 +39,7 @@ template <typename TInputPath, typename TInputImage, typename TOutputPath>
 class ITK_TEMPLATE_EXPORT PathAndImageToPathFilter : public PathToPathFilter<TInputPath, TOutputPath>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PathAndImageToPathFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(PathAndImageToPathFilter);
 
   /** Standard class type aliases. */
   using Self = PathAndImageToPathFilter;
@@ -49,8 +50,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PathAndImageToPathFilter, PathToPathFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PathAndImageToPathFilter);
 
   /** Some convenient type alias. */
   using InputPathType = TInputPath;

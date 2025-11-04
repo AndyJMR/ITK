@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -56,16 +56,18 @@
 // Leave ()'s off the sizeof to force the caller to pass them in the
 // concept argument of the itkConceptMacro.  This is necessary because
 // the argument may contain commas.
-#  define itkConceptConstraintsMacro()                                                                                 \
-    template <void (Constraints::*)()>                                                                                 \
-    struct Enforcer                                                                                                    \
-    {};                                                                                                                \
-    using EnforcerInstantiation = Enforcer<&Constraints::constraints>;
-#  define itkConceptMacro(name, concept)                                                                               \
-    enum                                                                                                               \
-    {                                                                                                                  \
-      name = sizeof concept                                                                                            \
-    }
+#  define itkConceptConstraintsMacro()                                 \
+    template <void (Constraints::*)()>                                 \
+    struct Enforcer                                                    \
+    {};                                                                \
+    using EnforcerInstantiation = Enforcer<&Constraints::constraints>; \
+    ITK_MACROEND_NOOP_STATEMENT
+#  define itkConceptMacro(name, concept) \
+    enum                                 \
+    {                                    \
+      name = sizeof concept              \
+    };                                   \
+    ITK_MACROEND_NOOP_STATEMENT
 
 #elif defined(ITK_CONCEPT_IMPLEMENTATION_VTABLE)
 
@@ -74,42 +76,43 @@
  * run-time overhead.  The "vtable" approach was invented for this
  * project by Brad King at Kitware.
  */
-#  define itkConceptConstraintsMacro()                                                                                 \
+/** @ITKStartGrouping */
+#  define itkConceptConstraintsMacro() \
     virtual void Enforcer() { &Constraints::constraints; }
-#  define itkConceptMacro(name, concept)                                                                               \
-    enum                                                                                                               \
-    {                                                                                                                  \
-      name = sizeof concept                                                                                            \
+#  define itkConceptMacro(name, concept) \
+    enum                                 \
+    {                                    \
+      name = sizeof concept              \
     }
-
+/** @ITKEndGrouping */
 #elif defined(ITK_CONCEPT_IMPLEMENTATION_CALL)
 
 /** Not implemented.  */
 #  define itkConceptConstraintsMacro()
-#  define itkConceptMacro(name, concept)                                                                               \
-    enum                                                                                                               \
-    {                                                                                                                  \
-      name = 0                                                                                                         \
+#  define itkConceptMacro(name, concept) \
+    enum                                 \
+    {                                    \
+      name = 0                           \
     }
 
 #else
 
 /** Disable concept checking.  */
 #  define itkConceptConstraintsMacro()
-#  define itkConceptMacro(name, concept)                                                                               \
-    enum                                                                                                               \
-    {                                                                                                                  \
-      name = 0                                                                                                         \
+#  define itkConceptMacro(name, concept) \
+    enum                                 \
+    {                                    \
+      name = 0                           \
     }
 
 #endif
 
-namespace itk
-{
+
 /** All concept class definitions are contained in the "itk::Concept"
     namespace. */
-namespace Concept
+namespace itk::Concept
 {
+
 /**
  * Some concept implementation details are adapted from the BOOST C++
  * libraries (www.boost.org).  These are marked with "(BOOST)" in the
@@ -138,7 +141,8 @@ struct UniqueType_bool
  * warning. (BOOST)
  */
 template <typename T>
-inline void IgnoreUnusedVariable(T)
+inline void
+IgnoreUnusedVariable(T)
 {}
 
 /**
@@ -150,7 +154,7 @@ template <typename T>
 void
 RequireBooleanExpression(const T & t)
 {
-  bool x = t;
+  const bool x = t;
 
   IgnoreUnusedVariable(x);
 }
@@ -302,10 +306,11 @@ struct EqualityComparable
     void
     constraints()
     {
-      CLANG_PRAGMA_PUSH
-      CLANG_SUPPRESS_Wfloat_equal Detail::RequireBooleanExpression(a == b);
+      ITK_GCC_PRAGMA_PUSH
+      ITK_GCC_SUPPRESS_Wfloat_equal
+      Detail::RequireBooleanExpression(a == b);
       Detail::RequireBooleanExpression(a != b);
-      CLANG_PRAGMA_POP
+      ITK_GCC_PRAGMA_POP
     }
 
     T1 a;
@@ -329,10 +334,11 @@ struct Comparable
       Detail::RequireBooleanExpression(a > b);
       Detail::RequireBooleanExpression(a <= b);
       Detail::RequireBooleanExpression(a >= b);
-      CLANG_PRAGMA_PUSH
-      CLANG_SUPPRESS_Wfloat_equal Detail::RequireBooleanExpression(a == b);
+      ITK_GCC_PRAGMA_PUSH
+      ITK_GCC_SUPPRESS_Wfloat_equal
+      Detail::RequireBooleanExpression(a == b);
       Detail::RequireBooleanExpression(a != b);
-      CLANG_PRAGMA_POP
+      ITK_GCC_PRAGMA_POP
     }
 
     T1 a;
@@ -644,7 +650,7 @@ struct Signed
     void
     constraints()
     {
-      SignedT a = TrueT();
+      const SignedT a = TrueT();
 
       Detail::IgnoreUnusedVariable(a);
     }
@@ -662,7 +668,7 @@ struct SameType
     void
     constraints()
     {
-      Detail::UniqueType<T1> a = Detail::UniqueType<T2>();
+      const Detail::UniqueType<T1> a = Detail::UniqueType<T2>();
       Detail::IgnoreUnusedVariable(a);
     }
   };
@@ -680,7 +686,7 @@ struct SameDimension
     void
     constraints()
     {
-      DT1 a = DT2();
+      DT1 const a = DT2();
 
       Detail::IgnoreUnusedVariable(a);
     }
@@ -697,6 +703,7 @@ struct HasNumericTraits
     void
     constraints()
     {
+      // This is here to cause compile-time failures, if a provided custom type is missing some methods.
       Detail::UniqueType<typename NumericTraits<T>::ValueType>();
       Detail::UniqueType<typename NumericTraits<T>::PrintType>();
       Detail::UniqueType<typename NumericTraits<T>::AbsType>();
@@ -704,8 +711,8 @@ struct HasNumericTraits
       Detail::UniqueType<typename NumericTraits<T>::RealType>();
       Detail::UniqueType<typename NumericTraits<T>::ScalarRealType>();
       Detail::UniqueType<typename NumericTraits<T>::FloatType>();
-      T    a;
-      bool b;
+
+      T a{};
 
       // Test these methods that take an instance of T to
       // allow for types with variable length.
@@ -713,10 +720,10 @@ struct HasNumericTraits
       a = NumericTraits<T>::ZeroValue(a);
       a = NumericTraits<T>::OneValue(a);
 
-      b = NumericTraits<T>::IsPositive(a);
-      b = NumericTraits<T>::IsNonpositive(a);
-      b = NumericTraits<T>::IsNegative(a);
-      b = NumericTraits<T>::IsNonnegative(a);
+      bool b = NumericTraits<T>::IsPositive(a);
+      b &= NumericTraits<T>::IsNonpositive(a);
+      b &= NumericTraits<T>::IsNegative(a);
+      b &= NumericTraits<T>::IsNonnegative(a);
       Detail::IgnoreUnusedVariable(a);
       Detail::IgnoreUnusedVariable(b);
     }
@@ -735,7 +742,7 @@ struct HasPixelTraits
     constraints()
     {
       Detail::UniqueType<typename PixelTraits<T>::ValueType>();
-      unsigned int a = PixelTraits<T>::Dimension;
+      const unsigned int a = PixelTraits<T>::Dimension;
       Detail::IgnoreUnusedVariable(a);
     }
   };
@@ -770,7 +777,7 @@ struct HasZero
     {
       T a;
 
-      a = NumericTraits<T>::ZeroValue();
+      a = T{};
       Detail::IgnoreUnusedVariable(a);
     }
   };
@@ -794,7 +801,7 @@ struct HasJoinTraits
   itkConceptConstraintsMacro();
 };
 
-/** Concept requiring D1 and D2 to be the same dimension or D2-1 = D1. */
+/** Concept requiring D1 and D2 to be the same dimension or D1-1 = D2. */
 template <unsigned int D1, unsigned int D2>
 struct SameDimensionOrMinusOne
 {
@@ -803,7 +810,9 @@ struct SameDimensionOrMinusOne
     using Type1 = Detail::UniqueType_unsigned_int<D1>;
     using Type2 = Detail::UniqueType_unsigned_int<D1 - 1>;
 
-    void f(Type1) {}
+    void
+    f(Type1)
+    {}
     void
     f(Type2, int = 0)
     {}
@@ -811,14 +820,14 @@ struct SameDimensionOrMinusOne
     void
     constraints()
     {
-      Detail::UniqueType_unsigned_int<D2> tt;
+      const Detail::UniqueType_unsigned_int<D2> tt;
       this->f(tt);
     }
   };
   itkConceptConstraintsMacro();
 };
 
-/** Concept requiring D1 and D2 to be the same dimension or D2-1 = D1. */
+/** Concept requiring D1 and D2 to be the same dimension, D1-1 = D2 or D1-2 = D2. */
 template <unsigned int D1, unsigned int D2>
 struct SameDimensionOrMinusOneOrTwo
 {
@@ -828,7 +837,9 @@ struct SameDimensionOrMinusOneOrTwo
     using Type2 = Detail::UniqueType_unsigned_int<D1 - 1>;
     using Type3 = Detail::UniqueType_unsigned_int<D1 - 2>;
 
-    void f(Type1) {}
+    void
+    f(Type1)
+    {}
     void
     f(Type2, int = 0)
     {}
@@ -839,7 +850,7 @@ struct SameDimensionOrMinusOneOrTwo
     void
     constraints()
     {
-      Detail::UniqueType_unsigned_int<D2> tt;
+      constexpr Detail::UniqueType_unsigned_int<D2> tt;
       this->f(tt);
     }
   };
@@ -851,7 +862,7 @@ template <typename T>
 struct IsInteger
 {
   using Self = IsInteger;
-  static constexpr bool Integral = NumericTraits<T>::IsInteger;
+  static constexpr bool Integral = std::is_integral_v<T>;
   struct Constraints
   {
     using TrueT = Detail::UniqueType_bool<true>;
@@ -859,7 +870,7 @@ struct IsInteger
     void
     constraints()
     {
-      IntegralT a = TrueT();
+      const IntegralT a = TrueT();
 
       Detail::IgnoreUnusedVariable(a);
     }
@@ -882,7 +893,7 @@ struct IsUnsignedInteger
     void
     constraints()
     {
-      UnsignedT a = TrueT();
+      const UnsignedT a = TrueT();
 
       Detail::IgnoreUnusedVariable(a);
     }
@@ -897,7 +908,7 @@ template <typename T>
 struct IsNonInteger
 {
   using Self = IsNonInteger;
-  static constexpr bool NonIntegral = NumericTraits<T>::IsInteger;
+  static constexpr bool NonIntegral = std::is_integral_v<T>;
   struct Constraints
   {
     using FalseT = Detail::UniqueType_bool<false>;
@@ -919,7 +930,7 @@ template <typename T>
 struct IsFloatingPoint
 {
   using Self = IsFloatingPoint;
-  static constexpr bool Integral = NumericTraits<T>::IsInteger;
+  static constexpr bool Integral = std::is_integral_v<T>;
   static constexpr bool IsExact = std::numeric_limits<typename NumericTraits<T>::ValueType>::is_exact;
   struct Constraints
   {
@@ -929,8 +940,8 @@ struct IsFloatingPoint
     void
     constraints()
     {
-      IntegralT a = FalseT();
-      ExactT    b = FalseT();
+      const IntegralT a = FalseT();
+      const ExactT    b = FalseT();
 
       Detail::IgnoreUnusedVariable(a);
       Detail::IgnoreUnusedVariable(b);
@@ -945,7 +956,7 @@ template <typename T>
 struct IsFixedPoint
 {
   using Self = IsFixedPoint;
-  static constexpr bool Integral = NumericTraits<T>::IsInteger;
+  static constexpr bool Integral = std::is_integral_v<T>;
   static constexpr bool IsExact = std::numeric_limits<typename NumericTraits<T>::ValueType>::is_exact;
   struct Constraints
   {
@@ -966,7 +977,6 @@ struct IsFixedPoint
 
   itkConceptConstraintsMacro();
 };
-} // end namespace Concept
-} // end namespace itk
+} // namespace itk::Concept
 
 #endif

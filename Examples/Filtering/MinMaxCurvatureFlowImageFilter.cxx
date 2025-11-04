@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,8 +34,9 @@
 // \end{figure}
 //
 //  The MinMax curvature flow filter applies a variant of the curvature flow
-//  algorithm where diffusion is turned on or off depending of the scale of the
-//  noise that one wants to remove.  The evolution speed is switched between
+//  algorithm where diffusion is turned on or off depending of the scale of
+//  the noise that one wants to remove.  The evolution speed is switched
+//  between
 //  $\min(\kappa,0)$ and $\max(\kappa,0)$ such that:
 //
 //  \begin{equation}
@@ -84,8 +85,8 @@
 
 //  Software Guide : BeginLatex
 //
-//  The first step required to use the \doxygen{MinMaxCurvatureFlowImageFilter}
-//  is to include its header file.
+//  The first step required to use the
+//  \doxygen{MinMaxCurvatureFlowImageFilter} is to include its header file.
 //
 //  \index{itk::MinMax\-Curvature\-Flow\-Image\-Filter!header}
 //
@@ -141,11 +142,11 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using FilterType =
     itk::MinMaxCurvatureFlowImageFilter<InputImageType, OutputImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
 
@@ -174,9 +175,9 @@ main(int argc, char * argv[])
   //  evolution. In addition, the radius of the neighborhood is also
   //  required. This last parameter is passed using the
   //  \code{SetStencilRadius()} method. Note that the radius is provided as an
-  //  integer number since it is referring to a number of pixels from the center
-  //  to the border of the neighborhood. Then the filter can be executed by
-  //  invoking \code{Update()}.
+  //  integer number since it is referring to a number of pixels from the
+  //  center to the border of the neighborhood. Then the filter can be
+  //  executed by invoking \code{Update()}.
   //
   //  \index{itk::MinMax\-Curvature\-Flow\-Image\-Filter!Update()}
   //  \index{itk::MinMax\-Curvature\-Flow\-Image\-Filter!SetTimeStep()}
@@ -220,12 +221,12 @@ main(int argc, char * argv[])
   using WriteImageType = itk::Image<WritePixelType, 2>;
   using RescaleFilterType =
     itk::RescaleIntensityImageFilter<OutputImageType, WriteImageType>;
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   using WriterType = itk::ImageFileWriter<WriteImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
 
   // Software Guide : BeginCodeSnippet

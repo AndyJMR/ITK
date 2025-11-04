@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,21 +18,15 @@
 #ifndef itkCovarianceSampleFilter_hxx
 #define itkCovarianceSampleFilter_hxx
 
-#include "itkCovarianceSampleFilter.h"
 #include "itkMeanSampleFilter.h"
 
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 template <typename TSample>
 CovarianceSampleFilter<TSample>::CovarianceSampleFilter()
 {
   this->ProcessObject::SetNumberOfRequiredInputs(1);
-  this->ProcessObject::SetNumberOfRequiredOutputs(2);
-
-  this->ProcessObject::SetNthOutput(0, this->MakeOutput(0));
-  this->ProcessObject::SetNthOutput(1, this->MakeOutput(1));
+  ProcessObject::MakeRequiredOutputs(*this, 2);
 }
 
 template <typename TSample>
@@ -57,27 +51,26 @@ CovarianceSampleFilter<TSample>::GetInput() const
 }
 
 template <typename TSample>
-typename CovarianceSampleFilter<TSample>::DataObjectPointer
-CovarianceSampleFilter<TSample>::MakeOutput(DataObjectPointerArraySizeType index)
+auto
+CovarianceSampleFilter<TSample>::MakeOutput(DataObjectPointerArraySizeType index) -> DataObjectPointer
 {
-  MeasurementVectorSizeType measurementVectorSize = this->GetMeasurementVectorSize();
+  const MeasurementVectorSizeType measurementVectorSize = this->GetMeasurementVectorSize();
 
   if (index == 0)
   {
     MatrixType covarianceMatrix(measurementVectorSize, measurementVectorSize);
     covarianceMatrix.SetIdentity();
-    typename MatrixDecoratedType::Pointer decoratedCovarianceMatrix = MatrixDecoratedType::New();
+    auto decoratedCovarianceMatrix = MatrixDecoratedType::New();
     decoratedCovarianceMatrix->Set(covarianceMatrix);
     return decoratedCovarianceMatrix.GetPointer();
   }
 
   if (index == 1)
   {
-    MeasurementVectorRealType mean;
-    (void)mean; // for complainty pants : valgrind
+    [[maybe_unused]] MeasurementVectorRealType mean;
     NumericTraits<MeasurementVectorRealType>::SetLength(mean, this->GetMeasurementVectorSize());
     // NumericTraits::SetLength also initializes array to zero
-    typename MeasurementVectorDecoratedType::Pointer decoratedMean = MeasurementVectorDecoratedType::New();
+    auto decoratedMean = MeasurementVectorDecoratedType::New();
     decoratedMean->Set(mean);
     return decoratedMean.GetPointer();
   }
@@ -85,8 +78,8 @@ CovarianceSampleFilter<TSample>::MakeOutput(DataObjectPointerArraySizeType index
 }
 
 template <typename TSample>
-typename CovarianceSampleFilter<TSample>::MeasurementVectorSizeType
-CovarianceSampleFilter<TSample>::GetMeasurementVectorSize() const
+auto
+CovarianceSampleFilter<TSample>::GetMeasurementVectorSize() const -> MeasurementVectorSizeType
 {
   const SampleType * input = this->GetInput();
 
@@ -96,8 +89,7 @@ CovarianceSampleFilter<TSample>::GetMeasurementVectorSize() const
   }
 
   // Test if the Vector type knows its length
-  MeasurementVectorType     vector;
-  MeasurementVectorSizeType measurementVectorSize = NumericTraits<MeasurementVectorType>::GetLength(vector);
+  MeasurementVectorSizeType measurementVectorSize = NumericTraits<MeasurementVectorType>::GetLength({});
 
   if (measurementVectorSize)
   {
@@ -116,20 +108,20 @@ CovarianceSampleFilter<TSample>::GenerateData()
   // set up input / output
   const SampleType * input = this->GetInput();
 
-  MeasurementVectorSizeType measurementVectorSize = input->GetMeasurementVectorSize();
+  const MeasurementVectorSizeType measurementVectorSize = input->GetMeasurementVectorSize();
 
   auto * decoratedOutput = itkDynamicCastInDebugMode<MatrixDecoratedType *>(this->ProcessObject::GetOutput(0));
 
   MatrixType output = decoratedOutput->Get();
   output.SetSize(measurementVectorSize, measurementVectorSize);
-  output.Fill(NumericTraits<typename MatrixType::ValueType>::ZeroValue());
+  output.Fill(typename MatrixType::ValueType{});
 
   auto * decoratedMeanOutput =
     itkDynamicCastInDebugMode<MeasurementVectorDecoratedType *>(this->ProcessObject::GetOutput(1));
 
   // calculate mean
   using MeanFilterType = MeanSampleFilter<SampleType>;
-  typename MeanFilterType::Pointer meanFilter = MeanFilterType::New();
+  auto meanFilter = MeanFilterType::New();
 
   meanFilter->SetInput(input);
   meanFilter->Update();
@@ -142,7 +134,7 @@ CovarianceSampleFilter<TSample>::GenerateData()
   NumericTraits<MeasurementVectorRealType>::SetLength(diff, measurementVectorSize);
 
   using TotalFrequencyType = typename SampleType::TotalAbsoluteFrequencyType;
-  TotalFrequencyType totalFrequency = NumericTraits<TotalFrequencyType>::ZeroValue();
+  TotalFrequencyType totalFrequency{};
 
   typename SampleType::ConstIterator       iter = input->Begin();
   const typename SampleType::ConstIterator end = input->End();
@@ -198,33 +190,32 @@ CovarianceSampleFilter<TSample>::GenerateData()
 }
 
 template <typename TSample>
-const typename CovarianceSampleFilter<TSample>::MatrixDecoratedType *
-CovarianceSampleFilter<TSample>::GetCovarianceMatrixOutput() const
+auto
+CovarianceSampleFilter<TSample>::GetCovarianceMatrixOutput() const -> const MatrixDecoratedType *
 {
   return static_cast<const MatrixDecoratedType *>(this->ProcessObject::GetOutput(0));
 }
 
 template <typename TSample>
-const typename CovarianceSampleFilter<TSample>::MatrixType
-CovarianceSampleFilter<TSample>::GetCovarianceMatrix() const
+auto
+CovarianceSampleFilter<TSample>::GetCovarianceMatrix() const -> const MatrixType
 {
   return this->GetCovarianceMatrixOutput()->Get();
 }
 
 template <typename TSample>
-const typename CovarianceSampleFilter<TSample>::MeasurementVectorDecoratedType *
-CovarianceSampleFilter<TSample>::GetMeanOutput() const
+auto
+CovarianceSampleFilter<TSample>::GetMeanOutput() const -> const MeasurementVectorDecoratedType *
 {
   return static_cast<const MeasurementVectorDecoratedType *>(this->ProcessObject::GetOutput(1));
 }
 
 template <typename TSample>
-const typename CovarianceSampleFilter<TSample>::MeasurementVectorRealType
-CovarianceSampleFilter<TSample>::GetMean() const
+auto
+CovarianceSampleFilter<TSample>::GetMean() const -> const MeasurementVectorRealType
 {
   return this->GetMeanOutput()->Get();
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

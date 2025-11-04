@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,6 +16,7 @@
  *
  *=========================================================================*/
 
+#include <set>
 #include "itkNiftiImageIOTest.h"
 
 // The WriteNiftiTestFiles function writes binary data to disk to ensure that both big and little endian files are
@@ -42,23 +43,31 @@ WriteNiftiTestFiles(const std::string & prefix)
   // Force to be Nifti-compliant
   std::ofstream little_hdr((prefix + "NiftiLittleEndian.hdr").c_str(), std::ios::binary | std::ios::out);
   if (!little_hdr.is_open())
+  {
     return EXIT_FAILURE;
+  }
   std::cout << "NiftiLittleEndian written" << std::endl;
-  little_hdr.write(reinterpret_cast<const char *>(LittleEndian_hdr), sizeof(LittleEndian_hdr));
+  little_hdr.write(reinterpret_cast<const char *>(&NiftiLittleEndian), sizeof(NiftiLittleEndian));
   little_hdr.close();
   std::ofstream little_img((prefix + "NiftiLittleEndian.img").c_str(), std::ios::binary | std::ios::out);
   if (!little_img.is_open())
+  {
     return EXIT_FAILURE;
+  }
   little_img.write(reinterpret_cast<const char *>(LittleEndian_img), sizeof(LittleEndian_img));
   little_img.close();
   std::ofstream big_hdr((prefix + "NiftiBigEndian.hdr").c_str(), std::ios::binary | std::ios::out);
   if (!big_hdr.is_open())
+  {
     return EXIT_FAILURE;
-  big_hdr.write(reinterpret_cast<const char *>(BigEndian_hdr), sizeof(BigEndian_hdr));
+  }
+  big_hdr.write(reinterpret_cast<const char *>(&NiftiBigEndian), sizeof(NiftiBigEndian));
   big_hdr.close();
   std::ofstream big_img((prefix + "NiftiBigEndian.img").c_str(), std::ios::binary | std::ios::out);
   if (!big_img.is_open())
+  {
     return EXIT_FAILURE;
+  }
   big_img.write(reinterpret_cast<const char *>(BigEndian_img), sizeof(BigEndian_img));
   big_img.close();
   return EXIT_SUCCESS;
@@ -67,7 +76,6 @@ WriteNiftiTestFiles(const std::string & prefix)
 int
 TestNiftiByteSwap(const std::string & prefix)
 {
-  int rval;
   using ImageType = itk::Image<double, 3>;
   if (WriteNiftiTestFiles(prefix) == -1)
   {
@@ -85,13 +93,13 @@ TestNiftiByteSwap(const std::string & prefix)
     std::cout << "Printing Dictionary" << std::endl;
     big->GetMetaDataDictionary().Print(std::cout);
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     e.Print(std::cerr);
     RemoveNiftiByteSwapTestFiles(prefix);
     return EXIT_FAILURE;
   }
-  rval = 0;
+  int rval = 0;
   try
   {
     itk::ImageRegionConstIterator<ImageType> littleIter(little, little->GetLargestPossibleRegion());
@@ -99,14 +107,18 @@ TestNiftiByteSwap(const std::string & prefix)
     while (!littleIter.IsAtEnd())
     {
       if (itk::Math::NotExactlyEquals(littleIter.Get(), bigIter.Get()))
+      {
         break;
+      }
       ++littleIter;
       ++bigIter;
     }
     if (!littleIter.IsAtEnd() || !bigIter.IsAtEnd())
+    {
       rval = -1;
+    }
   }
-  catch (itk::ExceptionObject & ex)
+  catch (const itk::ExceptionObject & ex)
   {
     std::cerr << "Error filling array" << ex << std::endl;
     rval = -1;
@@ -123,4 +135,33 @@ RemoveNiftiByteSwapTestFiles(const std::string & prefix)
   itk::IOTestHelper::Remove((prefix + "NiftiLittleEndian.img").c_str());
   itk::IOTestHelper::Remove((prefix + "NiftiBigEndian.hdr").c_str());
   itk::IOTestHelper::Remove((prefix + "NiftiBigEndian.img").c_str());
+}
+
+void
+TestEnumStreaming()
+{
+  // Test streaming enumeration for Analyze75Flavor elements
+  const std::set<itk::NiftiImageIOEnums::Analyze75Flavor> allAnalyze75Flavor{
+    itk::NiftiImageIOEnums::Analyze75Flavor::AnalyzeReject,
+    itk::NiftiImageIOEnums::Analyze75Flavor::AnalyzeITK4,
+    itk::NiftiImageIOEnums::Analyze75Flavor::AnalyzeITK4Warning,
+    itk::NiftiImageIOEnums::Analyze75Flavor::AnalyzeSPM,
+    itk::NiftiImageIOEnums::Analyze75Flavor::AnalyzeFSL
+  };
+  for (const auto & ee : allAnalyze75Flavor)
+  {
+    std::cout << "STREAMED ENUM VALUE itk::NiftiImageIOEnums::Analyze75Flavor: " << ee << std::endl;
+  }
+
+  // Test streaming enumeration for NiftiFileEnum elements
+  const std::set<itk::NiftiImageIOEnums::NiftiFileEnum> allNiftiFileEnum{
+    itk::NiftiImageIOEnums::NiftiFileEnum::TwoFileNifti,
+    itk::NiftiImageIOEnums::NiftiFileEnum::OneFileNifti,
+    itk::NiftiImageIOEnums::NiftiFileEnum::Analyze75,
+    itk::NiftiImageIOEnums::NiftiFileEnum::OtherOrError
+  };
+  for (const auto & ee : allNiftiFileEnum)
+  {
+    std::cout << "STREAMED ENUM VALUE itk::NiftiImageIOEnums::NiftiFileEnum: " << ee << std::endl;
+  }
 }

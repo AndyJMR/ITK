@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,17 +33,22 @@ itkBoxSpatialObjectTest(int argc, char * argv[])
     std::cerr << "Missing Parameters: Usage " << itkNameOfTestExecutableMacro(argv) << "OutputImageFile" << std::endl;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using SceneType = itk::GroupSpatialObject<Dimension>;
   using BoxType = itk::BoxSpatialObject<Dimension>;
   using OutputImageType = itk::Image<unsigned char, Dimension>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
   using SpatialObjectToImageFilterType = itk::SpatialObjectToImageFilter<SceneType, OutputImageType>;
 
-  SceneType::Pointer scene = SceneType::New();
-  BoxType::Pointer   box1 = BoxType::New();
-  box1->Print(std::cout);
-  BoxType::Pointer box2 = BoxType::New();
+  auto scene = SceneType::New();
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(scene, GroupSpatialObject, SpatialObject);
+
+
+  auto box1 = BoxType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(box1, BoxSpatialObject, SpatialObject);
+
+
+  auto box2 = BoxType::New();
   box1->SetId(1);
 
   // Test the SetProperty()
@@ -56,21 +61,25 @@ itkBoxSpatialObjectTest(int argc, char * argv[])
   boxsize1[0] = 30;
   boxsize1[1] = 30;
   box1->SetSizeInObjectSpace(boxsize1);
+  ITK_TEST_SET_GET_VALUE(boxsize1, box1->GetSizeInObjectSpace());
+
   boxsize2[0] = 30;
   boxsize2[1] = 30;
   box2->SetSizeInObjectSpace(boxsize2);
 
   BoxType::TransformType::OffsetType offset1;
-  BoxType::TransformType::OffsetType offset2;
 
   offset1[0] = 29.0;
   offset1[1] = 29.0;
   box1->GetModifiableObjectToParentTransform()->SetOffset(offset1);
   box1->Update();
 
-  offset2[0] = 50.0;
-  offset2[1] = 50.0;
-  box2->SetPositionInObjectSpace(offset2);
+  BoxType::PointType point1;
+  point1[0] = 50.0;
+  point1[1] = 50.0;
+  box2->SetPositionInObjectSpace(point1);
+  ITK_TEST_SET_GET_VALUE(point1, box2->GetPositionInObjectSpace());
+
   box2->Update();
 
   scene->Update();
@@ -128,7 +137,7 @@ itkBoxSpatialObjectTest(int argc, char * argv[])
   std::cout << "[PASSED]" << std::endl;
 
   std::cout << "Test SpatialObjectToImageFilter / IsInside " << std::endl;
-  SpatialObjectToImageFilterType::Pointer imageFilter = SpatialObjectToImageFilterType::New();
+  auto imageFilter = SpatialObjectToImageFilterType::New();
   imageFilter->SetInput(scene);
 
   OutputImageType::SizeType size;
@@ -145,20 +154,8 @@ itkBoxSpatialObjectTest(int argc, char * argv[])
   imageFilter->SetOutsideValue(0);
   imageFilter->Update();
 
-  const char *        outputFilename = argv[1];
-  WriterType::Pointer writer = WriterType::New();
-  writer->SetFileName(outputFilename);
-  writer->SetInput(imageFilter->GetOutput());
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cout << "ExceptionObject caught !" << std::endl;
-    std::cout << err << std::endl;
-    return EXIT_FAILURE;
-  }
-  box1->Print(std::cout);
+  ITK_TRY_EXPECT_NO_EXCEPTION(itk::WriteImage(imageFilter->GetOutput(), argv[1]));
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

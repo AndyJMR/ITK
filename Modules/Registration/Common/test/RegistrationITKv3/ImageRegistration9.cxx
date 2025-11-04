@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -100,20 +100,20 @@ public:
 
     // Print the angle for the trace plot
     vnl_matrix<double> p(2, 2);
-    p[0][0] = (double)optimizer->GetCurrentPosition()[0];
-    p[0][1] = (double)optimizer->GetCurrentPosition()[1];
-    p[1][0] = (double)optimizer->GetCurrentPosition()[2];
-    p[1][1] = (double)optimizer->GetCurrentPosition()[3];
+    p[0][0] = static_cast<double>(optimizer->GetCurrentPosition()[0]);
+    p[0][1] = static_cast<double>(optimizer->GetCurrentPosition()[1]);
+    p[1][0] = static_cast<double>(optimizer->GetCurrentPosition()[2]);
+    p[1][1] = static_cast<double>(optimizer->GetCurrentPosition()[3]);
     vnl_svd<double>    svd(p);
     vnl_matrix<double> r(2, 2);
     r = svd.U() * vnl_transpose(svd.V());
-    double angle = std::asin(r[1][0]);
+    const double angle = std::asin(r[1][0]);
     std::cout << " AffineAngle: " << angle * 180.0 / itk::Math::pi << std::endl;
   }
 };
 
 
-#include "itkTestDriverIncludeRequiredIOFactories.h"
+#include "itkTestDriverIncludeRequiredFactories.h"
 int
 main(int argc, char * argv[])
 {
@@ -134,7 +134,7 @@ main(int argc, char * argv[])
   //  We then define the types of the images to be registered.
   //
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using PixelType = float;
 
   using FixedImageType = itk::Image<PixelType, Dimension>;
@@ -157,10 +157,10 @@ main(int argc, char * argv[])
   using InterpolatorType = itk::LinearInterpolateImageFunction<MovingImageType, double>;
   using RegistrationType = itk::ImageRegistrationMethod<FixedImageType, MovingImageType>;
 
-  MetricType::Pointer       metric = MetricType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  const MetricType::Pointer       metric = MetricType::New();
+  const OptimizerType::Pointer    optimizer = OptimizerType::New();
+  const InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  const RegistrationType::Pointer registration = RegistrationType::New();
 
   registration->SetMetric(metric);
   registration->SetOptimizer(optimizer);
@@ -176,14 +176,14 @@ main(int argc, char * argv[])
   //  \index{itk::RegistrationMethod!SetTransform()}
   //
 
-  TransformType::Pointer transform = TransformType::New();
+  const TransformType::Pointer transform = TransformType::New();
   registration->SetTransform(transform);
 
 
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  const FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
+  const MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
 
@@ -204,7 +204,7 @@ main(int argc, char * argv[])
   //
 
   using TransformInitializerType = itk::CenteredTransformInitializer<TransformType, FixedImageType, MovingImageType>;
-  TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+  const TransformInitializerType::Pointer initializer = TransformInitializerType::New();
   initializer->SetTransform(transform);
   initializer->SetFixedImage(fixedImageReader->GetOutput());
   initializer->SetMovingImage(movingImageReader->GetOutput());
@@ -292,7 +292,7 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  const CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -308,7 +308,7 @@ main(int argc, char * argv[])
     std::cout << "Optimizer stop condition: " << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -355,14 +355,14 @@ main(int argc, char * argv[])
   // VNL returns the eigenvalues ordered from largest to smallest.
 
   vnl_matrix<double> p(2, 2);
-  p[0][0] = (double)finalParameters[0];
-  p[0][1] = (double)finalParameters[1];
-  p[1][0] = (double)finalParameters[2];
-  p[1][1] = (double)finalParameters[3];
+  p[0][0] = static_cast<double>(finalParameters[0]);
+  p[0][1] = static_cast<double>(finalParameters[1]);
+  p[1][0] = static_cast<double>(finalParameters[2]);
+  p[1][1] = static_cast<double>(finalParameters[3]);
   vnl_svd<double>    svd(p);
   vnl_matrix<double> r(2, 2);
   r = svd.U() * vnl_transpose(svd.V());
-  double angle = std::asin(r[1][0]);
+  const double angle = std::asin(r[1][0]);
 
   const double angleInDegrees = angle * 180.0 / itk::Math::pi;
 
@@ -464,17 +464,17 @@ main(int argc, char * argv[])
   //  difference images, so that they look better!
   using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  TransformType::Pointer finalTransform = TransformType::New();
+  const TransformType::Pointer finalTransform = TransformType::New();
 
   finalTransform->SetParameters(finalParameters);
   finalTransform->SetFixedParameters(transform->GetFixedParameters());
 
-  ResampleFilterType::Pointer resampler = ResampleFilterType::New();
+  const ResampleFilterType::Pointer resampler = ResampleFilterType::New();
 
   resampler->SetTransform(finalTransform);
   resampler->SetInput(movingImageReader->GetOutput());
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   resampler->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resampler->SetOutputOrigin(fixedImage->GetOrigin());
@@ -491,8 +491,8 @@ main(int argc, char * argv[])
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  const WriterType::Pointer     writer = WriterType::New();
+  const CastFilterType::Pointer caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -505,16 +505,16 @@ main(int argc, char * argv[])
 
   using DifferenceFilterType = itk::SubtractImageFilter<FixedImageType, FixedImageType, FixedImageType>;
 
-  DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
+  const DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
 
   difference->SetInput1(fixedImageReader->GetOutput());
   difference->SetInput2(resampler->GetOutput());
 
-  WriterType::Pointer writer2 = WriterType::New();
+  const WriterType::Pointer writer2 = WriterType::New();
 
   using RescalerType = itk::RescaleIntensityImageFilter<FixedImageType, OutputImageType>;
 
-  RescalerType::Pointer intensityRescaler = RescalerType::New();
+  const RescalerType::Pointer intensityRescaler = RescalerType::New();
 
   intensityRescaler->SetInput(difference->GetOutput());
   intensityRescaler->SetOutputMinimum(0);
@@ -533,7 +533,7 @@ main(int argc, char * argv[])
 
 
   using IdentityTransformType = itk::IdentityTransform<double, Dimension>;
-  IdentityTransformType::Pointer identity = IdentityTransformType::New();
+  const IdentityTransformType::Pointer identity = IdentityTransformType::New();
 
   // Compute the difference image between the
   // fixed and moving image before registration.

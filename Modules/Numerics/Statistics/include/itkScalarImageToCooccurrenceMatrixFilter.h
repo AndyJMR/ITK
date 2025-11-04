@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,21 +24,16 @@
 #include "itkNumericTraits.h"
 #include "itkProcessObject.h"
 
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 /** \class ScalarImageToCooccurrenceMatrixFilter
  *  \brief This class computes a co-occurrence matrix (histogram) from
- * a given image and a mask image if provided. Coocurrence matrices are
+ * a given image and a mask image if provided. Cooccurrence matrices are
  * used for image texture description.
  *
  * This filters creates a grey-level co-occurrence matrix from a N-D scalar
  * image. This is the first step in texture description a la Haralick. (See
- * Haralick, R.M., K. Shanmugam and I. Dinstein. 1973. Textural Features for
- * Image Classification. IEEE Transactions on Systems, Man and Cybernetics.
- * SMC-3(6):610-620. See also Haralick, R.M. 1979. Statistical and Structural
- * Approaches to Texture. Proceedings of the IEEE, 67:786-804.)
+ * \cite haralick1973 and \cite haralick1979.
  *
  * The basic idea is as follows:
  * Given an image and an offset (e.g. (1, -1) for a 2-d image), grey-level
@@ -90,11 +85,13 @@ namespace Statistics
  * \ingroup ITKStatistics
  */
 
-template <typename TImageType, typename THistogramFrequencyContainer = DenseFrequencyContainer2>
+template <typename TImageType,
+          typename THistogramFrequencyContainer = DenseFrequencyContainer2,
+          typename TMaskImageType = TImageType>
 class ITK_TEMPLATE_EXPORT ScalarImageToCooccurrenceMatrixFilter : public ProcessObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ScalarImageToCooccurrenceMatrixFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ScalarImageToCooccurrenceMatrixFilter);
 
   /** Standard type alias */
   using Self = ScalarImageToCooccurrenceMatrixFilter;
@@ -102,8 +99,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ScalarImageToCooccurrenceMatrixFilter, ProcessObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ScalarImageToCooccurrenceMatrixFilter);
 
   /** standard New() method support */
   itkNewMacro(Self);
@@ -118,6 +115,10 @@ public:
   using OffsetVector = VectorContainer<unsigned char, OffsetType>;
   using OffsetVectorPointer = typename OffsetVector::Pointer;
   using OffsetVectorConstPointer = typename OffsetVector::ConstPointer;
+  using MaskImageType = TMaskImageType;
+  using MaskPointer = typename MaskImageType::Pointer;
+  using MaskConstPointer = typename MaskImageType::ConstPointer;
+  using MaskPixelType = typename MaskImageType::PixelType;
 
   using MeasurementType = typename NumericTraits<PixelType>::RealType;
 
@@ -130,16 +131,18 @@ public:
 
   /** Get/Set the offset or offsets over which the co-occurrence pairs will be computed.
       Calling either of these methods clears the previous offsets. */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(Offsets, OffsetVector);
   itkGetConstObjectMacro(Offsets, OffsetVector);
-
+  /** @ITKEndGrouping */
   void
   SetOffset(const OffsetType offset);
 
   /** Set number of histogram bins along each axis */
+  /** @ITKStartGrouping */
   itkSetMacro(NumberOfBinsPerAxis, unsigned int);
   itkGetConstMacro(NumberOfBinsPerAxis, unsigned int);
-
+  /** @ITKEndGrouping */
   /** Set the min and max (inclusive) pixel value that will be placed in the
     histogram */
   void
@@ -150,10 +153,11 @@ public:
 
   /** Set the calculator to normalize the histogram (divide all bins by the
     total frequency). Normalization is off by default. */
+  /** @ITKStartGrouping */
   itkSetMacro(Normalize, bool);
   itkGetConstMacro(Normalize, bool);
   itkBooleanMacro(Normalize);
-
+  /** @ITKEndGrouping */
   /** Method to set/get the image */
   using Superclass::SetInput;
   void
@@ -164,9 +168,9 @@ public:
 
   /** Method to set/get the mask image */
   void
-  SetMaskImage(const ImageType * image);
+  SetMaskImage(const MaskImageType * image);
 
-  const ImageType *
+  const MaskImageType *
   GetMaskImage() const;
 
   /** method to get the Histogram */
@@ -175,9 +179,10 @@ public:
 
   /** Set the pixel value of the mask that should be considered "inside" the
     object. Defaults to one. */
-  itkSetMacro(InsidePixelValue, PixelType);
-  itkGetConstMacro(InsidePixelValue, PixelType);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(InsidePixelValue, MaskPixelType);
+  itkGetConstMacro(InsidePixelValue, MaskPixelType);
+  /** @ITKEndGrouping */
 protected:
   ScalarImageToCooccurrenceMatrixFilter();
   ~ScalarImageToCooccurrenceMatrixFilter() override = default;
@@ -188,7 +193,7 @@ protected:
   FillHistogram(RadiusType radius, RegionType region);
 
   virtual void
-  FillHistogramWithMask(RadiusType radius, RegionType region, const ImageType * maskImage);
+  FillHistogramWithMask(RadiusType radius, RegionType region, const MaskImageType * maskImage);
 
   /** Standard itk::ProcessObject subclass method. */
   using DataObjectPointer = DataObject::Pointer;
@@ -206,19 +211,18 @@ private:
   void
   NormalizeHistogram();
 
-  OffsetVectorConstPointer m_Offsets;
-  PixelType                m_Min;
-  PixelType                m_Max;
+  OffsetVectorConstPointer m_Offsets{};
+  PixelType                m_Min{};
+  PixelType                m_Max{};
 
-  unsigned int          m_NumberOfBinsPerAxis;
-  MeasurementVectorType m_LowerBound;
-  MeasurementVectorType m_UpperBound;
-  bool                  m_Normalize;
+  unsigned int          m_NumberOfBinsPerAxis{};
+  MeasurementVectorType m_LowerBound{};
+  MeasurementVectorType m_UpperBound{};
+  bool                  m_Normalize{};
 
-  PixelType m_InsidePixelValue;
+  MaskPixelType m_InsidePixelValue{};
 };
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkScalarImageToCooccurrenceMatrixFilter.hxx"

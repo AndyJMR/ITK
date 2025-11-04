@@ -1,4 +1,4 @@
-/* This file declares various VTK datatype to SWIG so they can be refered as*/
+/* This file declares various VTK datatype to SWIG so they can be referred as*/
 /* something else than SwigObject*/
 /* Python bindings have been tested successfully.*/
 /* TODO: Test TCL bindings*/
@@ -48,7 +48,7 @@
 #endif
 
 #ifdef SWIGPYTHON
-%module VtkGluePython
+%module(package="itk",threads="1") VtkGluePython
 
 %{
 #include "vtkPythonUtil.h"

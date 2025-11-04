@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@
 //  aggregating them in a group. This process is equivalent to what is called
 //  ''MetaBalls'' in Computer Graphics.
 //
-//  See http://en.wikipedia.org/wiki/Metaballs
+//  See https://en.wikipedia.org/wiki/Metaballs
 //
 //
 //  \index{itk::SpatialObjectToImageFilter|textbf}
@@ -47,8 +47,8 @@
 
 //  Software Guide : BeginLatex
 //
-//  Then we include the header of the GaussianSpatialObject that we will use as
-//  elementary shape.
+//  Then we include the header of the GaussianSpatialObject that we will use
+//  as elementary shape.
 //
 //  \index{itk::GaussianSpatialObject!header}
 //
@@ -95,7 +95,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using PixelType = signed short;
+  using PixelType = short;
   constexpr unsigned int Dimension = 3;
 
   using ImageType = itk::Image<PixelType, Dimension>;
@@ -105,8 +105,8 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Using the same dimension, we instantiate the types of the elementary
-  //  SpatialObjects that we plan to group, and we instantiate as well the type
-  //  of the SpatialObject that will hold the group together.
+  //  SpatialObjects that we plan to group, and we instantiate as well the
+  //  type of the SpatialObject that will hold the group together.
   //
   //  Software Guide : EndLatex
 
@@ -127,8 +127,7 @@ main(int argc, char * argv[])
   using SpatialObjectToImageFilterType =
     itk::SpatialObjectToImageFilter<GroupType, ImageType>;
 
-  SpatialObjectToImageFilterType::Pointer imageFilter =
-    SpatialObjectToImageFilterType::New();
+  auto imageFilter = SpatialObjectToImageFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -167,9 +166,9 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  MetaBallType::Pointer metaBall1 = MetaBallType::New();
-  MetaBallType::Pointer metaBall2 = MetaBallType::New();
-  MetaBallType::Pointer metaBall3 = MetaBallType::New();
+  auto metaBall1 = MetaBallType::New();
+  auto metaBall2 = MetaBallType::New();
+  auto metaBall3 = MetaBallType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -202,9 +201,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using TransformType = GroupType::TransformType;
 
-  TransformType::Pointer transform1 = TransformType::New();
-  TransformType::Pointer transform2 = TransformType::New();
-  TransformType::Pointer transform3 = TransformType::New();
+  auto transform1 = TransformType::New();
+  auto transform2 = TransformType::New();
+  auto transform3 = TransformType::New();
 
   transform1->SetIdentity();
   transform2->SetIdentity();
@@ -250,7 +249,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  GroupType::Pointer group = GroupType::New();
+  auto group = GroupType::New();
   group->AddChild(metaBall1);
   group->AddChild(metaBall2);
   group->AddChild(metaBall3);
@@ -266,16 +265,16 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  By default, the filter will rasterize the aggregation of elementary
-  //  shapes and will assign a pixel value to locations that fall inside of any
-  //  of the elementary shapes, and a different pixel value to locations that
-  //  fall outside of all of the elementary shapes. In this case, we actually
-  //  want the values of the Gaussians (MetaBalls) to be used in order produce
-  //  the equivalent of a smooth fusion effect among the shapes.
+  //  shapes and will assign a pixel value to locations that fall inside of
+  //  any of the elementary shapes, and a different pixel value to locations
+  //  that fall outside of all of the elementary shapes. In this case, we
+  //  actually want the values of the Gaussians (MetaBalls) to be used in
+  //  order produce the equivalent of a smooth fusion effect among the shapes.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  const PixelType airHounsfieldUnits = -1000;
+  constexpr PixelType airHounsfieldUnits = -1000;
 
   imageFilter->SetUseObjectValue(true);
   imageFilter->SetOutsideValue(airHounsfieldUnits);
@@ -285,14 +284,14 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Finally we are ready to run the filter. We use the typical invocation of
-  //  the \code{Update} method, and we instantiate an \code{ImageFileWriter} in
-  //  order to save the generated image into a file.
+  //  the \code{Update} method, and we instantiate an \code{ImageFileWriter}
+  //  in order to save the generated image into a file.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[1]);
   writer->SetInput(imageFilter->GetOutput());
@@ -302,7 +301,7 @@ main(int argc, char * argv[])
     imageFilter->Update();
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;

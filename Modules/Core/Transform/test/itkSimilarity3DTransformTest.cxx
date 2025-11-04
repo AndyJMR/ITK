@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,7 +36,7 @@ itkSimilarity3DTransformTest(int, char *[])
 
   using ValueType = double;
 
-  const ValueType epsilon = 1e-12;
+  constexpr ValueType epsilon{ 1e-12 };
 
   //  Versor Transform type
   using TransformType = itk::Similarity3DTransform<ValueType>;
@@ -59,8 +59,8 @@ itkSimilarity3DTransformTest(int, char *[])
   {
     std::cout << "Test default constructor... ";
 
-    TransformType::Pointer transform = TransformType::New();
-    if (std::fabs(transform->GetScale() - 1.0) > itk::NumericTraits<TransformType::ScaleType>::min())
+    auto transform = TransformType::New();
+    if (itk::Math::abs(transform->GetScale() - 1.0) > itk::NumericTraits<TransformType::ScaleType>::min())
     {
       std::cout << "Error: Scale: Expected 1.0, got " << transform->GetScale() << " ! " << std::endl;
       return EXIT_FAILURE;
@@ -68,15 +68,15 @@ itkSimilarity3DTransformTest(int, char *[])
     // SetIdentity supposed to reset scale as well.
     transform->SetScale(2.0);
     transform->SetIdentity();
-    if (std::fabs(transform->GetScale() - 1.0) > itk::NumericTraits<TransformType::ScaleType>::min())
+    if (itk::Math::abs(transform->GetScale() - 1.0) > itk::NumericTraits<TransformType::ScaleType>::min())
     {
       std::cout << "Error: Scale: Expected 1.0 after SetIdentity, got " << transform->GetScale() << " ! " << std::endl;
       return EXIT_FAILURE;
     }
 
-    VectorType axis(1.5);
+    auto axis = itk::MakeFilled<VectorType>(1.5);
 
-    ValueType angle = 120.0 * std::atan(1.0) / 45.0;
+    const ValueType angle = 120.0 * std::atan(1.0) / 45.0;
 
     VersorType versor;
     versor.Set(axis, angle);
@@ -93,17 +93,12 @@ itkSimilarity3DTransformTest(int, char *[])
 
     transform->SetParameters(parameters);
 
-    if (0.0 > epsilon)
-    {
-      std::cout << "Error ! " << std::endl;
-      return EXIT_FAILURE;
-    }
     std::cout << " PASSED !" << std::endl;
   }
   {
     std::cout << "Test initial rotation matrix " << std::endl;
-    TransformType::Pointer transform = TransformType::New();
-    MatrixType             matrix = transform->GetMatrix();
+    auto             transform = TransformType::New();
+    const MatrixType matrix = transform->GetMatrix();
     std::cout << "Matrix = " << std::endl;
     std::cout << matrix << std::endl;
   }
@@ -112,9 +107,9 @@ itkSimilarity3DTransformTest(int, char *[])
   {
     bool Ok = true;
 
-    TransformType::Pointer rotation = TransformType::New();
+    auto rotation = TransformType::New();
 
-    itk::Vector<double, 3> axis(1);
+    auto axis = itk::MakeFilled<itk::Vector<double, 3>>(1);
 
     const double angle = (std::atan(1.0) / 45.0) * 120.0; // turn 120 degrees
 
@@ -124,9 +119,9 @@ itkSimilarity3DTransformTest(int, char *[])
     TransformType::OffsetType offset = rotation->GetOffset();
     std::cout << "pure Rotation test:  ";
     std::cout << offset << std::endl;
-    for (unsigned int i = 0; i < 3; i++)
+    for (unsigned int i = 0; i < 3; ++i)
     {
-      if (std::fabs(offset[i] - 0.0) > epsilon)
+      if (itk::Math::abs(offset[i] - 0.0) > epsilon)
       {
         Ok = false;
         break;
@@ -144,16 +139,16 @@ itkSimilarity3DTransformTest(int, char *[])
 
     {
       // Rotate an itk::Point
-      TransformType::InputPointType::ValueType pInit[3] = { 1, 4, 9 };
-      TransformType::InputPointType            p = pInit;
-      TransformType::OutputPointType           q;
+      constexpr TransformType::InputPointType::ValueType pInit[3]{ 1, 4, 9 };
+      const TransformType::InputPointType                p = pInit;
+      TransformType::OutputPointType                     q;
       q = versor.Transform(p);
 
       TransformType::OutputPointType r;
       r = rotation->TransformPoint(p);
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -166,24 +161,22 @@ itkSimilarity3DTransformTest(int, char *[])
         std::cout << "Reported Result is   : " << r << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok rotating an itk::Point " << std::endl;
-      }
+
+      std::cout << "Ok rotating an itk::Point " << std::endl;
     }
 
     {
       // Translate an itk::Vector
       TransformType::InputVectorType::ValueType pInit[3] = { 1, 4, 9 };
-      TransformType::InputVectorType            p = pInit;
+      const TransformType::InputVectorType      p = pInit;
       TransformType::OutputVectorType           q;
       q = versor.Transform(p);
 
       TransformType::OutputVectorType r;
       r = rotation->TransformVector(p);
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -196,23 +189,21 @@ itkSimilarity3DTransformTest(int, char *[])
         std::cout << "Reported Result is    : " << r << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok rotating an itk::Vector " << std::endl;
-      }
+
+      std::cout << "Ok rotating an itk::Vector " << std::endl;
     }
     {
       // Translate an itk::CovariantVector
       TransformType::InputCovariantVectorType::ValueType pInit[3] = { 1, 4, 9 };
-      TransformType::InputCovariantVectorType            p = pInit;
+      const TransformType::InputCovariantVectorType      p = pInit;
       TransformType::OutputCovariantVectorType           q;
       q = versor.Transform(p);
 
       TransformType::OutputCovariantVectorType r;
       r = rotation->TransformCovariantVector(p);
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -225,10 +216,8 @@ itkSimilarity3DTransformTest(int, char *[])
         std::cout << "Reported Result is              : " << r << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok rotating an itk::CovariantVector " << std::endl;
-      }
+
+      std::cout << "Ok rotating an itk::CovariantVector " << std::endl;
     }
 
     {
@@ -243,9 +232,9 @@ itkSimilarity3DTransformTest(int, char *[])
 
       TransformType::OutputVnlVectorType r;
       r = rotation->TransformVector(p);
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -258,19 +247,17 @@ itkSimilarity3DTransformTest(int, char *[])
         std::cout << "Reported Result is        : " << r << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok rotating an vnl_Vector " << std::endl;
-      }
+
+      std::cout << "Ok rotating an vnl_Vector " << std::endl;
     }
   }
   /**  Exercise the SetCenter method  */
   {
     bool Ok = true;
 
-    TransformType::Pointer transform = TransformType::New();
+    auto transform = TransformType::New();
 
-    itk::Vector<double, 3> axis(1);
+    auto axis = itk::MakeFilled<itk::Vector<double, 3>>(1);
 
     const double angle = (std::atan(1.0) / 45.0) * 30.0; // turn 30 degrees
 
@@ -285,9 +272,9 @@ itkSimilarity3DTransformTest(int, char *[])
 
     TransformType::OutputPointType transformedPoint;
     transformedPoint = transform->TransformPoint(center);
-    for (unsigned int i = 0; i < 3; i++)
+    for (unsigned int i = 0; i < 3; ++i)
     {
-      if (std::fabs(center[i] - transformedPoint[i]) > epsilon)
+      if (itk::Math::abs(center[i] - transformedPoint[i]) > epsilon)
       {
         Ok = false;
         break;
@@ -299,16 +286,15 @@ itkSimilarity3DTransformTest(int, char *[])
       std::cout << "The center point was not invariant to rotation " << std::endl;
       return EXIT_FAILURE;
     }
-    else
-    {
-      std::cout << "Ok center is invariant to rotation." << std::endl;
-    }
+
+    std::cout << "Ok center is invariant to rotation." << std::endl;
+
 
     const unsigned int np = transform->GetNumberOfParameters();
 
     ParametersType parameters(np); // Number of parameters
 
-    VersorType versor;
+    constexpr VersorType versor;
 
     parameters[0] = versor.GetX(); // Rotation axis * sin(t/2)
     parameters[1] = versor.GetY();
@@ -322,10 +308,10 @@ itkSimilarity3DTransformTest(int, char *[])
 
     ParametersType parameters2 = transform->GetParameters();
 
-    const double tolerance = 1e-8;
-    for (unsigned int p = 0; p < np; p++)
+    constexpr double tolerance{ 1e-8 };
+    for (unsigned int p = 0; p < np; ++p)
     {
-      if (std::fabs(parameters[p] - parameters2[p]) > tolerance)
+      if (itk::Math::abs(parameters[p] - parameters2[p]) > tolerance)
       {
         std::cout << "Output parameter does not match input " << std::endl;
         return EXIT_FAILURE;
@@ -373,9 +359,9 @@ itkSimilarity3DTransformTest(int, char *[])
     TheoreticalJacobian[0][6] = -21.0;
     TheoreticalJacobian[1][6] = -42.0;
     TheoreticalJacobian[2][6] = -103.0;
-    for (unsigned int ii = 0; ii < 3; ii++)
+    for (unsigned int ii = 0; ii < 3; ++ii)
     {
-      for (unsigned int jj = 0; jj < 7; jj++)
+      for (unsigned int jj = 0; jj < 7; ++jj)
       {
         if (itk::Math::abs(TheoreticalJacobian[ii][jj] - jacobian[ii][jj]) > 1e-5)
         {
@@ -394,9 +380,9 @@ itkSimilarity3DTransformTest(int, char *[])
 
   {
     std::cout << " Exercise the SetIdentity() method " << std::endl;
-    TransformType::Pointer transform = TransformType::New();
+    auto transform = TransformType::New();
 
-    itk::Vector<double, 3> axis(1);
+    auto axis = itk::MakeFilled<itk::Vector<double, 3>>(1);
 
     const double angle = (std::atan(1.0) / 45.0) * 30.0; // turn 30 degrees
 
@@ -415,7 +401,7 @@ itkSimilarity3DTransformTest(int, char *[])
 
     ParametersType parameters(np); // Number of parameters
 
-    VersorType versor;
+    constexpr VersorType versor;
 
     parameters[0] = versor.GetX(); // Rotation axis * sin(t/2)
     parameters[1] = versor.GetY();
@@ -427,10 +413,10 @@ itkSimilarity3DTransformTest(int, char *[])
 
     ParametersType parameters2 = transform->GetParameters();
 
-    const double tolerance = 1e-8;
-    for (unsigned int p = 0; p < np; p++)
+    constexpr double tolerance{ 1e-8 };
+    for (unsigned int p = 0; p < np; ++p)
     {
-      if (std::fabs(parameters[p] - parameters2[p]) > tolerance)
+      if (itk::Math::abs(parameters[p] - parameters2[p]) > tolerance)
       {
         std::cout << "Output parameter does not match input " << std::endl;
         return EXIT_FAILURE;
@@ -441,9 +427,9 @@ itkSimilarity3DTransformTest(int, char *[])
 
   {
     std::cout << " Exercise the Scaling methods " << std::endl;
-    TransformType::Pointer transform = TransformType::New();
+    auto transform = TransformType::New();
 
-    itk::Vector<double, 3> axis(1);
+    auto axis = itk::MakeFilled<itk::Vector<double, 3>>(1);
 
     const double angle = (std::atan(1.0) / 45.0) * 30.0; // turn 30 degrees
 
@@ -463,15 +449,15 @@ itkSimilarity3DTransformTest(int, char *[])
 
     transform->SetTranslation(translation);
 
-    constexpr double scale = 2.5;
+    constexpr double scale{ 2.5 };
 
     transform->SetScale(scale);
 
     const double rscale = transform->GetScale();
 
-    const double tolerance = 1e-8;
+    constexpr double tolerance{ 1e-8 };
 
-    if (std::fabs(rscale - scale) > tolerance)
+    if (itk::Math::abs(rscale - scale) > tolerance)
     {
       std::cout << "Error in Set/Get Scale() " << std::endl;
       return EXIT_FAILURE;
@@ -493,9 +479,9 @@ itkSimilarity3DTransformTest(int, char *[])
     parameters[6] = scale;
 
     ParametersType parameters2 = transform->GetParameters();
-    for (unsigned int p = 0; p < np; p++)
+    for (unsigned int p = 0; p < np; ++p)
     {
-      if (std::fabs(parameters[p] - parameters2[p]) > tolerance)
+      if (itk::Math::abs(parameters[p] - parameters2[p]) > tolerance)
       {
         std::cout << "Output parameter does not match input " << std::endl;
         return EXIT_FAILURE;
@@ -506,25 +492,22 @@ itkSimilarity3DTransformTest(int, char *[])
   {
     // Testing SetMatrix()
     std::cout << "Testing SetMatrix() ... ";
-    bool         Ok;
-    unsigned int par;
-
     MatrixType matrix;
 
-    TransformType::Pointer t = TransformType::New();
+    auto t = TransformType::New();
 
     // attempt to set an non-orthogonal matrix
-    par = 0;
-    for (unsigned int row = 0; row < 3; row++)
+    unsigned int par = 0;
+    for (unsigned int row = 0; row < 3; ++row)
     {
-      for (unsigned int col = 0; col < 3; col++)
+      for (unsigned int col = 0; col < 3; ++col)
       {
         matrix[row][col] = static_cast<double>(par + 1);
         ++par;
       }
     }
 
-    Ok = false;
+    bool Ok = false;
 
     std::cout << "Setting non-orthogonal matrix = " << std::endl;
     std::cout << matrix << std::endl;
@@ -533,7 +516,7 @@ itkSimilarity3DTransformTest(int, char *[])
     {
       t->SetMatrix(matrix);
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cout << "Caught expected exception" << err << std::endl;
       Ok = true;
@@ -555,8 +538,8 @@ itkSimilarity3DTransformTest(int, char *[])
     // attempt to set an (orthogonal + scale) matrix
     matrix.GetVnlMatrix().set_identity();
 
-    double a = 1.0 / 180.0 * itk::Math::pi;
-    double s = 0.5;
+    constexpr double a{ 1.0 / 180.0 * itk::Math::pi };
+    constexpr double s{ 0.5 };
     matrix[0][0] = std::cos(a) * s;
     matrix[0][1] = -1.0 * std::sin(a) * s;
     matrix[1][0] = std::sin(a) * s;
@@ -568,7 +551,7 @@ itkSimilarity3DTransformTest(int, char *[])
     {
       t->SetMatrix(matrix);
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cout << err << std::endl;
       Ok = false;
@@ -600,14 +583,14 @@ itkSimilarity3DTransformTest(int, char *[])
     t->SetCenter(center);
     t->SetParameters(e);
 
-    TransformType::Pointer t2 = TransformType::New();
+    auto t2 = TransformType::New();
     t2->SetCenter(center);
     t2->SetMatrix(t->GetMatrix());
 
     ParametersType p = t2->GetParameters();
-    for (unsigned int k = 0; k < e.GetSize(); k++)
+    for (unsigned int k = 0; k < e.GetSize(); ++k)
     {
-      if (std::fabs(e[k] - p[k]) > epsilon)
+      if (itk::Math::abs(e[k] - p[k]) > epsilon)
       {
         std::cout << " [ FAILED ] " << std::endl;
         std::cout << "Expected parameters: " << e << std::endl;

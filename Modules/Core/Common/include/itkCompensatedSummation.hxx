@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,15 +18,14 @@
 #ifndef itkCompensatedSummation_hxx
 #define itkCompensatedSummation_hxx
 
-#include "itkCompensatedSummation.h"
 
 namespace itk
 {
 
 void ITKCommon_EXPORT
-     CompensatedSummationAddElement(float & compensation, float & sum, const float & element);
+CompensatedSummationAddElement(float & compensation, float & sum, const float element);
 void ITKCommon_EXPORT
-     CompensatedSummationAddElement(double & compensation, double & sum, const double & element);
+CompensatedSummationAddElement(double & compensation, double & sum, const double element);
 
 #ifndef itkCompensatedSummation_cxx
 // We try the looser pragma guards if we don't have an explicit instantiation.
@@ -60,36 +59,10 @@ CompensatedSummationAddElement(TFloat & compensation, TFloat & sum, const TFloat
 #endif   // not itkCompensatedSummation_cxx
 
 template <typename TFloat>
-CompensatedSummation<TFloat>::CompensatedSummation()
-  : m_Sum(NumericTraits<AccumulateType>::ZeroValue())
-  , m_Compensation(NumericTraits<AccumulateType>::ZeroValue())
-{}
-
-
-template <typename TFloat>
 CompensatedSummation<TFloat>::CompensatedSummation(const TFloat value)
   : m_Sum(value)
-  , m_Compensation(NumericTraits<AccumulateType>::ZeroValue())
+  , m_Compensation(AccumulateType{})
 {}
-
-template <typename TFloat>
-CompensatedSummation<TFloat>::CompensatedSummation(const Self & rhs)
-{
-  this->m_Sum = rhs.m_Sum;
-  this->m_Compensation = rhs.m_Compensation;
-}
-
-template <typename TFloat>
-typename CompensatedSummation<TFloat>::Self &
-CompensatedSummation<TFloat>::operator=(const Self & rhs)
-{
-  if (this != &rhs)
-  {
-    this->m_Sum = rhs.m_Sum;
-    this->m_Compensation = rhs.m_Compensation;
-  }
-  return *this;
-}
 
 template <typename TFloat>
 void
@@ -146,8 +119,8 @@ template <typename TFloat>
 void
 CompensatedSummation<TFloat>::ResetToZero()
 {
-  this->m_Sum = NumericTraits<AccumulateType>::ZeroValue();
-  this->m_Compensation = NumericTraits<AccumulateType>::ZeroValue();
+  this->m_Sum = AccumulateType{};
+  this->m_Compensation = AccumulateType{};
 }
 
 template <typename TFloat>
@@ -155,14 +128,14 @@ CompensatedSummation<TFloat> &
 CompensatedSummation<TFloat>::operator=(const FloatType & rhs)
 {
   this->m_Sum = rhs;
-  this->m_Compensation = NumericTraits<AccumulateType>::ZeroValue();
+  this->m_Compensation = AccumulateType{};
 
   return *this;
 }
 
 template <typename TFloat>
-const typename CompensatedSummation<TFloat>::AccumulateType &
-CompensatedSummation<TFloat>::GetSum() const
+auto
+CompensatedSummation<TFloat>::GetSum() const -> const AccumulateType &
 {
   return this->m_Sum;
 }

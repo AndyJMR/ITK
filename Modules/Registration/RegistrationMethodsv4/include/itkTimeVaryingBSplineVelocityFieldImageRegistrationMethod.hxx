@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkTimeVaryingBSplineVelocityFieldImageRegistrationMethod_hxx
 #define itkTimeVaryingBSplineVelocityFieldImageRegistrationMethod_hxx
 
-#include "itkTimeVaryingBSplineVelocityFieldImageRegistrationMethod.h"
 
 #include "itkConstNeighborhoodIterator.h"
 #include "itkContinuousIndex.h"
@@ -35,9 +34,7 @@
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
   TFixedImage,
@@ -55,9 +52,6 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
   this->m_NumberOfIterationsPerLevel[2] = 40;
 }
 
-/*
- * Start the optimization at each level.  We just do a basic gradient descent operation.
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
@@ -68,20 +62,20 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
 {
   // This transform is used for the fixed image
   using IdentityTransformType = itk::IdentityTransform<RealType, ImageDimension>;
-  typename IdentityTransformType::Pointer identityTransform = IdentityTransformType::New();
+  auto identityTransform = IdentityTransformType::New();
   identityTransform->SetIdentity();
 
-  TimeVaryingVelocityFieldControlPointLatticePointer velocityFieldLattice =
+  const TimeVaryingVelocityFieldControlPointLatticePointer velocityFieldLattice =
     this->m_OutputTransform->GetModifiableVelocityField();
 
-  SizeValueType numberOfIntegrationSteps = this->m_NumberOfTimePointSamples + 2;
+  const SizeValueType numberOfIntegrationSteps = this->m_NumberOfTimePointSamples + 2;
 
   const typename TimeVaryingVelocityFieldControlPointLatticeType::RegionType & latticeRegion =
     velocityFieldLattice->GetLargestPossibleRegion();
   const typename TimeVaryingVelocityFieldControlPointLatticeType::SizeType latticeSize = latticeRegion.GetSize();
 
-  SizeValueType numberOfTimeControlPoints = latticeSize[ImageDimension];
-  auto          numberOfControlPointsPerTimePoint =
+  const SizeValueType numberOfTimeControlPoints = latticeSize[ImageDimension];
+  auto                numberOfControlPointsPerTimePoint =
     static_cast<SizeValueType>(latticeRegion.GetNumberOfPixels() / numberOfTimeControlPoints);
 
   // Warp the moving image based on the composite transform (not including the current
@@ -97,18 +91,18 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
   sampledVelocityFieldSize.Fill(this->m_NumberOfTimePointSamples);
   sampledVelocityFieldDirection.SetIdentity();
 
-  VirtualImageBaseConstPointer              virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
+  const VirtualImageBaseConstPointer        virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
   typename FixedImageMaskType::ConstPointer fixedImageMask = nullptr;
 
   if (virtualDomainImage.IsNull())
   {
-    itkExceptionMacro("The virtual domain image is not found.");
+    itkExceptionStringMacro("The virtual domain image is not found.");
   }
 
-  typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
+  const typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
   if (multiMetric)
   {
-    typename ImageMetricType::Pointer metricQueue =
+    const typename ImageMetricType::Pointer metricQueue =
       dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[0].GetPointer());
     if (metricQueue.IsNotNull())
     {
@@ -116,36 +110,33 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
     }
     else
     {
-      itkExceptionMacro("ERROR: Invalid conversion from the multi metric queue.");
+      itkExceptionStringMacro("ERROR: Invalid conversion from the multi metric queue.");
     }
   }
   else
   {
-    typename ImageMetricType::Pointer metric = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer());
+    const typename ImageMetricType::Pointer metric = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer());
     if (metric.IsNotNull())
     {
       fixedImageMask = metric->GetFixedImageMask();
     }
   }
 
-  const DisplacementVectorType zeroVector(0.0);
-
-  typename DisplacementFieldType::Pointer identityField = DisplacementFieldType::New();
+  auto identityField = DisplacementFieldType::New();
   identityField->CopyInformation(virtualDomainImage);
   identityField->SetRegions(virtualDomainImage->GetLargestPossibleRegion());
-  identityField->Allocate();
-  identityField->FillBuffer(zeroVector);
+  identityField->AllocateInitialized();
 
   this->m_IdentityDisplacementFieldTransform = DisplacementFieldTransformType::New();
   this->m_IdentityDisplacementFieldTransform->SetDisplacementField(identityField);
   this->m_IdentityDisplacementFieldTransform->SetInverseDisplacementField(identityField);
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     sampledVelocityFieldOrigin[i] = virtualDomainImage->GetOrigin()[i];
     sampledVelocityFieldSpacing[i] = virtualDomainImage->GetSpacing()[i];
     sampledVelocityFieldSize[i] = virtualDomainImage->GetRequestedRegion().GetSize()[i];
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       sampledVelocityFieldDirection[i][j] = virtualDomainImage->GetDirection()[i][j];
     }
@@ -158,18 +149,15 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
   this->m_OutputTransform->IntegrateVelocityField();
 
   // Keep track of velocityFieldPointSet from the previous iteration
-  VelocityFieldPointSetPointer velocityFieldPointSetFromPreviousIteration = VelocityFieldPointSetType::New();
-  velocityFieldPointSetFromPreviousIteration->Initialize();
+  const VelocityFieldPointSetPointer velocityFieldPointSetFromPreviousIteration = VelocityFieldPointSetType::New();
 
-  VelocityFieldPointSetPointer velocityFieldPointSet = VelocityFieldPointSetType::New();
-  velocityFieldPointSet->Initialize();
+  const VelocityFieldPointSetPointer velocityFieldPointSet = VelocityFieldPointSetType::New();
 
-  typename WeightsContainerType::Pointer velocityFieldWeights = WeightsContainerType::New();
-  velocityFieldWeights->Initialize();
+  auto velocityFieldWeights = WeightsContainerType::New();
 
   // Monitor the convergence
   using ConvergenceMonitoringType = itk::Function::WindowConvergenceMonitoringFunction<RealType>;
-  typename ConvergenceMonitoringType::Pointer convergenceMonitoring = ConvergenceMonitoringType::New();
+  auto convergenceMonitoring = ConvergenceMonitoringType::New();
   convergenceMonitoring->SetWindowSize(this->m_ConvergenceWindowSize);
 
   IterationReporter reporter(this, 0, 1);
@@ -183,7 +171,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
     {
       if (velocityFieldPointSet->GetNumberOfPoints() != velocityFieldPointSetFromPreviousIteration->GetNumberOfPoints())
       {
-        itkExceptionMacro("The number of points is not the same between iterations.");
+        itkExceptionStringMacro("The number of points is not the same between iterations.");
       }
 
       typename VelocityFieldPointSetType::PointDataContainerIterator ItV =
@@ -193,8 +181,8 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
 
       while (ItV != velocityFieldPointSet->GetPointData()->End())
       {
-        DisplacementVectorType v = ItV.Value();
-        DisplacementVectorType vp = ItVp.Value();
+        const DisplacementVectorType v = ItV.Value();
+        const DisplacementVectorType vp = ItVp.Value();
 
         velocityFieldPointSet->SetPointData(ItV.Index(), (v + vp) * 0.5);
         velocityFieldPointSetFromPreviousIteration->SetPointData(ItV.Index(), v);
@@ -225,7 +213,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
     typename TimeVaryingVelocityFieldControlPointLatticeType::SpacingType velocityFieldSpacing;
     typename TimeVaryingVelocityFieldControlPointLatticeType::SizeType    velocityFieldSize;
 
-    for (unsigned int d = 0; d < ImageDimension; d++)
+    for (unsigned int d = 0; d < ImageDimension; ++d)
     {
       velocityFieldOrigin[d] = virtualDomainImage->GetOrigin()[d];
       velocityFieldSpacing[d] = virtualDomainImage->GetSpacing()[d];
@@ -236,10 +224,10 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
     velocityFieldSpacing[ImageDimension] = 0.1;
     velocityFieldSize[ImageDimension] = 11;
 
-    typename BSplineFilterType::Pointer bspliner = BSplineFilterType::New();
+    auto bspliner = BSplineFilterType::New();
 
     typename BSplineFilterType::ArrayType numberOfControlPoints;
-    for (unsigned int d = 0; d < ImageDimension + 1; d++)
+    for (unsigned int d = 0; d < ImageDimension + 1; ++d)
     {
       numberOfControlPoints[d] = latticeSize[d];
     }
@@ -263,7 +251,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
     }
     bspliner->Update();
 
-    TimeVaryingVelocityFieldControlPointLatticePointer updateControlPointLattice = bspliner->GetPhiLattice();
+    const TimeVaryingVelocityFieldControlPointLatticePointer updateControlPointLattice = bspliner->GetPhiLattice();
 
     TimeVaryingVelocityFieldPointer velocityField = nullptr;
     if (this->GetDebug())
@@ -275,7 +263,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
 
     auto * valuePointer =
       reinterpret_cast<typename OutputTransformType::ScalarType *>(updateControlPointLattice->GetBufferPointer());
-    DerivativeType updateControlPointDerivative(
+    const DerivativeType updateControlPointDerivative(
       valuePointer, numberOfControlPointsPerTimePoint * numberOfTimeControlPoints * ImageDimension);
 
     this->m_OutputTransform->UpdateTransformParameters(updateControlPointDerivative, this->m_LearningRate);
@@ -305,11 +293,10 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
 
       if (this->GetDebug())
       {
-        RealType spatialNorm = NumericTraits<RealType>::ZeroValue();
-        RealType spatioTemporalNorm = NumericTraits<RealType>::ZeroValue();
+        RealType spatialNorm{};
+        RealType spatioTemporalNorm{};
 
-        typename TimeVaryingVelocityFieldType::SizeType radius;
-        radius.Fill(1);
+        constexpr auto radius = TimeVaryingVelocityFieldType::SizeType::Filled(1);
 
         using FaceCalculatorType = NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<TimeVaryingVelocityFieldType>;
         FaceCalculatorType                        faceCalculator;
@@ -322,12 +309,12 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
         ConstNeighborhoodIterator<TimeVaryingVelocityFieldType> ItV(radius, velocityField, faceList.front());
         for (ItV.GoToBegin(); !ItV.IsAtEnd(); ++ItV)
         {
-          RealType localSpatialNorm = NumericTraits<RealType>::ZeroValue();
-          RealType localSpatioTemporalNorm = NumericTraits<RealType>::ZeroValue();
-          for (unsigned int d = 0; d < ImageDimension + 1; d++)
+          RealType localSpatialNorm{};
+          RealType localSpatioTemporalNorm{};
+          for (unsigned int d = 0; d < ImageDimension + 1; ++d)
           {
-            DisplacementVectorType vector = (ItV.GetNext(d) - ItV.GetPrevious(d)) * 0.5 * velocityFieldSpacing[d];
-            RealType               vectorNorm = vector.GetNorm();
+            const DisplacementVectorType vector = (ItV.GetNext(d) - ItV.GetPrevious(d)) * 0.5 * velocityFieldSpacing[d];
+            const RealType               vectorNorm = vector.GetNorm();
             localSpatioTemporalNorm += vectorNorm;
             if (d < ImageDimension)
             {
@@ -357,21 +344,20 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
   TPointSet>::GetMetricDerivativePointSetForAllTimePoints(VelocityFieldPointSetType * velocityFieldPointSet,
                                                           WeightsContainerType *      velocityFieldWeights)
 {
-  this->m_CurrentMetricValue = NumericTraits<MeasureType>::ZeroValue();
+  this->m_CurrentMetricValue = MeasureType{};
 
-  SizeValueType numberOfIntegrationSteps = this->m_NumberOfTimePointSamples + 2;
+  const SizeValueType numberOfIntegrationSteps = this->m_NumberOfTimePointSamples + 2;
 
-  typename DisplacementFieldType::PixelType zeroVector;
-  zeroVector.Fill(0);
+  const typename DisplacementFieldType::PixelType zeroVector{};
 
   velocityFieldPointSet->Initialize();
   velocityFieldWeights->Initialize();
 
-  IdentifierType numberOfVelocityFieldPoints = NumericTraits<IdentifierType>::ZeroValue();
+  IdentifierType numberOfVelocityFieldPoints{};
 
-  for (SizeValueType timePoint = 0; timePoint < this->m_NumberOfTimePointSamples; timePoint++)
+  for (SizeValueType timePoint = 0; timePoint < this->m_NumberOfTimePointSamples; ++timePoint)
   {
-    RealType t = NumericTraits<RealType>::ZeroValue();
+    RealType t{};
     if (this->m_NumberOfTimePointSamples > 1)
     {
       t = static_cast<RealType>(timePoint) / static_cast<RealType>(this->m_NumberOfTimePointSamples - 1);
@@ -394,16 +380,15 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
     // This transform gets used for the moving image
     using DisplacementFieldDuplicatorType = ImageDuplicator<DisplacementFieldType>;
-    typename DisplacementFieldDuplicatorType::Pointer fieldDuplicator = DisplacementFieldDuplicatorType::New();
+    auto fieldDuplicator = DisplacementFieldDuplicatorType::New();
     fieldDuplicator->SetInputImage(this->m_OutputTransform->GetDisplacementField());
     fieldDuplicator->Update();
 
-    typename DisplacementFieldDuplicatorType::Pointer inverseFieldDuplicator = DisplacementFieldDuplicatorType::New();
+    auto inverseFieldDuplicator = DisplacementFieldDuplicatorType::New();
     inverseFieldDuplicator->SetInputImage(this->m_OutputTransform->GetInverseDisplacementField());
     inverseFieldDuplicator->Update();
 
-    typename DisplacementFieldTransformType::Pointer fixedDisplacementFieldTransform =
-      DisplacementFieldTransformType::New();
+    auto fixedDisplacementFieldTransform = DisplacementFieldTransformType::New();
     fixedDisplacementFieldTransform->SetDisplacementField(fieldDuplicator->GetOutput());
     fixedDisplacementFieldTransform->SetInverseDisplacementField(inverseFieldDuplicator->GetOutput());
 
@@ -411,7 +396,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
     auto * fixedInitialTransform = const_cast<InitialTransformType *>(this->GetFixedInitialTransform());
 
-    typename CompositeTransformType::Pointer fixedComposite = CompositeTransformType::New();
+    auto fixedComposite = CompositeTransformType::New();
     if (fixedInitialTransform != nullptr)
     {
       fixedComposite->AddTransform(fixedInitialTransform);
@@ -433,28 +418,14 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
       this->m_OutputTransform->IntegrateVelocityField();
     }
 
-    typename DisplacementFieldTransformType::Pointer movingDisplacementFieldTransform =
-      DisplacementFieldTransformType::New();
+    auto movingDisplacementFieldTransform = DisplacementFieldTransformType::New();
     movingDisplacementFieldTransform->SetDisplacementField(this->m_OutputTransform->GetModifiableDisplacementField());
     movingDisplacementFieldTransform->SetInverseDisplacementField(
       this->m_OutputTransform->GetModifiableInverseDisplacementField());
 
-    if (timePoint == 0 && this->m_CurrentIteration <= 1)
-    {
-      typename DisplacementFieldDuplicatorType::Pointer fieldDuplicatorIdentity =
-        DisplacementFieldDuplicatorType::New();
-      fieldDuplicatorIdentity->SetInputImage(movingDisplacementFieldTransform->GetDisplacementField());
-      fieldDuplicatorIdentity->Update();
-      fieldDuplicatorIdentity->GetOutput()->FillBuffer(zeroVector);
-
-      typename DisplacementFieldTransformType::Pointer identityDisplacementFieldTransform =
-        DisplacementFieldTransformType::New();
-      identityDisplacementFieldTransform->SetDisplacementField(fieldDuplicatorIdentity->GetOutput());
-    }
-
     // Set up the moving composite transform for the current time point
 
-    typename CompositeTransformType::Pointer movingComposite = CompositeTransformType::New();
+    auto movingComposite = CompositeTransformType::New();
     movingComposite->AddTransform(this->m_CompositeTransform);
     movingComposite->AddTransform(movingDisplacementFieldTransform);
     movingComposite->FlattenTransformQueue();
@@ -466,9 +437,9 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     // variant in TimeVaryingVelocityFieldImageRegistration.  See the function in the
     // PointSetToPointSetMetric::SetStoreDerivativeAsSparseFieldForLocalSupportTransforms.
 
-    SizeValueType initialNumberOfVelocityFieldPointsAtTimePoint = velocityFieldPointSet->GetNumberOfPoints();
+    const SizeValueType initialNumberOfVelocityFieldPointsAtTimePoint = velocityFieldPointSet->GetNumberOfPoints();
 
-    if (this->m_Metric->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+    if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
     {
       this->m_Metric->SetFixedObject(this->m_FixedPointSets[0]);
       this->m_Metric->SetMovingObject(this->m_MovingPointSets[0]);
@@ -483,7 +454,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
       this->m_Metric->Initialize();
       typename ImageMetricType::DerivativeType metricDerivative;
-      MeasureType                              value = NumericTraits<MeasureType>::ZeroValue();
+      MeasureType                              value{};
 
       this->m_Metric->GetValueAndDerivative(value, metricDerivative);
 
@@ -494,14 +465,14 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
         typename MetricDerivativeType::iterator it;
         for (it = metricDerivative.begin(); it != metricDerivative.end(); it += ImageDimension)
         {
-          for (unsigned int d = 0; d < ImageDimension; d++)
+          for (unsigned int d = 0; d < ImageDimension; ++d)
           {
             *(it + d) *= this->m_OptimizerWeights[d];
           }
         }
       }
 
-      InputPointSetPointer transformedPointSet =
+      const InputPointSetPointer transformedPointSet =
         dynamic_cast<PointSetMetricType *>(this->m_Metric.GetPointer())->GetModifiableFixedTransformedPointSet();
 
       typename InputPointSetType::PointsContainerConstIterator It = transformedPointSet->GetPoints()->Begin();
@@ -513,18 +484,18 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
         typename VelocityFieldPointSetType::PixelType displacement;
         typename VelocityFieldPointSetType::PointType spatioTemporalPoint;
-        for (unsigned int d = 0; d < ImageDimension; d++)
+        for (unsigned int d = 0; d < ImageDimension; ++d)
         {
           displacement[d] = metricDerivative[localPointCount * ImageDimension + d];
           spatioTemporalPoint[d] = spatialPoint[d];
         }
-        localPointCount++;
+        ++localPointCount;
 
         spatioTemporalPoint[ImageDimension] = t;
         velocityFieldPointSet->SetPoint(numberOfVelocityFieldPoints, spatioTemporalPoint);
         velocityFieldPointSet->SetPointData(numberOfVelocityFieldPoints, displacement);
         velocityFieldWeights->InsertElement(numberOfVelocityFieldPoints, 1.0);
-        numberOfVelocityFieldPoints++;
+        ++numberOfVelocityFieldPoints;
 
         ++It;
       }
@@ -544,7 +515,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
         typename DisplacementFieldType::IndexType index = ItF.GetIndex();
 
         bool isOnBoundary = false;
-        for (unsigned d = 0; d < ImageDimension; d++)
+        for (unsigned int d = 0; d < ImageDimension; ++d)
         {
           if (index[d] == fixedDomainIndex[d] ||
               index[d] == fixedDomainIndex[d] + static_cast<int>(fixedDomainSize[d]) - 1)
@@ -559,17 +530,17 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
           fixedDisplacementField->TransformIndexToPhysicalPoint(index, imagePoint);
           typename VelocityFieldPointSetType::PointType spatioTemporalPoint;
-          for (unsigned int d = 0; d < ImageDimension; d++)
+          for (unsigned int d = 0; d < ImageDimension; ++d)
           {
             spatioTemporalPoint[d] = imagePoint[d];
           }
           spatioTemporalPoint[ImageDimension] = t;
-          typename VelocityFieldPointSetType::PixelType displacement(0.0);
+          const typename VelocityFieldPointSetType::PixelType displacement(0.0);
 
           velocityFieldPointSet->SetPoint(numberOfVelocityFieldPoints, spatioTemporalPoint);
           velocityFieldPointSet->SetPointData(numberOfVelocityFieldPoints, displacement);
           velocityFieldWeights->InsertElement(numberOfVelocityFieldPoints, this->m_BoundaryWeight);
-          numberOfVelocityFieldPoints++;
+          ++numberOfVelocityFieldPoints;
         }
       }
     }
@@ -597,7 +568,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     {
       if (ItD.Index() >= initialNumberOfVelocityFieldPointsAtTimePoint)
       {
-        RealType squaredNorm = (ItD.Value()).GetSquaredNorm();
+        const RealType squaredNorm = (ItD.Value()).GetSquaredNorm();
         if (squaredNorm > maxSquaredNorm)
         {
           maxSquaredNorm = squaredNorm;
@@ -608,7 +579,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
     if (maxSquaredNorm > 0.0)
     {
-      RealType normalizationFactor = 1.0 / std::sqrt(maxSquaredNorm);
+      const RealType normalizationFactor = 1.0 / std::sqrt(maxSquaredNorm);
 
       ItD = velocityFieldPointSet->GetPointData()->Begin();
       while (ItD != velocityFieldPointSet->GetPointData()->End())
@@ -642,24 +613,25 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
                                                               const TransformBaseType *          movingTransform,
                                                               const FixedImageMasksContainerType fixedImageMasks)
 {
-  VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
+  const VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
 
   typename DisplacementFieldType::DirectionType identity;
   identity.SetIdentity();
 
-  typename DisplacementFieldType::Pointer bsplineParametricDomainField = DisplacementFieldType::New();
+  auto bsplineParametricDomainField = DisplacementFieldType::New();
   bsplineParametricDomainField->CopyInformation(virtualDomainImage);
   bsplineParametricDomainField->SetRegions(virtualDomainImage->GetRequestedRegion());
   bsplineParametricDomainField->SetDirection(identity);
   //   bsplineParametricDomainField->Allocate();
 
-  typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
+  const typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
 
   if (multiMetric)
   {
-    for (SizeValueType n = 0; n < multiMetric->GetNumberOfMetrics(); n++)
+    for (SizeValueType n = 0; n < multiMetric->GetNumberOfMetrics(); ++n)
     {
-      if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+      if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+          ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
       {
         multiMetric->GetMetricQueue()[n]->SetFixedObject(fixedPointSets[n]);
         multiMetric->GetMetricQueue()[n]->SetMovingObject(movingPointSets[n]);
@@ -671,10 +643,11 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
         dynamic_cast<PointSetMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())
           ->SetStoreDerivativeAsSparseFieldForLocalSupportTransforms(true);
       }
-      else if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::IMAGE_METRIC)
+      else if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+               ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
       {
         using FixedResamplerType = ResampleImageFilter<FixedImageType, FixedImageType, RealType>;
-        typename FixedResamplerType::Pointer fixedResampler = FixedResamplerType::New();
+        auto fixedResampler = FixedResamplerType::New();
         fixedResampler->SetInput(fixedImages[n]);
         fixedResampler->SetTransform(fixedTransform);
         fixedResampler->UseReferenceImageOn();
@@ -683,7 +656,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
         fixedResampler->Update();
 
         using MovingResamplerType = ResampleImageFilter<MovingImageType, MovingImageType, RealType>;
-        typename MovingResamplerType::Pointer movingResampler = MovingResamplerType::New();
+        auto movingResampler = MovingResamplerType::New();
         movingResampler->SetInput(movingImages[n]);
         movingResampler->SetTransform(movingTransform);
         movingResampler->UseReferenceImageOn();
@@ -699,14 +672,14 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
       }
       else
       {
-        itkExceptionMacro("Invalid metric.");
+        itkExceptionStringMacro("Invalid metric.");
       }
     }
   }
-  else if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+  else if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
   {
     using FixedResamplerType = ResampleImageFilter<FixedImageType, FixedImageType, RealType>;
-    typename FixedResamplerType::Pointer fixedResampler = FixedResamplerType::New();
+    auto fixedResampler = FixedResamplerType::New();
     fixedResampler->SetInput(fixedImages[0]);
     fixedResampler->SetTransform(fixedTransform);
     fixedResampler->UseReferenceImageOn();
@@ -715,7 +688,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     fixedResampler->Update();
 
     using MovingResamplerType = ResampleImageFilter<MovingImageType, MovingImageType, RealType>;
-    typename MovingResamplerType::Pointer movingResampler = MovingResamplerType::New();
+    auto movingResampler = MovingResamplerType::New();
     movingResampler->SetInput(movingImages[0]);
     movingResampler->SetTransform(movingTransform);
     movingResampler->UseReferenceImageOn();
@@ -733,7 +706,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
   }
   else // The point set metric is handled as a special case in ::GetMetricDerivativePointSet()
   {
-    itkExceptionMacro("Invalid metric.");
+    itkExceptionStringMacro("Invalid metric.");
   }
 
   this->m_Metric->Initialize();
@@ -744,7 +717,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
   RealType value;
 
-  metricDerivative.Fill(NumericTraits<typename MetricDerivativeType::ValueType>::ZeroValue());
+  metricDerivative.Fill(typename MetricDerivativeType::ValueType{});
   this->m_Metric->GetValueAndDerivative(value, metricDerivative);
 
   this->m_CurrentMetricValue += value;
@@ -756,7 +729,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     typename MetricDerivativeType::iterator it;
     for (it = metricDerivative.begin(); it != metricDerivative.end(); it += ImageDimension)
     {
-      for (unsigned int d = 0; d < ImageDimension; d++)
+      for (unsigned int d = 0; d < ImageDimension; ++d)
       {
         *(it + d) *= this->m_OptimizerWeights[d];
       }
@@ -767,7 +740,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
   if (fixedImageMasks[0])
   {
     using FixedMaskResamplerType = ResampleImageFilter<MaskImageType, WeightedMaskImageType, RealType>;
-    typename FixedMaskResamplerType::Pointer fixedMaskResampler = FixedMaskResamplerType::New();
+    auto fixedMaskResampler = FixedMaskResamplerType::New();
     fixedMaskResampler->SetTransform(fixedTransform);
     fixedMaskResampler->SetInput(
       dynamic_cast<ImageMaskSpatialObjectType *>(const_cast<FixedImageMaskType *>(fixedImageMasks[0].GetPointer()))
@@ -788,7 +761,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
 
   SizeValueType numberOfVelocityFieldPoints = velocityFieldPoints->GetNumberOfPoints();
 
-  typename DisplacementFieldType::Pointer gradientField = DisplacementFieldType::New();
+  auto gradientField = DisplacementFieldType::New();
   gradientField->CopyInformation(virtualDomainImage);
   gradientField->SetRegions(virtualDomainImage->GetRequestedRegion());
   gradientField->Allocate();
@@ -796,15 +769,16 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
   typename DisplacementFieldType::IndexType gradientFieldIndex = gradientField->GetRequestedRegion().GetIndex();
   typename DisplacementFieldType::SizeType  gradientFieldSize = gradientField->GetRequestedRegion().GetSize();
 
-  ImageRegionConstIteratorWithOnlyIndex<DisplacementFieldType> ItG(gradientField, gradientField->GetRequestedRegion());
-
   SizeValueType localCount = 0;
-  for (ItG.GoToBegin(); !ItG.IsAtEnd(); ++ItG)
+  for (ImageRegionConstIteratorWithOnlyIndex<DisplacementFieldType> ItG(gradientField,
+                                                                        gradientField->GetRequestedRegion());
+       !ItG.IsAtEnd();
+       ++ItG)
   {
     typename DisplacementFieldType::IndexType index = ItG.GetIndex();
 
     bool isOnBoundary = false;
-    for (SizeValueType d = 0; d < ImageDimension; d++)
+    for (SizeValueType d = 0; d < ImageDimension; ++d)
     {
       if (index[d] == gradientFieldIndex[d] ||
           index[d] == gradientFieldIndex[d] + static_cast<int>(gradientFieldSize[d]) - 1)
@@ -825,9 +799,9 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     }
 
     ContinuousIndexType cidx;
-    for (SizeValueType d = 0; d < ImageDimension; d++)
+    for (SizeValueType d = 0; d < ImageDimension; ++d)
     {
-      cidx[d] = static_cast<typename ContinuousIndexType::CoordRepType>(index[d]);
+      cidx[d] = static_cast<typename ContinuousIndexType::CoordinateType>(index[d]);
     }
     DisplacementFieldPointType parametricPoint;
     bsplineParametricDomainField->TransformContinuousIndexToPhysicalPoint(cidx, parametricPoint);
@@ -835,7 +809,7 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     typename VelocityFieldPointSetType::PointType velocityFieldPoint;
 
     DisplacementVectorType displacement;
-    for (SizeValueType d = 0; d < ImageDimension; d++)
+    for (SizeValueType d = 0; d < ImageDimension; ++d)
     {
       displacement[d] = metricDerivative[localCount++];
       velocityFieldPoint[d] = parametricPoint[d];
@@ -845,13 +819,10 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<
     velocityFieldPoints->SetPoint(numberOfVelocityFieldPoints, velocityFieldPoint);
     velocityFieldPoints->SetPointData(numberOfVelocityFieldPoints, displacement);
     velocityFieldWeights->InsertElement(numberOfVelocityFieldPoints, weight);
-    numberOfVelocityFieldPoints++;
+    ++numberOfVelocityFieldPoints;
   }
 }
 
-/*
- * Start the registration
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
@@ -881,9 +852,6 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
   this->GetTransformOutput()->Set(this->m_OutputTransform);
 }
 
-/*
- * PrintSelf
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
@@ -894,10 +862,18 @@ TimeVaryingBSplineVelocityFieldImageRegistrationMethod<TFixedImage,
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "Number of Iterations: " << this->m_NumberOfIterationsPerLevel << std::endl;
-  os << indent << "Learning rate: " << this->m_LearningRate << std::endl;
-  os << indent << "Convergence threshold: " << this->m_ConvergenceThreshold << std::endl;
-  os << indent << "Convergence window size: " << this->m_ConvergenceWindowSize << std::endl;
+  itkPrintSelfObjectMacro(IdentityDisplacementFieldTransform);
+
+  os << indent << "LearningRate: " << static_cast<typename NumericTraits<RealType>::PrintType>(m_LearningRate)
+     << std::endl;
+  os << indent
+     << "ConvergenceThreshold: " << static_cast<typename NumericTraits<RealType>::PrintType>(m_ConvergenceThreshold)
+     << std::endl;
+  os << indent << "ConvergenceWindowSize: " << m_ConvergenceWindowSize << std::endl;
+  os << indent << "NumberOfIterationsPerLevel: " << m_NumberOfIterationsPerLevel << std::endl;
+  os << indent << "NumberOfTimePointSamples: "
+     << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfTimePointSamples) << std::endl;
+  os << indent << "BoundaryWeight: " << m_BoundaryWeight << std::endl;
 }
 
 } // end namespace itk

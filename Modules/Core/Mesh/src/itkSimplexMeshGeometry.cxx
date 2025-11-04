@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,12 +23,11 @@
 
 namespace itk
 {
-SimplexMeshGeometry ::SimplexMeshGeometry()
-{
-  double    c = 1.0 / 3.0;
-  PointType p;
+SimplexMeshGeometry::SimplexMeshGeometry()
 
-  p.Fill(0.0);
+{
+  constexpr double    c{ 1.0 / 3.0 };
+  constexpr PointType p{};
 
   pos.Fill(0);
   oldPos.Fill(0);
@@ -38,43 +37,35 @@ SimplexMeshGeometry ::SimplexMeshGeometry()
   externalForce.Fill(0);
   internalForce.Fill(0);
   closestAttractor.Fill(0);
-  circleRadius = 0;
   circleCenter.Fill(0);
-  sphereRadius = 0;
-  distance = 0;
-  phi = 0;
-  multiplier = 0.0;
-  forceIndex = 0;
 
   neighborIndices.Fill(NumericTraits<IdentifierType>::max());
   neighbors.Fill(p);
   meanCurvature = c;
-
-  neighborSet = nullptr;
-  closestAttractorIndex = 0;
 }
 
-SimplexMeshGeometry ::~SimplexMeshGeometry()
+SimplexMeshGeometry::~SimplexMeshGeometry()
 {
   delete this->neighborSet;
   this->neighborSet = nullptr;
 }
 
 void
-SimplexMeshGeometry ::ComputeGeometry()
+SimplexMeshGeometry::ComputeGeometry()
 {
-  VectorType b, c, cXb, tmp;
 
   // compute the circum circle (center and radius)
-  b = this->neighbors[2] - this->neighbors[0];
-  c = this->neighbors[1] - this->neighbors[0];
+  VectorType b = this->neighbors[2] - this->neighbors[0];
+  VectorType c = this->neighbors[1] - this->neighbors[0];
 
+  VectorType cXb;
   cXb.SetVnlVector(vnl_cross_3d<double>(c.GetVnlVector(), b.GetVnlVector()));
 
+  VectorType tmp;
   tmp.SetVnlVector(b.GetSquaredNorm() * vnl_cross_3d<double>(cXb.GetVnlVector(), c.GetVnlVector()) +
                    c.GetSquaredNorm() * vnl_cross_3d<double>(b.GetVnlVector(), cXb.GetVnlVector()));
 
-  double cXbSquaredNorm = 2 * cXb.GetSquaredNorm();
+  const double cXbSquaredNorm = 2 * cXb.GetSquaredNorm();
 
   circleRadius = tmp.GetNorm() / (cXbSquaredNorm);
   tmp[0] /= (cXbSquaredNorm);
@@ -83,12 +74,13 @@ SimplexMeshGeometry ::ComputeGeometry()
   circleCenter = this->neighbors[0] + tmp;
 
   // Compute the circum sphere (center and radius) of a point
-  VectorType d, dXc, bXd, sphereTmp;
-
-  d = pos - this->neighbors[0];
+  VectorType d = pos - this->neighbors[0];
+  VectorType dXc;
   dXc.SetVnlVector(vnl_cross_3d<double>(d.GetVnlVector(), c.GetVnlVector()));
+  VectorType bXd;
   bXd.SetVnlVector(vnl_cross_3d<double>(b.GetVnlVector(), d.GetVnlVector()));
 
+  VectorType sphereTmp;
   sphereTmp.SetVnlVector(d.GetSquaredNorm() * cXb.GetVnlVector() + b.GetSquaredNorm() * dXc.GetVnlVector() +
                          c.GetSquaredNorm() * bXd.GetVnlVector());
 
@@ -113,7 +105,7 @@ SimplexMeshGeometry ::ComputeGeometry()
 void
 SimplexMeshGeometry::CopyFrom(const SimplexMeshGeometry & input)
 {
-  for (unsigned int i = 0; i < 3; i++)
+  for (unsigned int i = 0; i < 3; ++i)
   {
     this->neighborIndices[i] = input.neighborIndices[i];
     this->neighbors[i] = input.neighbors[i];
@@ -140,7 +132,7 @@ SimplexMeshGeometry::CopyFrom(const SimplexMeshGeometry & input)
 }
 
 void
-SimplexMeshGeometry ::CopyNeigborSet(const NeighborSetType * nset)
+SimplexMeshGeometry::CopyNeigborSet(const NeighborSetType * nset)
 {
   delete this->neighborSet;
   if (nset)

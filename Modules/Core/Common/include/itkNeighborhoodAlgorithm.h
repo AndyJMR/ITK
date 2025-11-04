@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,9 +23,7 @@
 #include "itkNeighborhoodOperator.h"
 #include "itkNeighborhoodIterator.h"
 
-namespace itk
-{
-namespace NeighborhoodAlgorithm
+namespace itk::NeighborhoodAlgorithm
 {
 /** \class ImageBoundaryFacesCalculator
  *   \brief Splits an image into a main region and several "face" regions
@@ -69,6 +67,55 @@ struct ImageBoundaryFacesCalculator
   using FaceListType = std::list<RegionType>;
   static constexpr unsigned int ImageDimension = TImage::ImageDimension;
 
+  /** \class Result
+   *
+   * Represents the result of ImageBoundaryFacesCalculator::Compute
+   *
+   * \ingroup ITKCommon
+   */
+  class Result
+  {
+  public:
+    /** Returns the center (non-boundary) region. */
+    [[nodiscard]] RegionType
+    GetNonBoundaryRegion() const
+    {
+      return m_NonBoundaryRegion;
+    }
+
+    /** Returns the boundary faces (the regions at the boundary of the image). */
+    [[nodiscard]] const FaceListType &
+    GetBoundaryFaces() const
+    {
+      return m_BoundaryFaces;
+    }
+
+    /** Tells whether Result objects `lhs` and `rhs` are equal. */
+    friend bool
+    operator==(const Result & lhs, const Result & rhs)
+    {
+      return (lhs.m_NonBoundaryRegion == rhs.m_NonBoundaryRegion) && (lhs.m_BoundaryFaces == rhs.m_BoundaryFaces);
+    }
+
+    /** Tells whether Result objects `lhs` and `rhs` are unequal. */
+    friend bool
+    operator!=(const Result & lhs, const Result & rhs)
+    {
+      return !(lhs == rhs);
+    }
+
+  private:
+    friend struct ImageBoundaryFacesCalculator;
+
+    RegionType   m_NonBoundaryRegion;
+    FaceListType m_BoundaryFaces;
+  };
+
+  /** Splits the specified region into a non-boundary region and a list of
+   * boundary faces, and returns the result. */
+  static Result
+  Compute(const TImage &, RegionType, RadiusType);
+
   FaceListType
   operator()(const TImage *, RegionType, RadiusType);
 };
@@ -89,8 +136,7 @@ struct CalculateOutputWrapOffsetModifiers
   OffsetType
   operator()(TImage *, TImage *) const;
 };
-} // end namespace NeighborhoodAlgorithm
-} // end namespace itk
+} // namespace itk::NeighborhoodAlgorithm
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkNeighborhoodAlgorithm.hxx"

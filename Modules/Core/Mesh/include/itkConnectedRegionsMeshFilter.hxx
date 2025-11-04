@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,6 @@
 #ifndef itkConnectedRegionsMeshFilter_hxx
 #define itkConnectedRegionsMeshFilter_hxx
 
-#include "itkConnectedRegionsMeshFilter.h"
 #include "itkNumericTraits.h"
 #include "itkObjectFactory.h"
 
@@ -42,8 +41,8 @@ namespace itk
 template <typename TInputMesh, typename TOutputMesh>
 ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::ConnectedRegionsMeshFilter()
   : m_ExtractionMode(Self::LargestRegion)
-  , m_NumberOfCellsInRegion(NumericTraits<SizeValueType>::ZeroValue())
-  , m_RegionNumber(NumericTraits<IdentifierType>::ZeroValue())
+  , m_NumberOfCellsInRegion(SizeValueType{})
+  , m_RegionNumber(IdentifierType{})
 
 {
   m_ClosestPoint.Fill(0);
@@ -56,20 +55,18 @@ template <typename TInputMesh, typename TOutputMesh>
 void
 ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::DeleteSeed(IdentifierType id)
 {
-  std::vector<IdentifierType>           tmpVector;
-  std::vector<IdentifierType>::iterator i;
-
-  for (i = m_SeedList.begin(); i != m_SeedList.end(); ++i)
+  std::vector<IdentifierType> tmpVector;
+  for (const auto & seed : m_SeedList)
   {
-    if (*i != id)
+    if (seed != id)
     {
-      tmpVector.push_back(*i);
+      tmpVector.push_back(seed);
     }
   }
   m_SeedList.clear();
-  for (i = tmpVector.begin(); i != tmpVector.end(); ++i)
+  for (const auto & seedID : tmpVector)
   {
-    m_SeedList.push_back(*i);
+    m_SeedList.push_back(seedID);
   }
 }
 
@@ -80,20 +77,18 @@ template <typename TInputMesh, typename TOutputMesh>
 void
 ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::DeleteSpecifiedRegion(IdentifierType id)
 {
-  std::vector<IdentifierType>           tmpVector;
-  std::vector<IdentifierType>::iterator i;
-
-  for (i = m_RegionList.begin(); i != m_RegionList.end(); ++i)
+  std::vector<IdentifierType> tmpVector;
+  for (const auto & regionID : m_RegionList)
   {
-    if (*i != id)
+    if (regionID != id)
     {
-      tmpVector.push_back(*i);
+      tmpVector.push_back(regionID);
     }
   }
   m_RegionList.clear();
-  for (i = tmpVector.begin(); i != tmpVector.end(); ++i)
+  for (const auto & regionID : tmpVector)
   {
-    m_RegionList.push_back(*i);
+    m_RegionList.push_back(regionID);
   }
 }
 
@@ -140,20 +135,20 @@ template <typename TInputMesh, typename TOutputMesh>
 void
 ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 {
-  InputMeshConstPointer                  input = this->GetInput();
-  OutputMeshPointer                      output = this->GetOutput();
-  InputMeshPointsContainerConstPointer   inPts = input->GetPoints();
-  InputMeshCellsContainerConstPointer    inCells = input->GetCells();
-  InputMeshCellDataContainerConstPointer inCellData = input->GetCellData();
+  const InputMeshConstPointer                  input = this->GetInput();
+  const OutputMeshPointer                      output = this->GetOutput();
+  const InputMeshPointsContainerConstPointer   inPts = input->GetPoints();
+  const InputMeshCellsContainerConstPointer    inCells = input->GetCells();
+  const InputMeshCellDataContainerConstPointer inCellData = input->GetCellData();
 
-  itkDebugMacro(<< "Executing connectivity");
+  itkDebugMacro("Executing connectivity");
 
   //  Check input/allocate storage
-  IdentifierType numCells = input->GetNumberOfCells();
-  IdentifierType numPts = input->GetNumberOfPoints();
+  const IdentifierType numCells = input->GetNumberOfCells();
+  const IdentifierType numPts = input->GetNumberOfPoints();
   if (numPts < 1 || numCells < 1)
   {
-    itkDebugMacro(<< "No data to connect!");
+    itkDebugMacro("No data to connect!");
     return;
   }
 
@@ -162,7 +157,7 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
   m_RegionSizes.clear();
   m_Visited.resize(numCells);
-  for (unsigned int i = 0; i < numCells; i++)
+  for (unsigned int i = 0; i < numCells; ++i)
   {
     m_Visited[i] = -1;
   }
@@ -181,8 +176,8 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   IdentifierType maxCellsInRegion = 0;
   IdentifierType largestRegionId = 0;
 
-  int tenth = numCells / 10 + 1;
-  int cellId = 0;
+  const int tenth = numCells / 10 + 1;
+  int       cellId = 0;
   if (m_ExtractionMode != PointSeededRegions && m_ExtractionMode != CellSeededRegions &&
       m_ExtractionMode != ClosestPointRegion)
   { // visit all cells marking with region number
@@ -190,7 +185,7 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     {
       if (!(cellId % tenth))
       {
-        this->UpdateProgress((float)cellId / numCells);
+        this->UpdateProgress(static_cast<float>(cellId) / numCells);
       }
 
       if (m_Visited[cellId] < 0)
@@ -205,7 +200,7 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
           largestRegionId = m_RegionNumber;
         }
 
-        m_RegionNumber++;
+        ++m_RegionNumber;
         m_RegionSizes.push_back(m_NumberOfCellsInRegion);
         m_Wave->clear();
         m_Wave2->clear();
@@ -213,20 +208,16 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     }
   }
   // Otherwise, seeds are used to indicate the region
-  else if (m_ExtractionMode == PointSeededRegions)
+  else
   {
     m_NumberOfCellsInRegion = 0;
     if (m_ExtractionMode == PointSeededRegions)
     {
-      InputMeshCellLinksContainerConstPointer cellLinks;
-      cellLinks = input->GetCellLinks();
-      InputMeshCellLinksContainer                          links;
-      typename std::set<InputMeshCellIdentifier>::iterator citer;
-
-      for (auto i = m_SeedList.begin(); i != m_SeedList.end(); ++i)
+      auto cellLinks = input->GetCellLinks();
+      for (const auto & i : m_SeedList)
       {
-        links = cellLinks->ElementAt(*i);
-        for (citer = links.begin(); citer != links.end(); ++citer)
+        auto links = cellLinks->ElementAt(i);
+        for (auto citer = links.cbegin(); citer != links.cend(); ++citer)
         {
           m_Wave->push_back(*citer);
         }
@@ -235,22 +226,21 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     // use the seeds directly
     else if (m_ExtractionMode == CellSeededRegions)
     {
-      for (auto i = m_SeedList.begin(); i != m_SeedList.end(); ++i)
+      for (auto & i : m_SeedList)
       {
-        m_Wave->push_back(*i);
+        m_Wave->push_back(i);
       }
     }
     // find the closest point and get the cells using it as the seeds
     else if (m_ExtractionMode == ClosestPointRegion)
     {
       // find the closest point
-      double                   minDist2 = NumericTraits<double>::max(), dist2;
+      double                   minDist2 = NumericTraits<double>::max();
       InputMeshPointIdentifier minId = 0;
-      InputMeshPointType       x;
       for (PointsContainerConstIterator piter = inPts->Begin(); piter != inPts->End(); ++piter)
       {
-        x = piter->Value();
-        dist2 = x.SquaredEuclideanDistanceTo(m_ClosestPoint);
+        const auto   x = piter->Value();
+        const double dist2 = x.SquaredEuclideanDistanceTo(m_ClosestPoint);
         if (dist2 < minDist2)
         {
           minId = piter.Index();
@@ -259,13 +249,10 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
       }
 
       // get the cells using the closest point and use them as seeds
-      InputMeshCellLinksContainerConstPointer cellLinks;
-      cellLinks = input->GetCellLinks();
-      InputMeshCellLinksContainer                          links;
-      typename std::set<InputMeshCellIdentifier>::iterator citer;
+      const InputMeshCellLinksContainerConstPointer cellLinks = input->GetCellLinks();
 
-      links = cellLinks->ElementAt(minId);
-      for (citer = links.begin(); citer != links.end(); ++citer)
+      auto links = cellLinks->ElementAt(minId);
+      for (auto citer = links.cbegin(); citer != links.cend(); ++citer)
       {
         m_Wave->push_back(*citer);
       }
@@ -281,7 +268,7 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   delete m_Wave2;
   m_Wave = m_Wave2 = nullptr;
 
-  itkDebugMacro(<< "Extracted " << m_RegionNumber << " region(s)");
+  itkDebugMacro("Extracted " << m_RegionNumber << " region(s)");
 
   // Pass the point and point data through
   this->CopyInputMeshToOutputMeshPoints();
@@ -289,14 +276,14 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
   // Create output cells
   //
-  InputMeshCellsContainerPointer    outCells(InputMeshCellsContainer::New());
-  InputMeshCellDataContainerPointer outCellData(InputMeshCellDataContainer::New());
+  const InputMeshCellsContainerPointer    outCells(InputMeshCellsContainer::New());
+  const InputMeshCellDataContainerPointer outCellData(InputMeshCellDataContainer::New());
   cellId = 0;
-  CellsContainerConstIterator    cell;
+
   CellDataContainerConstIterator cellData;
-  bool                           CellDataPresent = (nullptr != inCellData && !inCellData->empty());
-  InputMeshCellPointer           cellCopy; // need an autopointer to duplicate
-                                           // a cell
+  const bool                     CellDataPresent = (nullptr != inCellData && !inCellData->empty());
+  InputMeshCellPointer           cellCopy; // need an autopointer to duplicate a cell
+  int                            inserted_count = 0;
 
   if (m_ExtractionMode == PointSeededRegions || m_ExtractionMode == CellSeededRegions ||
       m_ExtractionMode == ClosestPointRegion || m_ExtractionMode == AllRegions)
@@ -305,12 +292,13 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     {
       cellData = inCellData->Begin();
     }
-    for (cell = inCells->Begin(); cell != inCells->End(); ++cell, ++cellId)
+    for (auto cell = inCells->Begin(); cell != inCells->End(); ++cell, ++cellId)
     {
       if (m_Visited[cellId] >= 0)
       {
         cell->Value()->MakeCopy(cellCopy);
-        outCells->InsertElement(cellId, cellCopy.GetPointer());
+        outCells->InsertElement(inserted_count, cellCopy.GetPointer());
+        ++inserted_count;
         cellCopy.ReleaseOwnership(); // Pass cell ownership to output mesh
         if (CellDataPresent)
         {
@@ -323,22 +311,20 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   // if specified regions, add regions
   else if (m_ExtractionMode == SpecifiedRegions)
   {
-    std::vector<IdentifierType>::iterator i;
-    IdentifierType                        regionId;
-    bool                                  inReg = false;
+    bool inReg = false;
     if (CellDataPresent)
     {
       cellData = inCellData->Begin();
     }
-    for (cell = inCells->Begin(); cell != inCells->End(); ++cell, ++cellId)
+    for (auto cell = inCells->Begin(); cell != inCells->End(); ++cell, ++cellId)
     {
       if (m_Visited[cellId] >= 0)
       {
-        regionId = static_cast<IdentifierType>(m_Visited[cellId]);
+        auto regionId = static_cast<IdentifierType>(m_Visited[cellId]);
         // see if cell is on region
-        for (i = m_RegionList.begin(); i != m_RegionList.end(); ++i)
+        for (const auto & regionID : m_RegionList)
         {
-          if (*i == regionId)
+          if (regionID == regionId)
           {
             inReg = true;
             break;
@@ -348,13 +334,15 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
         if (inReg)
         {
           cell->Value()->MakeCopy(cellCopy);
-          outCells->InsertElement(cellId, cellCopy.GetPointer());
+          outCells->InsertElement(inserted_count, cellCopy.GetPointer());
           cellCopy.ReleaseOwnership(); // Pass cell ownership to output mesh
+          ++inserted_count;
           if (CellDataPresent)
           {
             outCellData->InsertElement(cellId, cellData->Value());
             ++cellData;
           }
+          inReg = false;
         }
       }
     }
@@ -365,13 +353,15 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     {
       cellData = inCellData->Begin();
     }
-    for (cell = inCells->Begin(); cell != inCells->End(); ++cell, ++cellId)
+
+    for (auto cell = inCells->Begin(); cell != inCells->End(); ++cell, ++cellId)
     {
       if (m_Visited[cellId] == static_cast<OffsetValueType>(largestRegionId))
       {
         cell->Value()->MakeCopy(cellCopy);
-        outCells->InsertElement(cellId, cellCopy.GetPointer());
+        outCells->InsertElement(inserted_count, cellCopy.GetPointer());
         cellCopy.ReleaseOwnership(); // Pass cell ownership to output mesh
+        ++inserted_count;
         if (CellDataPresent)
         {
           outCellData->InsertElement(cellId, cellData->Value());
@@ -387,16 +377,18 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   m_Visited.clear();
 
   // Report some statistics
+#ifndef NDEBUG
   if (this->GetDebug())
   {
     SizeValueType count = 0;
-    for (auto ii = m_RegionSizes.begin(); ii != m_RegionSizes.end(); ++ii)
+    for (const auto & regionSize : m_RegionSizes)
     {
-      count += *ii;
+      count += regionSize;
     }
-    itkDebugMacro(<< "Total #of cells accounted for: " << count);
-    itkDebugMacro(<< "Extracted " << output->GetNumberOfCells() << " cells");
+    itkDebugMacro("Total #of cells accounted for: " << count);
+    itkDebugMacro("Extracted " << output->GetNumberOfCells() << " cells");
   }
+#endif
 
   // This prevents unnecessary re-executions of the pipeline.
   output->SetBufferedRegion(output->GetRequestedRegion());
@@ -406,33 +398,26 @@ template <typename TInputMesh, typename TOutputMesh>
 void
 ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::PropagateConnectedWave()
 {
-  InputMeshConstPointer                   input = this->GetInput();
-  IdentifierType                          cellId;
-  InputMeshCellPointer                    cellPtr;
-  InputMeshPointIdConstIterator           piter;
-  InputMeshCellLinksContainerConstPointer cellLinks = input->GetCellLinks();
-  InputMeshCellLinksContainer             links;
+  const InputMeshConstPointer input = this->GetInput();
 
-  std::vector<IdentifierType>::iterator                i;
-  std::vector<IdentifierType> *                        tmpWave;
-  typename std::set<InputMeshCellIdentifier>::iterator citer;
+  const InputMeshCellLinksContainerConstPointer cellLinks = input->GetCellLinks();
 
   while (!m_Wave->empty())
   {
-    for (i = m_Wave->begin(); i != m_Wave->end(); ++i)
+    for (const auto cellId : *m_Wave)
     {
-      cellId = *i;
       if (m_Visited[cellId] < 0)
       {
         m_Visited[cellId] = static_cast<OffsetValueType>(m_RegionNumber);
-        m_NumberOfCellsInRegion++;
+        ++m_NumberOfCellsInRegion;
 
         // now get the cell points, and then cells using these points
+        InputMeshCellPointer cellPtr;
         input->GetCell(cellId, cellPtr);
-        for (piter = cellPtr->PointIdsBegin(); piter != cellPtr->PointIdsEnd(); ++piter)
+        for (auto piter = cellPtr->PointIdsBegin(); piter != cellPtr->PointIdsEnd(); ++piter)
         {
-          links = cellLinks->ElementAt(*piter);
-          for (citer = links.begin(); citer != links.end(); ++citer)
+          InputMeshCellLinksContainer links = cellLinks->ElementAt(*piter);
+          for (auto citer = links.begin(); citer != links.end(); ++citer)
           {
             if (m_Visited[*citer] < 0)
             {
@@ -441,9 +426,9 @@ ConnectedRegionsMeshFilter<TInputMesh, TOutputMesh>::PropagateConnectedWave()
           }
         }
       } // if visited
-    }   // for all cells in wave
+    } // for all cells in wave
 
-    tmpWave = m_Wave;
+    std::vector<IdentifierType> * tmpWave = m_Wave;
     m_Wave = m_Wave2;
     m_Wave2 = tmpWave;
     tmpWave->clear();

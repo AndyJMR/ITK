@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,12 +17,24 @@
  *=========================================================================*/
 #ifndef itkHexahedronCell_hxx
 #define itkHexahedronCell_hxx
-#include "itkHexahedronCell.h"
+#include "itkMath.h"
 #include "vnl/vnl_matrix_fixed.h"
 #include "vnl/algo/vnl_determinant.h"
 
+#include <algorithm> // For copy_n.
+
 namespace itk
 {
+
+// C++11 work-around for compile time minimize compatible with constexpr
+// https://stackoverflow.com/a/40285868/485602
+template <class T>
+constexpr T &
+hexahedron_constexpr_min(T & a, T & b)
+{
+  return a > b ? b : a;
+}
+
 /**
  * Standard CellInterface:
  */
@@ -42,7 +54,7 @@ template <typename TCellInterface>
 unsigned int
 HexahedronCell<TCellInterface>::GetDimension() const
 {
-  return Self::CellDimension;
+  return Self::CellDimension3D;
 }
 
 /**
@@ -61,8 +73,8 @@ HexahedronCell<TCellInterface>::GetNumberOfPoints() const
  * Get the number of boundary features of the given dimension.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::CellFeatureCount
-HexahedronCell<TCellInterface>::GetNumberOfBoundaryFeatures(int dimension) const
+auto
+HexahedronCell<TCellInterface>::GetNumberOfBoundaryFeatures(int dimension) const -> CellFeatureCount
 {
   switch (dimension)
   {
@@ -138,12 +150,7 @@ template <typename TCellInterface>
 void
 HexahedronCell<TCellInterface>::SetPointIds(PointIdConstIterator first)
 {
-  PointIdConstIterator ii(first);
-
-  for (unsigned int i = 0; i < Self::NumberOfPoints; ++i)
-  {
-    m_PointIds[i] = *ii++;
-  }
+  std::copy_n(first, Self::NumberOfPoints, m_PointIds.begin());
 }
 
 /**
@@ -182,8 +189,8 @@ HexahedronCell<TCellInterface>::SetPointId(int localId, PointIdentifier ptId)
  * Get a begin iterator to the list of point identifiers used by the cell.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::PointIdIterator
-HexahedronCell<TCellInterface>::PointIdsBegin()
+auto
+HexahedronCell<TCellInterface>::PointIdsBegin() -> PointIdIterator
 {
   return &m_PointIds[0];
 }
@@ -194,8 +201,8 @@ HexahedronCell<TCellInterface>::PointIdsBegin()
  * by the cell.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::PointIdConstIterator
-HexahedronCell<TCellInterface>::PointIdsBegin() const
+auto
+HexahedronCell<TCellInterface>::PointIdsBegin() const -> PointIdConstIterator
 {
   return &m_PointIds[0];
 }
@@ -205,8 +212,8 @@ HexahedronCell<TCellInterface>::PointIdsBegin() const
  * Get an end iterator to the list of point identifiers used by the cell.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::PointIdIterator
-HexahedronCell<TCellInterface>::PointIdsEnd()
+auto
+HexahedronCell<TCellInterface>::PointIdsEnd() -> PointIdIterator
 {
   return &m_PointIds[Self::NumberOfPoints - 1] + 1;
 }
@@ -217,8 +224,8 @@ HexahedronCell<TCellInterface>::PointIdsEnd()
  * by the cell.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::PointIdConstIterator
-HexahedronCell<TCellInterface>::PointIdsEnd() const
+auto
+HexahedronCell<TCellInterface>::PointIdsEnd() const -> PointIdConstIterator
 {
   return &m_PointIds[Self::NumberOfPoints - 1] + 1;
 }
@@ -228,8 +235,8 @@ HexahedronCell<TCellInterface>::PointIdsEnd() const
  * Get the number of vertices defining the hexahedron.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::CellFeatureCount
-HexahedronCell<TCellInterface>::GetNumberOfVertices() const
+auto
+HexahedronCell<TCellInterface>::GetNumberOfVertices() const -> CellFeatureCount
 {
   return Self::NumberOfVertices;
 }
@@ -239,8 +246,8 @@ HexahedronCell<TCellInterface>::GetNumberOfVertices() const
  * Get the number of edges defined for the hexahedron.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::CellFeatureCount
-HexahedronCell<TCellInterface>::GetNumberOfEdges() const
+auto
+HexahedronCell<TCellInterface>::GetNumberOfEdges() const -> CellFeatureCount
 {
   return Self::NumberOfEdges;
 }
@@ -250,8 +257,8 @@ HexahedronCell<TCellInterface>::GetNumberOfEdges() const
  * Get the number of faces defined for the hexahedron.
  */
 template <typename TCellInterface>
-typename HexahedronCell<TCellInterface>::CellFeatureCount
-HexahedronCell<TCellInterface>::GetNumberOfFaces() const
+auto
+HexahedronCell<TCellInterface>::GetNumberOfFaces() const -> CellFeatureCount
 {
   return Self::NumberOfFaces;
 }
@@ -313,35 +320,38 @@ HexahedronCell<TCellInterface>::GetFace(CellFeatureIdentifier faceId, FaceAutoPo
 /** Evaluate the position inside the cell */
 template <typename TCellInterface>
 bool
-HexahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
+HexahedronCell<TCellInterface>::EvaluatePosition(CoordinateType *          x,
                                                  PointsContainer *         points,
-                                                 CoordRepType *            closestPoint,
-                                                 CoordRepType              pcoord[],
+                                                 CoordinateType *          closestPoint,
+                                                 CoordinateType            pcoord[],
                                                  double *                  dist2,
                                                  InterpolationWeightType * weight)
 {
+  // Throw an exception if trying to EvaluatePosition for anything other than
+  // a 3D point or cell dimension. This implementation is hard-coded to 3D.
+  if ((Self::CellDimension3D != 3) || (Self::PointDimension3D != 3))
+  {
+    itkGenericExceptionMacro("ERROR: only 3D supported for HexahedronCell");
+    // return false;
+  }
+
   static constexpr int    ITK_HEX_MAX_ITERATION = 10;
   static constexpr double ITK_HEX_CONVERGED = 1.e-03;
   static constexpr double ITK_DIVERGED = 1.e6;
 
-  double                  params[Self::CellDimension];
-  double                  fcol[Self::CellDimension];
-  double                  rcol[Self::CellDimension];
-  double                  scol[Self::CellDimension];
-  double                  tcol[Self::CellDimension];
-  double                  d;
-  PointType               pt;
-  CoordRepType            derivs[Self::CellDimension * Self::NumberOfPoints];
+  CoordinateType          derivs[CellDimension3D * Self::NumberOfPoints]{ 0 };
   InterpolationWeightType weights[Self::NumberOfPoints];
 
   //  set initial position for Newton's method
-  int          subId = 0;
-  CoordRepType pcoords[Self::CellDimension];
+  int            subId{ 0 };
+  CoordinateType pcoords[CellDimension3D]{ 0.5, 0.5, 0.5 };
 
-  pcoords[0] = pcoords[1] = pcoords[2] = params[0] = params[1] = params[2] = 0.5;
+  // NOTE: Avoid compiler warning.  The code below only runs if PointType::Dimension == Self::PointDimension3D
+  constexpr unsigned int PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS =
+    hexahedron_constexpr_min(PointType::Dimension, Self::PointDimension3D);
 
   //  enter iteration loop
-  int converged = 0;
+  int converged{ 0 };
   for (int iteration = 0; !converged && (iteration < ITK_HEX_MAX_ITERATION); ++iteration)
   {
     //  calculate element interpolation functions and derivatives
@@ -349,14 +359,19 @@ HexahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
     this->InterpolationDerivs(pcoords, derivs);
 
     //  calculate newton functions
-    for (unsigned int i = 0; i < Self::CellDimension; ++i)
+    double fcol[Self::PointDimension3D];
+    double rcol[Self::PointDimension3D];
+    double scol[Self::PointDimension3D];
+    double tcol[Self::PointDimension3D];
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
     {
       fcol[i] = rcol[i] = scol[i] = tcol[i] = 0.0;
     }
+
     for (unsigned int i = 0; i < Self::NumberOfPoints; ++i)
     {
-      pt = points->GetElement(m_PointIds[i]);
-      for (unsigned int j = 0; j < Self::CellDimension; ++j)
+      PointType pt = points->GetElement(m_PointIds[i]);
+      for (unsigned int j = 0; j < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS; ++j)
       {
         fcol[j] += pt[j] * weights[i];
         rcol[j] += pt[j] * derivs[i];
@@ -365,51 +380,57 @@ HexahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
       }
     }
 
-    for (unsigned int i = 0; i < Self::CellDimension; i++)
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
     {
       fcol[i] -= x[i];
     }
 
+    constexpr unsigned int HARD_CODED_POINT_DIM{ 3 }; // This variable is used to
+    static_assert(Self::PointDimension3D == HARD_CODED_POINT_DIM,
+                  "ERROR: Self::PointDimension3D does not equal HARD_CODED_POINT_DIM (i.e. 3).");
     //  compute determinants and generate improvements
-    vnl_matrix_fixed<CoordRepType, 3, Self::CellDimension> mat;
-    for (unsigned int i = 0; i < Self::CellDimension; ++i)
+    vnl_matrix_fixed<CoordinateType, HARD_CODED_POINT_DIM, CellDimension3D> mat;
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
     {
       mat.put(0, i, rcol[i]);
       mat.put(1, i, scol[i]);
       mat.put(2, i, tcol[i]);
     }
 
-    d = vnl_determinant(mat);
+    // ONLY 3x3 determinants are supported.
+    const double d = vnl_determinant(mat);
+    // spell-check-disable
     // d=vtkMath::Determinant3x3(rcol,scol,tcol);
-    if (std::abs(d) < 1.e-20)
+    // spell-check-enable
+    if (itk::Math::abs(d) < 1.e-20)
     {
       return false;
     }
 
-    vnl_matrix_fixed<CoordRepType, 3, Self::CellDimension> mat1;
-    for (unsigned int i = 0; i < Self::CellDimension; ++i)
+    vnl_matrix_fixed<CoordinateType, HARD_CODED_POINT_DIM, CellDimension3D> mat1;
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
     {
       mat1.put(0, i, fcol[i]);
       mat1.put(1, i, scol[i]);
       mat1.put(2, i, tcol[i]);
     }
 
-    vnl_matrix_fixed<CoordRepType, 3, Self::CellDimension> mat2;
-    for (unsigned int i = 0; i < Self::CellDimension; ++i)
+    vnl_matrix_fixed<CoordinateType, HARD_CODED_POINT_DIM, CellDimension3D> mat2;
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
     {
       mat2.put(0, i, rcol[i]);
       mat2.put(1, i, fcol[i]);
       mat2.put(2, i, tcol[i]);
     }
 
-    vnl_matrix_fixed<CoordRepType, 3, Self::CellDimension> mat3;
-    for (unsigned int i = 0; i < Self::CellDimension; ++i)
+    vnl_matrix_fixed<CoordinateType, HARD_CODED_POINT_DIM, CellDimension3D> mat3;
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
     {
       mat3.put(0, i, rcol[i]);
       mat3.put(1, i, scol[i]);
       mat3.put(2, i, fcol[i]);
     }
-
+    double params[Self::CellDimension3D]{ 0.5, 0.5, 0.5 };
     pcoords[0] = params[0] - vnl_determinant(mat1) / d;
     pcoords[1] = params[1] - vnl_determinant(mat2) / d;
     pcoords[2] = params[2] - vnl_determinant(mat3) / d;
@@ -422,18 +443,18 @@ HexahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
     }
 
     //  check for convergence
-    if (((std::abs(pcoords[0] - params[0])) < ITK_HEX_CONVERGED) &&
-        ((std::abs(pcoords[1] - params[1])) < ITK_HEX_CONVERGED) &&
-        ((std::abs(pcoords[2] - params[2])) < ITK_HEX_CONVERGED))
+    if (((itk::Math::abs(pcoords[0] - params[0])) < ITK_HEX_CONVERGED) &&
+        ((itk::Math::abs(pcoords[1] - params[1])) < ITK_HEX_CONVERGED) &&
+        ((itk::Math::abs(pcoords[2] - params[2])) < ITK_HEX_CONVERGED))
     {
       converged = 1;
     }
 
     // Test for bad divergence (S.Hirschberg 11.12.2001)
-    else if ((std::abs(pcoords[0]) > ITK_DIVERGED) || (std::abs(pcoords[1]) > ITK_DIVERGED) ||
-             (std::abs(pcoords[2]) > ITK_DIVERGED))
+    else if ((itk::Math::abs(pcoords[0]) > ITK_DIVERGED) || (itk::Math::abs(pcoords[1]) > ITK_DIVERGED) ||
+             (itk::Math::abs(pcoords[2]) > ITK_DIVERGED))
     {
-      return -1;
+      return false;
     }
 
     //  if not converged, repeat
@@ -454,9 +475,12 @@ HexahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   this->InterpolationFunctions(pcoords, weights);
 
+  constexpr unsigned int HARD_CODED_WEIGHTS_DIM{ 8 };
+  static_assert(Self::NumberOfPoints == HARD_CODED_WEIGHTS_DIM,
+                "ERROR: Self::NumberOfPoints does not equal HARD_CODED_WEIGHTS_DIM (i.e. 8)");
   if (weight)
   {
-    for (unsigned int i = 0; i < 8; ++i)
+    for (unsigned int i = 0; i < HARD_CODED_WEIGHTS_DIM; ++i)
     {
       weight[i] = weights[i];
     }
@@ -474,119 +498,192 @@ HexahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
     }
     return true;
   }
-  else
-  {
-    CoordRepType pc[Self::CellDimension], w[Self::NumberOfPoints];
-    if (closestPoint)
-    {
-      for (unsigned int i = 0; i < Self::CellDimension; ++i) // only approximate, not really true
-                                                             // for warped hexa
-      {
-        if (pcoords[i] < 0.0)
-        {
-          pc[i] = 0.0;
-        }
-        else if (pcoords[i] > 1.0)
-        {
-          pc[i] = 1.0;
-        }
-        else
-        {
-          pc[i] = pcoords[i];
-        }
-      }
-      this->EvaluateLocation(subId, points, pc, closestPoint, (InterpolationWeightType *)w);
 
-      *dist2 = 0;
-      for (unsigned int i = 0; i < Self::CellDimension; ++i)
+  CoordinateType pc[CellDimension3D];
+  if (closestPoint)
+  {
+    for (unsigned int i = 0; i < CellDimension3D; ++i) // only approximate, not really true
+                                                       // for warped hexa
+    {
+      if (pcoords[i] < 0.0)
       {
-        *dist2 += (closestPoint[i] - x[i]) * (closestPoint[i] - x[i]);
+        pc[i] = 0.0;
+      }
+      else if (pcoords[i] > 1.0)
+      {
+        pc[i] = 1.0;
+      }
+      else
+      {
+        pc[i] = pcoords[i];
       }
     }
-    return false;
+    CoordinateType w[Self::NumberOfPoints];
+    this->EvaluateLocation(subId, points, pc, closestPoint, (InterpolationWeightType *)w);
+
+    *dist2 = 0;
+    for (unsigned int i = 0; i < Self::PointDimension3D; ++i)
+    {
+      *dist2 += (closestPoint[i] - x[i]) * (closestPoint[i] - x[i]);
+    }
+  }
+  return false;
+}
+
+/** Compute iso-parametric interpolation functions */
+template <typename TCellInterface>
+void
+HexahedronCell<TCellInterface>::InterpolationFunctions(CoordinateType          pcoords[Self::CellDimension],
+                                                       InterpolationWeightType sf[Self::NumberOfPoints])
+{
+  // Throw an exception if trying to EvaluatePosition for anything other than
+  // a 3D point or cell dimension. This implementation is hard-coded to 3D.
+  if ((Self::CellDimension3D != 3) || (Self::PointDimension3D != 3))
+  {
+    itkGenericExceptionMacro("ERROR: only 3D supported for HexahedronCell");
+    // return false;
+  }
+  else
+  {
+    CoordinateType pcoords3D[Self::CellDimension3D]{ 0 };
+    // NOTE: Avoid compiler warning.  The code below only runs if PointType::Dimension == Self::PointDimension3D
+    constexpr unsigned int PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS =
+      hexahedron_constexpr_min(PointType::Dimension, Self::PointDimension3D);
+    for (unsigned int k = 0; k < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS; ++k)
+    {
+      pcoords3D[k] = pcoords[k];
+    }
+
+    const double rm = 1. - pcoords3D[0];
+    const double sm = 1. - pcoords3D[1];
+    const double tm = 1. - pcoords3D[2];
+
+    sf[0] = rm * sm * tm;
+    sf[1] = pcoords3D[0] * sm * tm;
+    sf[2] = pcoords3D[0] * pcoords3D[1] * tm;
+    sf[3] = rm * pcoords3D[1] * tm;
+    sf[4] = rm * sm * pcoords3D[2];
+    sf[5] = pcoords3D[0] * sm * pcoords3D[2];
+    sf[6] = pcoords3D[0] * pcoords3D[1] * pcoords3D[2];
+    sf[7] = rm * pcoords3D[1] * pcoords3D[2];
+
+    for (unsigned int k = 0; k < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS; ++k)
+    {
+      pcoords[k] = pcoords3D[k];
+    }
   }
 }
 
 /** Compute iso-parametric interpolation functions */
 template <typename TCellInterface>
 void
-HexahedronCell<TCellInterface>::InterpolationFunctions(CoordRepType            pcoords[Self::CellDimension],
-                                                       InterpolationWeightType sf[Self::NumberOfPoints])
+HexahedronCell<TCellInterface>::InterpolationDerivs(CoordinateType pcoords[Self::CellDimension],
+                                                    CoordinateType derivs[Self::CellDimension * Self::NumberOfPoints])
 {
-  const double rm = 1. - pcoords[0];
-  const double sm = 1. - pcoords[1];
-  const double tm = 1. - pcoords[2];
+  // Throw an exception if trying to EvaluatePosition for anything other than
+  // a 3D point or cell dimension. This implementation is hard-coded to 3D.
+  if ((Self::CellDimension3D != 3) || (Self::PointDimension3D != 3))
+  {
+    itkGenericExceptionMacro("ERROR: only 3D supported for HexahedronCell");
+    // return false;
+  }
+  else
+  {
 
-  sf[0] = rm * sm * tm;
-  sf[1] = pcoords[0] * sm * tm;
-  sf[2] = pcoords[0] * pcoords[1] * tm;
-  sf[3] = rm * pcoords[1] * tm;
-  sf[4] = rm * sm * pcoords[2];
-  sf[5] = pcoords[0] * sm * pcoords[2];
-  sf[6] = pcoords[0] * pcoords[1] * pcoords[2];
-  sf[7] = rm * pcoords[1] * pcoords[2];
+    CoordinateType pcoords3D[Self::CellDimension3D]{ 0 };
+    CoordinateType derivs3D[Self::CellDimension3D * Self::NumberOfPoints]{ 0 };
+    // NOTE: Avoid compiler warning.  The code below only runs if PointType::Dimension == Self::PointDimension3D
+    constexpr unsigned int PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS =
+      hexahedron_constexpr_min(PointType::Dimension, Self::PointDimension3D);
+    for (unsigned int k = 0; k < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS; ++k)
+    {
+      pcoords3D[k] = pcoords[k];
+    }
+    for (unsigned int k = 0; k < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS * Self::NumberOfPoints; ++k)
+    {
+      derivs3D[k] = derivs[k];
+    }
+
+    const double rm = 1. - pcoords3D[0];
+    const double sm = 1. - pcoords3D[1];
+    const double tm = 1. - pcoords3D[2];
+
+    // r-derivatives
+    derivs3D[0] = -sm * tm;
+    derivs3D[1] = sm * tm;
+    derivs3D[2] = pcoords3D[1] * tm;
+    derivs3D[3] = -pcoords3D[1] * tm;
+    derivs3D[4] = -sm * pcoords3D[2];
+    derivs3D[5] = sm * pcoords3D[2];
+    derivs3D[6] = pcoords3D[1] * pcoords3D[2];
+    derivs3D[7] = -pcoords3D[1] * pcoords3D[2];
+
+    // s-derivatives
+    derivs3D[8] = -rm * tm;
+    derivs3D[9] = -pcoords3D[0] * tm;
+    derivs3D[10] = pcoords3D[0] * tm;
+    derivs3D[11] = rm * tm;
+    derivs3D[12] = -rm * pcoords3D[2];
+    derivs3D[13] = -pcoords3D[0] * pcoords3D[2];
+    derivs3D[14] = pcoords3D[0] * pcoords3D[2];
+    derivs3D[15] = rm * pcoords3D[2];
+
+    // t-derivatives
+    derivs3D[16] = -rm * sm;
+    derivs3D[17] = -pcoords3D[0] * sm;
+    derivs3D[18] = -pcoords3D[0] * pcoords3D[1];
+    derivs3D[19] = -rm * pcoords3D[1];
+    derivs3D[20] = rm * sm;
+    derivs3D[21] = pcoords3D[0] * sm;
+    derivs3D[22] = pcoords3D[0] * pcoords3D[1];
+    derivs3D[23] = rm * pcoords3D[1];
+
+    for (unsigned int k = 0; k < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS; ++k)
+    {
+      pcoords[k] = pcoords3D[k];
+    }
+    for (unsigned int k = 0; k < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS * Self::NumberOfPoints; ++k)
+    {
+      derivs[k] = derivs3D[k];
+    }
+  }
 }
 
-/** Compute iso-parametric interpolation functions */
-template <typename TCellInterface>
-void
-HexahedronCell<TCellInterface>::InterpolationDerivs(CoordRepType pcoords[Self::CellDimension],
-                                                    CoordRepType derivs[Self::CellDimension * Self::NumberOfPoints])
-{
-  const double rm = 1. - pcoords[0];
-  const double sm = 1. - pcoords[1];
-  const double tm = 1. - pcoords[2];
-
-  // r-derivatives
-  derivs[0] = -sm * tm;
-  derivs[1] = sm * tm;
-  derivs[2] = pcoords[1] * tm;
-  derivs[3] = -pcoords[1] * tm;
-  derivs[4] = -sm * pcoords[2];
-  derivs[5] = sm * pcoords[2];
-  derivs[6] = pcoords[1] * pcoords[2];
-  derivs[7] = -pcoords[1] * pcoords[2];
-
-  // s-derivatives
-  derivs[8] = -rm * tm;
-  derivs[9] = -pcoords[0] * tm;
-  derivs[10] = pcoords[0] * tm;
-  derivs[11] = rm * tm;
-  derivs[12] = -rm * pcoords[2];
-  derivs[13] = -pcoords[0] * pcoords[2];
-  derivs[14] = pcoords[0] * pcoords[2];
-  derivs[15] = rm * pcoords[2];
-
-  // t-derivatives
-  derivs[16] = -rm * sm;
-  derivs[17] = -pcoords[0] * sm;
-  derivs[18] = -pcoords[0] * pcoords[1];
-  derivs[19] = -rm * pcoords[1];
-  derivs[20] = rm * sm;
-  derivs[21] = pcoords[0] * sm;
-  derivs[22] = pcoords[0] * pcoords[1];
-  derivs[23] = rm * pcoords[1];
-}
 
 /** Evaluate the location inside the cell */
 template <typename TCellInterface>
 void
 HexahedronCell<TCellInterface>::EvaluateLocation(int &                     itkNotUsed(subId),
                                                  PointsContainer *         points,
-                                                 CoordRepType              pcoords[Self::CellDimension],
-                                                 CoordRepType              x[Self::CellDimension],
+                                                 CoordinateType            pcoords[Self::CellDimension],
+                                                 CoordinateType            x[Self::CellDimension],
                                                  InterpolationWeightType * weights)
 {
-  this->InterpolationFunctions(pcoords, weights);
-  std::fill_n(x, Self::CellDimension, 0.0);
-  for (unsigned int i = 0; i < Self::NumberOfPoints; i++)
+  // Throw an exception if trying to EvaluatePosition for anything other than
+  // a 3D point or cell dimension. This implementation is hard-coded to 3D.
+  if ((Self::CellDimension3D != 3) || (Self::PointDimension3D != 3))
   {
-    PointType pt = points->GetElement(m_PointIds[i]);
+    itkGenericExceptionMacro("ERROR: only 3D supported for HexahedronCell");
+    // return false;
+  }
+  else
+  {
 
-    for (unsigned int j = 0; j < Self::CellDimension; j++)
+    this->InterpolationFunctions(pcoords, weights);
+    std::fill_n(x, Self::CellDimension3D, 0.0);
+
+    // NOTE: Avoid compiler warning.  The code below only runs if PointType::Dimension == Self::PointDimension3D
+    constexpr unsigned int PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS =
+      hexahedron_constexpr_min(PointType::Dimension, Self::PointDimension3D);
+    for (unsigned int i = 0; i < Self::NumberOfPoints; ++i)
     {
-      const CoordRepType t = pt[j] * weights[i];
-      x[j] += t;
+      const PointType pt{ points->GetElement(m_PointIds[i]) };
+
+      for (unsigned int j = 0; j < PREVENT_OVERRUN_OF_INVALID_INSTANTIATIONS; ++j)
+      {
+        const CoordinateType t = pt[j] * weights[i];
+        x[j] += t;
+      }
     }
   }
 }

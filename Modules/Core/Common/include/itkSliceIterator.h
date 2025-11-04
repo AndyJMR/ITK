@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,9 +37,8 @@ namespace itk
  * operator[] method.
  *
  * References:
- * Modelled after a slice iterator proposed by Bjarne Stroustrup
- * in C++ Programming Language, Third Edition. Bjarne Stroustrup.  Addison
- * Wesley, Reading, MA. 1997.
+ * Modeled after a slice iterator proposed by Bjarne Stroustrup
+ * in \cite stroustrup1997.
  *
  * \ingroup Iterators
  * \ingroup ITKCommon
@@ -51,7 +50,6 @@ public:
   /** Constructor. */
   SliceIterator(TContainer * n, std::slice s)
     : m_ContainerPointer(n)
-    , m_Pos(0)
     , m_Slice(s)
   {}
 
@@ -79,7 +77,7 @@ public:
   SliceIterator
   operator++()
   {
-    m_Pos++;
+    ++m_Pos;
     return *this;
   }
 
@@ -89,39 +87,42 @@ public:
   {
     SliceIterator ans = *this;
 
-    m_Pos++;
+    ++m_Pos;
     return ans;
   }
 
   /** Returns the element at position n of the slice. Sets the
    * iterator to point to position n. */
-  TPixel & operator[](OffsetValueType n) { return this->Loc(m_Pos = n); }
+  TPixel &
+  operator[](OffsetValueType n)
+  {
+    return this->Loc(m_Pos = n);
+  }
 
   /** Dereferences the iterator, returning the value that it points
    * to. */
-  TPixel & operator*() { return Loc(m_Pos); }
+  TPixel &
+  operator*()
+  {
+    return Loc(m_Pos);
+  }
 
   /** Returns the logical && of the boolean == of two slice iterator positions,
    * stride, and start locations. */
   bool
-  operator==(const SliceIterator & orig)
+  operator==(const SliceIterator & orig) const
   {
     return orig.m_Pos == this->m_Pos && orig.m_Slice.stride() == this->m_Slice.stride() &&
            orig.m_Slice.start() == this->m_Slice.start();
   }
 
-  /** Returns the logical inverse of the boolean == of two slice iterators. */
-  bool
-  operator!=(const SliceIterator & orig)
-  {
-    return !operator==(orig);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(SliceIterator);
 
   /** Returns the boolean < of two slice iterator positions.  Result
    * is only true if the slice iterators have the same stride and
    * start location. */
   bool
-  operator<(const SliceIterator & orig)
+  operator<(const SliceIterator & orig) const
   {
     return this->m_Pos < orig.m_Pos && this->m_Slice.stride() == orig.m_Slice.stride() &&
            this->m_Slice.start() == orig.m_Slice.start();
@@ -129,7 +130,7 @@ public:
 
 private:
   /** Returns the value located at position n of the slice. */
-  TPixel &
+  [[nodiscard]] TPixel &
   Loc(OffsetValueType n) const
   {
     const auto start = static_cast<OffsetValueType>(m_Slice.start());
@@ -142,7 +143,7 @@ private:
   TContainer * m_ContainerPointer;
 
   /** Current position within the slice. */
-  OffsetValueType m_Pos;
+  OffsetValueType m_Pos{ 0 };
 
   /** Slice structure information. */
   std::slice m_Slice;

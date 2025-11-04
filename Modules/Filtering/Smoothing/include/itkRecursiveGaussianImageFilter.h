@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,19 +23,43 @@
 
 namespace itk
 {
-/**\class EnumGaussianOrderType
+/** \class RecursiveGaussianImageFilterEnums
+ * \brief Contains all enum classes used by RecursiveGaussianImageFilter class.
  * \ingroup ITKSmoothing
- * Enum type that indicates if the filter applies the equivalent operation
-   of convolving with a gaussian, first derivative of a gaussian or the
-   second derivative of a gaussian.  */
-enum class EnumGaussianOrderType : uint8_t
+ */
+class RecursiveGaussianImageFilterEnums
 {
-  ZeroOrder,
-  FirstOrder,
-  SecondOrder
+public:
+  /** \class GaussianOrder
+* \ingroup ITKSmoothing
+* Enum type that indicates if the filter applies the equivalent operation
+of convolving with a gaussian, first derivative of a gaussian or the
+second derivative of a gaussian.  */
+  enum class GaussianOrder : uint8_t
+  {
+    ZeroOrder = 0,
+    FirstOrder = 1,
+    SecondOrder = 2
+  };
 };
+// Define how to print enumeration
+extern ITKSmoothing_EXPORT std::ostream &
+                           operator<<(std::ostream & out, const RecursiveGaussianImageFilterEnums::GaussianOrder value);
 
-/** \class RecursiveGaussianImageFilter
+using GaussianOrderEnum = RecursiveGaussianImageFilterEnums::GaussianOrder;
+#if !defined(ITK_LEGACY_REMOVE)
+/** Enables backwards compatibility for enum values */
+using OrderEnumType = GaussianOrderEnum;
+using EnumGaussianOrderType = GaussianOrderEnum;
+// We need to expose the enum values at the class level
+// for backwards compatibility
+static constexpr GaussianOrderEnum ZeroOrder = GaussianOrderEnum::ZeroOrder;
+static constexpr GaussianOrderEnum FirstOrder = GaussianOrderEnum::FirstOrder;
+static constexpr GaussianOrderEnum SecondOrder = GaussianOrderEnum::SecondOrder;
+#endif
+
+/**
+ * \class RecursiveGaussianImageFilter
  * \brief Base class for computing IIR convolution with an approximation of a  Gaussian kernel.
  *
  *    \f[
@@ -45,17 +69,13 @@ enum class EnumGaussianOrderType : uint8_t
  * RecursiveGaussianImageFilter is the base class for recursive filters that
  * approximate convolution with the Gaussian kernel.
  * This class implements the recursive filtering
- * method proposed by R.Deriche in IEEE-PAMI
- * Vol.12, No.1, January 1990, pp 78-87,
- * "Fast Algorithms for Low-Level Vision"
+ * method proposed by R.Deriche in \cite deriche1990.
  *
  * Details of the implementation are described in the technical report:
  * R. Deriche, "Recursively Implementing The Gaussian and Its Derivatives",
  * INRIA, 1993, ftp://ftp.inria.fr/INRIA/tech-reports/RR/RR-1893.ps.gz
  *
- * Further improvements of the algorithm are described in:
- * G. Farneback & C.-F. Westin, "On Implementation of Recursive Gaussian
- * Filters", so far unpublished.
+ * Further improvements of the algorithm are described in \cite farneback2006.
  *
  * As compared to itk::DiscreteGaussianImageFilter, this filter tends
  * to be faster for large kernels, and it can take the derivative
@@ -75,7 +95,7 @@ template <typename TInputImage, typename TOutputImage = TInputImage>
 class ITK_TEMPLATE_EXPORT RecursiveGaussianImageFilter : public RecursiveSeparableImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RecursiveGaussianImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(RecursiveGaussianImageFilter);
 
   /** Standard class type aliases. */
   using Self = RecursiveGaussianImageFilter;
@@ -83,34 +103,36 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  using RealType = typename Superclass::RealType;
-  using ScalarRealType = typename Superclass::ScalarRealType;
+  using typename Superclass::RealType;
+  using typename Superclass::ScalarRealType;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Type macro that defines a name for this class */
-  itkTypeMacro(RecursiveGaussianImageFilter, RecursiveSeparableImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RecursiveGaussianImageFilter);
 
   /** Set/Get the Sigma, measured in world coordinates, of the Gaussian
    * kernel.  The default is 1.0. An exception will be generated if
    * the Sigma value is less than or equal to zero.
    */
+  /** @ITKStartGrouping */
   itkGetConstMacro(Sigma, ScalarRealType);
   itkSetMacro(Sigma, ScalarRealType);
-
-  /** Enables backwards compatibility for enum values */
-  using OrderEnumType = EnumGaussianOrderType;
-#if !defined(ITK_LEGACY_REMOVE)
-  // We need to expose the enum values at the class level
-  // for backwards compatibility
-  static constexpr OrderEnumType ZeroOrder = OrderEnumType::ZeroOrder;
-  static constexpr OrderEnumType FirstOrder = OrderEnumType::FirstOrder;
-  static constexpr OrderEnumType SecondOrder = OrderEnumType::SecondOrder;
-#endif
-
+  /** @ITKEndGrouping */
   /** Type of the output image */
   using OutputImageType = TOutputImage;
+
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Enables backwards compatibility for enum values */
+  using OrderEnumType = GaussianOrderEnum;
+  using EnumGaussianOrderType = GaussianOrderEnum;
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr GaussianOrderEnum ZeroOrder = GaussianOrderEnum::ZeroOrder;
+  static constexpr GaussianOrderEnum FirstOrder = GaussianOrderEnum::FirstOrder;
+  static constexpr GaussianOrderEnum SecondOrder = GaussianOrderEnum::SecondOrder;
+#endif
 
   /** Set/Get the flag for normalizing the gaussian over scale-space.
 
@@ -153,6 +175,7 @@ public:
      */
   itkSetMacro(NormalizeAcrossScale, bool);
   itkGetConstMacro(NormalizeAcrossScale, bool);
+  itkBooleanMacro(NormalizeAcrossScale);
 
   /** Set/Get the Order of the Gaussian to convolve with.
       \li ZeroOrder is equivalent to convolving with a Gaussian.  This
@@ -160,9 +183,10 @@ public:
       \li FirstOrder is equivalent to convolving with the first derivative of a Gaussian.
       \li SecondOrder is equivalent to convolving with the second derivative of a Gaussian.
     */
-  itkSetMacro(Order, OrderEnumType);
-  itkGetConstMacro(Order, OrderEnumType);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(Order, GaussianOrderEnum);
+  itkGetConstMacro(Order, GaussianOrderEnum);
+  /** @ITKEndGrouping */
   /** Explicitly set a zeroth order derivative. */
   void
   SetZeroOrder();
@@ -191,7 +215,7 @@ protected:
   /* See superclass for doxygen. This method adds the additional check
    * that sigma is greater than zero. */
   void
-  VerifyPreconditions() ITKv5_CONST override;
+  VerifyPreconditions() const override;
 
 private:
   /** Compute the N coefficients in the recursive filter. */
@@ -230,18 +254,13 @@ private:
   ComputeRemainingCoefficients(bool symmetric);
 
   /** Sigma of the gaussian kernel. */
-  ScalarRealType m_Sigma;
+  ScalarRealType m_Sigma{};
 
   /** Normalize the image across scale space */
-  bool m_NormalizeAcrossScale;
+  bool m_NormalizeAcrossScale{};
 
-  OrderEnumType m_Order;
+  GaussianOrderEnum m_Order{};
 };
-
-/** Define how to print enumerations */
-extern ITKSmoothing_EXPORT std::ostream &
-                           operator<<(std::ostream & out, const EnumGaussianOrderType value);
-
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

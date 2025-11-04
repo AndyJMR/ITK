@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,8 +32,8 @@ itkGrayscaleConnectedClosingImageFilterTest(int argc, char * argv[])
   if (argc < 5)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << itkNameOfTestExecutableMacro(argv) << "  inputImageFile  ";
-    std::cerr << " outputImageFile seedX seedY " << std::endl;
+    std::cerr << itkNameOfTestExecutableMacro(argv) << " inputImageFile outputImageFile seedX seedY fullyConnected"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -42,7 +42,7 @@ itkGrayscaleConnectedClosingImageFilterTest(int argc, char * argv[])
   //  The following code defines the input and output pixel types and their
   //  associated image types.
   //
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using InputPixelType = unsigned char;
   using OutputPixelType = unsigned char;
@@ -52,38 +52,49 @@ itkGrayscaleConnectedClosingImageFilterTest(int argc, char * argv[])
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
   using WriteImageType = itk::Image<WritePixelType, Dimension>;
 
-
-  // readers/writers
-  using ReaderType = itk::ImageFileReader<InputImageType>;
-  using WriterType = itk::ImageFileWriter<WriteImageType>;
-
-  // define the connected closing filter
+  // Define the connected closing filter
   using ConnectedClosingFilterType = itk::GrayscaleConnectedClosingImageFilter<InputImageType, OutputImageType>;
 
-
-  // Creation of Reader and Writer filters
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
   // Create the filter
-  ConnectedClosingFilterType::Pointer connectedClosing = ConnectedClosingFilterType::New();
-  itk::SimpleFilterWatcher            watcher(connectedClosing, "connectedClosing");
+  auto connectedClosing = ConnectedClosingFilterType::New();
 
-  // Setup the input and output files
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(connectedClosing, GrayscaleConnectedClosingImageFilter, ImageToImageFilter);
+
+
+  const itk::SimpleFilterWatcher watcher(connectedClosing, "connectedClosing");
+
+  using ReaderType = itk::ImageFileReader<InputImageType>;
+  auto reader = ReaderType::New();
+
   reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
 
-  // Setup the connectedopening method
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
+
+
+  // Set up the ConnectedClosing filter
+  auto fullyConnected = static_cast<bool>(std::stoi(argv[5]));
+  ITK_TEST_SET_GET_BOOLEAN(connectedClosing, FullyConnected, fullyConnected);
+
   connectedClosing->SetInput(reader->GetOutput());
 
   InputImageType::IndexType seed;
   seed[0] = std::stoi(argv[3]);
   seed[1] = std::stoi(argv[4]);
   connectedClosing->SetSeed(seed);
+  ITK_TEST_SET_GET_VALUE(seed, connectedClosing->GetSeed());
 
-  // Run the filter
+  ITK_TRY_EXPECT_NO_EXCEPTION(connectedClosing->Update());
+
+
+  using WriterType = itk::ImageFileWriter<WriteImageType>;
+  auto writer = WriterType::New();
+
+  writer->SetFileName(argv[2]);
   writer->SetInput(connectedClosing->GetOutput());
-  writer->Update();
 
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains a factory to create transforms
-from a string identifier.")
+set(
+  DOCUMENTATION
+  "This module contains a factory to create transforms
+from a string identifier."
+)
 
-itk_module(ITKTransformFactory
+itk_module(
+  ITKTransformFactory
   DEPENDS
     ITKCommon
     ITKTransform
@@ -9,6 +13,5 @@ itk_module(ITKTransformFactory
     ITKDisplacementField
   TEST_DEPENDS
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

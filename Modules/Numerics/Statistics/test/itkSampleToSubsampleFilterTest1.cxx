@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,18 +20,14 @@
 #include "itkListSample.h"
 #include "itkSampleToSubsampleFilter.h"
 
-namespace itk
-{
-namespace Statistics
-{
-namespace itkSampleToSubsampleFilter1Namespace
+namespace itk::Statistics::itkSampleToSubsampleFilter1Namespace
 {
 
 template <typename TSample>
 class SubsamplerTester : public SampleToSubsampleFilter<TSample>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SubsamplerTester);
+  ITK_DISALLOW_COPY_AND_MOVE(SubsamplerTester);
 
   /** Standard class type aliases. */
   using Self = SubsamplerTester;
@@ -39,8 +35,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Standard macros */
-  itkTypeMacro(SubsamplerTester, SampleToSubsampleFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SubsamplerTester);
   itkNewMacro(Self);
 
 protected:
@@ -60,16 +56,14 @@ protected:
 private:
 };
 
-} // namespace itkSampleToSubsampleFilter1Namespace
-} // namespace Statistics
-} // namespace itk
+} // namespace itk::Statistics::itkSampleToSubsampleFilter1Namespace
 
 
 int
 itkSampleToSubsampleFilterTest1(int, char *[])
 {
 
-  constexpr unsigned int MeasurementVectorSize = 17;
+  constexpr unsigned int MeasurementVectorSize{ 17 };
 
   using MeasurementVectorType = itk::FixedArray<float, MeasurementVectorSize>;
 
@@ -78,9 +72,9 @@ itkSampleToSubsampleFilterTest1(int, char *[])
   using FilterType = itk::Statistics::itkSampleToSubsampleFilter1Namespace::SubsamplerTester<SampleType>;
 
 
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   // Test GetInput() before setting the input
   if (filter->GetInput() != nullptr)

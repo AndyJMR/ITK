@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class FastChamferDistanceImageFilter
+/**
+ * \class FastChamferDistanceImageFilter
  * \brief This class compute the signed (positive and negative) chamfer distance in a narrow band
  *
  * \par OVERVIEW
@@ -45,7 +46,10 @@ namespace itk
  * Fast and Accurate Redistancing for Level Set Methods
  * `Krissian K. and Westin C.F.',
  * EUROCAST NeuroImaging Workshop Las Palmas Spain,
- * Ninth International Conference on Computer Aided Systems Theory , pages 48-51, Feb 2003.
+ * Ninth International Conference on Computer Aided Systems Theory ,
+ * pages 48-51, Feb 2003.
+ * NOTE: Attribution is incorrect, the manuscript does not appear to be
+ * part of the EUROCAST'03 proceedings (https://doi.org/10.1007/b13239).
  *
  * \ingroup ImageFeatureExtraction
  * \ingroup ITKDistanceMap
@@ -55,7 +59,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT FastChamferDistanceImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FastChamferDistanceImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(FastChamferDistanceImageFilter);
 
   /** Standard class type aliases. */
   using Self = FastChamferDistanceImageFilter;
@@ -66,8 +70,8 @@ public:
   /** Method for creation through the object factory */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(FastChamferDistanceImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FastChamferDistanceImageFilter);
 
   /** Type for input image. */
   using InputImageType = TInputImage;
@@ -105,13 +109,15 @@ public:
   using WeightsType = FixedArray<float, ImageDimension>;
 
   /** coefficients of the Chamfer distance for each kind of neighbor. */
+  /** @ITKStartGrouping */
   itkSetMacro(Weights, WeightsType);
   itkGetConstReferenceMacro(Weights, WeightsType);
-
+  /** @ITKEndGrouping */
   /** Maximal computed distance */
+  /** @ITKStartGrouping */
   itkSetMacro(MaximumDistance, float);
   itkGetConstMacro(MaximumDistance, float);
-
+  /** @ITKEndGrouping */
   /** */
   void
   SetRegionToProcess(const RegionType & r);
@@ -125,8 +131,6 @@ public:
   NarrowBandPointer
   GetNarrowBand() const;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<ImageDimension, OutputImageDimension>));
   itkConceptMacro(SameTypeCheck, (Concept::SameType<PixelType, typename TOutputImage::PixelType>));
   itkConceptMacro(FloatConvertibleToPixelTypeCheck, (Concept::Convertible<float, PixelType>));
@@ -136,8 +140,6 @@ public:
   itkConceptMacro(PixelTypeFloatAdditiveOperatorsCheck, (Concept::AdditiveOperators<PixelType, float, float>));
   itkConceptMacro(FloatGreaterThanPixelTypeCheck, (Concept::GreaterThanComparable<float, PixelType>));
   itkConceptMacro(FloatLessThanPixelTypeCheck, (Concept::LessThanComparable<float, PixelType>));
-  // End concept checking
-#endif
 
 protected:
   FastChamferDistanceImageFilter();
@@ -156,15 +158,15 @@ protected:
   GenerateData() override;
 
 private:
-  float m_MaximumDistance;
+  float m_MaximumDistance{};
 
   /** coefficients of the Chamfer distance for each kind of neighbor. */
-  WeightsType m_Weights;
+  WeightsType m_Weights{};
 
-  NarrowBandPointer m_NarrowBand;
+  NarrowBandPointer m_NarrowBand{};
 
   /** Region in the image to process.  */
-  RegionType m_RegionToProcess;
+  RegionType m_RegionToProcess{};
 }; // end of FastChamferDistanceImageFilter class
 } // end namespace itk
 

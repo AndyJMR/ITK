@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 #include "itkIntTypes.h"
 #include "itkSingleValuedNonLinearVnlOptimizer.h"
 #include "ITKOptimizersExport.h"
+#include <memory> // For unique_ptr.
 
 namespace itk
 {
@@ -39,23 +40,12 @@ class ITK_FORWARD_EXPORT LBFGSBOptimizerHelper;
  *
  * This class is a wrapper for converted Fortran code for performing limited
  * memory Broyden Fletcher Goldfarb Shannon minimization with simple bounds.
- * The algorithm mininizes a nonlinear function f(x) of n variables subject to
+ * The algorithm minimizes a nonlinear function f(x) of n variables subject to
  * simple bound constraints of l <= x <= u.
  *
  * See also the documentation in Numerics/lbfgsb.c
  *
- * References:
- *
- * [1] R. H. Byrd, P. Lu and J. Nocedal.
- * A Limited Memory Algorithm for Bound Constrained Optimization, (1995),
- * SIAM Journal on Scientific and Statistical Computing ,
- * 16, 5, pp. 1190-1208.
- *
- * [2] C. Zhu, R. H. Byrd and J. Nocedal.
- * L-BFGS-B: Algorithm 778: L-BFGS-B, FORTRAN routines for large scale
- * bound constrained optimization (1997),
- * ACM Transactions on Mathematical Software,
- * Vol 23, Num. 4, pp. 550 - 560.
+ * For algorithmic details see \cite byrd1995 and \cite zhu1997.
  *
  * \ingroup Numerics Optimizers
  * \ingroup ITKOptimizers
@@ -63,7 +53,7 @@ class ITK_FORWARD_EXPORT LBFGSBOptimizerHelper;
 class ITKOptimizers_EXPORT LBFGSBOptimizer : public SingleValuedNonLinearVnlOptimizer
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(LBFGSBOptimizer);
+  ITK_DISALLOW_COPY_AND_MOVE(LBFGSBOptimizer);
 
   /** Standard "Self" type alias. */
   using Self = LBFGSBOptimizer;
@@ -74,8 +64,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LBFGSBOptimizer, SingleValuedNonLinearVnlOptimizer);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LBFGSBOptimizer);
 
   /**  BoundValue type.
    *  Use for defining the lower and upper bounds on the variables.
@@ -114,25 +104,28 @@ public:
   itkBooleanMacro(Trace);
 
   /** Set the lower bound value for each variable. */
+  /** @ITKStartGrouping */
   virtual void
   SetLowerBound(const BoundValueType & value);
   itkGetConstReferenceMacro(LowerBound, BoundValueType);
-
+  /** @ITKEndGrouping */
   /** Set the upper bound value for each variable. */
+  /** @ITKStartGrouping */
   virtual void
   SetUpperBound(const BoundValueType & value);
   itkGetConstReferenceMacro(UpperBound, BoundValueType);
-
+  /** @ITKEndGrouping */
   /** Set the boundary condition for each variable, where
    * select[i] = 0 if x[i] is unbounded,
    *           = 1 if x[i] has only a lower bound,
    *           = 2 if x[i] has both lower and upper bounds, and
    *           = 3 if x[1] has only an upper bound
    */
+  /** @ITKStartGrouping */
   virtual void
-  SetBoundSelection(const BoundSelectionType & select);
+  SetBoundSelection(const BoundSelectionType & value);
   itkGetConstReferenceMacro(BoundSelection, BoundSelectionType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the CostFunctionConvergenceFactor. Algorithm terminates
    * when the reduction in cost function is less than factor * epsmcj
    * where epsmch is the machine precision.
@@ -175,7 +168,7 @@ public:
   void
   SetScales(const ScalesType &)
   {
-    itkExceptionMacro(<< "This optimizer does not support scales.");
+    itkExceptionStringMacro("This optimizer does not support scales.");
   }
 
   /** Get the current iteration number. */
@@ -190,8 +183,15 @@ public:
   itkGetConstReferenceMacro(InfinityNormOfProjectedGradient, double);
 
   /** Get the reason for termination */
-  const std::string
+  std::string
   GetStopConditionDescription() const override;
+
+  /** Returns false unconditionally because LBFGSBOptimizer does not support using scales. */
+  bool
+  CanUseScales() const override
+  {
+    return false;
+  }
 
 protected:
   LBFGSBOptimizer();
@@ -216,10 +216,10 @@ private:
   unsigned int m_CurrentIteration{ 0 };
   double       m_InfinityNormOfProjectedGradient{ 0.0 };
 
-  InternalOptimizerType * m_VnlOptimizer{ nullptr };
-  BoundValueType          m_LowerBound;
-  BoundValueType          m_UpperBound;
-  BoundSelectionType      m_BoundSelection;
+  std::unique_ptr<InternalOptimizerType> m_VnlOptimizer;
+  BoundValueType                         m_LowerBound{};
+  BoundValueType                         m_UpperBound{};
+  BoundSelectionType                     m_BoundSelection{};
 };
 } // end namespace itk
 

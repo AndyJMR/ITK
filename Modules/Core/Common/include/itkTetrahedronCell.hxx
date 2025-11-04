@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,14 +17,13 @@
  *=========================================================================*/
 #ifndef itkTetrahedronCell_hxx
 #define itkTetrahedronCell_hxx
-#include "itkTetrahedronCell.h"
 #include "vnl/algo/vnl_determinant.h"
+
+#include <algorithm> // For copy_n.
 
 namespace itk
 {
-/**
- * Standard CellInterface:
- */
+
 template <typename TCellInterface>
 void
 TetrahedronCell<TCellInterface>::MakeCopy(CellAutoPointer & cellPointer) const
@@ -33,10 +32,6 @@ TetrahedronCell<TCellInterface>::MakeCopy(CellAutoPointer & cellPointer) const
   cellPointer->SetPointIds(this->GetPointIds());
 }
 
-/**
- * Standard CellInterface:
- * Get the topological dimension of this cell.
- */
 template <typename TCellInterface>
 unsigned int
 TetrahedronCell<TCellInterface>::GetDimension() const
@@ -44,10 +39,6 @@ TetrahedronCell<TCellInterface>::GetDimension() const
   return Self::CellDimension;
 }
 
-/**
- * Standard CellInterface:
- * Get the number of points required to define the cell.
- */
 template <typename TCellInterface>
 unsigned int
 TetrahedronCell<TCellInterface>::GetNumberOfPoints() const
@@ -55,13 +46,9 @@ TetrahedronCell<TCellInterface>::GetNumberOfPoints() const
   return Self::NumberOfPoints;
 }
 
-/**
- * Standard CellInterface:
- * Get the number of boundary features of the given dimension.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::CellFeatureCount
-TetrahedronCell<TCellInterface>::GetNumberOfBoundaryFeatures(int dimension) const
+auto
+TetrahedronCell<TCellInterface>::GetNumberOfBoundaryFeatures(int dimension) const -> CellFeatureCount
 {
   switch (dimension)
   {
@@ -78,24 +65,15 @@ TetrahedronCell<TCellInterface>::GetNumberOfBoundaryFeatures(int dimension) cons
 
 template <typename TCellInterface>
 bool
-TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
+TetrahedronCell<TCellInterface>::EvaluatePosition(CoordinateType *          x,
                                                   PointsContainer *         points,
-                                                  CoordRepType *            closestPoint,
-                                                  CoordRepType              pcoord[3],
+                                                  CoordinateType *          closestPoint,
+                                                  CoordinateType            pcoord[],
                                                   double *                  minDist2,
                                                   InterpolationWeightType * weights)
 {
-  unsigned int i;
-  double       rhs[PointDimension];
-  double       c1[PointDimension];
-  double       c2[PointDimension];
-  double       c3[PointDimension];
-  double       det;
-  double       p4;
 
-  CoordRepType pcoords[3];
-
-  pcoords[0] = pcoords[1] = pcoords[2] = 0.0;
+  CoordinateType pcoords[3] = { 0.0, 0.0, 0.0 };
 
   if (!points)
   {
@@ -107,7 +85,11 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
   PointType pt3 = points->GetElement(m_PointIds[2]);
   PointType pt4 = points->GetElement(m_PointIds[3]);
 
-  for (i = 0; i < PointDimension; i++)
+  double rhs[PointDimension];
+  double c1[PointDimension];
+  double c2[PointDimension];
+  double c3[PointDimension];
+  for (unsigned int i = 0; i < PointDimension; ++i)
   {
     rhs[i] = x[i] - pt4[i];
     c1[i] = pt1[i] - pt4[i];
@@ -117,20 +99,20 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   // Create a vnl_matrix so that the determinant can be computed
   // for any PointDimension
-  vnl_matrix_fixed<CoordRepType, 3, PointDimension> mat;
-  for (i = 0; i < PointDimension; i++)
+  vnl_matrix_fixed<CoordinateType, 3, PointDimension> mat;
+  for (unsigned int i = 0; i < PointDimension; ++i)
   {
     mat.put(0, i, c1[i]);
     mat.put(1, i, c2[i]);
     mat.put(2, i, c3[i]);
   }
-
-  if ((det = vnl_determinant(mat)) == 0.0)
+  const double det = vnl_determinant(mat);
+  if (det == 0.0)
   {
     return false;
   }
 
-  for (i = 0; i < PointDimension; i++)
+  for (unsigned int i = 0; i < PointDimension; ++i)
   {
     mat.put(0, i, rhs[i]);
     mat.put(1, i, c2[i]);
@@ -139,7 +121,7 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   pcoords[0] = vnl_determinant(mat) / det;
 
-  for (i = 0; i < PointDimension; i++)
+  for (unsigned int i = 0; i < PointDimension; ++i)
   {
     mat.put(0, i, c1[i]);
     mat.put(1, i, rhs[i]);
@@ -148,7 +130,7 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   pcoords[1] = vnl_determinant(mat) / det;
 
-  for (i = 0; i < PointDimension; i++)
+  for (unsigned int i = 0; i < PointDimension; ++i)
   {
     mat.put(0, i, c1[i]);
     mat.put(1, i, c2[i]);
@@ -157,7 +139,7 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   pcoords[2] = vnl_determinant(mat) / det;
 
-  p4 = 1.0 - pcoords[0] - pcoords[1] - pcoords[2];
+  const double p4 = 1.0 - pcoords[0] - pcoords[1] - pcoords[2];
 
   if (weights)
   {
@@ -179,7 +161,7 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
   {
     if (closestPoint)
     {
-      for (unsigned int ii = 0; ii < PointDimension; ii++)
+      for (unsigned int ii = 0; ii < PointDimension; ++ii)
       {
         closestPoint[ii] = x[ii];
       }
@@ -192,21 +174,22 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
   }
   else
   { // could easily be sped up using parametric localization - next release
-    double       dist2;
-    CoordRepType closest[PointDimension], pc[3];
+    CoordinateType closest[PointDimension];
+    CoordinateType pc[3];
 
     if (closestPoint)
     {
       FaceAutoPointer triangle;
       *minDist2 = NumericTraits<double>::max();
-      for (i = 0; i < 4; i++)
+      for (int i = 0; i < 4; ++i)
       {
         this->GetFace(i, triangle);
+        double dist2 = NAN;
         triangle->EvaluatePosition(x, points, closest, pc, &dist2, nullptr);
 
         if (dist2 < *minDist2)
         {
-          for (unsigned int dim = 0; dim < PointDimension; dim++)
+          for (unsigned int dim = 0; dim < PointDimension; ++dim)
           {
             closestPoint[dim] = closest[dim];
           }
@@ -219,12 +202,6 @@ TetrahedronCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
   return false;
 }
 
-/**
- * Standard CellInterface:
- * Get the boundary feature of the given dimension specified by the given
- * cell feature Id.
- * The Id can range from 0 to GetNumberOfBoundaryFeatures(dimension)-1.
- */
 template <typename TCellInterface>
 bool
 TetrahedronCell<TCellInterface>::GetBoundaryFeature(int                   dimension,
@@ -270,31 +247,13 @@ TetrahedronCell<TCellInterface>::GetBoundaryFeature(int                   dimens
   return false;
 }
 
-/**
- * Standard CellInterface:
- * Set the point id list used by the cell.  It is assumed that the given
- * iterator can be incremented and safely de-referenced enough times to
- * get all the point ids needed by the cell.
- */
 template <typename TCellInterface>
 void
 TetrahedronCell<TCellInterface>::SetPointIds(PointIdConstIterator first)
 {
-  PointIdConstIterator ii(first);
-
-  for (unsigned int i = 0; i < Self::NumberOfPoints; ++i)
-  {
-    m_PointIds[i] = *ii++;
-  }
+  std::copy_n(first, Self::NumberOfPoints, m_PointIds.begin());
 }
 
-/**
- * Standard CellInterface:
- * Set the point id list used by the cell.  It is assumed that the range
- * of iterators [first, last) contains the correct number of points needed to
- * define the cell.  The position *last is NOT referenced, so it can safely
- * be one beyond the end of an array or other container.
- */
 template <typename TCellInterface>
 void
 TetrahedronCell<TCellInterface>::SetPointIds(PointIdConstIterator first, PointIdConstIterator last)
@@ -308,10 +267,6 @@ TetrahedronCell<TCellInterface>::SetPointIds(PointIdConstIterator first, PointId
   }
 }
 
-/**
- * Standard CellInterface:
- * Set an individual point identifier in the cell.
- */
 template <typename TCellInterface>
 void
 TetrahedronCell<TCellInterface>::SetPointId(int localId, PointIdentifier ptId)
@@ -319,90 +274,55 @@ TetrahedronCell<TCellInterface>::SetPointId(int localId, PointIdentifier ptId)
   m_PointIds[localId] = ptId;
 }
 
-/**
- * Standard CellInterface:
- * Get a begin iterator to the list of point identifiers used by the cell.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::PointIdIterator
-TetrahedronCell<TCellInterface>::PointIdsBegin()
+auto
+TetrahedronCell<TCellInterface>::PointIdsBegin() -> PointIdIterator
 {
   return &m_PointIds[0];
 }
 
-/**
- * Standard CellInterface:
- * Get a const begin iterator to the list of point identifiers used
- * by the cell.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::PointIdConstIterator
-TetrahedronCell<TCellInterface>::PointIdsBegin() const
+auto
+TetrahedronCell<TCellInterface>::PointIdsBegin() const -> PointIdConstIterator
 {
   return &m_PointIds[0];
 }
 
-/**
- * Standard CellInterface:
- * Get an end iterator to the list of point identifiers used by the cell.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::PointIdIterator
-TetrahedronCell<TCellInterface>::PointIdsEnd()
+auto
+TetrahedronCell<TCellInterface>::PointIdsEnd() -> PointIdIterator
 {
   return &m_PointIds[Self::NumberOfPoints - 1] + 1;
 }
 
-/**
- * Standard CellInterface:
- * Get a const end iterator to the list of point identifiers used
- * by the cell.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::PointIdConstIterator
-TetrahedronCell<TCellInterface>::PointIdsEnd() const
+auto
+TetrahedronCell<TCellInterface>::PointIdsEnd() const -> PointIdConstIterator
 {
   return &m_PointIds[Self::NumberOfPoints - 1] + 1;
 }
 
-/**
- * Tetrahedron-specific:
- * Get the number of vertices defining the tetrahedron.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::CellFeatureCount
-TetrahedronCell<TCellInterface>::GetNumberOfVertices() const
+auto
+TetrahedronCell<TCellInterface>::GetNumberOfVertices() const -> CellFeatureCount
 {
   return Self::NumberOfVertices;
 }
 
-/**
- * Tetrahedron-specific:
- * Get the number of edges defined for the tetrahedron.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::CellFeatureCount
-TetrahedronCell<TCellInterface>::GetNumberOfEdges() const
+auto
+TetrahedronCell<TCellInterface>::GetNumberOfEdges() const -> CellFeatureCount
 {
   return Self::NumberOfEdges;
 }
 
-/**
- * Tetrahedron-specific:
- * Get the number of faces defined for the tetrahedron.
- */
 template <typename TCellInterface>
-typename TetrahedronCell<TCellInterface>::CellFeatureCount
-TetrahedronCell<TCellInterface>::GetNumberOfFaces() const
+auto
+TetrahedronCell<TCellInterface>::GetNumberOfFaces() const -> CellFeatureCount
 {
   return Self::NumberOfFaces;
 }
 
-/**
- * Tetrahedron-specific:
- * Get the vertex specified by the given cell feature Id.
- * The Id can range from 0 to GetNumberOfVertices()-1.
- */
 template <typename TCellInterface>
 bool
 TetrahedronCell<TCellInterface>::GetVertex(CellFeatureIdentifier vertexId, VertexAutoPointer & vertexPointer)
@@ -414,11 +334,6 @@ TetrahedronCell<TCellInterface>::GetVertex(CellFeatureIdentifier vertexId, Verte
   return true;
 }
 
-/**
- * Tetrahedron-specific:
- * Get the edge specified by the given cell feature Id.
- * The Id can range from 0 to GetNumberOfEdges()-1.
- */
 template <typename TCellInterface>
 bool
 TetrahedronCell<TCellInterface>::GetEdge(CellFeatureIdentifier edgeId, EdgeAutoPointer & edgePointer)
@@ -433,11 +348,6 @@ TetrahedronCell<TCellInterface>::GetEdge(CellFeatureIdentifier edgeId, EdgeAutoP
   return true;
 }
 
-/**
- * Tetrahedron-specific:
- * Get the face specified by the given cell feature Id.
- * The Id can range from 0 to GetNumberOfFaces()-1.
- */
 template <typename TCellInterface>
 bool
 TetrahedronCell<TCellInterface>::GetFace(CellFeatureIdentifier faceId, FaceAutoPointer & facePointer)

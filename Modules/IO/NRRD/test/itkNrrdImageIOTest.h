@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,12 +19,14 @@
 #define itkNrrdImageIOTest_h
 
 #include <fstream>
+#include <string>
 #include "itkImageRegionIterator.h"
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
 #include "itkNrrdImageIO.h"
 #include "itkImage.h"
 #include "itkRandomImageSource.h"
+#include "itkTestingMacros.h"
 
 template <typename TPixelType, unsigned int VImageDimension>
 typename itk::Image<TPixelType, VImageDimension>::Pointer
@@ -32,13 +34,13 @@ itkNrrdImageIOTestGenerateRandomImage(unsigned int size)
 {
   using ImageType = itk::Image<TPixelType, VImageDimension>;
 
-  typename itk::RandomImageSource<ImageType>::Pointer source = itk::RandomImageSource<ImageType>::New();
+  const typename itk::RandomImageSource<ImageType>::Pointer source = itk::RandomImageSource<ImageType>::New();
 
   typename ImageType::SizeType    sz;
   typename ImageType::SpacingType spacing;
   typename ImageType::PointType   origin;
 
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     sz[i] = size;
     spacing[i] = static_cast<float>(i + 1);
@@ -50,19 +52,36 @@ itkNrrdImageIOTestGenerateRandomImage(unsigned int size)
   source->SetSpacing(spacing);
 
   source->Update();
-  return (source->GetOutput());
+  return source->GetOutput();
 }
 
 template <typename TPixelType, unsigned int VImageDimension>
 int
-itkNrrdImageIOTestReadWriteTest(std::string fn, unsigned int size, std::string inputFile, bool compression = false)
+itkNrrdImageIOTestReadWriteTest(const std::string & fn,
+                                unsigned int        size,
+                                const std::string & inputFile,
+                                bool                compression = false)
 {
   using ImageType = itk::Image<TPixelType, VImageDimension>;
 
-  typename itk::ImageFileReader<ImageType>::Pointer reader = itk::ImageFileReader<ImageType>::New();
-  typename itk::ImageFileWriter<ImageType>::Pointer writer = itk::ImageFileWriter<ImageType>::New();
+  const typename itk::ImageFileReader<ImageType>::Pointer reader = itk::ImageFileReader<ImageType>::New();
+  const typename itk::ImageFileWriter<ImageType>::Pointer writer = itk::ImageFileWriter<ImageType>::New();
 
-  itk::NrrdImageIO::Pointer io = itk::NrrdImageIO::New();
+  const itk::NrrdImageIO::Pointer io = itk::NrrdImageIO::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(io, NrrdImageIO, ImageIOBase);
+
+
+  ITK_TEST_EXPECT_TRUE(io->SupportsDimension(VImageDimension));
+
+  constexpr unsigned int NRRD_DIM_MAX{ 16 }; // taken from NrrdIO.h which is not in the include path
+  const unsigned long    dim = NRRD_DIM_MAX + 1;
+  ITK_TEST_EXPECT_TRUE(!io->SupportsDimension(dim));
+
+  // Binary files have no image information to read
+  io->WriteImageInformation();
+
+
   reader->SetImageIO(io);
   writer->SetImageIO(io);
 
@@ -70,19 +89,13 @@ itkNrrdImageIOTestReadWriteTest(std::string fn, unsigned int size, std::string i
 
   if (inputFile != "null")
   {
-    typename itk::ImageFileReader<ImageType>::Pointer tmpReader = itk::ImageFileReader<ImageType>::New();
+    const typename itk::ImageFileReader<ImageType>::Pointer tmpReader = itk::ImageFileReader<ImageType>::New();
     tmpReader->SetImageIO(io);
     tmpReader->SetFileName(inputFile.c_str());
-    try
-    {
-      tmpReader->Update();
-      std::cout << "DONE READING INPUT IMAGE" << std::endl;
-    }
-    catch (itk::ExceptionObject & e)
-    {
-      std::cerr << e << std::endl;
-      return EXIT_FAILURE;
-    }
+
+    ITK_TRY_EXPECT_NO_EXCEPTION(tmpReader->Update());
+
+    std::cout << "DONE READING INPUT IMAGE" << std::endl;
 
     image = tmpReader->GetOutput();
   }
@@ -90,13 +103,27 @@ itkNrrdImageIOTestReadWriteTest(std::string fn, unsigned int size, std::string i
   {
     // Generate a random image.
     image = itkNrrdImageIOTestGenerateRandomImage<TPixelType, VImageDimension>(size);
+
+    // add custom metadata
+    itk::MetaDataDictionary dictionary;
+
+    itk::EncapsulateMetaData(dictionary, "ASimpleString", std::string("a string"));
+    itk::EncapsulateMetaData(dictionary, "ASimpleFloat", 1.2f);
+    itk::EncapsulateMetaData(dictionary, "ASimpleDouble", 2.3);
+    itk::EncapsulateMetaData(dictionary, "ASimpleInt", 3);
+
+    itk::EncapsulateMetaData(dictionary, "Array<int>", itk::Array<int>(3, 1));
+    itk::EncapsulateMetaData(dictionary, "Array<float>", itk::Array<float>(4, 2.2f));
+    itk::EncapsulateMetaData(dictionary, "Array<double>", itk::Array<double>(5, 3.3));
+
+    image->SetMetaDataDictionary(dictionary);
   }
 
   // Write, then read the image.
   try
   {
     writer->SetFileName(fn.c_str());
-    if (compression == true)
+    if (compression)
     {
       writer->UseCompressionOn();
     }
@@ -108,7 +135,7 @@ itkNrrdImageIOTestReadWriteTest(std::string fn, unsigned int size, std::string i
     // writer->SetFileName("testDebug.mhd");
     // reader->SetFileName("testDebug.mhd");
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << e << std::endl;
     return EXIT_FAILURE;
@@ -119,20 +146,14 @@ itkNrrdImageIOTestReadWriteTest(std::string fn, unsigned int size, std::string i
   image->Print(std::cout);
   std::cout << "----------" << std::endl;
 
-  try
-  {
-    writer->Update();
-    std::cout << "DONE WRITING TEST IMAGE" << std::endl;
-    reader->Update();
-    std::cout << "DONE READING TEST IMAGE" << std::endl;
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception in file reader or writer " << std::endl;
-    std::cerr << e.GetDescription() << std::endl;
-    std::cerr << e.GetLocation() << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
+  std::cout << "DONE WRITING TEST IMAGE" << std::endl;
+
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
+
+  std::cout << "DONE READING TEST IMAGE" << std::endl;
 
   // Print the image information.
 
@@ -150,6 +171,42 @@ itkNrrdImageIOTestReadWriteTest(std::string fn, unsigned int size, std::string i
       return EXIT_FAILURE;
     }
   }
+  if (inputFile == "null")
+  {
+    // check incorporated metadata
+    itk::MetaDataDictionary dictionary = reader->GetOutput()->GetMetaDataDictionary();
+
+    auto check_metadata_entry = [](auto & dict, auto & key, auto & expected) {
+      std::string val;
+      if (!itk::ExposeMetaData<std::string>(dict, key, val))
+      {
+        std::cerr << "Missing expected metadata entry:" << key << std::endl;
+        return false;
+      }
+      if (val != expected)
+      {
+        std::cerr << "Wrong metadata for " << key << ", expected:" << expected << " got:" << val.c_str() << std::endl;
+        return false;
+      }
+      return true;
+    };
+
+    if (!check_metadata_entry(dictionary, "ASimpleString", "a string"))
+      return EXIT_FAILURE;
+    if (!check_metadata_entry(dictionary, "ASimpleFloat", "1.2"))
+      return EXIT_FAILURE;
+    if (!check_metadata_entry(dictionary, "ASimpleDouble", "2.3"))
+      return EXIT_FAILURE;
+    if (!check_metadata_entry(dictionary, "ASimpleInt", "3"))
+      return EXIT_FAILURE;
+    if (!check_metadata_entry(dictionary, "Array<int>", "[1, 1, 1]"))
+      return EXIT_FAILURE;
+    if (!check_metadata_entry(dictionary, "Array<float>", "[2.2, 2.2, 2.2, 2.2]"))
+      return EXIT_FAILURE;
+    if (!check_metadata_entry(dictionary, "Array<double>", "[3.3, 3.3, 3.3, 3.3, 3.3]"))
+      return EXIT_FAILURE;
+  }
+
   return EXIT_SUCCESS;
 }
 

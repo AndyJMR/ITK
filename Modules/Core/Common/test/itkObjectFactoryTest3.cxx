@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,7 +34,7 @@ protected:
 class TestFactory3 : public itk::ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TestFactory3);
+  ITK_DISALLOW_COPY_AND_MOVE(TestFactory3);
 
   using Self = TestFactory3;
   using Superclass = itk::ObjectFactoryBase;
@@ -56,14 +56,14 @@ public:
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TestFactory3, itk::ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TestFactory3);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    TestFactory3::Pointer factory = TestFactory3::New();
+    auto factory = TestFactory3::New();
     itk::ObjectFactoryBase::RegisterFactory(factory);
   }
 
@@ -106,7 +106,7 @@ ListRegisteredFactories(const std::string & TestName, const DescriptionListType 
 
   while (registeredFactoryItr != factories.end())
   {
-    std::string description = (*registeredFactoryItr)->GetDescription();
+    const std::string description = (*registeredFactoryItr)->GetDescription();
     std::cout << "  Description: " << description << std::endl;
 
     if (description != *expectedItr)
@@ -127,13 +127,13 @@ ListRegisteredFactories(const std::string & TestName, const DescriptionListType 
 int
 itkObjectFactoryTest3(int, char *[])
 {
-  TestFactory3::Pointer factory1 = TestFactory3::New();
-  TestFactory3::Pointer factory2 = TestFactory3::New();
-  TestFactory3::Pointer factory3 = TestFactory3::New();
-  TestFactory3::Pointer factory4 = TestFactory3::New();
-  TestFactory3::Pointer factory5 = TestFactory3::New();
-  TestFactory3::Pointer factory6 = TestFactory3::New();
-  TestFactory3::Pointer factory7 = TestFactory3::New();
+  auto factory1 = TestFactory3::New();
+  auto factory2 = TestFactory3::New();
+  auto factory3 = TestFactory3::New();
+  auto factory4 = TestFactory3::New();
+  auto factory5 = TestFactory3::New();
+  auto factory6 = TestFactory3::New();
+  auto factory7 = TestFactory3::New();
 
   factory1->SetDescription("factory1");
   factory2->SetDescription("factory2");
@@ -151,9 +151,9 @@ itkObjectFactoryTest3(int, char *[])
   itk::ObjectFactoryBase::RegisterFactory(factory2);
   itk::ObjectFactoryBase::RegisterFactory(factory3);
 
-  descriptionList.push_back("factory1");
-  descriptionList.push_back("factory2");
-  descriptionList.push_back("factory3");
+  descriptionList.emplace_back("factory1");
+  descriptionList.emplace_back("factory2");
+  descriptionList.emplace_back("factory3");
 
   int result = ListRegisteredFactories("TryA", descriptionList);
 
@@ -169,12 +169,12 @@ itkObjectFactoryTest3(int, char *[])
   itk::ObjectFactoryBase::RegisterFactory(factory1);
   itk::ObjectFactoryBase::RegisterFactory(factory2);
   itk::ObjectFactoryBase::RegisterFactory(factory3);
-  itk::ObjectFactoryBase::RegisterFactory(factory4, itk::ObjectFactoryBase::InsertionPositionType::INSERT_AT_FRONT);
+  itk::ObjectFactoryBase::RegisterFactory(factory4, itk::ObjectFactoryBase::InsertionPositionEnum::INSERT_AT_FRONT);
 
-  descriptionList.push_back("factory4");
-  descriptionList.push_back("factory1");
-  descriptionList.push_back("factory2");
-  descriptionList.push_back("factory3");
+  descriptionList.emplace_back("factory4");
+  descriptionList.emplace_back("factory1");
+  descriptionList.emplace_back("factory2");
+  descriptionList.emplace_back("factory3");
 
   result = ListRegisteredFactories("TryB", descriptionList);
 
@@ -184,8 +184,8 @@ itkObjectFactoryTest3(int, char *[])
   }
 
 
-  itk::ObjectFactoryBase::RegisterFactory(factory5, itk::ObjectFactoryBase::InsertionPositionType::INSERT_AT_BACK);
-  descriptionList.push_back("factory5");
+  itk::ObjectFactoryBase::RegisterFactory(factory5, itk::ObjectFactoryBase::InsertionPositionEnum::INSERT_AT_BACK);
+  descriptionList.emplace_back("factory5");
 
   result = ListRegisteredFactories("TryC", descriptionList);
 
@@ -196,14 +196,14 @@ itkObjectFactoryTest3(int, char *[])
 
 
   itk::ObjectFactoryBase::RegisterFactory(
-    factory6, itk::ObjectFactoryBase::InsertionPositionType::INSERT_AT_POSITION, 3);
+    factory6, itk::ObjectFactoryBase::InsertionPositionEnum::INSERT_AT_POSITION, 3);
   descriptionList.clear();
-  descriptionList.push_back("factory4"); // position 0
-  descriptionList.push_back("factory1"); // position 1
-  descriptionList.push_back("factory2"); // position 2
-  descriptionList.push_back("factory6"); // position 3
-  descriptionList.push_back("factory3"); // position 4
-  descriptionList.push_back("factory5"); // position 5
+  descriptionList.emplace_back("factory4"); // position 0
+  descriptionList.emplace_back("factory1"); // position 1
+  descriptionList.emplace_back("factory2"); // position 2
+  descriptionList.emplace_back("factory6"); // position 3
+  descriptionList.emplace_back("factory3"); // position 4
+  descriptionList.emplace_back("factory5"); // position 5
 
   result = ListRegisteredFactories("TryD", descriptionList);
 
@@ -213,8 +213,8 @@ itkObjectFactoryTest3(int, char *[])
   }
 
 
-  itk::ObjectFactoryBase::RegisterFactory(factory7, itk::ObjectFactoryBase::InsertionPositionType::INSERT_AT_BACK);
-  descriptionList.push_back("factory7");
+  itk::ObjectFactoryBase::RegisterFactory(factory7, itk::ObjectFactoryBase::InsertionPositionEnum::INSERT_AT_BACK);
+  descriptionList.emplace_back("factory7");
 
   result = ListRegisteredFactories("TryE", descriptionList);
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,32 +18,26 @@
 #ifndef itkPointSetToSpatialObjectDemonsRegistration_hxx
 #define itkPointSetToSpatialObjectDemonsRegistration_hxx
 
-#include "itkPointSetToSpatialObjectDemonsRegistration.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedPointSet, typename TMovingSpatialObject>
 PointSetToSpatialObjectDemonsRegistration<TFixedPointSet,
                                           TMovingSpatialObject>::PointSetToSpatialObjectDemonsRegistration()
-{
-  m_FixedPointSet = nullptr;       // has to be provided by the user.
-  m_MovingSpatialObject = nullptr; // has to be provided by the user.
-}
+  : m_MovingSpatialObject(nullptr)
+  , m_FixedPointSet(nullptr)
+{}
 
-/**
- * PrintSelf
- */
 template <typename TFixedPointSet, typename TMovingSpatialObject>
 void
 PointSetToSpatialObjectDemonsRegistration<TFixedPointSet, TMovingSpatialObject>::PrintSelf(std::ostream & os,
                                                                                            Indent         indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Fixed PointSet: " << m_FixedPointSet.GetPointer() << std::endl;
-  os << indent << "Moving SpatialObject: " << m_MovingSpatialObject.GetPointer() << std::endl;
+
+  itkPrintSelfObjectMacro(MovingSpatialObject);
+  itkPrintSelfObjectMacro(FixedPointSet);
 }
 
 } // end namespace itk

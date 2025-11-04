@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,20 +17,18 @@
  *=========================================================================*/
 
 #include "itkFreeSurferAsciiMeshIO.h"
+#include "itkMakeUniqueForOverwrite.h"
 
-#include <itksys/SystemTools.hxx>
+#include "itksys/SystemTools.hxx"
 
 namespace itk
 {
-FreeSurferAsciiMeshIO ::FreeSurferAsciiMeshIO()
-{
-  this->AddSupportedWriteExtension(".fsa");
-}
+FreeSurferAsciiMeshIO::FreeSurferAsciiMeshIO() { this->AddSupportedWriteExtension(".fsa"); }
 
-FreeSurferAsciiMeshIO ::~FreeSurferAsciiMeshIO() = default;
+FreeSurferAsciiMeshIO::~FreeSurferAsciiMeshIO() = default;
 
 bool
-FreeSurferAsciiMeshIO ::CanReadFile(const char * fileName)
+FreeSurferAsciiMeshIO::CanReadFile(const char * fileName)
 {
   if (!itksys::SystemTools::FileExists(fileName, true))
   {
@@ -46,7 +44,7 @@ FreeSurferAsciiMeshIO ::CanReadFile(const char * fileName)
 }
 
 bool
-FreeSurferAsciiMeshIO ::CanWriteFile(const char * fileName)
+FreeSurferAsciiMeshIO::CanWriteFile(const char * fileName)
 {
   if (itksys::SystemTools::GetFilenameLastExtension(fileName) != ".fsa")
   {
@@ -57,11 +55,11 @@ FreeSurferAsciiMeshIO ::CanWriteFile(const char * fileName)
 }
 
 void
-FreeSurferAsciiMeshIO ::OpenFile()
+FreeSurferAsciiMeshIO::OpenFile()
 {
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No input FileName");
+    itkExceptionStringMacro("No input FileName");
   }
 
   if (!itksys::SystemTools::FileExists(m_FileName.c_str()))
@@ -78,7 +76,7 @@ FreeSurferAsciiMeshIO ::OpenFile()
 }
 
 void
-FreeSurferAsciiMeshIO ::CloseFile()
+FreeSurferAsciiMeshIO::CloseFile()
 {
   if (m_InputFile.is_open())
   {
@@ -87,21 +85,21 @@ FreeSurferAsciiMeshIO ::CloseFile()
 }
 
 void
-FreeSurferAsciiMeshIO ::ReadMeshInformation()
+FreeSurferAsciiMeshIO::ReadMeshInformation()
 {
   // Define input file stream and attach it to input file
   OpenFile();
 
   // Read the ASCII file information
-  constexpr int          numberOfInfoLines = 1;
-  constexpr unsigned int numberOfCellPoints = 3;
+  constexpr int          numberOfInfoLines{ 1 };
+  constexpr unsigned int numberOfCellPoints{ 3 };
   std::string            line;
 
-  for (int ii = 0; ii < numberOfInfoLines; ii++)
+  for (int ii = 0; ii < numberOfInfoLines; ++ii)
   {
     std::getline(m_InputFile, line);
   }
-  this->m_FileType = ASCII;
+  this->m_FileType = IOFileEnum::ASCII;
 
   // Read the number of points and number of cells
   m_InputFile >> this->m_NumberOfPoints;
@@ -121,37 +119,37 @@ FreeSurferAsciiMeshIO ::ReadMeshInformation()
   }
 
   // Set default point component type
-  this->m_PointComponentType = FLOAT;
+  this->m_PointComponentType = IOComponentEnum::FLOAT;
 
   // Set default cell component type
-  this->m_CellComponentType = UINT;
+  this->m_CellComponentType = IOComponentEnum::UINT;
   this->m_CellBufferSize = this->m_NumberOfCells * (numberOfCellPoints + 2);
 
   // Set default point pixel component and point pixel type
-  this->m_PointPixelComponentType = FLOAT;
-  this->m_PointPixelType = SCALAR;
-  this->m_NumberOfPointPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
+  this->m_PointPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_PointPixelType = IOPixelEnum::SCALAR;
+  this->m_NumberOfPointPixelComponents = 1;
 
   // Set default cell pixel component and point pixel type
-  this->m_CellPixelComponentType = FLOAT;
-  this->m_CellPixelType = SCALAR;
-  this->m_NumberOfCellPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
+  this->m_CellPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_CellPixelType = IOPixelEnum::SCALAR;
+  this->m_NumberOfCellPixelComponents = 1;
 }
 
 void
-FreeSurferAsciiMeshIO ::ReadPoints(void * buffer)
+FreeSurferAsciiMeshIO::ReadPoints(void * buffer)
 {
   // Number of data array
   auto * data = static_cast<float *>(buffer);
 
   // Read points
   m_InputFile.precision(12);
-  float value;
+  float value = NAN;
 
   SizeValueType index = 0;
-  for (SizeValueType id = 0; id < this->m_NumberOfPoints; id++)
+  for (SizeValueType id = 0; id < this->m_NumberOfPoints; ++id)
   {
-    for (unsigned int ii = 0; ii < this->m_PointDimension; ii++)
+    for (unsigned int ii = 0; ii < this->m_PointDimension; ++ii)
     {
       m_InputFile >> data[index++];
     }
@@ -160,45 +158,45 @@ FreeSurferAsciiMeshIO ::ReadPoints(void * buffer)
 }
 
 void
-FreeSurferAsciiMeshIO ::ReadCells(void * buffer)
+FreeSurferAsciiMeshIO::ReadCells(void * buffer)
 {
   // Get cell buffer
   m_InputFile.precision(12);
   SizeValueType          index = 0;
-  constexpr unsigned int numberOfCellPoints = 3;
-  auto *                 data = new unsigned int[this->m_NumberOfCells * numberOfCellPoints];
-  float                  value;
+  constexpr unsigned int numberOfCellPoints{ 3 };
+  const auto             data = make_unique_for_overwrite<unsigned int[]>(this->m_NumberOfCells * numberOfCellPoints);
+  float                  value = NAN;
 
-  for (SizeValueType id = 0; id < this->m_NumberOfCells; id++)
+  for (SizeValueType id = 0; id < this->m_NumberOfCells; ++id)
   {
-    for (unsigned int ii = 0; ii < numberOfCellPoints; ii++)
+    for (unsigned int ii = 0; ii < numberOfCellPoints; ++ii)
     {
       m_InputFile >> data[index++];
     }
     m_InputFile >> value;
   }
 
-  this->WriteCellsBuffer(data, static_cast<unsigned int *>(buffer), TRIANGLE_CELL, 3, this->m_NumberOfCells);
-  delete[] data;
+  this->WriteCellsBuffer(
+    data.get(), static_cast<unsigned int *>(buffer), CellGeometryEnum::TRIANGLE_CELL, 3, this->m_NumberOfCells);
 
   CloseFile();
 }
 
 void
-FreeSurferAsciiMeshIO ::ReadPointData(void * itkNotUsed(buffer))
+FreeSurferAsciiMeshIO::ReadPointData(void * itkNotUsed(buffer))
 {}
 
 void
-FreeSurferAsciiMeshIO ::ReadCellData(void * itkNotUsed(buffer))
+FreeSurferAsciiMeshIO::ReadCellData(void * itkNotUsed(buffer))
 {}
 
 void
-FreeSurferAsciiMeshIO ::WriteMeshInformation()
+FreeSurferAsciiMeshIO::WriteMeshInformation()
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -221,12 +219,12 @@ FreeSurferAsciiMeshIO ::WriteMeshInformation()
 }
 
 void
-FreeSurferAsciiMeshIO ::WritePoints(void * buffer)
+FreeSurferAsciiMeshIO::WritePoints(void * buffer)
 {
   // check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -242,89 +240,86 @@ FreeSurferAsciiMeshIO ::WritePoints(void * buffer)
   // Write points
   switch (this->m_PointComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
-      WritePoints(static_cast<unsigned char *>(buffer), outputFile, itk::NumericTraits<unsigned char>::ZeroValue());
+      WritePoints(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
-      WritePoints(static_cast<char *>(buffer), outputFile, itk::NumericTraits<char>::ZeroValue());
+      WritePoints(static_cast<char *>(buffer), outputFile);
 
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
-      WritePoints(static_cast<unsigned short *>(buffer), outputFile, itk::NumericTraits<unsigned short>::ZeroValue());
+      WritePoints(static_cast<unsigned short *>(buffer), outputFile);
 
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
-      WritePoints(static_cast<short *>(buffer), outputFile, itk::NumericTraits<short>::ZeroValue());
+      WritePoints(static_cast<short *>(buffer), outputFile);
 
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
-      WritePoints(static_cast<unsigned int *>(buffer), outputFile, itk::NumericTraits<unsigned int>::ZeroValue());
+      WritePoints(static_cast<unsigned int *>(buffer), outputFile);
 
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
-      WritePoints(static_cast<int *>(buffer), outputFile, itk::NumericTraits<int>::ZeroValue());
+      WritePoints(static_cast<int *>(buffer), outputFile);
 
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
-      WritePoints(static_cast<unsigned long *>(buffer), outputFile, itk::NumericTraits<unsigned long>::ZeroValue());
+      WritePoints(static_cast<unsigned long *>(buffer), outputFile);
 
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
-      WritePoints(static_cast<long *>(buffer), outputFile, itk::NumericTraits<long>::ZeroValue());
+      WritePoints(static_cast<long *>(buffer), outputFile);
 
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
-      WritePoints(static_cast<unsigned long long *>(buffer),
-                  outputFile,
-                  static_cast<unsigned long long>(itk::NumericTraits<unsigned long>::ZeroValue()));
+      WritePoints(static_cast<unsigned long long *>(buffer), outputFile);
 
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
-      WritePoints(
-        static_cast<long long *>(buffer), outputFile, static_cast<long long>(itk::NumericTraits<long>::ZeroValue()));
+      WritePoints(static_cast<long long *>(buffer), outputFile);
 
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
-      WritePoints(static_cast<float *>(buffer), outputFile, itk::NumericTraits<float>::ZeroValue());
+      WritePoints(static_cast<float *>(buffer), outputFile);
 
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
-      WritePoints(static_cast<double *>(buffer), outputFile, itk::NumericTraits<double>::ZeroValue());
+      WritePoints(static_cast<double *>(buffer), outputFile);
 
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
-      WritePoints(static_cast<long double *>(buffer), outputFile, itk::NumericTraits<long double>::ZeroValue());
+      WritePoints(static_cast<long double *>(buffer), outputFile);
 
       break;
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown point pixel component type" << std::endl);
+      itkExceptionStringMacro("Unknown point pixel component type");
     }
   }
 
@@ -332,12 +327,12 @@ FreeSurferAsciiMeshIO ::WritePoints(void * buffer)
 }
 
 void
-FreeSurferAsciiMeshIO ::WriteCells(void * buffer)
+FreeSurferAsciiMeshIO::WriteCells(void * buffer)
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
@@ -353,77 +348,74 @@ FreeSurferAsciiMeshIO ::WriteCells(void * buffer)
   // Write triangles
   switch (this->m_CellComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WriteCells(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WriteCells(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WriteCells(static_cast<unsigned short *>(buffer), outputFile);
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WriteCells(static_cast<short *>(buffer), outputFile);
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WriteCells(static_cast<unsigned int *>(buffer), outputFile);
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WriteCells(static_cast<int *>(buffer), outputFile);
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WriteCells(static_cast<long *>(buffer), outputFile);
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WriteCells(static_cast<long *>(buffer), outputFile);
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
-      WriteCells(static_cast<unsigned long long *>(buffer),
-                 outputFile,
-                 static_cast<unsigned long long>(itk::NumericTraits<unsigned long>::ZeroValue()));
+      WriteCells(static_cast<unsigned long long *>(buffer), outputFile);
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
-      WriteCells(
-        static_cast<long long *>(buffer), outputFile, static_cast<long long>(itk::NumericTraits<long>::ZeroValue()));
+      WriteCells(static_cast<long long *>(buffer), outputFile);
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WriteCells(static_cast<float *>(buffer), outputFile);
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WriteCells(static_cast<double *>(buffer), outputFile);
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WriteCells(static_cast<long double *>(buffer), outputFile);
       break;
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown cell pixel component type" << std::endl);
+      itkExceptionStringMacro("Unknown cell pixel component type");
     }
   }
 
@@ -431,19 +423,19 @@ FreeSurferAsciiMeshIO ::WriteCells(void * buffer)
 }
 
 void
-FreeSurferAsciiMeshIO ::WritePointData(void * itkNotUsed(buffer))
+FreeSurferAsciiMeshIO::WritePointData(void * itkNotUsed(buffer))
 {}
 
 void
-FreeSurferAsciiMeshIO ::WriteCellData(void * itkNotUsed(buffer))
+FreeSurferAsciiMeshIO::WriteCellData(void * itkNotUsed(buffer))
 {}
 
 void
-FreeSurferAsciiMeshIO ::Write()
+FreeSurferAsciiMeshIO::Write()
 {}
 
 void
-FreeSurferAsciiMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
+FreeSurferAsciiMeshIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 }

@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains ImageIO classes for reading the
-Microsoft Bitmap File Format (BMP).")
+set(
+  DOCUMENTATION
+  "This module contains ImageIO classes for reading the
+Microsoft Bitmap File Format (BMP)."
+)
 
-itk_module(ITKIOBMP
+itk_module(
+  ITKIOBMP
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -9,6 +13,5 @@ itk_module(ITKIOBMP
     ITKTestKernel
   FACTORY_NAMES
     ImageIO::BMP
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

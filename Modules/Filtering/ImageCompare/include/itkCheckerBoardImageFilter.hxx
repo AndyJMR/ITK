@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,9 @@
 #ifndef itkCheckerBoardImageFilter_hxx
 #define itkCheckerBoardImageFilter_hxx
 
-#include "itkCheckerBoardImageFilter.h"
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkObjectFactory.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 
 namespace itk
 {
@@ -31,6 +30,7 @@ CheckerBoardImageFilter<TImage>::CheckerBoardImageFilter()
 {
   m_CheckerPattern.Fill(4);
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TImage>
@@ -54,9 +54,9 @@ void
 CheckerBoardImageFilter<TImage>::DynamicThreadedGenerateData(const ImageRegionType & outputRegionForThread)
 {
   // Get the output pointers
-  OutputImagePointer     outputPtr = this->GetOutput();
-  InputImageConstPointer input1Ptr = this->GetInput(0);
-  InputImageConstPointer input2Ptr = this->GetInput(1);
+  const OutputImagePointer     outputPtr = this->GetOutput();
+  const InputImageConstPointer input1Ptr = this->GetInput(0);
+  const InputImageConstPointer input2Ptr = this->GetInput(1);
 
   // Create an iterator that will walk the output region for this thread.
   using OutputIterator = ImageRegionIteratorWithIndex<OutputImageType>;
@@ -66,15 +66,13 @@ CheckerBoardImageFilter<TImage>::DynamicThreadedGenerateData(const ImageRegionTy
   InputIterator  in1Itr(input1Ptr, outputRegionForThread);
   InputIterator  in2Itr(input2Ptr, outputRegionForThread);
 
-  outItr.GoToBegin();
-  in1Itr.GoToBegin();
-  in2Itr.GoToBegin();
+  TotalProgressReporter progress(this, outputPtr->GetRequestedRegion().GetNumberOfPixels());
 
   typename InputImageType::SizeType size = input2Ptr->GetLargestPossibleRegion().GetSize();
 
   PatternArrayType factors;
 
-  for (unsigned int d = 0; d < ImageDimension; d++)
+  for (unsigned int d = 0; d < ImageDimension; ++d)
   {
     factors[d] = size[d] / m_CheckerPattern[d];
   }
@@ -91,7 +89,7 @@ CheckerBoardImageFilter<TImage>::DynamicThreadedGenerateData(const ImageRegionTy
 
     unsigned int sum = 0;
 
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       sum += static_cast<unsigned int>(index[i] / factors[i]);
     }
@@ -110,6 +108,7 @@ CheckerBoardImageFilter<TImage>::DynamicThreadedGenerateData(const ImageRegionTy
     ++outItr;
     ++in1Itr;
     ++in2Itr;
+    progress.CompletedPixel();
   }
 }
 

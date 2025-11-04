@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,9 +19,9 @@
 // Software Guide : BeginLatex
 //
 // This example illustrates how to perform Iterative Closest Point (ICP)
-// registration in ITK using a DistanceMap in order to increase the performance.
-// There is of course a trade-off between the time needed for computing the
-// DistanceMap and the time saved by its repeated use during the
+// registration in ITK using a DistanceMap in order to increase the
+// performance. There is of course a trade-off between the time needed for
+// computing the DistanceMap and the time saved by its repeated use during the
 // iterative computation of the point-to-point distances. It is then necessary
 // in practice to ponder both factors.
 //
@@ -53,8 +53,9 @@ main(int argc, char * argv[])
   if (argc < 3)
   {
     std::cerr << "Arguments Missing. " << std::endl;
-    std::cerr << "Usage:  IterativeClosestPoint3   fixedPointsFile  movingPointsFile "
-              << std::endl;
+    std::cerr
+      << "Usage:  IterativeClosestPoint3   fixedPointsFile  movingPointsFile "
+      << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -69,15 +70,15 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using PointSetType = itk::PointSet<float, Dimension>;
 
-  PointSetType::Pointer fixedPointSet = PointSetType::New();
-  PointSetType::Pointer movingPointSet = PointSetType::New();
+  auto fixedPointSet = PointSetType::New();
+  auto movingPointSet = PointSetType::New();
 
   using PointType = PointSetType::PointType;
 
   using PointsContainer = PointSetType::PointsContainer;
 
-  PointsContainer::Pointer fixedPointContainer = PointsContainer::New();
-  PointsContainer::Pointer movingPointContainer = PointsContainer::New();
+  auto fixedPointContainer = PointsContainer::New();
+  auto movingPointContainer = PointsContainer::New();
 
   PointType fixedPoint;
   PointType movingPoint;
@@ -102,8 +103,8 @@ main(int argc, char * argv[])
     pointId++;
   }
   fixedPointSet->SetPoints(fixedPointContainer);
-  std::cout << "Number of fixed Points = " << fixedPointSet->GetNumberOfPoints()
-            << std::endl;
+  std::cout << "Number of fixed Points = "
+            << fixedPointSet->GetNumberOfPoints() << std::endl;
 
   // Read the file containing coordinates of moving points.
   std::ifstream movingFile;
@@ -124,8 +125,8 @@ main(int argc, char * argv[])
     pointId++;
   }
   movingPointSet->SetPoints(movingPointContainer);
-  std::cout << "Number of moving Points = " << movingPointSet->GetNumberOfPoints()
-            << std::endl;
+  std::cout << "Number of moving Points = "
+            << movingPointSet->GetNumberOfPoints() << std::endl;
 
   // Software Guide : BeginLatex
   //
@@ -134,9 +135,10 @@ main(int argc, char * argv[])
   //
   // Software Guide : EndLatex
 
-  using MetricType = itk::EuclideanDistancePointMetric<PointSetType, PointSetType>;
+  using MetricType =
+    itk::EuclideanDistancePointMetric<PointSetType, PointSetType>;
 
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
 
   //-----------------------------------------------------------
   // Set up a Transform
@@ -144,28 +146,28 @@ main(int argc, char * argv[])
 
   using TransformType = itk::TranslationTransform<double, Dimension>;
 
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
   // Optimizer Type
   using OptimizerType = itk::LevenbergMarquardtOptimizer;
 
-  OptimizerType::Pointer optimizer = OptimizerType::New();
+  auto optimizer = OptimizerType::New();
   optimizer->SetUseCostFunctionGradient(false);
 
   // Registration Method
   using RegistrationType =
     itk::PointSetToPointSetRegistrationMethod<PointSetType, PointSetType>;
 
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto registration = RegistrationType::New();
 
   // Scale the translation components of the Transform in the Optimizer
   OptimizerType::ScalesType scales(transform->GetNumberOfParameters());
   scales.Fill(0.01);
 
   constexpr unsigned long numberOfIterations = 100;
-  const double            gradientTolerance = 1e-5; // convergence criterion
-  const double            valueTolerance = 1e-5;    // convergence criterion
-  const double            epsilonFunction = 1e-6;   // convergence criterion
+  constexpr double        gradientTolerance = 1e-5; // convergence criterion
+  constexpr double        valueTolerance = 1e-5;    // convergence criterion
+  constexpr double        epsilonFunction = 1e-6;   // convergence criterion
 
   optimizer->SetScales(scales);
   optimizer->SetNumberOfIterations(numberOfIterations);
@@ -211,15 +213,9 @@ main(int argc, char * argv[])
   using PointsToImageFilterType =
     itk::PointSetToImageFilter<PointSetType, BinaryImageType>;
 
-  PointsToImageFilterType::Pointer pointsToImageFilter = PointsToImageFilterType::New();
+  auto pointsToImageFilter = PointsToImageFilterType::New();
 
   pointsToImageFilter->SetInput(fixedPointSet);
-
-  BinaryImageType::SpacingType spacing;
-  spacing.Fill(1.0);
-
-  BinaryImageType::PointType origin;
-  origin.Fill(0.0);
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -230,16 +226,15 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  pointsToImageFilter->SetSpacing(spacing);
-  pointsToImageFilter->SetOrigin(origin);
   pointsToImageFilter->Update();
-  BinaryImageType::Pointer binaryImage = pointsToImageFilter->GetOutput();
+  const BinaryImageType::Pointer binaryImage =
+    pointsToImageFilter->GetOutput();
 
   using DistanceImageType = itk::Image<unsigned short, Dimension>;
   using DistanceFilterType =
     itk::DanielssonDistanceMapImageFilter<BinaryImageType, DistanceImageType>;
 
-  DistanceFilterType::Pointer distanceFilter = DistanceFilterType::New();
+  auto distanceFilter = DistanceFilterType::New();
   distanceFilter->SetInput(binaryImage);
   distanceFilter->Update();
   metric->SetDistanceMap(distanceFilter->GetOutput());
@@ -249,7 +244,7 @@ main(int argc, char * argv[])
   {
     registration->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << e << std::endl;
     return EXIT_FAILURE;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,16 +19,15 @@
 #ifndef itkLevelSetSparseImage_hxx
 #define itkLevelSetSparseImage_hxx
 
-#include "itkLevelSetSparseImage.h"
 
 namespace itk
 {
 
 template <typename TOutput, unsigned int VDimension>
-typename LevelSetSparseImage<TOutput, VDimension>::LayerIdType
-LevelSetSparseImage<TOutput, VDimension>::Status(const InputType & inputIndex) const
+auto
+LevelSetSparseImage<TOutput, VDimension>::Status(const InputType & inputIndex) const -> LayerIdType
 {
-  InputType mapIndex = inputIndex - this->m_DomainOffset;
+  const InputType mapIndex = inputIndex - this->m_DomainOffset;
   return this->m_LabelMap->GetPixel(mapIndex);
 }
 
@@ -58,7 +57,7 @@ LevelSetSparseImage<TOutput, VDimension>::IsInsideDomain(const InputType & input
 {
   const RegionType largestRegion = this->m_LabelMap->GetLargestPossibleRegion();
 
-  InputType mapIndex = inputIndex - this->m_DomainOffset;
+  const InputType mapIndex = inputIndex - this->m_DomainOffset;
 
   return largestRegion.IsInside(mapIndex);
 }
@@ -74,8 +73,8 @@ LevelSetSparseImage<TOutput, VDimension>::Graft(const DataObject * data)
   if (!levelSet)
   {
     // pointer could not be cast back down
-    itkExceptionMacro(<< "LevelSetSparseImage::Graft() cannot cast " << typeid(data).name() << " to "
-                      << typeid(Self *).name());
+    itkExceptionMacro("LevelSetSparseImage::Graft() cannot cast " << typeid(data).name() << " to "
+                                                                  << typeid(Self *).name());
   }
 
   this->m_LabelMap->Graft(levelSet->m_LabelMap);
@@ -89,26 +88,26 @@ LevelSetSparseImage<TOutput, VDimension>::Graft(const DataObject * data)
 
 
 template <typename TOutput, unsigned int VDimension>
-const typename LevelSetSparseImage<TOutput, VDimension>::LayerType &
-LevelSetSparseImage<TOutput, VDimension>::GetLayer(LayerIdType value) const
+auto
+LevelSetSparseImage<TOutput, VDimension>::GetLayer(LayerIdType value) const -> const LayerType &
 {
   auto it = m_Layers.find(value);
   if (it == m_Layers.end())
   {
-    itkGenericExceptionMacro(<< "This layer does not exist");
+    itkGenericExceptionMacro("This layer does not exist");
   }
   return it->second;
 }
 
 
 template <typename TOutput, unsigned int VDimension>
-typename LevelSetSparseImage<TOutput, VDimension>::LayerType &
-LevelSetSparseImage<TOutput, VDimension>::GetLayer(LayerIdType value)
+auto
+LevelSetSparseImage<TOutput, VDimension>::GetLayer(LayerIdType value) -> LayerType &
 {
   auto it = m_Layers.find(value);
   if (it == m_Layers.end())
   {
-    itkGenericExceptionMacro(<< "This layer does not exist");
+    itkGenericExceptionMacro("This layer does not exist");
   }
   return it->second;
 }
@@ -118,7 +117,7 @@ template <typename TOutput, unsigned int VDimension>
 void
 LevelSetSparseImage<TOutput, VDimension>::SetLayer(LayerIdType value, const LayerType & layer)
 {
-  const LayerMapIterator it = m_Layers.find(value);
+  const auto it = m_Layers.find(value);
   if (it != m_Layers.end())
   {
     it->second = layer;
@@ -153,8 +152,8 @@ LevelSetSparseImage<TOutput, VDimension>::CopyInformation(const DataObject * dat
   if (!LevelSet)
   {
     // pointer could not be cast back down
-    itkExceptionMacro(<< "itk::MalcolmSparseLevelSet::CopyInformation() cannot cast " << typeid(data).name() << " to "
-                      << typeid(Self *).name());
+    itkExceptionMacro("itk::MalcolmSparseLevelSet::CopyInformation() cannot cast " << typeid(data).name() << " to "
+                                                                                   << typeid(Self *).name());
   }
 }
 
@@ -165,11 +164,11 @@ typename LabelObject<TLabel, VDimension>::Pointer
 LevelSetSparseImage<TOutput, VDimension>::GetAsLabelObject()
 {
   using OutputLabelObjectType = LabelObject<TLabel, Dimension>;
-  typename OutputLabelObjectType::Pointer object = OutputLabelObjectType::New();
+  auto object = OutputLabelObjectType::New();
 
   if (this->m_InternalLabelList.empty())
   {
-    itkGenericExceptionMacro(<< "this->m_InternalLabelList empty");
+    itkGenericExceptionMacro("this->m_InternalLabelList empty");
   }
 
   auto lIt = this->m_InternalLabelList.begin();
@@ -177,9 +176,9 @@ LevelSetSparseImage<TOutput, VDimension>::GetAsLabelObject()
 
   while (lIt != lEnd)
   {
-    LayerIdType        id = *lIt;
-    LabelObjectPointer labelObject = this->m_LabelMap->GetLabelObject(id);
-    SizeValueType      numberOfLines = labelObject->GetNumberOfLines();
+    const LayerIdType        id = *lIt;
+    const LabelObjectPointer labelObject = this->m_LabelMap->GetLabelObject(id);
+    const SizeValueType      numberOfLines = labelObject->GetNumberOfLines();
 
     for (SizeValueType i = 0; i < numberOfLines; ++i)
     {

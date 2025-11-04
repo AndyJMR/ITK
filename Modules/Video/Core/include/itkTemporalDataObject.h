@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,8 +25,31 @@
 
 namespace itk
 {
+/** \class TemporalDataObjectEnums
+ * \brief Contains all enum classes used by TemporalUnit class.
+ * \ingroup ITKVideoCore
+ */
+class TemporalDataObjectEnums
+{
+public:
+  /**
+   * \class TemporalUnit
+   * \ingroup ITKVideoCore
+   * \brief For defining the way in which to compare temporal regions.
+   */
+  enum class TemporalUnit : uint8_t
+  {
+    Frame,
+    RealTime,
+    FrameAndRealTime
+  };
+};
+// Define how to print enumeration
+extern ITKVideoCore_EXPORT std::ostream &
+                           operator<<(std::ostream & out, TemporalDataObjectEnums::TemporalUnit value);
 
-/** \class TemporalDataObject
+/**
+ * \class TemporalDataObject
  * \brief DataObject subclass with knowledge of temporal region
  *
  * This class represents a data object that relies on temporal regions. It uses
@@ -42,7 +65,7 @@ namespace itk
 class ITK_FORCE_EXPORT_MACRO(ITKVideoCore) TemporalDataObject : public DataObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TemporalDataObject);
+  ITK_DISALLOW_COPY_AND_MOVE(TemporalDataObject);
 
   /** Standard class type aliases */
   using Self = TemporalDataObject;
@@ -54,37 +77,41 @@ public:
   using BufferType = RingBuffer<DataObject>;
   using TemporalRegionType = TemporalRegion;
 
-  /** Enum for defining the way in which to compare temporal regions */
-  typedef enum
-  {
-    Frame,
-    RealTime,
-    FrameAndRealTime
-  } TemporalUnitType;
+  using TemporalUnitEnum = TemporalDataObjectEnums::TemporalUnit;
+  using TemporalUnitType = TemporalUnitEnum;
+
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr TemporalUnitEnum Frame = TemporalUnitEnum::Frame;
+  static constexpr TemporalUnitEnum RealTime = TemporalUnitEnum::RealTime;
+  static constexpr TemporalUnitEnum FrameAndRealTime = TemporalUnitEnum::FrameAndRealTime;
+#endif
 
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TemporalDataObject, DataObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TemporalDataObject);
 
   /** Get the type of temporal units we care about (Defaults to Frame)*/
   virtual TemporalUnitType
   GetTemporalUnit() const;
 
-  /** Explicity set temporal units (Defaults to Frame)*/
+  /** Explicitly set temporal units (Defaults to Frame)*/
+  /** @ITKStartGrouping */
   virtual void
   SetTemporalUnitToFrame();
   virtual void
   SetTemporalUnitToRealTime();
   virtual void
   SetTemporalUnitToFrameAndRealTime();
-
+  /** @ITKEndGrouping */
   /** Get/Set the number of frames that the internal buffer can hold */
+  /** @ITKStartGrouping */
   SizeValueType
   GetNumberOfBuffers();
   void
   SetNumberOfBuffers(SizeValueType num);
-
+  /** @ITKEndGrouping */
   virtual void
   SetLargestPossibleTemporalRegion(const TemporalRegionType & region);
   virtual const TemporalRegionType &
@@ -129,16 +156,15 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   /** Buffer for holding component data objects */
-  BufferType::Pointer m_DataObjectBuffer;
+  BufferType::Pointer m_DataObjectBuffer{};
 
   /** We want to keep track of our regions in time. **/
-  TemporalRegionType m_LargestPossibleTemporalRegion;
-  TemporalRegionType m_RequestedTemporalRegion;
-  TemporalRegionType m_BufferedTemporalRegion;
+  TemporalRegionType m_LargestPossibleTemporalRegion{};
+  TemporalRegionType m_RequestedTemporalRegion{};
+  TemporalRegionType m_BufferedTemporalRegion{};
 
-  TemporalUnitType m_TemporalUnit{ Frame };
+  TemporalUnitEnum m_TemporalUnit{ TemporalUnitEnum::Frame };
 }; // end class TemporalDataObject
-
 } // end namespace itk
 
 #endif

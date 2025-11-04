@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,8 +37,7 @@ namespace itk
  * This code was contributed in the Insight Journal paper:
  * "Efficient implementation of kernel filtering"
  * by Beare R., Lehmann G
- * https://hdl.handle.net/1926/555
- * http://www.insight-journal.org/browse/publication/160
+ * https://doi.org/10.54294/igq8fn
  *
  *
  * \author Gaetan Lehmann
@@ -50,7 +49,7 @@ template <typename TInputImage, typename TOutputImage, typename TFilter>
 class ITK_TEMPLATE_EXPORT MiniPipelineSeparableImageFilter : public BoxImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MiniPipelineSeparableImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MiniPipelineSeparableImageFilter);
 
   /** Standard class type aliases. */
   using Self = MiniPipelineSeparableImageFilter;
@@ -61,8 +60,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(MiniPipelineSeparableImageFilter, BoxImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MiniPipelineSeparableImageFilter);
 
   /** Image related type alias. */
   using InputImageType = TInputImage;
@@ -102,13 +101,13 @@ public:
 
 protected:
   MiniPipelineSeparableImageFilter();
-  ~MiniPipelineSeparableImageFilter() override {}
+  ~MiniPipelineSeparableImageFilter() override = default;
 
   void
   GenerateData() override;
 
-  typename FilterType::Pointer m_Filters[ImageDimension];
-  typename CastType::Pointer   m_Cast;
+  typename FilterType::Pointer m_Filters[ImageDimension]{};
+  typename CastType::Pointer   m_Cast{};
 };
 } // namespace itk
 

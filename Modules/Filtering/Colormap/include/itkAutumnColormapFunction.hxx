@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,25 +18,21 @@
 #ifndef itkAutumnColormapFunction_hxx
 #define itkAutumnColormapFunction_hxx
 
-#include "itkAutumnColormapFunction.h"
-
-namespace itk
-{
-namespace Function
+namespace itk::Function
 {
 template <typename TScalar, typename TRGBPixel>
-typename AutumnColormapFunction<TScalar, TRGBPixel>::RGBPixelType
-AutumnColormapFunction<TScalar, TRGBPixel>::operator()(const TScalar & v) const
+auto
+AutumnColormapFunction<TScalar, TRGBPixel>::operator()(const TScalar & v) const -> RGBPixelType
 {
   // Map the input scalar between [0, 1].
-  RealType value = this->RescaleInputValue(v);
+  const RealType value = this->RescaleInputValue(v);
 
   // Apply the color mapping.
-  RealType red = 1.0;
+  constexpr RealType red{ 1.0 };
 
-  RealType green = value;
+  const RealType green = value;
 
-  RealType blue = 0.0;
+  constexpr RealType blue{ 0.0 };
 
   // Set the rgb components after rescaling the values.
   RGBPixelType pixel;
@@ -48,7 +44,6 @@ AutumnColormapFunction<TScalar, TRGBPixel>::operator()(const TScalar & v) const
 
   return pixel;
 }
-} // end namespace Function
-} // end namespace itk
+} // namespace itk::Function
 
 #endif

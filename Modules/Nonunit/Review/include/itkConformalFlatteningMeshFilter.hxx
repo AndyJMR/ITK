@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,43 +18,26 @@
 #ifndef itkConformalFlatteningMeshFilter_hxx
 #define itkConformalFlatteningMeshFilter_hxx
 
-#include "itkConformalFlatteningMeshFilter.h"
 
 #include "itkMath.h"
 
 #include <cfloat> // for DBL_MIN
 
-/*
- * This code was contributed in the Insight Journal paper:
- * "Conformal Flattening ITK Filter"
- * by Gao Y., Melonakos J., Tannenbaum A.
- * https://hdl.handle.net/1926/225
- * http://www.insight-journal.org/browse/publication/112
- *
- */
 
 namespace itk
 {
-/**
- *
- */
+
 template <typename TInputMesh, typename TOutputMesh>
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::ConformalFlatteningMeshFilter()
+  : m_MapScale(-1.0)
 {
-  this->m_PolarCellIdentifier = 0;
-  this->m_MapToSphere = false;
-
-  this->m_MapScale = -1.0;
   // If during the stage when this parameter is used and it is still
   // -1.0, then it indicates that the user doesn't assign a scale
   // factor. Then automatically calculate it s.t. after doing the
-  // stereo-graphic projection, upper and lower hemi-sphere will have
-  // same number of vertics.
+  // stereo-graphic projection, upper and lower hemisphere will have
+  // same number of vertices.
 }
 
-/**
- * Set the triangle used to define the boundary of the flattened region.
- */
 template <typename TInputMesh, typename TOutputMesh>
 void
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::SetPolarCellIdentifier(CellIdentifier cellId)
@@ -62,10 +45,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::SetPolarCellIdentifier(C
   this->m_PolarCellIdentifier = cellId;
 }
 
-/**
- * Define the scale of the mapping. The largest coordinates of the
- * furthest point in the plane is m_MapScale.
- */
 template <typename TInputMesh, typename TOutputMesh>
 void
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::SetScale(double scale)
@@ -73,9 +52,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::SetScale(double scale)
   this->m_MapScale = scale;
 }
 
-/**
- * Define that the input surface will be mapped to a sphere
- */
 template <typename TInputMesh, typename TOutputMesh>
 void
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::MapToSphere()
@@ -83,9 +59,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::MapToSphere()
   this->m_MapToSphere = true;
 }
 
-/** Define that the input surface will be mapped to a plane.
- *  This skips the steps of the stereographic projection.
- */
 template <typename TInputMesh, typename TOutputMesh>
 void
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::MapToPlane()
@@ -93,9 +66,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::MapToPlane()
   this->m_MapToSphere = false;
 }
 
-/**
- *
- */
 template <typename TInputMesh, typename TOutputMesh>
 void
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::PrintSelf(std::ostream & os, Indent indent) const
@@ -103,9 +73,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::PrintSelf(std::ostream &
   Superclass::PrintSelf(os, indent);
 }
 
-/**
- * This method causes the filter to generate its output.
- */
 template <typename TInputMesh, typename TOutputMesh>
 void
 ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
@@ -118,12 +85,12 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
   if (!inputMesh)
   {
-    itkExceptionMacro(<< "Missing Input Mesh");
+    itkExceptionStringMacro("Missing Input Mesh");
   }
 
   if (!outputMesh)
   {
-    itkExceptionMacro(<< "Missing Output Mesh");
+    itkExceptionStringMacro("Missing Output Mesh");
   }
 
   outputMesh->SetBufferedRegion(outputMesh->GetRequestedRegion());
@@ -135,8 +102,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   outPoints->Reserve(numberOfPoints);
   outPoints->Squeeze(); // in case the previous mesh had
                         // allocated a larger memory
-
-  unsigned int i;
 
   SparseMatrixCoordType D(numberOfPoints, numberOfPoints);
 
@@ -153,70 +118,40 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   if (cellNumberOfPoints != 3)
   {
     itkExceptionMacro("Polar cell has " << cellNumberOfPoints
-                                        << " points"
-                                           "\nThis filter can only process triangle meshes. "
-                                           "Use vtkTriangleFilter to convert your mesh to a triangle mesh.");
+                                        << " points\nThis filter can only process triangle meshes. Use "
+                                           "vtkTriangleFilter to convert your mesh to a triangle mesh.");
     return;
   }
 
   PointIdIterator pointIditer = cell->PointIdsBegin();
 
   unsigned int boundaryId0 = *pointIditer;
-  pointIditer++;
+  ++pointIditer;
   unsigned int boundaryId1 = *pointIditer;
-  pointIditer++;
+  ++pointIditer;
   unsigned int boundaryId2 = *pointIditer;
 
-  InputPointType ptA;
-  ptA.Fill(0.0);
-  InputPointType ptB;
-  ptB.Fill(0.0);
-  InputPointType ptC;
-  ptC.Fill(0.0);
+  InputPointType ptA{};
+  InputPointType ptB{};
+  InputPointType ptC{};
 
   inputMesh->GetPoint(boundaryId0, &ptA);
   inputMesh->GetPoint(boundaryId1, &ptB);
   inputMesh->GetPoint(boundaryId2, &ptC);
 
-  double AB[3];
-  double BC[3];
-  double CA[3];
+  double AB[3] = { ptB[0] - ptA[0], ptB[1] - ptA[1], ptB[2] - ptA[2] };
+  double BC[3] = { ptC[0] - ptB[0], ptC[1] - ptB[1], ptC[2] - ptB[2] };
+  double CA[3] = { ptA[0] - ptC[0], ptA[1] - ptC[1], ptA[2] - ptC[2] };
 
-  double normAB2;
-  double normBC2;
-  double normCA2;
+  double normAB2 = AB[0] * AB[0] + AB[1] * AB[1] + AB[2] * AB[2];
 
-  double normBC;
-  double normCA;
-
-  double prodABBC;
-  double prodBCCA;
-  double prodCAAB;
-
-  AB[0] = ptB[0] - ptA[0];
-  AB[1] = ptB[1] - ptA[1];
-  AB[2] = ptB[2] - ptA[2];
-
-  BC[0] = ptC[0] - ptB[0];
-  BC[1] = ptC[1] - ptB[1];
-  BC[2] = ptC[2] - ptB[2];
-
-  CA[0] = ptA[0] - ptC[0];
-  CA[1] = ptA[1] - ptC[1];
-  CA[2] = ptA[2] - ptC[2];
-
-  normAB2 = AB[0] * AB[0] + AB[1] * AB[1] + AB[2] * AB[2];
 
   if (normAB2 < 1e-10)
   {
     itkExceptionMacro("||AB||^2 = " << normAB2 << "\nRisk of division by zero");
-    return;
   }
 
-  double E[3];
-  double CE[3];
-
-  prodCAAB = CA[0] * AB[0] + CA[1] * AB[1] + CA[2] * AB[2];
+  double prodCAAB = CA[0] * AB[0] + CA[1] * AB[1] + CA[2] * AB[2];
 
   // E = projection of C onto AB orthogonal to AB.
   // t = Parameter to find E = A + t * ( B - A ).
@@ -232,13 +167,8 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
   double t = -prodCAAB / normAB2;
 
-  E[0] = ptA[0] + t * AB[0];
-  E[1] = ptA[1] + t * AB[1];
-  E[2] = ptA[2] + t * AB[2];
-
-  CE[0] = ptC[0] - E[0];
-  CE[1] = ptC[1] - E[1];
-  CE[2] = ptC[2] - E[2];
+  double E[3] = { ptA[0] + t * AB[0], ptA[1] + t * AB[1], ptA[2] + t * AB[2] };
+  double CE[3] = { ptC[0] - E[0], ptC[1] - E[1], ptC[2] - E[2] };
 
   double normCE2 = CE[0] * CE[0] + CE[1] * CE[1] + CE[2] * CE[2];
 
@@ -262,22 +192,6 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   CellIterator cellIterator = inputMesh->GetCells()->Begin();
   CellIterator cellEnd = inputMesh->GetCells()->End();
 
-  PointIdentifier ptIdA;
-  PointIdentifier ptIdB;
-  PointIdentifier ptIdC;
-
-  double cosABC;
-  double cosBCA;
-  double cosCAB;
-
-  double sinABC;
-  double sinBCA;
-  double sinCAB;
-
-  double cotgABC;
-  double cotgBCA;
-  double cotgCAB;
-
   while (cellIterator != cellEnd)
   {
     CellType *   aCell = cellIterator.Value();
@@ -293,7 +207,7 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
     while (aCellNumberOfPoints < 3) // leave the edges and points untouched
     {
-      cellIterator++;
+      ++cellIterator;
       if (cellIterator != cellEnd)
       {
         aCell = cellIterator.Value();
@@ -307,13 +221,13 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
     pointIditer = aCell->PointIdsBegin();
 
-    ptIdA = *pointIditer;
-    pointIditer++;
+    PointIdentifier ptIdA = *pointIditer;
+    ++pointIditer;
 
-    ptIdB = *pointIditer;
-    pointIditer++;
+    PointIdentifier ptIdB = *pointIditer;
+    ++pointIditer;
 
-    ptIdC = *pointIditer;
+    PointIdentifier ptIdC = *pointIditer;
 
     inputMesh->GetPoint(ptIdA, &ptA);
     inputMesh->GetPoint(ptIdB, &ptB);
@@ -332,82 +246,73 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     CA[2] = ptA[2] - ptC[2];
 
     normAB2 = AB[0] * AB[0] + AB[1] * AB[1] + AB[2] * AB[2];
-    normBC2 = BC[0] * BC[0] + BC[1] * BC[1] + BC[2] * BC[2];
-    normCA2 = CA[0] * CA[0] + CA[1] * CA[1] + CA[2] * CA[2];
+    double normBC2 = BC[0] * BC[0] + BC[1] * BC[1] + BC[2] * BC[2];
+    double normCA2 = CA[0] * CA[0] + CA[1] * CA[1] + CA[2] * CA[2];
 
     if (normAB2 < 1e-10)
     {
       itkExceptionMacro("normAB2 " << normAB2);
-      return;
     }
 
     if (normBC2 < 1e-10)
     {
       itkExceptionMacro("normBC2 " << normBC2);
-      return;
     }
 
     if (normCA2 < 1e-10)
     {
       itkExceptionMacro("normCA2 " << normCA2);
-      return;
     }
 
     normAB = std::sqrt(normAB2);
-    normBC = std::sqrt(normBC2);
-    normCA = std::sqrt(normCA2);
+    double normBC = std::sqrt(normBC2);
+    double normCA = std::sqrt(normCA2);
 
-    prodABBC = AB[0] * BC[0] + AB[1] * BC[1] + AB[2] * BC[2];
-    prodBCCA = BC[0] * CA[0] + BC[1] * CA[1] + BC[2] * CA[2];
+    double prodABBC = AB[0] * BC[0] + AB[1] * BC[1] + AB[2] * BC[2];
+    double prodBCCA = BC[0] * CA[0] + BC[1] * CA[1] + BC[2] * CA[2];
     prodCAAB = CA[0] * AB[0] + CA[1] * AB[1] + CA[2] * AB[2];
 
-    cosABC = -prodABBC / (normAB * normBC);
-    cosBCA = -prodBCCA / (normBC * normCA);
-    cosCAB = -prodCAAB / (normCA * normAB);
+    const double cosABC = -prodABBC / (normAB * normBC);
+    const double cosBCA = -prodBCCA / (normBC * normCA);
+    const double cosCAB = -prodCAAB / (normCA * normAB);
 
     if (cosABC <= -1.0 || cosABC >= 1.0)
     {
       itkExceptionMacro("cosABC= " << cosABC);
-      return;
     }
 
     if (cosBCA <= -1.0 || cosBCA >= 1.0)
     {
       itkExceptionMacro("cosBCA= " << cosBCA);
-      return;
     }
 
     if (cosCAB <= -1.0 || cosCAB >= 1.0)
     {
       itkExceptionMacro("cosCAB= " << cosCAB);
-      return;
     }
 
-    sinABC = std::sqrt(1.0 - cosABC * cosABC);
-    sinBCA = std::sqrt(1.0 - cosBCA * cosBCA);
-    sinCAB = std::sqrt(1.0 - cosCAB * cosCAB);
+    const double sinABC = std::sqrt(1.0 - cosABC * cosABC);
+    const double sinBCA = std::sqrt(1.0 - cosBCA * cosBCA);
+    const double sinCAB = std::sqrt(1.0 - cosCAB * cosCAB);
 
     if (sinABC < 1e-10)
     {
       itkExceptionMacro("sinABC= " << sinABC);
-      return;
     }
 
     if (sinBCA < 1e-10)
     {
       itkExceptionMacro("sinBCA= " << sinBCA);
-      return;
     }
 
     if (sinCAB < 1e-10)
     {
       itkExceptionMacro("sinCAB= " << sinCAB);
-      return;
     }
 
-    cotgABC = cosABC / sinABC;
-    cotgBCA = cosBCA / sinBCA;
-    cotgCAB = cosCAB / sinCAB;
+    const double cotgABC = cosABC / sinABC;
+    const double cotgBCA = cosBCA / sinBCA;
+    const double cotgCAB = cosCAB / sinCAB;
 
     D(ptIdA, ptIdA) += cotgABC + cotgBCA;
     D(ptIdA, ptIdB) -= cotgBCA;
@@ -421,7 +326,7 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     D(ptIdC, ptIdB) -= cotgCAB;
     D(ptIdC, ptIdA) -= cotgABC;
 
-    cellIterator++;
+    ++cellIterator;
   }
 
   VectorCoordType x(numberOfPoints, 0.0);
@@ -458,7 +363,7 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
     double tol = 1e-10;
 
-    for (i = 0; i <= numIter; ++i)
+    for (unsigned int i = 0; i <= numIter; ++i)
     {
       VectorCoordType Dxd;
       D.pre_mult(dx, Dxd);
@@ -505,19 +410,12 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
   typename OutputPointsContainer::Iterator outputPointIterator = outPoints->Begin();
   typename OutputPointsContainer::Iterator outputPointEnd = outPoints->End();
 
-  OutputPointType point;
-  point[2] = 0.0;
+  OutputPointType point{};
 
-  double bounds[6];
+  double bounds[6] = { std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
+                       std::numeric_limits<double>::max(), -std::numeric_limits<double>::max(),
+                       std::numeric_limits<double>::max(), -std::numeric_limits<double>::max() };
 
-  bounds[0] = std::numeric_limits<double>::max();
-  bounds[1] = -std::numeric_limits<double>::max();
-
-  bounds[2] = std::numeric_limits<double>::max();
-  bounds[3] = -std::numeric_limits<double>::max();
-
-  bounds[4] = std::numeric_limits<double>::max();
-  bounds[5] = -std::numeric_limits<double>::max();
 
   if (this->m_MapToSphere)
   {
@@ -525,13 +423,13 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
     {
       // < 0 means user doesn't explicitly assign it. Then
       // automatically calculate it s.t. after doing the
-      // stereo-graphic projection, upper and lower hemi-sphere will have
-      // same number of vertics.
+      // stereo-graphic projection, upper and lower hemisphere will have
+      // same number of vertices.
 
       std::vector<double> v_r2(numberOfPoints);
       auto                itv_r2 = v_r2.begin();
 
-      for (i = 0; i < numberOfPoints; ++i, ++itv_r2)
+      for (unsigned int i = 0; i < numberOfPoints; ++i, ++itv_r2)
       {
         *itv_r2 = x(i) * x(i) + y(i) * y(i);
       }
@@ -549,7 +447,7 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
       this->m_MapScale = 1.0 / std::sqrt(v_r2[uiMidPointIdx]);
     }
 
-    i = 0;
+    unsigned int i = 0;
     while (outputPointIterator != outputPointEnd)
     {
       double xx = (this->m_MapScale) * x(i);
@@ -589,13 +487,13 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
       }
 
       outputPointIterator.Value() = point;
-      outputPointIterator++;
-      i++;
+      ++outputPointIterator;
+      ++i;
     }
   }
   else
   {
-    i = 0;
+    unsigned int i = 0;
     while (outputPointIterator != outputPointEnd)
     {
       point[0] = x(i);
@@ -629,14 +527,13 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
       }
 
       outputPointIterator.Value() = point;
-      outputPointIterator++;
-      i++;
+      ++outputPointIterator;
+      ++i;
     }
   }
 
-  itkDebugMacro("bounds"
-                << " " << bounds[0] << " " << bounds[1] << " " << bounds[2] << " " << bounds[3] << " " << bounds[4]
-                << " " << bounds[5]);
+  itkDebugMacro("bounds" << ' ' << bounds[0] << ' ' << bounds[1] << ' ' << bounds[2] << ' ' << bounds[3] << ' '
+                         << bounds[4] << ' ' << bounds[5]);
 
   // Create duplicate references to the rest of data on the mesh
   this->CopyInputMeshToOutputMeshPointData();
@@ -646,7 +543,7 @@ ConformalFlatteningMeshFilter<TInputMesh, TOutputMesh>::GenerateData()
 
   unsigned int maxDimension = TInputMesh::MaxTopologicalDimension;
 
-  for (unsigned int dim = 0; dim < maxDimension; dim++)
+  for (unsigned int dim = 0; dim < maxDimension; ++dim)
   {
     outputMesh->SetBoundaryAssignments(dim, inputMesh->GetBoundaryAssignments(dim));
   }

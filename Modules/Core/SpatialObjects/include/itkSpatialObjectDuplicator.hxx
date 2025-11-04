@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,17 +18,14 @@
 #ifndef itkSpatialObjectDuplicator_hxx
 #define itkSpatialObjectDuplicator_hxx
 
-#include "itkSpatialObjectDuplicator.h"
 
 namespace itk
 {
 template <typename TInputSpatialObject>
 SpatialObjectDuplicator<TInputSpatialObject>::SpatialObjectDuplicator()
-{
-  m_Input = nullptr;
-  m_DuplicateSpatialObject = nullptr;
-  m_InternalSpatialObjectTime = 0;
-}
+  : m_Input(nullptr)
+  , m_DuplicateSpatialObject(nullptr)
+{}
 
 template <typename TInputSpatialObject>
 void
@@ -37,17 +34,17 @@ SpatialObjectDuplicator<TInputSpatialObject>::CopyObject(const InternalSpatialOb
 {
   using SOType = itk::SpatialObject<TInputSpatialObject::ObjectDimension>;
 
-  typename SOType::Pointer newSO = source->Clone();
+  const typename SOType::Pointer newSO = source->Clone();
   destination->AddChild(newSO);
   destination->Update();
 
   using ChildrenListType = typename TInputSpatialObject::ChildrenListType;
-  ChildrenListType *                        children = source->GetChildren();
-  typename ChildrenListType::const_iterator it = children->begin();
+  ChildrenListType * children = source->GetChildren();
+  auto               it = children->begin();
   while (it != children->end())
   {
     this->CopyObject(*it, newSO);
-    it++;
+    ++it;
   }
   delete children;
 }
@@ -58,15 +55,13 @@ SpatialObjectDuplicator<TInputSpatialObject>::Update()
 {
   if (!m_Input)
   {
-    itkExceptionMacro(<< "Input SpatialObject has not been connected");
-    return;
+    itkExceptionStringMacro("Input SpatialObject has not been connected");
   }
 
   // Update only if the input SpatialObject has been modified
-  ModifiedTimeType t, t1, t2;
-  t1 = m_Input->GetPipelineMTime();
-  t2 = m_Input->GetMTime();
-  t = (t1 > t2 ? t1 : t2);
+  const ModifiedTimeType t1 = m_Input->GetPipelineMTime();
+  const ModifiedTimeType t2 = m_Input->GetMTime();
+  const ModifiedTimeType t = (t1 > t2 ? t1 : t2);
 
   if (t == m_InternalSpatialObjectTime)
   {
@@ -81,12 +76,12 @@ SpatialObjectDuplicator<TInputSpatialObject>::Update()
 
   // Create the children
   using ChildrenListType = typename TInputSpatialObject::ChildrenListType;
-  ChildrenListType *                        children = m_Input->GetChildren();
-  typename ChildrenListType::const_iterator it = children->begin();
+  ChildrenListType * children = m_Input->GetChildren();
+  auto               it = children->begin();
   while (it != children->end())
   {
     this->CopyObject(*it, m_DuplicateSpatialObject);
-    it++;
+    ++it;
   }
   delete children;
 }

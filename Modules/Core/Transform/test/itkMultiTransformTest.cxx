@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,20 +27,19 @@
 namespace
 {
 
-const double epsilon = 1e-10;
+constexpr double epsilon{ 1e-10 };
 
 template <typename TMatrix>
 bool
 testMatrix(const TMatrix & m1, const TMatrix & m2)
 {
-  unsigned int i, j;
-  bool         pass = true;
+  bool pass = true;
 
-  for (i = 0; i < TMatrix::RowDimensions; i++)
+  for (unsigned int i = 0; i < TMatrix::RowDimensions; ++i)
   {
-    for (j = 0; j < TMatrix::ColumnDimensions; j++)
+    for (unsigned int j = 0; j < TMatrix::ColumnDimensions; ++j)
     {
-      if (std::fabs(m1[i][j] - m2[i][j]) > epsilon)
+      if (itk::Math::abs(m1[i][j] - m2[i][j]) > epsilon)
       {
         pass = false;
       }
@@ -55,9 +54,9 @@ testVectorArray(const TVector & v1, const TVector & v2)
 {
   bool pass = true;
 
-  for (unsigned int i = 0; i < v1.Size(); i++)
+  for (unsigned int i = 0; i < v1.Size(); ++i)
   {
-    if (std::fabs(v1[i] - v2[i]) > epsilon)
+    if (itk::Math::abs(v1[i] - v2[i]) > epsilon)
     {
       pass = false;
     }
@@ -69,33 +68,33 @@ testVectorArray(const TVector & v1, const TVector & v2)
 
 /******/
 
-constexpr unsigned int itkMultiTransformTestNDimensions = 2;
+constexpr unsigned int itkMultiTransformTestNDimensions{ 2 };
 
-template <class TScalar = double, unsigned int NDimensions = itkMultiTransformTestNDimensions>
-class MultiTransformTestTransform : public itk::MultiTransform<TScalar, NDimensions>
+template <class TScalar = double, unsigned int VDimension = itkMultiTransformTestNDimensions>
+class MultiTransformTestTransform : public itk::MultiTransform<TScalar, VDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MultiTransformTestTransform);
+  ITK_DISALLOW_COPY_AND_MOVE(MultiTransformTestTransform);
 
   /** Standard class type aliases. */
   using Self = MultiTransformTestTransform;
-  using Superclass = itk::MultiTransform<TScalar, NDimensions, NDimensions>;
+  using Superclass = itk::MultiTransform<TScalar, VDimension, VDimension>;
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MultiTransformTestTransform, MultiTransform);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MultiTransformTestTransform);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);
 
   /** Sub transform type **/
   using TransformType = typename Superclass::TransformType;
-  using TransformTypePointer = typename Superclass::TransformTypePointer;
+  using typename Superclass::TransformTypePointer;
   /** InverseTransform type. */
-  using InverseTransformBasePointer = typename Superclass::InverseTransformBasePointer;
-  using InputPointType = typename Superclass::InputPointType;
-  using JacobianType = typename Superclass::JacobianType;
+  using typename Superclass::InverseTransformBasePointer;
+  using typename Superclass::InputPointType;
+  using typename Superclass::JacobianType;
 
   typename Superclass::OutputPointType
   TransformPoint(const InputPointType & point) const override
@@ -107,8 +106,7 @@ public:
   ComputeJacobianWithRespectToParameters(const InputPointType & itkNotUsed(p),
                                          JacobianType &         itkNotUsed(jacobian)) const override
   {
-    itkExceptionMacro("ComputeJacobianWithRespectToParamters( InputPointType, JacobianType"
-                      " is unimplemented for "
+    itkExceptionMacro("ComputeJacobianWithRespectToParamters( InputPointType, JacobianType is unimplemented for "
                       << this->GetNameOfClass());
   }
 
@@ -122,18 +120,18 @@ protected:
 int
 itkMultiTransformTest(int, char *[])
 {
-  const unsigned int NDimensions = itkMultiTransformTestNDimensions;
+  constexpr unsigned int VDimension{ itkMultiTransformTestNDimensions };
 
   /* Create multi-transform */
-  using MultiTransformType = MultiTransformTestTransform<double, NDimensions>;
+  using MultiTransformType = MultiTransformTestTransform<double, VDimension>;
   using Superclass = MultiTransformType::Superclass;
   using ScalarType = Superclass::ScalarType;
 
-  MultiTransformType::Pointer multiTransform = MultiTransformType::New();
+  auto multiTransform = MultiTransformType::New();
 
-  /* Test obects */
-  using Matrix2Type = itk::Matrix<ScalarType, NDimensions, NDimensions>;
-  using Vector2Type = itk::Vector<ScalarType, NDimensions>;
+  /* Test objects */
+  using Matrix2Type = itk::Matrix<ScalarType, VDimension, VDimension>;
+  using Vector2Type = itk::Vector<ScalarType, VDimension>;
 
   /* Test that we have an empty the queue */
   if (multiTransform->GetNumberOfTransforms() != 0)
@@ -149,14 +147,14 @@ itkMultiTransformTest(int, char *[])
   }
 
   /* Add an affine transform */
-  using AffineType = itk::AffineTransform<ScalarType, NDimensions>;
-  AffineType::Pointer affine = AffineType::New();
-  Matrix2Type         matrix2;
-  Vector2Type         vector2;
+  using AffineType = itk::AffineTransform<ScalarType, VDimension>;
+  auto        affine = AffineType::New();
+  Matrix2Type matrix2;
   matrix2[0][0] = 0;
   matrix2[0][1] = -1;
   matrix2[1][0] = 1;
   matrix2[1][1] = 0;
+  Vector2Type vector2;
   vector2[0] = 10;
   vector2[1] = 100;
   affine->SetMatrix(matrix2);
@@ -178,7 +176,8 @@ itkMultiTransformTest(int, char *[])
 
   /* Retrieve the transform and check that it's the same */
   std::cout << "Retrieve 1st transform." << std::endl;
-  AffineType::ConstPointer affineGet = dynamic_cast<AffineType const *>(multiTransform->GetNthTransformConstPointer(0));
+  const AffineType::ConstPointer affineGet =
+    dynamic_cast<const AffineType *>(multiTransform->GetNthTransformConstPointer(0));
   if (affineGet.IsNull())
   {
     std::cout << "Failed retrieving transform from queue." << std::endl;
@@ -186,8 +185,8 @@ itkMultiTransformTest(int, char *[])
   }
 
   std::cout << "Retrieve matrix and offset. " << std::endl;
-  Matrix2Type matrix2Get = affineGet->GetMatrix();
-  Vector2Type vector2Get = affineGet->GetOffset();
+  const Matrix2Type matrix2Get = affineGet->GetMatrix();
+  const Vector2Type vector2Get = affineGet->GetOffset();
   if (!testMatrix(matrix2, matrix2Get) || !testVectorArray(vector2, vector2Get))
   {
     std::cout << "Failed retrieving correct transform data." << std::endl;
@@ -197,9 +196,8 @@ itkMultiTransformTest(int, char *[])
   /* Get parameters with single transform.
    * Should be same as GetParameters from affine transform. */
   std::cout << "Get Parameters: " << std::endl;
-  Superclass::ParametersType parametersTest, parametersTruth;
-  parametersTest = multiTransform->GetParameters();
-  parametersTruth = affine->GetParameters();
+  Superclass::ParametersType parametersTest = multiTransform->GetParameters();
+  Superclass::ParametersType parametersTruth = affine->GetParameters();
   std::cout << "affine parametersTruth: " << std::endl
             << parametersTruth << std::endl
             << "parametersTest from Multi: " << std::endl
@@ -212,7 +210,7 @@ itkMultiTransformTest(int, char *[])
   }
 
   /* Set parameters with single transform. */
-  Superclass::ParametersType parametersNew(6), parametersReturned;
+  Superclass::ParametersType parametersNew(6);
   parametersNew[0] = 0;
   parametersNew[1] = 10;
   parametersNew[2] = 20;
@@ -222,7 +220,7 @@ itkMultiTransformTest(int, char *[])
   std::cout << "Set Parameters: " << std::endl;
   multiTransform->SetParameters(parametersNew);
   std::cout << "retrieving... " << std::endl;
-  parametersReturned = multiTransform->GetParameters();
+  Superclass::ParametersType parametersReturned = multiTransform->GetParameters();
   std::cout << "parametersNew: " << std::endl
             << parametersNew << std::endl
             << "parametersReturned: " << std::endl
@@ -281,13 +279,13 @@ itkMultiTransformTest(int, char *[])
   multiTransform->AddTransform(affine);
 
   /* Test inverse */
-  MultiTransformType::Pointer inverseMultiTransform = MultiTransformType::New();
+  auto inverseMultiTransform = MultiTransformType::New();
   if (!multiTransform->GetInverse(inverseMultiTransform))
   {
     std::cout << "ERROR: GetInverse() failed." << std::endl;
     return EXIT_FAILURE;
   }
-  AffineType::Pointer inverseAffine = AffineType::New();
+  auto inverseAffine = AffineType::New();
   if (!affine->GetInverse(inverseAffine))
   {
     std::cout << "FAILED getting inverse of affine." << std::endl;
@@ -320,19 +318,15 @@ itkMultiTransformTest(int, char *[])
    */
 
   /* Create a displacement field transform */
-  using DisplacementTransformType = itk::DisplacementFieldTransform<double, NDimensions>;
-  DisplacementTransformType::Pointer displacementTransform = DisplacementTransformType::New();
+  using DisplacementTransformType = itk::DisplacementFieldTransform<double, VDimension>;
+  auto displacementTransform = DisplacementTransformType::New();
   using FieldType = DisplacementTransformType::DisplacementFieldType;
-  FieldType::Pointer field = FieldType::New(); // This is based on itk::Image
+  auto field = FieldType::New(); // This is based on itk::Image
 
-  FieldType::SizeType   size;
-  FieldType::IndexType  start;
-  FieldType::RegionType region;
-  int                   dimLength = 4;
-  size.Fill(dimLength);
-  start.Fill(0);
-  region.SetSize(size);
-  region.SetIndex(start);
+
+  constexpr int         dimLength{ 4 };
+  constexpr auto        size = itk::MakeFilled<FieldType::SizeType>(dimLength);
+  FieldType::RegionType region{ size };
   field->SetRegions(region);
   field->Allocate();
 
@@ -344,7 +338,7 @@ itkMultiTransformTest(int, char *[])
   displacementTransform->SetDisplacementField(field);
 
   /* set inverse field */
-  FieldType::Pointer inverseField = FieldType::New(); // This is based on itk::Image
+  auto inverseField = FieldType::New(); // This is based on itk::Image
   inverseField->SetRegions(region);
   inverseField->Allocate();
   DisplacementTransformType::OutputVectorType inverseVector;
@@ -397,7 +391,7 @@ itkMultiTransformTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  DisplacementTransformType::Pointer inverseDisplacement = DisplacementTransformType::New();
+  auto inverseDisplacement = DisplacementTransformType::New();
   if (!displacementTransform->GetInverse(inverseDisplacement))
   {
     std::cout << "FAILED getting inverse of displacementTransform." << std::endl;
@@ -421,9 +415,9 @@ itkMultiTransformTest(int, char *[])
 
   /* Test GetNumberOfParameters */
   std::cout << "GetNumberOfParameters: " << std::endl;
-  unsigned int affineParamsN = affine->GetNumberOfParameters();
-  unsigned int displacementParamsN = displacementTransform->GetNumberOfParameters();
-  unsigned int nParameters = multiTransform->GetNumberOfParameters();
+  unsigned int       affineParamsN = affine->GetNumberOfParameters();
+  unsigned int       displacementParamsN = displacementTransform->GetNumberOfParameters();
+  const unsigned int nParameters = multiTransform->GetNumberOfParameters();
   std::cout << "Number of parameters: " << nParameters << std::endl;
   if (nParameters != affineParamsN + displacementParamsN)
   {
@@ -433,9 +427,9 @@ itkMultiTransformTest(int, char *[])
 
   /* Test GetNumberOfLocalParameters */
   std::cout << "GetNumberOfLocalParameters: " << std::endl;
-  unsigned int affineLocalParamsN = affine->GetNumberOfLocalParameters();
-  unsigned int displacementLocalParamsN = displacementTransform->GetNumberOfLocalParameters();
-  unsigned int nLocalParameters = multiTransform->GetNumberOfLocalParameters();
+  const unsigned int affineLocalParamsN = affine->GetNumberOfLocalParameters();
+  const unsigned int displacementLocalParamsN = displacementTransform->GetNumberOfLocalParameters();
+  const unsigned int nLocalParameters = multiTransform->GetNumberOfLocalParameters();
   std::cout << "Number of local parameters: " << nParameters << std::endl;
   if (nLocalParameters != affineLocalParamsN + displacementLocalParamsN)
   {
@@ -447,11 +441,11 @@ itkMultiTransformTest(int, char *[])
   parametersTest = multiTransform->GetParameters();
   parametersTruth.SetSize(displacementParamsN + affineParamsN);
   /* Fill using different method than is used in the class. */
-  for (unsigned int n = 0; n < affineParamsN; n++)
+  for (unsigned int n = 0; n < affineParamsN; ++n)
   {
     parametersTruth.SetElement(n, affine->GetParameters().GetElement(n));
   }
-  for (unsigned int n = 0; n < displacementParamsN; n++)
+  for (unsigned int n = 0; n < displacementParamsN; ++n)
   {
     parametersTruth.SetElement(n + affineParamsN, displacementTransform->GetParameters().GetElement(n));
   }
@@ -494,11 +488,11 @@ itkMultiTransformTest(int, char *[])
   displacementParamsN = displacementTransform->GetFixedParameters().Size();
   parametersTruth.SetSize(displacementParamsN + affineParamsN);
   parametersTruth.Fill(0); // Try this to quiet valgrind
-  for (unsigned int n = 0; n < affineParamsN; n++)
+  for (unsigned int n = 0; n < affineParamsN; ++n)
   {
     parametersTruth.SetElement(n, affine->GetFixedParameters().GetElement(n));
   }
-  for (unsigned int n = 0; n < displacementParamsN; n++)
+  for (unsigned int n = 0; n < displacementParamsN; ++n)
   {
     parametersTruth.SetElement(n + affineParamsN, displacementTransform->GetFixedParameters().GetElement(n));
   }
@@ -535,9 +529,9 @@ itkMultiTransformTest(int, char *[])
 
   /* Test GetNumberOfFixedParameters */
   std::cout << "GetNumberOfFixedParameters: " << std::endl;
-  unsigned int affineFixedParamsN = affine->GetFixedParameters().size();
-  unsigned int displacementFixedParamsN = displacementTransform->GetFixedParameters().size();
-  unsigned int nFixedParameters = multiTransform->GetNumberOfFixedParameters();
+  const unsigned int affineFixedParamsN = affine->GetFixedParameters().size();
+  const unsigned int displacementFixedParamsN = displacementTransform->GetFixedParameters().size();
+  const unsigned int nFixedParameters = multiTransform->GetNumberOfFixedParameters();
   std::cout << "Number of Fixed parameters: " << nParameters << std::endl;
   if (nFixedParameters != affineFixedParamsN + displacementFixedParamsN)
   {
@@ -548,7 +542,7 @@ itkMultiTransformTest(int, char *[])
   /*
    * Add a third transform
    */
-  AffineType::Pointer affine3 = AffineType::New();
+  auto affine3 = AffineType::New();
   matrix2[0][0] = 0;
   matrix2[0][1] = -1;
   matrix2[1][0] = 1;
@@ -565,7 +559,7 @@ itkMultiTransformTest(int, char *[])
   affine->SetOffset(vector2);
 
   /* Test accessors */
-  Superclass::TransformQueueType transformQueue = multiTransform->GetTransformQueue();
+  const Superclass::TransformQueueType transformQueue = multiTransform->GetTransformQueue();
   if (transformQueue.size() != 3)
   {
     std::cout << "Failed getting transform queue." << std::endl;
@@ -576,7 +570,7 @@ itkMultiTransformTest(int, char *[])
   std::cout << "MultiTransform with 3 transforms: " << std::endl << multiTransform << std::endl;
 
   /* Get inverse */
-  MultiTransformType::Pointer inverseTransform3 = MultiTransformType::New();
+  auto inverseTransform3 = MultiTransformType::New();
   if (!multiTransform->GetInverse(inverseTransform3))
   {
     std::cout << "Failed calling GetInverse() (3)." << std::endl;
@@ -592,10 +586,10 @@ itkMultiTransformTest(int, char *[])
     Superclass::ParametersType truth = multiTransform->GetParameters();
     Superclass::DerivativeType update(multiTransform->GetNumberOfParameters());
     update.Fill(10.0);
-    AffineType::ScalarType factor = 0.5;
+    constexpr AffineType::ScalarType factor{ 0.5 };
     truth += update * factor;
     multiTransform->UpdateTransformParameters(update, factor);
-    Superclass::ParametersType updateResult = multiTransform->GetParameters();
+    const Superclass::ParametersType updateResult = multiTransform->GetParameters();
     if (!testVectorArray(truth, updateResult))
     {
       std::cout << "UpdateTransformParameters 1 failed. " << std::endl
@@ -619,7 +613,7 @@ itkMultiTransformTest(int, char *[])
   ITK_TRY_EXPECT_EXCEPTION(multiTransform->SetFixedParameters(parametersTruth));
 
   /* GetTransformCategory */
-  if (multiTransform->GetTransformCategory() != MultiTransformType::TransformCategoryType::UnknownTransformCategory)
+  if (multiTransform->GetTransformCategory() != MultiTransformType::TransformCategoryEnum::UnknownTransformCategory)
   {
     std::cout << "ERROR: GetTransformCategory returned " << multiTransform->GetTransformCategory()
               << " instead of Unknown." << std::endl;

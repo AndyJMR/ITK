@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,22 +18,20 @@
 
 #include "itkOBJMeshIO.h"
 #include "itkNumericTraits.h"
-#include <itksys/SystemTools.hxx>
+#include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 #include <locale>
 #include <vector>
 
 
 namespace itk
 {
-OBJMeshIO ::OBJMeshIO()
-{
-  this->AddSupportedWriteExtension(".obj");
-}
+OBJMeshIO::OBJMeshIO() { this->AddSupportedWriteExtension(".obj"); }
 
-OBJMeshIO ::~OBJMeshIO() = default;
+OBJMeshIO::~OBJMeshIO() = default;
 
 bool
-OBJMeshIO ::CanReadFile(const char * fileName)
+OBJMeshIO::CanReadFile(const char * fileName)
 {
   if (!itksys::SystemTools::FileExists(fileName, true))
   {
@@ -49,7 +47,7 @@ OBJMeshIO ::CanReadFile(const char * fileName)
 }
 
 bool
-OBJMeshIO ::CanWriteFile(const char * fileName)
+OBJMeshIO::CanWriteFile(const char * fileName)
 {
   if (itksys::SystemTools::GetFilenameLastExtension(fileName) != ".obj")
   {
@@ -60,11 +58,11 @@ OBJMeshIO ::CanWriteFile(const char * fileName)
 }
 
 void
-OBJMeshIO ::OpenFile()
+OBJMeshIO::OpenFile()
 {
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No input FileName");
+    itkExceptionStringMacro("No input FileName");
   }
 
   if (!itksys::SystemTools::FileExists(m_FileName.c_str()))
@@ -89,7 +87,7 @@ OBJMeshIO ::OpenFile()
 }
 
 void
-OBJMeshIO ::CloseFile()
+OBJMeshIO::CloseFile()
 {
   if (m_InputFile.is_open())
   {
@@ -98,9 +96,9 @@ OBJMeshIO ::CloseFile()
 }
 
 bool
-OBJMeshIO ::SplitLine(const std::string & line, std::string & type, std::string & content)
+OBJMeshIO::SplitLine(const std::string & line, std::string & type, std::string & content)
 {
-  std::locale                 loc;
+  const std::locale           loc;
   std::string::const_iterator start = line.begin();
 
   while (start != line.end() && std::isspace(*start, loc))
@@ -126,7 +124,7 @@ OBJMeshIO ::SplitLine(const std::string & line, std::string & type, std::string 
 }
 
 void
-OBJMeshIO ::ReadMeshInformation()
+OBJMeshIO::ReadMeshInformation()
 {
   // Define input file stream and attach it to input file
   OpenFile();
@@ -136,10 +134,10 @@ OBJMeshIO ::ReadMeshInformation()
   this->m_NumberOfPoints = 0;
   this->m_NumberOfCells = 0;
   this->m_NumberOfPointPixels = 0;
-  std::string line;
-  std::string inputLine;
-  std::string type;
-  std::locale loc;
+  std::string       line;
+  std::string       inputLine;
+  std::string       type;
+  const std::locale loc;
   while (std::getline(m_InputFile, line, '\n'))
   {
     if (SplitLine(line, type, inputLine) && !inputLine.empty())
@@ -156,7 +154,7 @@ OBJMeshIO ::ReadMeshInformation()
         std::string       item;
         while (ss >> item)
         {
-          numberOfCellPoints++;
+          ++numberOfCellPoints;
         }
       }
       else if (type == "vn")
@@ -190,21 +188,21 @@ OBJMeshIO ::ReadMeshInformation()
   }
 
   // Set default point component type
-  this->m_PointComponentType = FLOAT;
+  this->m_PointComponentType = IOComponentEnum::FLOAT;
 
   // Set default cell component type
-  this->m_CellComponentType = LONG;
+  this->m_CellComponentType = IOComponentEnum::LONG;
   this->m_CellBufferSize = this->m_NumberOfCells * 2 + numberOfCellPoints;
 
   // Set default point pixel component and point pixel type
-  this->m_PointPixelComponentType = FLOAT;
-  this->m_PointPixelType = VECTOR;
+  this->m_PointPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_PointPixelType = IOPixelEnum::VECTOR;
   this->m_NumberOfPointPixelComponents = 3;
   // this->m_UpdatePointData = true;
 
   // Set default cell pixel component and point pixel type
-  this->m_CellPixelComponentType = LONG;
-  this->m_CellPixelType = VECTOR;
+  this->m_CellPixelComponentType = IOComponentEnum::LONG;
+  this->m_CellPixelType = IOPixelEnum::VECTOR;
   this->m_NumberOfCellPixelComponents = 3;
   this->m_UpdateCellData = false;
 
@@ -212,7 +210,7 @@ OBJMeshIO ::ReadMeshInformation()
 }
 
 void
-OBJMeshIO ::ReadPoints(void * buffer)
+OBJMeshIO::ReadPoints(void * buffer)
 {
   // Define input file stream and attach it to input file
   OpenFile();
@@ -222,10 +220,10 @@ OBJMeshIO ::ReadPoints(void * buffer)
   SizeValueType index = 0;
 
   // Read and analyze the first line in the file
-  std::string line;
-  std::string inputLine;
-  std::string type;
-  std::locale loc;
+  std::string       line;
+  std::string       inputLine;
+  std::string       type;
+  const std::locale loc;
   while (std::getline(m_InputFile, line, '\n'))
   {
     if (SplitLine(line, type, inputLine) && !inputLine.empty())
@@ -233,7 +231,7 @@ OBJMeshIO ::ReadPoints(void * buffer)
       if (type == "v")
       {
         std::stringstream ss(inputLine);
-        for (unsigned int ii = 0; ii < this->m_PointDimension; ii++)
+        for (unsigned int ii = 0; ii < this->m_PointDimension; ++ii)
         {
           ss >> data[index++];
         }
@@ -245,19 +243,19 @@ OBJMeshIO ::ReadPoints(void * buffer)
 }
 
 void
-OBJMeshIO ::ReadCells(void * buffer)
+OBJMeshIO::ReadCells(void * buffer)
 {
   // Define input file stream and attach it to input file
   OpenFile();
 
   // Read and analyze the first line in the file
-  auto *        data = new long[this->m_CellBufferSize - this->m_NumberOfCells];
+  const auto    data = make_unique_for_overwrite<long[]>(this->m_CellBufferSize - this->m_NumberOfCells);
   SizeValueType index = 0;
 
-  std::string line;
-  std::string inputLine;
-  std::string type;
-  std::locale loc;
+  std::string       line;
+  std::string       inputLine;
+  std::string       type;
+  const std::locale loc;
   while (std::getline(m_InputFile, line, '\n'))
   {
     if (SplitLine(line, type, inputLine) && !inputLine.empty())
@@ -269,7 +267,6 @@ OBJMeshIO ::ReadCells(void * buffer)
         std::vector<long> idList;
         while (ss >> item)
         {
-          long                   id;
           std::string::size_type pos = item.find('/');
           while (pos != std::string::npos)
           {
@@ -278,15 +275,16 @@ OBJMeshIO ::ReadCells(void * buffer)
           }
 
           std::stringstream st(item);
+          long              id = 0;
           st >> id;
 
           idList.push_back(id);
         }
 
         data[index++] = static_cast<long>(idList.size());
-        for (std::vector<long>::const_iterator it = idList.begin(); it != idList.end(); ++it)
+        for (const long it : idList)
         {
-          data[index++] = (*it - 1);
+          data[index++] = (it - 1);
         }
       }
     }
@@ -294,14 +292,14 @@ OBJMeshIO ::ReadCells(void * buffer)
 
   CloseFile();
 
-  this->WriteCellsBuffer(data, static_cast<long *>(buffer), POLYGON_CELL, this->m_NumberOfCells);
+  this->WriteCellsBuffer(
+    data.get(), static_cast<long *>(buffer), CellGeometryEnum::POLYGON_CELL, this->m_NumberOfCells);
   // this->WriteCellsBuffer(data, static_cast<unsigned int *>(buffer),
-  // TRIANGLE_CELL, 3, this->m_NumberOfCells);
-  delete[] data;
+  // CellGeometryEnum::TRIANGLE_CELL, 3, this->m_NumberOfCells);
 }
 
 void
-OBJMeshIO ::ReadPointData(void * buffer)
+OBJMeshIO::ReadPointData(void * buffer)
 {
   // Define input file stream and attach it to input file
   OpenFile();
@@ -311,10 +309,10 @@ OBJMeshIO ::ReadPointData(void * buffer)
   SizeValueType index = 0;
 
   // Read and analyze the first line in the file
-  std::string line;
-  std::string inputLine;
-  std::string type;
-  std::locale loc;
+  std::string       line;
+  std::string       inputLine;
+  std::string       type;
+  const std::locale loc;
   while (std::getline(m_InputFile, line, '\n'))
   {
     if (SplitLine(line, type, inputLine) && !inputLine.empty())
@@ -322,7 +320,7 @@ OBJMeshIO ::ReadPointData(void * buffer)
       if (type == "vn")
       {
         std::stringstream ss(inputLine);
-        for (unsigned int ii = 0; ii < this->m_PointDimension; ii++)
+        for (unsigned int ii = 0; ii < this->m_PointDimension; ++ii)
         {
           ss >> data[index++];
         }
@@ -334,23 +332,23 @@ OBJMeshIO ::ReadPointData(void * buffer)
 }
 
 void
-OBJMeshIO ::ReadCellData(void * itkNotUsed(buffer))
+OBJMeshIO::ReadCellData(void * itkNotUsed(buffer))
 {}
 
 void
-OBJMeshIO ::WriteMeshInformation()
+OBJMeshIO::WriteMeshInformation()
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Define output stream and open it
   std::ofstream outputFile;
   outputFile.open(this->m_FileName.c_str());
 
-  // Test whether input file was opened successfuly
+  // Test whether input file was opened successfully
   if (!outputFile.is_open())
   {
     itkExceptionMacro("Unable to open file\n"
@@ -362,8 +360,8 @@ OBJMeshIO ::WriteMeshInformation()
   outputFile << "# OBJ file generated by ITK\n";
 
   // Write the number of points and number of cells
-  outputFile << "#  Number of points " << this->m_NumberOfPoints << "\n";
-  outputFile << "#  Number of cells " << this->m_NumberOfCells << "\n";
+  outputFile << "#  Number of points " << this->m_NumberOfPoints << '\n'
+             << "#  Number of cells " << this->m_NumberOfCells << '\n';
   outputFile.close();
 }
 
@@ -373,14 +371,14 @@ OBJMeshIO::WritePoints(void * buffer)
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Define output stream and open it
   std::ofstream outputFile;
   outputFile.open(this->m_FileName.c_str(), std::ios_base::app);
 
-  // Test whether input file was opened successfuly
+  // Test whether input file was opened successfully
   if (!outputFile.is_open())
   {
     itkExceptionMacro("Unable to open file\n"
@@ -391,78 +389,78 @@ OBJMeshIO::WritePoints(void * buffer)
   // Write points
   switch (this->m_PointComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WritePoints(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WritePoints(static_cast<char *>(buffer), outputFile);
 
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WritePoints(static_cast<unsigned short *>(buffer), outputFile);
 
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WritePoints(static_cast<short *>(buffer), outputFile);
 
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WritePoints(static_cast<unsigned int *>(buffer), outputFile);
 
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WritePoints(static_cast<int *>(buffer), outputFile);
 
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WritePoints(static_cast<unsigned long *>(buffer), outputFile);
 
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WritePoints(static_cast<long *>(buffer), outputFile);
 
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       WritePoints(static_cast<unsigned long long *>(buffer), outputFile);
 
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       WritePoints(static_cast<long long *>(buffer), outputFile);
 
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WritePoints(static_cast<float *>(buffer), outputFile);
 
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WritePoints(static_cast<double *>(buffer), outputFile);
 
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WritePoints(static_cast<long double *>(buffer), outputFile);
 
@@ -470,7 +468,7 @@ OBJMeshIO::WritePoints(void * buffer)
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown point component type" << std::endl);
+      itkExceptionStringMacro("Unknown point component type");
     }
   }
 
@@ -478,19 +476,19 @@ OBJMeshIO::WritePoints(void * buffer)
 }
 
 void
-OBJMeshIO ::WriteCells(void * buffer)
+OBJMeshIO::WriteCells(void * buffer)
 {
   // check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Define output stream and open it
   std::ofstream outputFile;
   outputFile.open(this->m_FileName.c_str(), std::ios_base::app);
 
-  // Test whether input file was opened successfuly
+  // Test whether input file was opened successfully
   if (!outputFile.is_open())
   {
     itkExceptionMacro("Unable to open file\n"
@@ -500,74 +498,74 @@ OBJMeshIO ::WriteCells(void * buffer)
 
   switch (this->m_CellComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WriteCells(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WriteCells(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WriteCells(static_cast<unsigned short *>(buffer), outputFile);
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WriteCells(static_cast<short *>(buffer), outputFile);
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WriteCells(static_cast<unsigned int *>(buffer), outputFile);
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WriteCells(static_cast<int *>(buffer), outputFile);
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WriteCells(static_cast<unsigned long *>(buffer), outputFile);
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WriteCells(static_cast<long *>(buffer), outputFile);
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       WriteCells(static_cast<unsigned long long *>(buffer), outputFile);
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       WriteCells(static_cast<long long *>(buffer), outputFile);
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WriteCells(static_cast<float *>(buffer), outputFile);
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WriteCells(static_cast<double *>(buffer), outputFile);
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WriteCells(static_cast<long double *>(buffer), outputFile);
       break;
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown cell component type" << std::endl);
+      itkExceptionStringMacro("Unknown cell component type");
     }
   }
 
@@ -575,25 +573,25 @@ OBJMeshIO ::WriteCells(void * buffer)
 }
 
 void
-OBJMeshIO ::WritePointData(void * buffer)
+OBJMeshIO::WritePointData(void * buffer)
 {
   // Point data must be vector
   if (!m_UpdatePointData || m_NumberOfPointPixelComponents != m_PointDimension)
   {
-    itkExceptionMacro(<< "OBJ Mesh writer does not support normals");
+    itkExceptionStringMacro("OBJ Mesh writer does not support normals");
   }
 
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Define output stream and open it
   std::ofstream outputFile;
   outputFile.open(this->m_FileName.c_str(), std::ios_base::app);
 
-  // Test whether input file was opened successfuly
+  // Test whether input file was opened successfully
   if (!outputFile.is_open())
   {
     itkExceptionMacro("Unable to open file\n"
@@ -604,78 +602,78 @@ OBJMeshIO ::WritePointData(void * buffer)
   // Write point data
   switch (this->m_PointPixelComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       WritePointData(static_cast<unsigned char *>(buffer), outputFile);
       break;
     }
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       WritePointData(static_cast<char *>(buffer), outputFile);
 
       break;
     }
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       WritePointData(static_cast<unsigned short *>(buffer), outputFile);
 
       break;
     }
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       WritePointData(static_cast<short *>(buffer), outputFile);
 
       break;
     }
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       WritePointData(static_cast<unsigned int *>(buffer), outputFile);
 
       break;
     }
-    case INT:
+    case IOComponentEnum::INT:
     {
       WritePointData(static_cast<int *>(buffer), outputFile);
 
       break;
     }
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       WritePointData(static_cast<unsigned long *>(buffer), outputFile);
 
       break;
     }
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       WritePointData(static_cast<long *>(buffer), outputFile);
 
       break;
     }
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       WritePointData(static_cast<unsigned long long *>(buffer), outputFile);
 
       break;
     }
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       WritePointData(static_cast<long long *>(buffer), outputFile);
 
       break;
     }
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       WritePointData(static_cast<float *>(buffer), outputFile);
 
       break;
     }
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       WritePointData(static_cast<double *>(buffer), outputFile);
 
       break;
     }
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
     {
       WritePointData(static_cast<long double *>(buffer), outputFile);
 
@@ -683,23 +681,22 @@ OBJMeshIO ::WritePointData(void * buffer)
     }
     default:
     {
-      itkExceptionMacro(<< "Unknown point data pixel component type" << std::endl);
+      itkExceptionStringMacro("Unknown point data pixel component type");
     }
   }
-
   outputFile.close();
 }
 
 void
-OBJMeshIO ::WriteCellData(void * itkNotUsed(buffer))
+OBJMeshIO::WriteCellData(void * itkNotUsed(buffer))
 {}
 
 void
-OBJMeshIO ::Write()
+OBJMeshIO::Write()
 {}
 
 void
-OBJMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
+OBJMeshIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 }

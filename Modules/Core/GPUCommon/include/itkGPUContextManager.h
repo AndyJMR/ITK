@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,7 @@
 #define itkGPUContextManager_h
 
 #include "itkOpenCLUtil.h"
-#include <itkLightObject.h>
+#include "itkLightObject.h"
 
 namespace itk
 {
@@ -44,7 +44,7 @@ public:
   GetCommandQueue(int i);
 
   unsigned int
-  GetNumberOfCommandQueues()
+  GetNumberOfCommandQueues() const
   {
     return m_NumberOfDevices;
   }
@@ -60,14 +60,14 @@ public:
 
 private:
   GPUContextManager();
-  ~GPUContextManager();
+  ~GPUContextManager() override;
 
-  cl_platform_id     m_Platform;
-  cl_context         m_Context;
-  cl_device_id *     m_Devices;
-  cl_command_queue * m_CommandQueue; // one queue per device
+  cl_platform_id     m_Platform{};
+  cl_context         m_Context{};
+  cl_device_id *     m_Devices{};
+  cl_command_queue * m_CommandQueue{}; // one queue per device
 
-  cl_uint m_NumberOfDevices, m_NumberOfPlatforms;
+  cl_uint m_NumberOfDevices, m_NumberOfPlatforms{};
 
   static GPUContextManager * m_Instance;
 };

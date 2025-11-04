@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,8 @@
 
 namespace itk
 {
-/** \class RawImageIO
+/**
+ * \class RawImageIO
  *
  * \brief Read and write raw binary images.
  *
@@ -48,7 +49,7 @@ template <typename TPixel, unsigned int VImageDimension = 2>
 class ITK_TEMPLATE_EXPORT RawImageIO : public ImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RawImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(RawImageIO);
 
   /** Standard class type aliases. */
   using Self = RawImageIO;
@@ -58,8 +59,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(RawImageIO, ImageIOBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RawImageIO);
 
   /** Pixel type alias support Used to declare pixel type in filters
    * or other operations. */
@@ -85,9 +86,10 @@ public:
   /** The number of dimensions stored in a file. Defaults to two. If two,
    * each file contains one "slice". If three, each file will contain one
    * "volume". */
+  /** @ITKStartGrouping */
   itkSetMacro(FileDimensionality, unsigned long);
   itkGetConstMacro(FileDimensionality, unsigned long);
-
+  /** @ITKEndGrouping */
   /** The different types of ImageIO's can support data of varying
    * dimensionality. For example, some file formats are strictly 2D
    * while others can support 2D, 3D, or even n-D. This method returns
@@ -96,7 +98,7 @@ public:
   bool
   SupportsDimension(unsigned long dim) override
   {
-    return (dim == m_FileDimensionality);
+    return dim == m_FileDimensionality;
   }
 
   /*-------- This part of the interface deals with reading data. ------ */
@@ -123,6 +125,7 @@ public:
   Read(void * buffer) override;
 
   /** Set/Get the Data mask. */
+  /** @ITKStartGrouping */
   itkGetConstReferenceMacro(ImageMask, unsigned short);
   void
   SetImageMask(unsigned long val)
@@ -131,10 +134,10 @@ public:
     {
       return;
     }
-    m_ImageMask = ((unsigned short)(val));
+    m_ImageMask = (static_cast<unsigned short>(val));
     this->Modified();
   }
-
+  /** @ITKEndGrouping */
   /** Read a file's header to determine image dimensions, etc. */
   virtual void
   ReadHeader(const std::string = std::string())
@@ -168,19 +171,19 @@ protected:
   // void ComputeInternalFileName(unsigned long slice);
 
 private:
-  std::string m_InternalFileName;
+  std::string m_InternalFileName{};
 
-  unsigned long  m_FileDimensionality;
-  bool           m_ManualHeaderSize;
-  SizeValueType  m_HeaderSize;
-  unsigned short m_ImageMask;
+  unsigned long  m_FileDimensionality{};
+  bool           m_ManualHeaderSize{};
+  SizeValueType  m_HeaderSize{};
+  unsigned short m_ImageMask{};
 };
 
 template <typename TPixel, unsigned int VImageDimension>
 class ITK_TEMPLATE_EXPORT RawImageIOFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RawImageIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(RawImageIOFactory);
 
   /** Standard class type aliases. */
   using Self = RawImageIOFactory<TPixel, VImageDimension>;
@@ -204,8 +207,8 @@ public:
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(RawImageIOFactory, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RawImageIOFactory);
 
   /** Register one factory of this type  */
   static void

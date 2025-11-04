@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,9 +21,30 @@
 #include "itkQuadEdgeMeshToQuadEdgeMeshFilter.h"
 #include "itkQuadEdgeMeshPolygonCell.h"
 #include "itkTriangleHelper.h"
-
+#include "ITKQuadEdgeMeshFilteringExport.h"
 namespace itk
 {
+/** \class NormalQuadEdgeMeshFilterEnums
+ * \brief Contains enum classes used by NormalQuadEdgeMeshFilter class
+ * \ingroup ITKQuadEdgeMeshFiltering
+ */
+class NormalQuadEdgeMeshFilterEnums
+{
+public:
+  /** \class WeightEnum
+   * \ingroup ITKQuadEdgeMeshFiltering
+   */
+  enum class Weight : uint8_t
+  {
+    GOURAUD = 0, // Uniform weights
+    THURMER,     // Angle on a triangle at the given vertex
+    AREA
+  };
+};
+// Define how to print enumeration
+extern ITKQuadEdgeMeshFiltering_EXPORT std::ostream &
+operator<<(std::ostream & out, const NormalQuadEdgeMeshFilterEnums::Weight value);
+
 /** \class NormalQuadEdgeMeshFilter
  *
  * \brief Filter which computes normals to faces and vertices and store it in
@@ -43,19 +64,10 @@ namespace itk
  *    <li> AREA \f$ \omega_i = Area(t_i)\f$ [3] </li>
  * </ul>
  *
- * These weights are defined in the literature:
- * <ul>
- *    <li> [1] Henri Gouraud. Continuous shading of curved surfaces.
- *    IEEE Transaction on Computers, 20(6):623-629, 1971 </li>
- *    <li> [2] Shuangshuang Jin, Robert R. Lewis, and David West.
- *    A comparison of algorithms for vertex normal computation.
- *    The Visual Computer, 21(1-2):71-82, 2005. </li>
- *    <li> [3] Grit Thurmer and Charles A. Wuthrich.
- *    Computing vertex normals from polygonal facets.
- *    Journal of Graphic Tools, 3(1):43-46, 1998. </li>
- * </ul>
+ * These weights are defined in the literature \cite gouraud1971,
+ * \cite jin2005 and \cite thurmer1998.
  *
- * \note By default the weight is set to the TURMER weight.
+ * \note By default the weight is set to the THURMER weight.
  *
  * \todo Fix run-time issues regarding the difference between the Traits of
  * TInputMesh and the one of TOutputMesh. Right now, it only works if
@@ -72,6 +84,8 @@ template <typename TInputMesh, typename TOutputMesh>
 class ITK_TEMPLATE_EXPORT NormalQuadEdgeMeshFilter : public QuadEdgeMeshToQuadEdgeMeshFilter<TInputMesh, TOutputMesh>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(NormalQuadEdgeMeshFilter);
+
   using Self = NormalQuadEdgeMeshFilter;
   using Superclass = QuadEdgeMeshToQuadEdgeMeshFilter<TInputMesh, TOutputMesh>;
   using Pointer = SmartPointer<Self>;
@@ -79,7 +93,7 @@ public:
 
   itkNewMacro(Self);
 
-  itkTypeMacro(NormalQuadEdgeMeshFilter, QuadEdgeMeshToQuadEdgeMeshFilter);
+  itkOverrideGetNameOfClassMacro(NormalQuadEdgeMeshFilter);
 
   using InputMeshType = TInputMesh;
   using InputMeshPointer = typename InputMeshType::Pointer;
@@ -118,15 +132,17 @@ public:
   using OutputFaceNormalType = typename OutputMeshTraits::CellPixelType;
   using OutputFaceNormalComponentType = typename OutputFaceNormalType::ValueType;
 
-  enum WeightType
-  {
-    GOURAUD = 0, // Uniform weights
-    THURMER,     // Angle on a triangle at the given vertex
-    AREA
-  };
+  using WeightEnum = NormalQuadEdgeMeshFilterEnums::Weight;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  using WeightType = WeightEnum;
+  static constexpr WeightEnum GOURAUD = WeightEnum::GOURAUD;
+  static constexpr WeightEnum THURMER = WeightEnum::THURMER;
+  static constexpr WeightEnum AREA = WeightEnum::AREA;
+#endif
 
-  itkSetMacro(Weight, WeightType);
-  itkGetConstMacro(Weight, WeightType);
+  itkSetEnumMacro(Weight, WeightEnum);
+  itkGetConstMacro(Weight, WeightEnum);
 
 protected:
   NormalQuadEdgeMeshFilter();
@@ -134,7 +150,7 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
-  WeightType m_Weight;
+  WeightEnum m_Weight{};
 
   /** \brief Compute the normal to a face iPoly. It assumes that iPoly != 0
    * and
@@ -178,11 +194,6 @@ protected:
    */
   void
   GenerateData() override;
-
-private:
-  NormalQuadEdgeMeshFilter(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
 };
 } // namespace itk
 

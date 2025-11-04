@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -75,20 +75,35 @@ public:
   using ComponentType = TComponent;
   using LuminanceType = typename NumericTraits<ComponentType>::RealType;
 
-  /** Default constructors */
-  RGBPixel() { this->Fill(0); }
-  RGBPixel(const RGBPixel &) = default;
-  RGBPixel(RGBPixel &&) = default;
-  RGBPixel &
-  operator=(const RGBPixel &) = default;
-  RGBPixel &
-  operator=(RGBPixel &&) = default;
-  ~RGBPixel() = default;
+  /** Default-constructor.
+   * \note The other five "special member functions" are defaulted implicitly, following the C++ "Rule of Zero". */
+#ifdef ITK_FUTURE_LEGACY_REMOVE
+  RGBPixel() = default;
+#else
+  constexpr RGBPixel()
+    : Superclass(Superclass())
+  {
+    // `: Superclass(Superclass())` is a workaround for an old compiler bug. A simple `: Superclass()` triggered
+    // warnings from GCC 9.4.0 saying: "warning: '<anonymous>' may be used uninitialized in this function
+    // [-Wmaybe-uninitialized]".
+  }
+#endif
 
-  /** Constructor to fill Red=Blug=Green= r. */
+#if defined(ITK_LEGACY_REMOVE)
+  /** Explicit constructor to fill Red=Blue=Green= r. */
+  explicit RGBPixel(const ComponentType & r) { this->Fill(r); }
+
+  /** Prevents copy-initialization from `nullptr`, as well as from `0` (NULL). */
+  RGBPixel(std::nullptr_t) = delete;
+#else
+
+  /** Constructor to fill Red=Blue=Green= r.
+   * \note ITK_LEGACY_REMOVE=ON will disallow implicit conversion from a component value. */
   RGBPixel(const ComponentType & r) { this->Fill(r); }
+#endif
 
   /** Pass-through constructor for the Array base class. */
+  /** @ITKStartGrouping */
   template <typename TRGBPixelValueType>
   RGBPixel(const RGBPixel<TRGBPixelValueType> & r)
     : BaseArray(r)
@@ -96,8 +111,10 @@ public:
   RGBPixel(const ComponentType r[3])
     : BaseArray(r)
   {}
+  /** @ITKEndGrouping */
 
   /** Pass-through assignment operator for the Array base class. */
+  /** @ITKStartGrouping */
   template <typename TRGBPixelValueType>
   Self &
   operator=(const RGBPixel<TRGBPixelValueType> & r)
@@ -105,35 +122,41 @@ public:
     BaseArray::operator=(r);
     return *this;
   }
+  /** @ITKEndGrouping */
 
   Self &
   operator=(const ComponentType r[3]);
 
-  /** Aritmetic operations between pixels. Return a new RGBPixel. */
+  /** Arithmetic operations between pixels. Return a new RGBPixel. */
+  /** @ITKStartGrouping */
   Self
-  operator+(const Self & vec) const;
+  operator+(const Self & r) const;
   Self
-       operator-(const Self & vec) const;
-  Self operator*(const ComponentType & f) const;
+  operator-(const Self & r) const;
   Self
-  operator/(const ComponentType & f) const;
+  operator*(const ComponentType & r) const;
+  Self
+  operator/(const ComponentType & r) const;
+  /** @ITKEndGrouping */
 
   /** Arithmetic-assignment operators. */
+  /** @ITKStartGrouping */
   const Self &
-  operator+=(const Self & vec);
+  operator+=(const Self & r);
   const Self &
-  operator-=(const Self & vec);
+  operator-=(const Self & r);
   const Self &
-  operator*=(const ComponentType & f);
+  operator*=(const ComponentType & r);
   const Self &
-  operator/=(const ComponentType & f);
+  operator/=(const ComponentType & r);
+  /** @ITKEndGrouping */
 
   /** Implements strict weak ordering. For use in STL, e.g. std::map. */
   bool
-  operator<(const Self & vec) const;
+  operator<(const Self & r) const;
 
   bool
-  operator==(const Self & vec) const;
+  operator==(const Self & r) const;
 
   /** Return the number of components. */
   static unsigned int
@@ -143,14 +166,14 @@ public:
   }
 
   /** Return the value for the Nth component. */
-  ComponentType
+  [[nodiscard]] ComponentType
   GetNthComponent(int c) const
   {
     return this->operator[](c);
   }
 
   /** Return the Euclidean norm of the vector defined by the RGB components. */
-  ComponentType
+  [[nodiscard]] ComponentType
   GetScalarValue() const
   {
     return static_cast<ComponentType>(
@@ -197,28 +220,28 @@ public:
   }
 
   /** Get the Red component. */
-  const ComponentType &
+  [[nodiscard]] const ComponentType &
   GetRed() const
   {
     return this->operator[](0);
   }
 
   /** Get the Green component. */
-  const ComponentType &
+  [[nodiscard]] const ComponentType &
   GetGreen() const
   {
     return this->operator[](1);
   }
 
   /** Get the Blue component. */
-  const ComponentType &
+  [[nodiscard]] const ComponentType &
   GetBlue() const
   {
     return this->operator[](2);
   }
 
   /** Get Luminance out of RGB */
-  LuminanceType
+  [[nodiscard]] LuminanceType
   GetLuminance() const;
 };
 
@@ -232,7 +255,7 @@ operator>>(std::istream & is, RGBPixel<TComponent> & c);
 
 template <typename T>
 inline void
-swap(RGBPixel<T> & a, RGBPixel<T> & b)
+swap(RGBPixel<T> & a, RGBPixel<T> & b) noexcept
 {
   a.swap(b);
 }

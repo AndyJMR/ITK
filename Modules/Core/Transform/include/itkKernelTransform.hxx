@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,32 +17,28 @@
  *=========================================================================*/
 #ifndef itkKernelTransform_hxx
 #define itkKernelTransform_hxx
-#include "itkKernelTransform.h"
 
 namespace itk
 {
 
-template <typename TParametersValueType, unsigned int NDimensions>
-KernelTransform<TParametersValueType, NDimensions>::KernelTransform()
-  : Superclass(NDimensions)
-// the second NDimensions is associated is provided as
+template <typename TParametersValueType, unsigned int VDimension>
+KernelTransform<TParametersValueType, VDimension>::KernelTransform()
+  : Superclass(VDimension)
+  , m_Displacements(VectorSetType::New())
+  , m_SourceLandmarks(PointSetType::New())
+  , m_TargetLandmarks(PointSetType::New())
+// the second VDimension is associated is provided as
 // a tentative number for initializing the Jacobian.
 // The matrix can be resized at run time so this number
 // here is irrelevant. The correct size of the Jacobian
-// will be NDimension X NDimension.NumberOfLandMarks.
+// will be VDimension X VDimension.NumberOfLandMarks.
 {
   this->m_I.set_identity();
-  this->m_SourceLandmarks = PointSetType::New();
-  this->m_TargetLandmarks = PointSetType::New();
-  this->m_Displacements = VectorSetType::New();
-  this->m_WMatrixComputed = false;
-
-  this->m_Stiffness = 0.0;
 }
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::SetSourceLandmarks(PointSetType * landmarks)
+KernelTransform<TParametersValueType, VDimension>::SetSourceLandmarks(PointSetType * landmarks)
 {
   itkDebugMacro("setting SourceLandmarks to " << landmarks);
   if (this->m_SourceLandmarks != landmarks)
@@ -54,9 +50,9 @@ KernelTransform<TParametersValueType, NDimensions>::SetSourceLandmarks(PointSetT
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::SetTargetLandmarks(PointSetType * landmarks)
+KernelTransform<TParametersValueType, VDimension>::SetTargetLandmarks(PointSetType * landmarks)
 {
   itkDebugMacro("setting TargetLandmarks to " << landmarks);
   if (this->m_TargetLandmarks != landmarks)
@@ -68,48 +64,47 @@ KernelTransform<TParametersValueType, NDimensions>::SetTargetLandmarks(PointSetT
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeG(const InputVectorType &,
-                                                             GMatrixType & itkNotUsed(gmatrix)) const
+KernelTransform<TParametersValueType, VDimension>::ComputeG(const InputVectorType &,
+                                                            GMatrixType & itkNotUsed(gmatrix)) const
 {
-  itkExceptionMacro(<< "ComputeG(vector,gmatrix) must be reimplemented"
-                    << " in subclasses of KernelTransform.");
+  itkExceptionStringMacro("ComputeG(vector,gmatrix) must be reimplemented in subclasses of KernelTransform.");
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
-const typename KernelTransform<TParametersValueType, NDimensions>::GMatrixType &
-  KernelTransform<TParametersValueType, NDimensions>::ComputeReflexiveG(PointsIterator) const
+template <typename TParametersValueType, unsigned int VDimension>
+const typename KernelTransform<TParametersValueType, VDimension>::GMatrixType &
+KernelTransform<TParametersValueType, VDimension>::ComputeReflexiveG(PointsIterator) const
 {
-  m_GMatrix.fill(NumericTraits<TParametersValueType>::ZeroValue());
+  m_GMatrix.fill(TParametersValueType{});
   m_GMatrix.fill_diagonal(m_Stiffness);
 
   return m_GMatrix;
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeDeformationContribution(const InputPointType & thisPoint,
-                                                                                   OutputPointType &      result) const
+KernelTransform<TParametersValueType, VDimension>::ComputeDeformationContribution(const InputPointType & thisPoint,
+                                                                                  OutputPointType &      result) const
 {
   /*
-   * Default implementation of the the method. This can be overloaded
+   * Default implementation of the method. This can be overloaded
    * in transforms whose kernel produce diagonal G matrices.
    */
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
 
   PointsIterator sp = this->m_SourceLandmarks->GetPoints()->Begin();
 
   GMatrixType Gmatrix;
 
-  for (unsigned int lnd = 0; lnd < numberOfLandmarks; lnd++)
+  for (unsigned int lnd = 0; lnd < numberOfLandmarks; ++lnd)
   {
     this->ComputeG(thisPoint - sp->Value(), Gmatrix);
-    for (unsigned int dim = 0; dim < NDimensions; dim++)
+    for (unsigned int dim = 0; dim < VDimension; ++dim)
     {
-      for (unsigned int odim = 0; odim < NDimensions; odim++)
+      for (unsigned int odim = 0; odim < VDimension; ++odim)
       {
         result[odim] += Gmatrix(dim, odim) * m_DMatrix(dim, lnd);
       }
@@ -119,15 +114,15 @@ KernelTransform<TParametersValueType, NDimensions>::ComputeDeformationContributi
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeD()
+KernelTransform<TParametersValueType, VDimension>::ComputeD()
 {
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
 
-  PointsIterator sp = this->m_SourceLandmarks->GetPoints()->Begin();
-  PointsIterator tp = this->m_TargetLandmarks->GetPoints()->Begin();
-  PointsIterator end = this->m_SourceLandmarks->GetPoints()->End();
+  PointsIterator       sp = this->m_SourceLandmarks->GetPoints()->Begin();
+  PointsIterator       tp = this->m_TargetLandmarks->GetPoints()->Begin();
+  const PointsIterator end = this->m_SourceLandmarks->GetPoints()->End();
 
   this->m_Displacements->Reserve(numberOfLandmarks);
   typename VectorSetType::Iterator vt = this->m_Displacements->Begin();
@@ -142,34 +137,34 @@ KernelTransform<TParametersValueType, NDimensions>::ComputeD()
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeWMatrix()
+KernelTransform<TParametersValueType, VDimension>::ComputeWMatrix()
 {
   using SVDSolverType = vnl_svd<TParametersValueType>;
 
   this->ComputeL();
   this->ComputeY();
-  SVDSolverType svd(this->m_LMatrix, 1e-8);
+  const SVDSolverType svd(this->m_LMatrix, 1e-8);
   this->m_WMatrix = svd.solve(this->m_YMatrix);
 
   this->ReorganizeW();
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeL()
+KernelTransform<TParametersValueType, VDimension>::ComputeL()
 {
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
 
-  vnl_matrix<TParametersValueType> O2(NDimensions * (NDimensions + 1), NDimensions * (NDimensions + 1), 0);
+  const vnl_matrix<TParametersValueType> O2(VDimension * (VDimension + 1), VDimension * (VDimension + 1), 0);
 
   this->ComputeP();
   this->ComputeK();
 
-  this->m_LMatrix.set_size(NDimensions * (numberOfLandmarks + NDimensions + 1),
-                           NDimensions * (numberOfLandmarks + NDimensions + 1));
+  this->m_LMatrix.set_size(VDimension * (numberOfLandmarks + VDimension + 1),
+                           VDimension * (numberOfLandmarks + VDimension + 1));
 
   this->m_LMatrix.fill(0.0);
 
@@ -180,22 +175,23 @@ KernelTransform<TParametersValueType, NDimensions>::ComputeL()
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeK()
+KernelTransform<TParametersValueType, VDimension>::ComputeK()
 {
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
-  GMatrixType     G;
+  const PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+
 
   this->ComputeD();
 
-  this->m_KMatrix.set_size(NDimensions * numberOfLandmarks, NDimensions * numberOfLandmarks);
+  this->m_KMatrix.set_size(VDimension * numberOfLandmarks, VDimension * numberOfLandmarks);
 
   this->m_KMatrix.fill(0.0);
 
-  PointsIterator p1 = this->m_SourceLandmarks->GetPoints()->Begin();
-  PointsIterator end = this->m_SourceLandmarks->GetPoints()->End();
+  PointsIterator       p1 = this->m_SourceLandmarks->GetPoints()->Begin();
+  const PointsIterator end = this->m_SourceLandmarks->GetPoints()->End();
 
+  GMatrixType G;
   // K matrix is symmetric, so only evaluate the upper triangle and
   // store the values in bot the upper and lower triangle
   unsigned int i = 0;
@@ -206,7 +202,11 @@ KernelTransform<TParametersValueType, NDimensions>::ComputeK()
 
     // Compute the block diagonal element, i.e. kernel for pi->pi
     G = this->ComputeReflexiveG(p1);
-    this->m_KMatrix.update(G, i * NDimensions, i * NDimensions);
+    const vnl_matrix_ref<TParametersValueType> G_reference_alias{
+      G.as_ref()
+    }; // different interfaces require different representations of values.
+    this->m_KMatrix.update(
+      G_reference_alias, i * VDimension, i * VDimension); // update only accepts `const vnl_matrix<T> &`
     ++p2;
     ++j;
 
@@ -216,97 +216,94 @@ KernelTransform<TParametersValueType, NDimensions>::ComputeK()
       const InputVectorType s = p1.Value() - p2.Value();
       this->ComputeG(s, G);
       // write value in upper and lower triangle of matrix
-      this->m_KMatrix.update(G, i * NDimensions, j * NDimensions);
-      this->m_KMatrix.update(G, j * NDimensions, i * NDimensions);
+      this->m_KMatrix.update(G_reference_alias, i * VDimension, j * VDimension);
+      this->m_KMatrix.update(G_reference_alias, j * VDimension, i * VDimension);
       ++p2;
       ++j;
     }
-
     ++p1;
     ++i;
   }
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeP()
+KernelTransform<TParametersValueType, VDimension>::ComputeP()
 {
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
-  IMatrixType     I;
-  IMatrixType     temp;
-  InputPointType  p;
+  const PointIdentifier                  numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const vnl_matrix<TParametersValueType> I{ IMatrixType().set_identity().as_matrix() };
 
-  p.Fill(NumericTraits<ScalarType>::ZeroValue());
+  InputPointType p{};
 
-  I.set_identity();
-  this->m_PMatrix.set_size(NDimensions * numberOfLandmarks, NDimensions * (NDimensions + 1));
+  this->m_PMatrix.set_size(VDimension * numberOfLandmarks, VDimension * (VDimension + 1));
   this->m_PMatrix.fill(0.0);
-  for (unsigned long i = 0; i < numberOfLandmarks; i++)
+  for (unsigned long i = 0; i < numberOfLandmarks; ++i)
   {
     this->m_SourceLandmarks->GetPoint(i, &p);
-    for (unsigned int j = 0; j < NDimensions; j++)
+    for (unsigned int j = 0; j < VDimension; ++j)
     {
-      temp = I * p[j];
-      this->m_PMatrix.update(temp, i * NDimensions, j * NDimensions);
+      const vnl_matrix<TParametersValueType> temp_matrix{ I * p[j] }; // be explicit about conversions that occur.
+      this->m_PMatrix.update(
+        temp_matrix, i * VDimension, j * VDimension); // update only takes 'const vnl_matrix<T> &' as input
     }
-    this->m_PMatrix.update(I, i * NDimensions, NDimensions * NDimensions);
+    this->m_PMatrix.update(I, i * VDimension, VDimension * VDimension);
   }
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeY()
+KernelTransform<TParametersValueType, VDimension>::ComputeY()
 {
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
 
   typename VectorSetType::ConstIterator displacement = this->m_Displacements->Begin();
 
-  this->m_YMatrix.set_size(NDimensions * (numberOfLandmarks + NDimensions + 1), 1);
+  this->m_YMatrix.set_size(VDimension * (numberOfLandmarks + VDimension + 1), 1);
 
   this->m_YMatrix.fill(0.0);
-  for (unsigned int i = 0; i < numberOfLandmarks; i++)
+  for (unsigned int i = 0; i < numberOfLandmarks; ++i)
   {
-    for (unsigned int j = 0; j < NDimensions; j++)
+    for (unsigned int j = 0; j < VDimension; ++j)
     {
-      this->m_YMatrix.put(i * NDimensions + j, 0, displacement.Value()[j]);
+      this->m_YMatrix.put(i * VDimension + j, 0, displacement.Value()[j]);
     }
     ++displacement;
   }
-  for (unsigned int i = 0; i < NDimensions * (NDimensions + 1); i++)
+  for (unsigned int i = 0; i < VDimension * (VDimension + 1); ++i)
   {
-    this->m_YMatrix.put(numberOfLandmarks * NDimensions + i, 0, 0);
+    this->m_YMatrix.put(numberOfLandmarks * VDimension + i, 0, 0);
   }
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ReorganizeW()
+KernelTransform<TParametersValueType, VDimension>::ReorganizeW()
 {
-  PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const PointIdentifier numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
 
   // The deformable (non-affine) part of the registration goes here
-  this->m_DMatrix.set_size(NDimensions, numberOfLandmarks);
+  this->m_DMatrix.set_size(VDimension, numberOfLandmarks);
   unsigned int ci = 0;
-  for (unsigned int lnd = 0; lnd < numberOfLandmarks; lnd++)
+  for (unsigned int lnd = 0; lnd < numberOfLandmarks; ++lnd)
   {
-    for (unsigned int dim = 0; dim < NDimensions; dim++)
+    for (unsigned int dim = 0; dim < VDimension; ++dim)
     {
       this->m_DMatrix(dim, lnd) = this->m_WMatrix(ci++, 0);
     }
   }
   // This matrix holds the rotational part of the Affine component
-  for (unsigned int j = 0; j < NDimensions; j++)
+  for (unsigned int j = 0; j < VDimension; ++j)
   {
-    for (unsigned int i = 0; i < NDimensions; i++)
+    for (unsigned int i = 0; i < VDimension; ++i)
     {
       this->m_AMatrix(i, j) = this->m_WMatrix(ci++, 0);
     }
   }
   // This vector holds the translational part of the Affine component
-  for (unsigned int k = 0; k < NDimensions; k++)
+  for (unsigned int k = 0; k < VDimension; ++k)
   {
     this->m_BVector(k) = this->m_WMatrix(ci++, 0);
   }
@@ -316,29 +313,30 @@ KernelTransform<TParametersValueType, NDimensions>::ReorganizeW()
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
-typename KernelTransform<TParametersValueType, NDimensions>::OutputPointType
-KernelTransform<TParametersValueType, NDimensions>::TransformPoint(const InputPointType & thisPoint) const
+template <typename TParametersValueType, unsigned int VDimension>
+auto
+KernelTransform<TParametersValueType, VDimension>::TransformPoint(const InputPointType & thisPoint) const
+  -> OutputPointType
 {
   OutputPointType result;
 
   using ValueType = typename OutputPointType::ValueType;
 
-  result.Fill(NumericTraits<ValueType>::ZeroValue());
+  result.Fill(ValueType{});
 
   // TODO:  It is unclear if the following line is needed.
   this->ComputeDeformationContribution(thisPoint, result);
 
   // Add the rotational part of the Affine component
-  for (unsigned int j = 0; j < NDimensions; j++)
+  for (unsigned int j = 0; j < VDimension; ++j)
   {
-    for (unsigned int i = 0; i < NDimensions; i++)
+    for (unsigned int i = 0; i < VDimension; ++i)
     {
       result[i] += this->m_AMatrix(i, j) * thisPoint[j];
     }
   }
   // This vector holds the translational part of the Affine component
-  for (unsigned int k = 0; k < NDimensions; k++)
+  for (unsigned int k = 0; k < VDimension; ++k)
   {
     result[k] += this->m_BVector(k) + thisPoint[k];
   }
@@ -347,25 +345,23 @@ KernelTransform<TParametersValueType, NDimensions>::TransformPoint(const InputPo
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::ComputeJacobianWithRespectToParameters(
-  const InputPointType &,
-  JacobianType & jacobian) const
+KernelTransform<TParametersValueType, VDimension>::ComputeJacobianWithRespectToParameters(const InputPointType &,
+                                                                                          JacobianType & jacobian) const
 {
   jacobian.Fill(0.0);
 
   // FIXME: TODO
   // The Jacobian should be computable in terms of the matrices
   // used to Transform points...
-  itkExceptionMacro(<< "Get[Local]Jacobian must be implemented in subclasses"
-                    << " of KernelTransform.");
+  itkExceptionStringMacro("Get[Local]Jacobian must be implemented in subclasses of KernelTransform.");
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::SetParameters(const ParametersType & parameters)
+KernelTransform<TParametersValueType, VDimension>::SetParameters(const ParametersType & parameters)
 {
   // Set the parameters
   // NOTE that in this transformation both the Source and Target
@@ -377,24 +373,24 @@ KernelTransform<TParametersValueType, NDimensions>::SetParameters(const Paramete
   // Save parameters. Needed for proper operation of TransformUpdateParameters.
   if (&parameters != &(this->m_Parameters))
   {
-    const size_t                 parameterSize = this->GetParameters().Size();
-    const NumberOfParametersType offset = NumericTraits<NumberOfParametersType>::ZeroValue();
+    const size_t                     parameterSize = this->GetParameters().Size();
+    constexpr NumberOfParametersType offset{};
     this->CopyInParameters(&(parameters.data_block())[offset], &(parameters.data_block())[offset] + parameterSize);
   }
 
-  typename PointsContainer::Pointer landmarks = PointsContainer::New();
-  const unsigned int                numberOfLandmarks = parameters.Size() / NDimensions;
+  auto               landmarks = PointsContainer::New();
+  const unsigned int numberOfLandmarks = parameters.Size() / VDimension;
   landmarks->Reserve(numberOfLandmarks);
 
-  PointsIterator itr = landmarks->Begin();
-  PointsIterator end = landmarks->End();
+  PointsIterator       itr = landmarks->Begin();
+  const PointsIterator end = landmarks->End();
 
   InputPointType landMark;
 
   unsigned int pcounter = 0;
   while (itr != end)
   {
-    for (unsigned int dim = 0; dim < NDimensions; dim++)
+    for (unsigned int dim = 0; dim < VDimension; ++dim)
     {
       landMark[dim] = parameters[pcounter];
       ++pcounter;
@@ -411,9 +407,9 @@ KernelTransform<TParametersValueType, NDimensions>::SetParameters(const Paramete
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::SetFixedParameters(const FixedParametersType & parameters)
+KernelTransform<TParametersValueType, VDimension>::SetFixedParameters(const FixedParametersType & parameters)
 {
   // Set the fixed parameters
   // Since the API of the SetParameters() function sets the
@@ -421,20 +417,20 @@ KernelTransform<TParametersValueType, NDimensions>::SetFixedParameters(const Fix
   // setting of the target landmarks, and allowing the Transform
   // I/O mechanism to be supported.
 
-  typename PointsContainer::Pointer landmarks = PointsContainer::New();
-  const unsigned int                numberOfLandmarks = parameters.Size() / NDimensions;
+  auto               landmarks = PointsContainer::New();
+  const unsigned int numberOfLandmarks = parameters.Size() / VDimension;
 
   landmarks->Reserve(numberOfLandmarks);
 
-  PointsIterator itr = landmarks->Begin();
-  PointsIterator end = landmarks->End();
+  PointsIterator       itr = landmarks->Begin();
+  const PointsIterator end = landmarks->End();
 
   InputPointType landMark;
 
   unsigned int pcounter = 0;
   while (itr != end)
   {
-    for (unsigned int dim = 0; dim < NDimensions; dim++)
+    for (unsigned int dim = 0; dim < VDimension; ++dim)
     {
       landMark[dim] = parameters[pcounter];
       ++pcounter;
@@ -447,20 +443,20 @@ KernelTransform<TParametersValueType, NDimensions>::SetFixedParameters(const Fix
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::UpdateParameters() const
+KernelTransform<TParametersValueType, VDimension>::UpdateParameters() const
 {
-  this->m_Parameters = ParametersType(this->m_SourceLandmarks->GetNumberOfPoints() * NDimensions);
+  this->m_Parameters = ParametersType(this->m_SourceLandmarks->GetNumberOfPoints() * VDimension);
 
-  PointsIterator itr = this->m_SourceLandmarks->GetPoints()->Begin();
-  PointsIterator end = this->m_SourceLandmarks->GetPoints()->End();
+  PointsIterator       itr = this->m_SourceLandmarks->GetPoints()->Begin();
+  const PointsIterator end = this->m_SourceLandmarks->GetPoints()->End();
 
   unsigned int pcounter = 0;
   while (itr != end)
   {
     InputPointType landmark = itr.Value();
-    for (unsigned int dim = 0; dim < NDimensions; dim++)
+    for (unsigned int dim = 0; dim < VDimension; ++dim)
     {
       this->m_Parameters[pcounter] = landmark[dim];
       ++pcounter;
@@ -470,32 +466,32 @@ KernelTransform<TParametersValueType, NDimensions>::UpdateParameters() const
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
-const typename KernelTransform<TParametersValueType, NDimensions>::ParametersType &
-KernelTransform<TParametersValueType, NDimensions>::GetParameters() const
+template <typename TParametersValueType, unsigned int VDimension>
+auto
+KernelTransform<TParametersValueType, VDimension>::GetParameters() const -> const ParametersType &
 {
   this->UpdateParameters();
   return this->m_Parameters;
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
-const typename KernelTransform<TParametersValueType, NDimensions>::FixedParametersType &
-KernelTransform<TParametersValueType, NDimensions>::GetFixedParameters() const
+template <typename TParametersValueType, unsigned int VDimension>
+auto
+KernelTransform<TParametersValueType, VDimension>::GetFixedParameters() const -> const FixedParametersType &
 {
   // Get the fixed parameters
   // This returns the target landmark locations
   // This was added to support the Transform Reader/Writer mechanism
-  this->m_FixedParameters = ParametersType(this->m_TargetLandmarks->GetNumberOfPoints() * NDimensions);
+  this->m_FixedParameters = ParametersType(this->m_TargetLandmarks->GetNumberOfPoints() * VDimension);
 
-  PointsIterator itr = this->m_TargetLandmarks->GetPoints()->Begin();
-  PointsIterator end = this->m_TargetLandmarks->GetPoints()->End();
+  PointsIterator       itr = this->m_TargetLandmarks->GetPoints()->Begin();
+  const PointsIterator end = this->m_TargetLandmarks->GetPoints()->End();
 
   unsigned int pcounter = 0;
   while (itr != end)
   {
     InputPointType landmark = itr.Value();
-    for (unsigned int dim = 0; dim < NDimensions; dim++)
+    for (unsigned int dim = 0; dim < VDimension; ++dim)
     {
       this->m_FixedParameters[pcounter] = landmark[dim];
       ++pcounter;
@@ -507,9 +503,9 @@ KernelTransform<TParametersValueType, NDimensions>::GetFixedParameters() const
 }
 
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-KernelTransform<TParametersValueType, NDimensions>::PrintSelf(std::ostream & os, Indent indent) const
+KernelTransform<TParametersValueType, VDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   if (this->m_SourceLandmarks)

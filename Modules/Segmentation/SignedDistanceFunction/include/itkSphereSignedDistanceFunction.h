@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class SphereSignedDistanceFunction
+/**
+ * \class SphereSignedDistanceFunction
  * \brief Compute the signed distance from a N-dimensional sphere.
  *
  * A instance of sphere is defined by a set parameters. The first parameter
@@ -40,53 +41,54 @@ namespace itk
  *
  * \ingroup ITKSignedDistanceFunction
  */
-template <typename TCoordRep, unsigned int VSpaceDimension>
-class ITK_TEMPLATE_EXPORT SphereSignedDistanceFunction : public ShapeSignedDistanceFunction<TCoordRep, VSpaceDimension>
+template <typename TCoordinate, unsigned int VSpaceDimension>
+class ITK_TEMPLATE_EXPORT SphereSignedDistanceFunction
+  : public ShapeSignedDistanceFunction<TCoordinate, VSpaceDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SphereSignedDistanceFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(SphereSignedDistanceFunction);
 
   /** Standard class type aliases. */
   using Self = SphereSignedDistanceFunction;
-  using Superclass = ShapeSignedDistanceFunction<TCoordRep, VSpaceDimension>;
+  using Superclass = ShapeSignedDistanceFunction<TCoordinate, VSpaceDimension>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(SphereSignedDistanceFunction, ShapeSignedDistancFunction);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SphereSignedDistanceFunction);
 
   /** New macro for creation of through the object factory. */
   itkNewMacro(Self);
 
   /** OutputType type alias support */
-  using OutputType = typename Superclass::OutputType;
+  using typename Superclass::OutputType;
 
-  /** InputeType type alias support */
-  using InputType = typename Superclass::InputType;
+  /** InputType type alias support */
+  using typename Superclass::InputType;
 
   /** Dimension underlying input image. */
   static constexpr unsigned int SpaceDimension = Superclass::SpaceDimension;
 
   /** CoordRep type alias support */
-  using CoordRepType = typename Superclass::CoordRepType;
+  using typename Superclass::CoordinateType;
 
   /** Point type alias support */
-  using PointType = typename Superclass::PointType;
+  using typename Superclass::PointType;
 
   /** Type of the shape parameters. */
-  using ParametersType = typename Superclass::ParametersType;
+  using typename Superclass::ParametersType;
 
   /** A sphere is defined by a set of shape parameters. The first parameter
    * is the radius and the next SpaceDimension parameters represent the center. */
   void
   SetParameters(const ParametersType &) override;
 
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfShapeParameters() const override
   {
     return 1;
   }
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfPoseParameters() const override
   {
     return SpaceDimension;
@@ -104,10 +106,10 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  using VectorType = Vector<CoordRepType, Self::SpaceDimension>;
+  using VectorType = Vector<CoordinateType, Self::SpaceDimension>;
 
-  VectorType m_Translation;
-  double     m_Radius;
+  VectorType m_Translation{};
+  double     m_Radius{};
 };
 } // end namespace itk
 

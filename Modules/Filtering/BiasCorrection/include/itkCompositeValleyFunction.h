@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class CompositeValleyFunction
+/**
+ * \class CompositeValleyFunction
  * \brief Multiple valley shaped curve function
  *
  * Its functional form f(x) is :
@@ -59,15 +60,8 @@ namespace itk
  * by Martin Styner, Univ. of North Carolina at Chapel Hill, and his
  * colleagues.
  *
- * For more details. refer to the following articles.
- * "Parametric estimate of intensity inhomogeneities applied to MRI"
- * Martin Styner, G. Gerig, Christian Brechbuehler, Gabor Szekely,
- * IEEE TRANSACTIONS ON MEDICAL IMAGING; 19(3), pp. 153-165, 2000,
- * (http://www.cs.unc.edu/~styner/docs/tmi00.pdf)
+ * For more details refer to \cite styner2000 and \cite styner1997.
  *
- * "Evaluation of 2D/3D bias correction with 1+1ES-optimization"
- * Martin Styner, Prof. Dr. G. Gerig (IKT, BIWI, ETH Zuerich), TR-197
- * (http://www.cs.unc.edu/~styner/docs/StynerTR97.pdf)
  * \ingroup ITKBiasCorrection
  */
 class TargetClass
@@ -75,35 +69,36 @@ class TargetClass
 public:
   /** Constructor. */
   TargetClass(double mean, double sigma)
-  {
-    m_Mean = mean;
-    m_Sigma = sigma;
-  }
+    : m_Mean(mean)
+    , m_Sigma(sigma)
+  {}
 
   /** Set/Get the mean of the function. */
+  /** @ITKStartGrouping */
   void
   SetMean(double mean)
   {
     m_Mean = mean;
   }
-  double
-  GetMean()
+  [[nodiscard]] double
+  GetMean() const
   {
     return m_Mean;
   }
-
+  /** @ITKEndGrouping */
   /** Set/Get the standard deviation of the function. */
+  /** @ITKStartGrouping */
   void
   SetSigma(double sigma)
   {
     m_Sigma = sigma;
   }
-  double
-  GetSigma()
+  [[nodiscard]] double
+  GetSigma() const
   {
     return m_Sigma;
   }
-
+  /** @ITKEndGrouping */
 private:
   double m_Mean;
   double m_Sigma;
@@ -126,15 +121,15 @@ public:
   ~CompositeValleyFunction() override;
 
   /** Get energy table's higher bound. */
-  double
-  GetUpperBound()
+  [[nodiscard]] double
+  GetUpperBound() const
   {
     return m_UpperBound;
   }
 
   /** Get energy table's lower bound. */
-  double
-  GetLowerBound()
+  [[nodiscard]] double
+  GetLowerBound() const
   {
     return m_LowerBound;
   }
@@ -153,13 +148,11 @@ public:
     {
       return this->Evaluate(x);
     }
-    else
-    {
-      return GetCachedValue(x);
-    }
+
+    return GetCachedValue(x);
   }
 
-  /** Evalaute the function at point x.  */
+  /** Evaluate the function at point x.  */
   MeasureType
   Evaluate(MeasureType x) override;
 
@@ -174,7 +167,7 @@ protected:
   void
   AddNewClass(double mean, double sigma)
   {
-    TargetClass aClass(mean, sigma);
+    const TargetClass aClass(mean, sigma);
 
     m_Targets.push_back(aClass);
   }
@@ -185,15 +178,15 @@ protected:
 
 private:
   /** Storage for tissue classes' statistics. */
-  std::vector<TargetClass> m_Targets;
+  std::vector<TargetClass> m_Targets{};
 
   /** The highest mean value + the sigma of the tissue class
    * which has the highest mean value * 9. */
-  double m_UpperBound;
+  double m_UpperBound{};
 
   /** The lowest mean value - the sigma of the tissue class
    * which has the lowest mean value * 9. */
-  double m_LowerBound;
+  double m_LowerBound{};
 }; // end of class
 } // end of namespace itk
 #endif

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,33 +18,33 @@
 
 #include "itkCentralDifferenceImageFunction.h"
 #include "itkImageRegionIteratorWithIndex.h"
+#include "itkTestingMacros.h"
 
 int
 itkCentralDifferenceImageFunctionSpeedTest(int argc, char * argv[])
 {
   if (argc != 6)
   {
-    std::cerr << "usage: size reps doEAI doEACI doE" << std::endl;
+    std::cerr << "usage: " << itkNameOfTestExecutableMacro(argv) << " size reps doEAI doEACI doE" << std::endl;
     return EXIT_FAILURE;
   }
 
-  int  imageSize = std::stoi(argv[1]);
-  int  reps = std::stoi(argv[2]);
-  bool doEAI = std::stoi(argv[3]);
-  bool doEACI = std::stoi(argv[4]);
-  bool doE = std::stoi(argv[5]);
+  const int  imageSize = std::stoi(argv[1]);
+  const int  reps = std::stoi(argv[2]);
+  const bool doEAI = std::stoi(argv[3]);
+  const bool doEACI = std::stoi(argv[4]);
+  const bool doE = std::stoi(argv[5]);
 
   std::cout << "imageSize: " << imageSize << " reps: " << reps << " doEAI, doEACI, doE: " << doEAI << ", " << doEACI
             << ", " << doE << std::endl;
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
   using PixelType = unsigned int;
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
-  ImageType::Pointer  image = ImageType::New();
-  ImageType::SizeType size;
-  size.Fill(imageSize);
-  ImageType::RegionType region(size);
+  auto                        image = ImageType::New();
+  auto                        size = ImageType::SizeType::Filled(imageSize);
+  const ImageType::RegionType region(size);
 
   image->SetRegions(region);
   image->Allocate();
@@ -63,31 +63,28 @@ itkCentralDifferenceImageFunctionSpeedTest(int argc, char * argv[])
   }
 
   // set up central difference calculator
-  using CoordRepType = float;
-  using FunctionType = itk::CentralDifferenceImageFunction<ImageType, CoordRepType>;
+  using CoordinateType = float;
+  using FunctionType = itk::CentralDifferenceImageFunction<ImageType, CoordinateType>;
   using OutputType = FunctionType::OutputType;
 
-  FunctionType::Pointer function = FunctionType::New();
+  auto function = FunctionType::New();
 
   function->SetInputImage(image);
 
-  ImageType::IndexType index;
-
-  OutputType total;
-  total.Fill(0);
+  OutputType total{};
 
   std::cout << "UseImageDirection: " << function->GetUseImageDirection() << std::endl;
 
   /// loop
-  for (int l = 0; l < reps; l++)
+  for (int l = 0; l < reps; ++l)
   {
     iter.GoToBegin();
     while (!iter.IsAtEnd())
     {
-      index = iter.GetIndex();
+      ImageType::IndexType index = iter.GetIndex();
       if (doEAI)
       {
-        OutputType indexOutput = function->EvaluateAtIndex(index);
+        const OutputType indexOutput = function->EvaluateAtIndex(index);
         total += indexOutput;
       }
 
@@ -96,7 +93,7 @@ itkCentralDifferenceImageFunctionSpeedTest(int argc, char * argv[])
         FunctionType::ContinuousIndexType cindex;
         cindex[0] = index[0] + 0.1;
         cindex[1] = index[1] + 0.1;
-        OutputType continuousIndexOutput = function->EvaluateAtContinuousIndex(cindex);
+        const OutputType continuousIndexOutput = function->EvaluateAtContinuousIndex(cindex);
         total += continuousIndexOutput;
       }
 
@@ -104,7 +101,7 @@ itkCentralDifferenceImageFunctionSpeedTest(int argc, char * argv[])
       {
         FunctionType::PointType point;
         image->TransformIndexToPhysicalPoint(index, point);
-        OutputType pointOutput = function->Evaluate(point);
+        const OutputType pointOutput = function->Evaluate(point);
         total += pointOutput;
       }
 

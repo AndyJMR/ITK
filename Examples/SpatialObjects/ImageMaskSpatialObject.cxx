@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -67,10 +67,10 @@ main(int, char *[])
   using ImageType = ImageMaskSpatialObject::ImageType;
   using Iterator = itk::ImageRegionIterator<ImageType>;
 
-  ImageType::Pointer    image = ImageType::New();
-  ImageType::SizeType   size = { { 50, 50, 50 } };
-  ImageType::IndexType  index = { { 0, 0, 0 } };
-  ImageType::RegionType region;
+  auto                           image = ImageType::New();
+  constexpr ImageType::SizeType  size = { { 50, 50, 50 } };
+  constexpr ImageType::IndexType index = { { 0, 0, 0 } };
+  ImageType::RegionType          region;
 
   region.SetSize(size);
   region.SetIndex(index);
@@ -78,9 +78,9 @@ main(int, char *[])
   image->SetRegions(region);
   image->Allocate(true); // initialize buffer to zero
 
-  ImageType::RegionType insideRegion;
-  ImageType::SizeType   insideSize = { { 30, 30, 30 } };
-  ImageType::IndexType  insideIndex = { { 10, 10, 10 } };
+  ImageType::RegionType          insideRegion;
+  constexpr ImageType::SizeType  insideSize = { { 30, 30, 30 } };
+  constexpr ImageType::IndexType insideIndex = { { 10, 10, 10 } };
   insideRegion.SetSize(insideSize);
   insideRegion.SetIndex(insideIndex);
 
@@ -101,7 +101,7 @@ main(int, char *[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ImageMaskSpatialObject::Pointer maskSO = ImageMaskSpatialObject::New();
+  auto maskSO = ImageMaskSpatialObject::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -117,19 +117,17 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // We can then test if a physical \doxygen{Point} is inside or outside the mask image.
-  // This is particularly useful during the registration process when only a part
-  // of the image should be used to compute the metric.
+  // We can then test if a physical \doxygen{Point} is inside or outside the
+  // mask image. This is particularly useful during the registration process
+  // when only a part of the image should be used to compute the metric.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ImageMaskSpatialObject::PointType inside;
-  inside.Fill(20);
+  auto inside = itk::MakeFilled<ImageMaskSpatialObject::PointType>(20);
   std::cout << "Is my point " << inside << " inside my mask? "
             << maskSO->IsInsideInWorldSpace(inside) << std::endl;
-  ImageMaskSpatialObject::PointType outside;
-  outside.Fill(45);
+  auto outside = itk::MakeFilled<ImageMaskSpatialObject::PointType>(45);
   std::cout << "Is my point " << outside << " outside my mask? "
             << !maskSO->IsInsideInWorldSpace(outside) << std::endl;
   // Software Guide : EndCodeSnippet

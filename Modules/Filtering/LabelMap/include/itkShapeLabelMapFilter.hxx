@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkShapeLabelMapFilter_hxx
 #define itkShapeLabelMapFilter_hxx
 
-#include "itkShapeLabelMapFilter.h"
 #include "itkProgressReporter.h"
 #include "itkConstNeighborhoodIterator.h"
 #include "itkConstShapedNeighborhoodIterator.h"
@@ -37,11 +36,8 @@ namespace itk
 {
 template <typename TImage, typename TLabelImage>
 ShapeLabelMapFilter<TImage, TLabelImage>::ShapeLabelMapFilter()
-{
-  m_ComputeFeretDiameter = false;
-  m_ComputePerimeter = true;
-  m_ComputeOrientedBoundingBox = false;
-}
+  : m_ComputePerimeter(true)
+{}
 
 template <typename TImage, typename TLabelImage>
 void
@@ -56,7 +52,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::BeforeThreadedGenerateData()
     {
       // generate an image of the labelized image
       using LCI2IType = LabelMapToLabelImageFilter<TImage, LabelImageType>;
-      typename LCI2IType::Pointer lci2i = LCI2IType::New();
+      auto lci2i = LCI2IType::New();
       lci2i->SetInput(this->GetOutput());
       // Respect the number of threads of the filter
       lci2i->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
@@ -75,13 +71,13 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
   // Compute the size per pixel, to be used later
   double sizePerPixel = 1;
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     sizePerPixel *= output->GetSpacing()[i];
   }
 
   typename std::vector<double> sizePerPixelPerDimension;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     sizePerPixelPerDimension.push_back(sizePerPixel / output->GetSpacing()[i]);
   }
@@ -89,23 +85,19 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
   // Compute the max the index on the border of the image
   IndexType borderMin = output->GetLargestPossibleRegion().GetIndex();
   IndexType borderMax = borderMin;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     borderMax[i] += output->GetLargestPossibleRegion().GetSize()[i] - 1;
   }
 
   // Init the vars
   SizeValueType                           nbOfPixels = 0;
-  ContinuousIndex<double, ImageDimension> centroid;
-  centroid.Fill(0);
-  IndexType mins;
-  mins.Fill(NumericTraits<IndexValueType>::max());
-  IndexType maxs;
-  maxs.Fill(NumericTraits<IndexValueType>::NonpositiveMin());
-  SizeValueType nbOfPixelsOnBorder = 0;
-  double        perimeterOnBorder = 0;
-  MatrixType    centralMoments;
-  centralMoments.Fill(0);
+  ContinuousIndex<double, ImageDimension> centroid{};
+  auto                                    mins = IndexType::Filled(NumericTraits<IndexValueType>::max());
+  auto                                    maxs = IndexType::Filled(NumericTraits<IndexValueType>::NonpositiveMin());
+  SizeValueType                           nbOfPixelsOnBorder = 0;
+  double                                  perimeterOnBorder = 0;
+  MatrixType                              centralMoments{};
 
   using LengthType = typename LabelObjectType::LengthType;
 
@@ -114,14 +106,14 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
   while (!lit.IsAtEnd())
   {
     const IndexType & idx = lit.GetLine().GetIndex();
-    LengthType        length = lit.GetLine().GetLength();
+    const LengthType  length = lit.GetLine().GetLength();
 
     // Update the nbOfPixels
     nbOfPixels += length;
 
     // Update the centroid - and report the progress
     // First, update the axes that are not 0
-    for (unsigned int i = 1; i < ImageDimension; i++)
+    for (unsigned int i = 1; i < ImageDimension; ++i)
     {
       centroid[i] += (OffsetValueType)length * idx[i];
     }
@@ -129,7 +121,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
     centroid[0] += idx[0] * (OffsetValueType)length + (length * (length - 1)) / 2.0;
 
     // Update the mins and maxs
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       if (idx[i] < mins[i])
       {
@@ -148,7 +140,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
 
     // Object is on a border ?
     bool isOnBorder = false;
-    for (unsigned int i = 1; i < ImageDimension; i++)
+    for (unsigned int i = 1; i < ImageDimension; ++i)
     {
       if (idx[i] == borderMin[i] || idx[i] == borderMax[i])
       {
@@ -169,7 +161,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
       if (idx[0] == borderMin[0])
       {
         // One more pixel on the border
-        nbOfPixelsOnBorder++;
+        ++nbOfPixelsOnBorder;
         isOnBorder0 = true;
       }
       if (!isOnBorder0 || length > 1)
@@ -178,7 +170,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
         if (idx[0] + (OffsetValueType)length - 1 == borderMax[0])
         {
           // One more pixel on the border
-          nbOfPixelsOnBorder++;
+          ++nbOfPixelsOnBorder;
         }
       }
     }
@@ -187,7 +179,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
     // First, the dimension 0
     if (idx[0] == borderMin[0])
     {
-      // Fhe beginning of the line
+      // The beginning of the line
       perimeterOnBorder += sizePerPixelPerDimension[0];
     }
     if (idx[0] + (OffsetValueType)length - 1 == borderMax[0])
@@ -196,7 +188,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
       perimeterOnBorder += sizePerPixelPerDimension[0];
     }
     // Then the other dimensions
-    for (unsigned int i = 1; i < ImageDimension; i++)
+    for (unsigned int i = 1; i < ImageDimension; ++i)
     {
       if (idx[i] == borderMin[i])
       {
@@ -238,16 +230,16 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
       // piece of code gives the same result in an efficient way, by
       // using expended formulae allowed by the binary case instead of
       // loops.
-      IndexValueType endIdx0 = idx[0] + length;
+      const IndexValueType endIdx0 = idx[0] + length;
       for (IndexType iidx = idx; iidx[0] < endIdx0; iidx[0]++)
       {
         typename LabelObjectType::CentroidType pP;
         output->TransformIndexToPhysicalPoint(iidx, pP);
 
-        for (unsigned int i = 0; i < ImageDimension; i++)
+        for (unsigned int i = 0; i < ImageDimension; ++i)
         {
           centralMoments[i][i] += pP[i] * pP[i];
-          for (unsigned int j = i + 1; j < ImageDimension; j++)
+          for (unsigned int j = i + 1; j < ImageDimension; ++j)
           {
             const double cm = pP[i] * pP[j];
             centralMoments[i][j] += cm;
@@ -264,8 +256,8 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
       output->TransformIndexToPhysicalPoint(idx, physicalPosition);
 
       const typename ImageType::DirectionType & direction = output->GetDirection();
-      VectorType                                scale(output->GetSpacing()[0]);
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      auto                                      scale = MakeFilled<VectorType>(output->GetSpacing()[0]);
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         scale[i] *= direction(i, 0);
       }
@@ -273,13 +265,13 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
       const double lcoff_1 = (length - 1.0) / 2.0;
       const double lcoff_2 = (2.0 * length - 1.0) / 3.0;
 
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         centralMoments[i][i] +=
           length * (physicalPosition[i] * physicalPosition[i] +
                     lcoff_1 * (2.0 * physicalPosition[i] * scale[i] + lcoff_2 * scale[i] * scale[i]));
 
-        for (unsigned int j = i + 1; j < ImageDimension; j++)
+        for (unsigned int j = i + 1; j < ImageDimension; ++j)
         {
           const double cm = length * (physicalPosition[i] * physicalPosition[j] +
                                       lcoff_1 * (physicalPosition[i] * scale[j] + scale[i] * physicalPosition[j] +
@@ -296,64 +288,64 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
 
   // final computation
   typename LabelObjectType::RegionType::SizeType boundingBoxSize;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     centroid[i] /= nbOfPixels;
     boundingBoxSize[i] = maxs[i] - mins[i] + 1;
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       centralMoments[i][j] /= nbOfPixels;
     }
   }
-  typename LabelObjectType::RegionType   boundingBox(mins, boundingBoxSize);
-  typename LabelObjectType::CentroidType physicalCentroid;
+  const typename LabelObjectType::RegionType boundingBox(mins, boundingBoxSize);
+  typename LabelObjectType::CentroidType     physicalCentroid;
   output->TransformContinuousIndexToPhysicalPoint(centroid, physicalCentroid);
 
   // Center the second order moments
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       centralMoments[i][j] -= physicalCentroid[i] * physicalCentroid[j];
     }
   }
 
   // Compute principal moments and axes
-  VectorType                        principalMoments;
-  vnl_symmetric_eigensystem<double> eigen(centralMoments.GetVnlMatrix());
-  vnl_diag_matrix<double>           pm = eigen.D;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  VectorType                              principalMoments;
+  const vnl_symmetric_eigensystem<double> eigen{ centralMoments.GetVnlMatrix().as_matrix() };
+  vnl_diag_matrix<double>                 pm = eigen.D;
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     principalMoments[i] = pm(i);
   }
-  MatrixType principalAxes = eigen.V.transpose();
+  MatrixType principalAxes(eigen.V.transpose());
 
   // Add a final reflection if needed for a proper rotation,
   // by multiplying the last row by the determinant
-  vnl_real_eigensystem                  eigenrot(principalAxes.GetVnlMatrix());
-  vnl_diag_matrix<std::complex<double>> eigenval = eigenrot.D;
+  const vnl_real_eigensystem            eigenrot{ principalAxes.GetVnlMatrix().as_matrix() };
+  vnl_diag_matrix<std::complex<double>> eigenval{ eigenrot.D };
   std::complex<double>                  det(1.0, 0.0);
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     det *= eigenval(i);
   }
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     principalAxes[ImageDimension - 1][i] *= std::real(det);
   }
 
   double elongation = 0;
   double flatness = 0;
-  if (ImageDimension < 2)
+  if constexpr (ImageDimension < 2)
   {
     elongation = 1;
     flatness = 1;
   }
   else
   {
-    if (Math::NotAlmostEquals(principalMoments[0], itk::NumericTraits<typename VectorType::ValueType>::ZeroValue()))
+    if (Math::NotAlmostEquals(principalMoments[0], typename VectorType::ValueType{}))
     {
       const double flatnessRatio = principalMoments[1] / principalMoments[0];
       flatness = 0.0;
@@ -362,8 +354,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
         flatness = std::sqrt(flatnessRatio);
       }
     }
-    if (Math::NotAlmostEquals(principalMoments[ImageDimension - 2],
-                              itk::NumericTraits<typename VectorType::ValueType>::ZeroValue()))
+    if (Math::NotAlmostEquals(principalMoments[ImageDimension - 2], typename VectorType::ValueType{}))
     {
       const double elongationRatio = principalMoments[ImageDimension - 1] / principalMoments[ImageDimension - 2];
       elongation = 0.0;
@@ -374,19 +365,19 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ThreadedProcessLabelObject(LabelObject
     }
   }
 
-  double physicalSize = nbOfPixels * sizePerPixel;
-  double equivalentRadius = GeometryUtilities::HyperSphereRadiusFromVolume(ImageDimension, physicalSize);
-  double equivalentPerimeter = GeometryUtilities::HyperSpherePerimeter(ImageDimension, equivalentRadius);
+  const double physicalSize = nbOfPixels * sizePerPixel;
+  const double equivalentRadius = GeometryUtilities::HyperSphereRadiusFromVolume(ImageDimension, physicalSize);
+  const double equivalentPerimeter = GeometryUtilities::HyperSpherePerimeter(ImageDimension, equivalentRadius);
 
   // Compute equivalent ellipsoid radius
   VectorType ellipsoidDiameter;
   double     edet = 1.0;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     edet *= principalMoments[i];
   }
   edet = std::pow(edet, 1.0 / ImageDimension);
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     ellipsoidDiameter[i] = 0.0;
     if (edet != 0.0 && principalMoments[i] / edet > 0.0)
@@ -436,8 +427,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeFeretDiameter(LabelObjectType *
   IndexListType idxList;
 
   using NeighborIteratorType = typename itk::ConstNeighborhoodIterator<LabelImageType>;
-  SizeType neighborHoodRadius;
-  neighborHoodRadius.Fill(1);
+  auto                                      neighborHoodRadius = SizeType::Filled(1);
   NeighborIteratorType                      it(neighborHoodRadius, m_LabelImage, m_LabelImage->GetBufferedRegion());
   ConstantBoundaryCondition<LabelImageType> lcbc;
   // Use label + 1 to have a label different of the current label on the border
@@ -455,7 +445,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeFeretDiameter(LabelObjectType *
     it += iit.GetIndex() - it.GetIndex();
 
     // Push the pixel in the list if it is on the border of the object
-    for (NeighborIndexType i = 0; i < it.Size(); i++)
+    for (NeighborIndexType i = 0; i < it.Size(); ++i)
     {
       if (it.GetPixel(i) != label)
       {
@@ -472,17 +462,17 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeFeretDiameter(LabelObjectType *
 
   // We can now search the feret diameter
   double feretDiameter = 0;
-  for (typename IndexListType::const_iterator iIt1 = idxList.begin(); iIt1 != idxList.end(); iIt1++)
+  for (auto iIt1 = idxList.begin(); iIt1 != idxList.end(); ++iIt1)
   {
     auto iIt2 = iIt1;
-    for (iIt2++; iIt2 != idxList.end(); iIt2++)
+    for (iIt2++; iIt2 != idxList.end(); ++iIt2)
     {
       // Compute the length between the 2 indexes
       double length = 0;
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         const OffsetValueType indexDifference = (iIt1->operator[](i) - iIt2->operator[](i));
-        length += std::pow(indexDifference * spacing[i], 2);
+        length += Math::sqr(indexDifference * spacing[i]);
       }
       if (feretDiameter < length)
       {
@@ -504,18 +494,16 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
   // store the lines in a N-1D image of vectors
   using VectorLineType = std::deque<typename LabelObjectType::LineType>;
   using LineImageType = itk::Image<VectorLineType, ImageDimension - 1>;
-  typename LineImageType::Pointer   lineImage = LineImageType::New();
+  auto                              lineImage = LineImageType::New();
   typename LineImageType::IndexType lIdx;
   typename LineImageType::SizeType  lSize;
-  RegionType                        boundingBox = labelObject->GetBoundingBox();
-  for (unsigned int i = 0; i < ImageDimension - 1; i++)
+  const RegionType                  boundingBox = labelObject->GetBoundingBox();
+  for (unsigned int i = 0; i < ImageDimension - 1; ++i)
   {
     lIdx[i] = boundingBox.GetIndex()[i + 1];
     lSize[i] = boundingBox.GetSize()[i + 1];
   }
-  typename LineImageType::RegionType lRegion;
-  lRegion.SetIndex(lIdx);
-  lRegion.SetSize(lSize);
+  const typename LineImageType::RegionType lRegion(lIdx, lSize);
   // enlarge the region a bit to avoid boundary problems
   typename LineImageType::RegionType elRegion(lRegion);
   lSize.Fill(1);
@@ -523,8 +511,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
   // std::cout << boundingBox << "  " << lRegion << "  " << elRegion << std::endl;
   // now initialize the image
   lineImage->SetRegions(elRegion);
-  lineImage->Allocate();
-  lineImage->FillBuffer(VectorLineType());
+  lineImage->AllocateInitialized();
 
   // std::cout << "lineContainer.size(): " << lineContainer.size() << std::endl;
 
@@ -533,7 +520,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
   while (!lit.IsAtEnd())
   {
     const IndexType & idx = lit.GetLine().GetIndex();
-    for (unsigned int i = 0; i < ImageDimension - 1; i++)
+    for (unsigned int i = 0; i < ImageDimension - 1; ++i)
     {
       lIdx[i] = idx[i + 1];
     }
@@ -544,8 +531,8 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
   // a data structure to store the number of intercepts on each direction
   using MapInterceptType = typename std::map<OffsetType, SizeValueType, Functor::LexicographicCompare>;
   MapInterceptType intercepts;
-  // int nbOfDirections = (int)std::pow( 2.0, (int)ImageDimension ) - 1;
-  // intecepts.resize(nbOfDirections + 1);  // code begins at position 1
+  // int nbOfDirections = static_cast<int>(std::pow(2.0, int{ ImageDimension })) - 1;
+  // intercepts.resize(nbOfDirections + 1);  // code begins at position 1
 
   // now iterate over the vectors of lines
   using LineImageIteratorType = ConstShapedNeighborhoodIterator<LineImageType>;
@@ -556,15 +543,14 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
     const VectorLineType & ls = lIt.GetCenterPixel();
 
     // there are two intercepts on the 0 axis for each line
-    OffsetType no;
-    no.Fill(0);
+    OffsetType no{};
     no[0] = 1;
     // std::cout << no << "-> " << 2 * ls.size() << std::endl;
     intercepts[no] += 2 * static_cast<SizeValueType>(ls.size());
 
     // and look at the neighbors
     typename LineImageIteratorType::ConstIterator ci;
-    for (ci = lIt.Begin(); ci != lIt.End(); ci++)
+    for (ci = lIt.Begin(); ci != lIt.End(); ++ci)
     {
       // std::cout << "-------------" << std::endl;
       // the vector of lines in the neighbor
@@ -572,7 +558,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
       // prepare the offset to be stored in the intercepts map
       typename LineImageType::OffsetType lno = ci.GetNeighborhoodOffset();
       no[0] = 0;
-      for (unsigned int i = 0; i < ImageDimension - 1; i++)
+      for (unsigned int i = 0; i < ImageDimension - 1; ++i)
       {
         no[i + 1] = itk::Math::abs(lno[i]);
       }
@@ -606,9 +592,9 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
         auto li = ls.begin();
         auto ni = ns.begin();
 
-        IndexValueType lZero = 0;
-        IndexValueType lMin = 0;
-        IndexValueType lMax = 0;
+        constexpr IndexValueType lZero{ 0 };
+        IndexValueType           lMin = 0;
+        IndexValueType           lMax = 0;
 
         IndexValueType nMin = NumericTraits<IndexValueType>::NonpositiveMin() + 1;
         IndexValueType nMax = ni->GetIndex()[0] - 1;
@@ -637,7 +623,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
           {
             // go to next neighbor
             nMin = ni->GetIndex()[0] + ni->GetLength();
-            ni++;
+            ++ni;
 
             if (ni != ns.end())
             {
@@ -651,7 +637,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
           else
           {
             // go to next line
-            li++;
+            ++li;
           }
         }
       }
@@ -659,7 +645,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputePerimeter(LabelObjectType * lab
   }
 
   // compute the perimeter based on the intercept counts
-  double perimeter = PerimeterFromInterceptCount(intercepts, this->GetOutput()->GetSpacing());
+  const double perimeter = PerimeterFromInterceptCount(intercepts, this->GetOutput()->GetSpacing());
   labelObject->SetPerimeter(perimeter);
   labelObject->SetRoundness(labelObject->GetEquivalentSphericalPerimeter() / perimeter);
   labelObject->SetPerimeterOnBorderRatio(labelObject->GetPerimeterOnBorder() / perimeter);
@@ -675,15 +661,14 @@ ShapeLabelMapFilter<TImage, TLabelImage>::PerimeterFromInterceptCount(TMapInterc
   double perimeter = 0.0;
   double pixelSize = 1.0;
   int    dim = TSpacing::GetVectorDimension();
-  for (int i = 0; i < dim; i++)
+  for (int i = 0; i < dim; ++i)
   {
     pixelSize *= spacing[i];
   }
 
-  for (int i = 0; i < dim; i++)
+  for (int i = 0; i < dim; ++i)
   {
-    OffsetType no;
-    no.Fill(0);
+    OffsetType no{};
     no[i] = 1;
     // std::cout << no << ": " << intercepts[no] << std::endl;
     perimeter += pixelSize / spacing[i] * intercepts[no] / 2.0;
@@ -701,12 +686,12 @@ ShapeLabelMapFilter<TImage, TLabelImage>::PerimeterFromInterceptCount(MapInterce
                                                                       const Spacing2Type  spacing)
 {
   // std::cout << "PerimeterFromInterceptCount2" << std::endl;
-  double dx = spacing[0];
-  double dy = spacing[1];
+  const double dx = spacing[0];
+  const double dy = spacing[1];
 
-  Offset2Type nx = { { 1, 0 } };
-  Offset2Type ny = { { 0, 1 } };
-  Offset2Type nxy = { { 1, 1 } };
+  const Offset2Type nx = { { 1, 0 } };
+  const Offset2Type ny = { { 0, 1 } };
+  const Offset2Type nxy = { { 1, 1 } };
 
   // std::cout << "nx: " << intercepts[nx] << std::endl;
   // std::cout << "ny: " << intercepts[ny] << std::endl;
@@ -726,34 +711,34 @@ ShapeLabelMapFilter<TImage, TLabelImage>::PerimeterFromInterceptCount(MapInterce
                                                                       const Spacing3Type  spacing)
 {
   // std::cout << "PerimeterFromInterceptCount3" << std::endl;
-  double dx = spacing[0];
-  double dy = spacing[1];
-  double dz = spacing[2];
-  double dxy = std::sqrt(spacing[0] * spacing[0] + spacing[1] * spacing[1]);
-  double dxz = std::sqrt(spacing[0] * spacing[0] + spacing[2] * spacing[2]);
-  double dyz = std::sqrt(spacing[1] * spacing[1] + spacing[2] * spacing[2]);
-  double dxyz = std::sqrt(spacing[0] * spacing[0] + spacing[1] * spacing[1] + spacing[2] * spacing[2]);
-  double vol = spacing[0] * spacing[1] * spacing[2];
+  const double dx = spacing[0];
+  const double dy = spacing[1];
+  const double dz = spacing[2];
+  const double dxy = std::sqrt(spacing[0] * spacing[0] + spacing[1] * spacing[1]);
+  const double dxz = std::sqrt(spacing[0] * spacing[0] + spacing[2] * spacing[2]);
+  const double dyz = std::sqrt(spacing[1] * spacing[1] + spacing[2] * spacing[2]);
+  const double dxyz = std::sqrt(spacing[0] * spacing[0] + spacing[1] * spacing[1] + spacing[2] * spacing[2]);
+  const double vol = spacing[0] * spacing[1] * spacing[2];
 
   // 'magical numbers', corresponding to area of voronoi partition on the
   // unit sphere, when germs are the 26 directions on the unit cube
   // Sum of (c1+c2+c3 + c4*2+c5*2+c6*2 + c7*4) equals 1.
-  double c1 = 0.04577789120476 * 2; // Ox
-  double c2 = 0.04577789120476 * 2; // Oy
-  double c3 = 0.04577789120476 * 2; // Oz
-  double c4 = 0.03698062787608 * 2; // Oxy
-  double c5 = 0.03698062787608 * 2; // Oxz
-  double c6 = 0.03698062787608 * 2; // Oyz
-  double c7 = 0.03519563978232 * 2; // Oxyz
-  // TODO - recompute those values if the spacing is non isotrope
+  const double c1 = 0.04577789120476 * 2; // Ox
+  const double c2 = 0.04577789120476 * 2; // Oy
+  const double c3 = 0.04577789120476 * 2; // Oz
+  const double c4 = 0.03698062787608 * 2; // Oxy
+  const double c5 = 0.03698062787608 * 2; // Oxz
+  const double c6 = 0.03698062787608 * 2; // Oyz
+  const double c7 = 0.03519563978232 * 2; // Oxyz
+                                          // TODO - recompute those values if the spacing is non isotropic
 
-  Offset3Type nx = { { 1, 0, 0 } };
-  Offset3Type ny = { { 0, 1, 0 } };
-  Offset3Type nz = { { 0, 0, 1 } };
-  Offset3Type nxy = { { 1, 1, 0 } };
-  Offset3Type nxz = { { 1, 0, 1 } };
-  Offset3Type nyz = { { 0, 1, 1 } };
-  Offset3Type nxyz = { { 1, 1, 1 } };
+  const Offset3Type nx = { { 1, 0, 0 } };
+  const Offset3Type ny = { { 0, 1, 0 } };
+  const Offset3Type nz = { { 0, 0, 1 } };
+  const Offset3Type nxy = { { 1, 1, 0 } };
+  const Offset3Type nxz = { { 1, 0, 1 } };
+  const Offset3Type nyz = { { 0, 1, 1 } };
+  const Offset3Type nxyz = { { 1, 1, 1 } };
 
   // std::cout << "nx: " << intercepts[nx] << std::endl;
   // std::cout << "ny: " << intercepts[ny] << std::endl;
@@ -787,7 +772,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeOrientedBoundingBox(LabelObject
 
   const ImageType * output = this->GetOutput();
 
-  VNLMatrixType principalAxesBasisMatrix = labelObject->GetPrincipalAxes().GetVnlMatrix();
+  VNLMatrixType principalAxesBasisMatrix{ labelObject->GetPrincipalAxes().GetVnlMatrix().as_matrix() };
 
   const typename LabelObjectType::CentroidType centroid = labelObject->GetCentroid();
   const unsigned int                           numLines = labelObject->GetNumberOfLines();
@@ -798,7 +783,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeOrientedBoundingBox(LabelObject
   VNLMatrixType pixelLocations(ImageDimension, labelObject->GetNumberOfLines() * 2);
   for (unsigned int l = 0; l < numLines; ++l)
   {
-    typename LabelObjectType::LineType line = labelObject->GetLine(l);
+    const typename LabelObjectType::LineType line = labelObject->GetLine(l);
 
     // add start index of line as physical point relative to centroid
     IndexType                     idx = line.GetIndex();
@@ -827,7 +812,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeOrientedBoundingBox(LabelObject
   VNLVectorType minimumPrincipalAxis = transformedPixelLocations.get_column(0);
   VNLVectorType maximumPrincipalAxis = transformedPixelLocations.get_column(0);
 
-  for (unsigned int column = 1; column < transformedPixelLocations.columns(); column++)
+  for (unsigned int column = 1; column < transformedPixelLocations.columns(); ++column)
   {
     for (unsigned int i = 0; i < ImageDimension; ++i)
     {
@@ -852,7 +837,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeOrientedBoundingBox(LabelObject
   // iterate over all corners (2^D) of the pixel
   for (unsigned int p = 0; p < 1u << ImageDimension; ++p)
   {
-    Vector<double, ImageDimension> spacingAxis(0.5 * spacing);
+    Vector<double, ImageDimension> spacingAxis(spacing * 0.5);
 
     // permute signs of spacing vector components, based on a bit of p
     // to component of spacingAxis mapping
@@ -883,7 +868,7 @@ ShapeLabelMapFilter<TImage, TLabelImage>::ComputeOrientedBoundingBox(LabelObject
   Vector<double, ImageDimension> rsize;
   for (unsigned int i = 0; i < ImageDimension; ++i)
   {
-    rsize[i] = std::abs(maximumPrincipalAxis[i] - minimumPrincipalAxis[i]);
+    rsize[i] = itk::Math::abs(maximumPrincipalAxis[i] - minimumPrincipalAxis[i]);
   }
 
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkLineConstIterator_hxx
 #define itkLineConstIterator_hxx
 
-#include "itkLineConstIterator.h"
 
 namespace itk
 {
@@ -26,13 +25,10 @@ template <typename TImage>
 LineConstIterator<TImage>::LineConstIterator(const ImageType * imagePtr,
                                              const IndexType & firstIndex,
                                              const IndexType & lastIndex)
+  : m_Image(imagePtr)
+  , m_StartIndex(firstIndex)
+  , m_LastIndex(lastIndex)
 {
-
-  m_Image = imagePtr;
-
-  m_StartIndex = firstIndex;
-  m_LastIndex = lastIndex;
-
   IndexType difference;
   for (unsigned int i = 0; i < TImage::ImageDimension; ++i)
   {
@@ -43,7 +39,7 @@ LineConstIterator<TImage>::LineConstIterator(const ImageType * imagePtr,
   unsigned int   maxDistanceDimension = 0;
   for (unsigned int i = 0; i < TImage::ImageDimension; ++i)
   {
-    IndexValueType distance = itk::Math::abs(difference[i]);
+    const IndexValueType distance = itk::Math::abs(difference[i]);
     if (distance > maxDistance)
     {
       maxDistance = distance;
@@ -147,7 +143,7 @@ LineConstIterator<TImage>::operator++()
     // The new index is outside the acceptable region.  We can iterate no
     // farther, call this the end.  NOTE THAT INPUT IS STILL INCREMENTED.
     m_IsAtEnd = true;
-    itkWarningMacro(<< "Line left region; unable to finish tracing it");
+    itkWarningMacro("Line left region; unable to finish tracing it");
   }
 }
 } // end namespace itk

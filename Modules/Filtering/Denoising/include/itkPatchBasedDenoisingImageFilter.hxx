@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,15 +18,14 @@
 #ifndef itkPatchBasedDenoisingImageFilter_hxx
 #define itkPatchBasedDenoisingImageFilter_hxx
 
-#include "itkPatchBasedDenoisingImageFilter.h"
 #include "itkNthElementImageAdaptor.h"
 #include "itkMinimumMaximumImageFilter.h"
 #include "itkResampleImageFilter.h"
 #include "itkIdentityTransform.h"
 #include "itkLinearInterpolateImageFunction.h"
-#include "itkImageFileWriter.h"
 #include "itkGaussianOperator.h"
 #include "itkImageAlgorithm.h"
+#include "itkIntTypes.h"
 #include "itkVectorImageToImageAdaptor.h"
 #include "itkSpatialNeighborSubsampler.h"
 #include "itkMacro.h"
@@ -44,9 +43,9 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::PatchBasedDenoisingIm
   m_MinProbability(NumericTraits<RealValueType>::min() * 100)
   , // to avoid divide by zero
   m_SigmaUpdateDecimationFactor(
-    static_cast<unsigned int>(Math::Round<double>(1.0 / m_KernelBandwidthFractionPixelsForEstimation)))
-  , m_NoiseSigma(0.0)
-  , m_NoiseSigmaSquared(0.0)
+    static_cast<unsigned int>(Math::Round<int64_t>(1.0 / m_KernelBandwidthFractionPixelsForEstimation)))
+  , m_NoiseSigma()
+  , m_NoiseSigmaSquared()
   , m_SearchSpaceList(ListAdaptorType::New())
 {
   // By default, turn off automatic kernel bandwidth sigma estimation
@@ -80,24 +79,22 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::SetThreadData(int thr
   }
   else
   {
-    itkExceptionMacro(<< "Invalid thread id " << threadId << " or SetThreadData called before m_ThreadData (size="
-                      << m_ThreadData.size() << ") was initialized.");
+    itkExceptionMacro("Invalid thread id " << threadId << " or SetThreadData called before m_ThreadData (size="
+                                           << m_ThreadData.size() << ") was initialized.");
   }
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataStruct
-PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::GetThreadData(int threadId)
+auto
+PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::GetThreadData(int threadId) -> ThreadDataStruct
 {
   if (threadId < static_cast<int>(m_ThreadData.size()))
   {
     return m_ThreadData[threadId];
   }
-  else
-  {
-    itkExceptionMacro(<< "Invalid thread id " << threadId << " or GetThreadData called before m_ThreadData (size="
-                      << m_ThreadData.size() << ") was initialized.");
-  }
+
+  itkExceptionMacro("Invalid thread id " << threadId << " or GetThreadData called before m_ThreadData (size="
+                                         << m_ThreadData.size() << ") was initialized.");
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -123,7 +120,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::CopyInputToOutput()
 {
   if (!this->m_InputImage || !this->m_OutputImage)
   {
-    itkExceptionMacro(<< "Input or Output image is nullptr.");
+    itkExceptionStringMacro("Input or Output image is nullptr.");
   }
 
   InputImageRegionConstIteratorType inputIt(this->m_InputImage, this->m_InputImage->GetRequestedRegion());
@@ -167,37 +164,35 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::GenerateInputRequeste
 
   // Get a copy of the input requested region (should equal the output
   // requested region)
-  typename InputImageType::RegionType inputRequestedRegion;
-  inputRequestedRegion = inputPtr->GetRequestedRegion();
+  typename InputImageType::RegionType inputRequestedRegion = inputPtr->GetRequestedRegion();
   // Pad the input requested region by the operator radius
   inputRequestedRegion.PadByRadius(voxelNeighborhoodSize);
 
-  itkDebugMacro(<< "Padding inputRequestedRegion by " << voxelNeighborhoodSize << "\n"
-                << "inputRequestedRegion: " << inputRequestedRegion << "\n"
+  itkDebugMacro("Padding inputRequestedRegion by "
+                << voxelNeighborhoodSize << '\n'
+                << "inputRequestedRegion: " << inputRequestedRegion << '\n'
                 << "largestPossibleRegion: " << inputPtr->GetLargestPossibleRegion());
 
   // Crop the input requested region at the input's largest possible region
   if (inputRequestedRegion.Crop(inputPtr->GetLargestPossibleRegion()))
   {
-    itkDebugMacro(<< "Cropped inputRequestedRegion to: " << inputRequestedRegion);
+    itkDebugMacro("Cropped inputRequestedRegion to: " << inputRequestedRegion);
     inputPtr->SetRequestedRegion(inputRequestedRegion);
     return;
   }
-  else
-  {
-    // Couldn't crop the region (requested region is outside the largest
-    // possible region). Throw an exception.
 
-    // Store what we tried to request (prior to trying to crop)
-    inputPtr->SetRequestedRegion(inputRequestedRegion);
+  // Couldn't crop the region (requested region is outside the largest
+  // possible region). Throw an exception.
 
-    // Build an exception
-    InvalidRequestedRegionError e(__FILE__, __LINE__);
-    e.SetLocation(ITK_LOCATION);
-    e.SetDescription("Requested region is (at least partially) outside the largest possible region");
-    e.SetDataObject(inputPtr);
-    throw e;
-  }
+  // Store what we tried to request (prior to trying to crop)
+  inputPtr->SetRequestedRegion(inputRequestedRegion);
+
+  // Build an exception
+  InvalidRequestedRegionError e(__FILE__, __LINE__);
+  e.SetLocation(ITK_LOCATION);
+  e.SetDescription("Requested region is (at least partially) outside the largest possible region");
+  e.SetDataObject(inputPtr);
+  throw e;
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -217,38 +212,36 @@ template <typename TInputImage, typename TOutputImage>
 void
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
 {
-  typename InputImageType::IndexType requiredIndex;
-  requiredIndex.Fill(0);
+  typename InputImageType::IndexType        requiredIndex{};
   const typename InputImageType::RegionType largestRegion = this->GetInput()->GetLargestPossibleRegion();
   const PatchRadiusType                     radius = this->GetPatchRadiusInVoxels();
-  PatchRadiusType                           two;
-  two.Fill(2);
+  auto                                      two = MakeFilled<PatchRadiusType>(2);
   requiredIndex += two * radius;
 
   if (!(largestRegion.IsInside(requiredIndex)))
   {
     // The image needs to be at least as big as a single patch
     // throw an exception when this isn't the case
-    itkExceptionMacro(<< "Patch is larger than the entire image (in at least one dimension)."
+    itkExceptionMacro("Patch is larger than the entire image (in at least one dimension)."
                       << "\nImage region: " << largestRegion << "\nPatch length (2*radius + 1): "
-                      << this->GetPatchDiameterInVoxels() << "\nUse a smaller patch for this image.\n";)
+                      << this->GetPatchDiameterInVoxels() << "\nUse a smaller patch for this image.\n");
   }
 
   // Get the number of pixels in the input image.
   m_TotalNumberPixels = largestRegion.GetNumberOfPixels();
 
-  // For automatic sigma estimation, select every 'k'th pixel.
+  // For automatic sigma estimation, select every k'th pixel.
   m_SigmaUpdateDecimationFactor =
-    static_cast<unsigned int>(Math::Round<double>(1.0 / m_KernelBandwidthFractionPixelsForEstimation));
+    static_cast<unsigned int>(Math::Round<int64_t>(1.0 / m_KernelBandwidthFractionPixelsForEstimation));
   // For automatic sigma estimation, use at least 1% of pixels.
-  m_SigmaUpdateDecimationFactor = std::min(m_SigmaUpdateDecimationFactor,
-                                           static_cast<unsigned int>(Math::Round<double>(m_TotalNumberPixels / 100.0)));
+  m_SigmaUpdateDecimationFactor = std::min(
+    m_SigmaUpdateDecimationFactor, static_cast<unsigned int>(Math::Round<int64_t>(m_TotalNumberPixels / 100.0)));
   // For automatic sigma estimation, can't use more than 100% of pixels.
   m_SigmaUpdateDecimationFactor = std::max(m_SigmaUpdateDecimationFactor, 1u);
 
-  itkDebugMacro(<< "m_KernelBandwidthFractionPixelsForEstimation: " << m_KernelBandwidthFractionPixelsForEstimation
-                << ", "
-                << "m_SigmaUpdateDecimationFactor: " << m_SigmaUpdateDecimationFactor);
+  itkDebugMacro("m_KernelBandwidthFractionPixelsForEstimation: " << m_KernelBandwidthFractionPixelsForEstimation << ", "
+                                                                 << "m_SigmaUpdateDecimationFactor: "
+                                                                 << m_SigmaUpdateDecimationFactor);
 
   // Get the number of components per pixel in the input image.
   m_NumPixelComponents = this->GetInput()->GetNumberOfComponentsPerPixel();
@@ -262,14 +255,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
   // specified that they should be treated independently.
   if (this->GetAlwaysTreatComponentsAsEuclidean())
   {
-    this->SetComponentSpace(Superclass::EUCLIDEAN);
+    this->SetComponentSpace(Superclass::ComponentSpaceEnum::EUCLIDEAN);
   }
   else
   {
     this->SetComponentSpace(this->DetermineComponentSpace(m_ZeroPixel));
   }
 
-  if (this->GetComponentSpace() == Superclass::EUCLIDEAN)
+  if (this->GetComponentSpace() == Superclass::ComponentSpaceEnum::EUCLIDEAN)
   {
     m_NumIndependentComponents = m_NumPixelComponents;
   }
@@ -281,8 +274,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
   this->EmptyCaches();
 
   // initialize thread data struct
-  const unsigned int numThreads = this->GetNumberOfWorkUnits();
-  for (unsigned int thread = 0; thread < numThreads; ++thread)
+  const unsigned int numWorkUnits = this->GetNumberOfWorkUnits();
+  for (unsigned int thread = 0; thread < numWorkUnits; ++thread)
   {
     ThreadDataStruct newStruct;
     newStruct.entropyFirstDerivative.SetSize(m_NumIndependentComponents);
@@ -337,13 +330,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
       // Check that the set kernel sigma is valid
       if (m_KernelBandwidthSigma[ic] <= m_MinSigma)
       {
-        itkExceptionMacro(<< "Gaussian kernel sigma (" << m_KernelBandwidthSigma[ic] << ") must be larger than "
-                          << m_MinSigma);
+        itkExceptionMacro("Gaussian kernel sigma (" << m_KernelBandwidthSigma[ic] << ") must be larger than "
+                                                    << m_MinSigma);
       }
     }
   }
 
-  itkDebugMacro(<< "Image Intensity range: [" << m_ImageMin << "," << m_ImageMax << "], "
+  itkDebugMacro("Image Intensity range: ["
+                << m_ImageMin << ',' << m_ImageMax << "], "
                 << "IntensityRescaleInvFactor: " << m_IntensityRescaleInvFactor << " , "
                 << "KernelBandwidthMultiplicationFactor: " << m_KernelBandwidthMultiplicationFactor << " , "
                 << "KernelBandwidthSigma initialized to: " << m_KernelBandwidthSigma);
@@ -356,7 +350,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
     {
       // Initialize to 5% of the intensity range
       RealValueType invFactor;
-      if (this->GetComponentSpace() == Superclass::EUCLIDEAN)
+      if (this->GetComponentSpace() == Superclass::ComponentSpaceEnum::EUCLIDEAN)
       {
         invFactor = m_IntensityRescaleInvFactor[pc];
       }
@@ -364,7 +358,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
       {
         invFactor = m_IntensityRescaleInvFactor[0];
       }
-      RealValueType sigma = 5.0 / invFactor;
+      const RealValueType sigma = 5.0 / invFactor;
       this->SetComponent(m_NoiseSigma, pc, sigma);
       this->SetComponent(m_NoiseSigmaSquared, pc, sigma * sigma);
     }
@@ -373,7 +367,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Initialize()
   if (m_Sampler.IsNull())
   {
     using SamplerType = itk::Statistics::SpatialNeighborSubsampler<PatchSampleType, InputImageRegionType>;
-    typename SamplerType::Pointer defaultSampler = SamplerType::New();
+    auto defaultSampler = SamplerType::New();
 
     defaultSampler->SetRadius(25);
     this->SetSampler(defaultSampler);
@@ -389,33 +383,34 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::EnforceConstraints()
   {
     if (m_ImageMax[ic] <= m_ImageMin[ic])
     {
-      itkExceptionMacro(<< "Each image component must be nonconstant.  "
-                        << "Component " << ic << " has the constant value " << m_ImageMax[ic] << ".\n";);
+      itkExceptionMacro("Each image component must be nonconstant.  "
+                        << "Component " << ic << " has the constant value " << m_ImageMax[ic] << ".\n");
     }
   }
 
   // For Poisson or Rician noise models, image must be >= 0
-  if (this->GetNoiseModel() == Superclass::RICIAN || this->GetNoiseModel() == Superclass::POISSON)
+  if (this->GetNoiseModel() == Superclass::NoiseModelEnum::RICIAN ||
+      this->GetNoiseModel() == Superclass::NoiseModelEnum::POISSON)
   {
     for (unsigned int ic = 0; ic < m_NumIndependentComponents; ++ic)
     {
-      if (m_ImageMin[ic] < NumericTraits<PixelValueType>::ZeroValue())
+      if (m_ImageMin[ic] < PixelValueType{})
       {
-        itkExceptionMacro(<< "When using POISSON or RICIAN noise models, "
+        itkExceptionMacro("When using POISSON or RICIAN noise models, "
                           << "all components of all pixels in the image must "
                           << "be >= 0.  The smallest value for component " << ic << " in the image is "
-                          << m_ImageMin[ic] << ".\n";);
+                          << m_ImageMin[ic] << ".\n");
       }
     }
   }
 
   // Do not know how to compute noise model in RIEMANNIAN case
   // so make sure the computation is disabled
-  if (this->GetComponentSpace() == Superclass::RIEMANNIAN)
+  if (this->GetComponentSpace() == Superclass::ComponentSpaceEnum::RIEMANNIAN)
   {
     if (this->GetNoiseModelFidelityWeight() > 0)
     {
-      itkWarningMacro(<< "Noise model is undefined for RIEMANNIAN case, "
+      itkWarningMacro("Noise model is undefined for RIEMANNIAN case, "
                       << "disabling noise model by setting fidelity weight "
                       << "to zero.");
       this->SetNoiseModelFidelityWeight(0.0);
@@ -458,10 +453,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::InitializePatchWeight
   // Really we just want to handle relative anisotropies,
   // so base resampling on the deviation from the max spacing
   // in the input image.
-  typename WeightsImageType::SpacingType      physicalSpacing;
-  typename WeightsImageType::SpacingValueType maxSpacing;
-  physicalSpacing = this->m_InputImage->GetSpacing();
-  maxSpacing = physicalSpacing[0];
+  typename WeightsImageType::SpacingType      physicalSpacing = this->m_InputImage->GetSpacing();
+  typename WeightsImageType::SpacingValueType maxSpacing = physicalSpacing[0];
   for (unsigned int sp = 1; sp < physicalSpacing.Size(); ++sp)
   {
     if (physicalSpacing[sp] > maxSpacing)
@@ -473,27 +466,24 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::InitializePatchWeight
 
   // Allocate the patch weights (mask) as an image.
   // Done in physical space.
-  typename WeightsImageType::SizeType physicalSize;
-  physicalSize.Fill(physicalDiameter);
-  typename WeightsImageType::RegionType physicalRegion(physicalSize);
-  typename WeightsImageType::Pointer    physicalWeightsImage = WeightsImageType::New();
+  auto                                        physicalSize = WeightsImageType::SizeType::Filled(physicalDiameter);
+  const typename WeightsImageType::RegionType physicalRegion(physicalSize);
+  auto                                        physicalWeightsImage = WeightsImageType::New();
   physicalWeightsImage->SetRegions(physicalRegion);
   physicalWeightsImage->SetSpacing(physicalSpacing);
   physicalWeightsImage->Allocate();
   physicalWeightsImage->FillBuffer(1.0);
 
-  typename WeightsImageType::IndexType centerIndex;
-  centerIndex.Fill(patchRadius);
+  auto centerIndex = WeightsImageType::IndexType::Filled(patchRadius);
 
-  ImageRegionIteratorWithIndex<WeightsImageType> pwIt(physicalWeightsImage, physicalRegion);
-  unsigned int                                   pos = 0;
-  for (pwIt.GoToBegin(); !pwIt.IsAtEnd(); ++pwIt)
+  unsigned int pos = 0;
+  for (ImageRegionIteratorWithIndex<WeightsImageType> pwIt(physicalWeightsImage, physicalRegion); !pwIt.IsAtEnd();
+       ++pwIt)
   {
-    typename WeightsImageType::IndexType curIndex;
-    curIndex = pwIt.GetIndex();
+    typename WeightsImageType::IndexType curIndex = pwIt.GetIndex();
     // Compute distances of each pixel from center pixel
     Vector<DistanceType, ImageDimension> distanceVector;
-    for (unsigned int d = 0; d < ImageDimension; d++)
+    for (unsigned int d = 0; d < ImageDimension; ++d)
     {
       distanceVector[d] = static_cast<DistanceType>(curIndex[d]) - static_cast<DistanceType>(centerIndex[d]);
     }
@@ -521,7 +511,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::InitializePatchWeight
       const unsigned int interval = (patchRadius + 1) - discRadius;
       const float        weight = (-2.0 / pow(interval, 3.0)) * pow((patchRadius + 1) - distanceFromCenter, 3.0f) +
                            (3.0 / pow(interval, 2.0)) * pow((patchRadius + 1) - distanceFromCenter, 2.0f);
-      pwIt.Set(std::max(static_cast<float>(0), std::min(static_cast<float>(1), weight)));
+      pwIt.Set(std::clamp(weight, 0.0f, 1.0f));
     }
   }
 
@@ -531,9 +521,9 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::InitializePatchWeight
   using TransformType = itk::IdentityTransform<double, ImageDimension>;
   using InterpolatorType = itk::LinearInterpolateImageFunction<WeightsImageType, double>;
 
-  typename ResampleFilterType::Pointer resampler = ResampleFilterType::New();
-  typename InterpolatorType::Pointer   interpolator = InterpolatorType::New();
-  typename TransformType::Pointer      transform = TransformType::New();
+  auto resampler = ResampleFilterType::New();
+  auto interpolator = InterpolatorType::New();
+  auto transform = TransformType::New();
   transform->SetIdentity();
 
   resampler->SetTransform(transform);
@@ -564,17 +554,17 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::InitializePatchWeight
 
   } // end for each element in the patch
 
-  typename PatchWeightsType::ValueType centerWeight = patchWeights[(this->GetPatchLengthInVoxels() - 1) / 2];
+  const typename PatchWeightsType::ValueType centerWeight = patchWeights[(this->GetPatchLengthInVoxels() - 1) / 2];
   if (centerWeight != 1.0)
   {
     if (centerWeight <= 0.0)
     {
-      itkExceptionMacro(<< "Center pixel's weight (" << patchWeights[(this->GetPatchLengthInVoxels() - 1) / 2]
-                        << ") must be greater than 0.0 ");
+      itkExceptionMacro("Center pixel's weight (" << patchWeights[(this->GetPatchLengthInVoxels() - 1) / 2]
+                                                  << ") must be greater than 0.0 ");
     }
 
     // Normalize to the center weight to guarantee that the center weight == 1.0
-    typename PatchWeightsType::SizeValueType pSize = patchWeights.Size();
+    const typename PatchWeightsType::SizeValueType pSize = patchWeights.Size();
     for (pos = 0; pos < pSize; ++pos)
     {
       patchWeights[pos] = patchWeights[pos] / centerWeight;
@@ -590,7 +580,7 @@ void
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::DispatchedMinMax(const TInputImageType * img)
 {
   using MinMaxFilter = MinimumMaximumImageFilter<TInputImageType>;
-  typename MinMaxFilter::Pointer minmax = MinMaxFilter::New();
+  auto minmax = MinMaxFilter::New();
   minmax->SetInput(img);
   minmax->Modified();
   minmax->Update();
@@ -607,10 +597,10 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::DispatchedArrayMinMax
   using AdaptorType = NthElementImageAdaptor<TInputImageType, PixelValueType>;
   using MinMaxFilter = MinimumMaximumImageFilter<AdaptorType>;
 
-  typename AdaptorType::Pointer adaptor = AdaptorType::New();
+  auto adaptor = AdaptorType::New();
   adaptor->SetImage(const_cast<InputImageType *>(img));
 
-  typename MinMaxFilter::Pointer minmax = MinMaxFilter::New();
+  auto minmax = MinMaxFilter::New();
 
   for (unsigned int pc = 0; pc < m_NumPixelComponents; ++pc)
   {
@@ -634,9 +624,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::DispatchedRiemannianM
   str.Filter = this;
   str.Img = const_cast<InputImageType *>(img);
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->RiemannianMinMaxThreaderCallback, &str);
-  // Multithread the execution
-  this->GetMultiThreader()->SingleMethodExecute();
+  this->GetMultiThreader()->SetSingleMethodAndExecute(this->RiemannianMinMaxThreaderCallback, &str);
   this->ResolveRiemannianMinMax();
 }
 
@@ -644,23 +632,24 @@ template <typename TInputImage, typename TOutputImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::RiemannianMinMaxThreaderCallback(void * arg)
 {
-  const unsigned int threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  const unsigned int threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
+  const unsigned int workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const unsigned int workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  const ThreadFilterStruct * str = (ThreadFilterStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  const ThreadFilterStruct * str =
+    (ThreadFilterStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // Execute the actual method with appropriate output region
   // first find out how many pieces extent can be split into.
   // Using the SplitRequestedRegion method from itk::ImageSource.
   InputImageRegionType splitRegion;
 
-  const unsigned int total = str->Filter->SplitRequestedRegion(threadId, threadCount, splitRegion);
+  const unsigned int total = str->Filter->SplitRequestedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
     str->Filter->SetThreadData(
-      threadId,
-      str->Filter->ThreadedRiemannianMinMax(splitRegion, threadId, str->Img, str->Filter->GetThreadData(threadId)));
+      workUnitID,
+      str->Filter->ThreadedRiemannianMinMax(splitRegion, workUnitID, str->Img, str->Filter->GetThreadData(workUnitID)));
   }
 
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
@@ -682,12 +671,11 @@ typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataSt
   using FaceCalculatorType = typename NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<InputImageType>;
   using FaceListType = typename FaceCalculatorType::FaceListType;
 
-  typename InputImageType::SizeType radius;
-  radius.Fill(1);
+  constexpr auto radius = InputImageType::SizeType::Filled(1);
 
   if (m_NumIndependentComponents != 1)
   {
-    itkWarningMacro(<< "ThreadedRiemannianMinMax calculation assumes that "
+    itkWarningMacro("ThreadedRiemannianMinMax calculation assumes that "
                     << "there is exactly 1 independent component, but "
                     << "num independent components = " << m_NumIndependentComponents << " instead.\n");
   }
@@ -706,12 +694,11 @@ typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataSt
   maxNorm.Fill(NumericTraits<RealValueType>::min());
   minNorm.Fill(NumericTraits<RealValueType>::max());
 
-  FaceCalculatorType              faceCalculator;
-  FaceListType                    faceList = faceCalculator(img, regionToProcess, radius);
-  typename FaceListType::iterator fIt;
-  bool                            foundMinMax = false;
+  FaceCalculatorType faceCalculator;
+  FaceListType       faceList = faceCalculator(img, regionToProcess, radius);
+  bool               foundMinMax = false;
 
-  for (fIt = faceList.begin(); fIt != faceList.end(); ++fIt)
+  for (auto fIt = faceList.begin(); fIt != faceList.end(); ++fIt)
   {
     if (!(fIt->GetNumberOfPixels()))
     {
@@ -720,7 +707,7 @@ typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataSt
     }
 
     // Only evaluating each pixel once, so nothing to cache
-    bool                              useCachedComputations = false;
+    const bool                        useCachedComputations = false;
     InputImageRegionConstIteratorType imgIt(img, *fIt);
     imgIt.GoToBegin();
     for (imgIt.GoToBegin(); !imgIt.IsAtEnd(); ++imgIt)
@@ -745,18 +732,18 @@ typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataSt
       }
       foundMinMax = true;
     } // end for each pixel in the region
-  }   // end for each region
+  } // end for each region
   if (foundMinMax)
   {
     threadData.validNorms[0] = 1;
     threadData.minNorm[0] = std::sqrt(minNorm[0]);
     threadData.maxNorm[0] = std::sqrt(maxNorm[0]);
 
-    itkDebugMacro(<< "threadData minNorm: " << minNorm[0] << ", maxNorm: " << maxNorm[0]);
+    itkDebugMacro("threadData minNorm: " << minNorm[0] << ", maxNorm: " << maxNorm[0]);
   }
   else
   {
-    itkDebugMacro(<< "no pixels in this region");
+    itkDebugMacro("no pixels in this region");
   }
   return threadData;
 }
@@ -791,7 +778,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ResolveRiemannianMinM
     }
   }
 
-  itkDebugMacro(<< "image min resolved to: " << m_ImageMin << ", image max resolved to: " << m_ImageMax);
+  itkDebugMacro("image min resolved to: " << m_ImageMin << ", image max resolved to: " << m_ImageMax);
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -809,8 +796,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeSignedEuclidea
 {
   for (unsigned int pc = 0; pc < m_NumPixelComponents; ++pc)
   {
-    RealValueType tmpDiff = this->GetComponent(b, pc) - this->GetComponent(a, pc);
-    RealValueType tmpWeight = weight[pc];
+    const RealValueType tmpDiff = this->GetComponent(b, pc) - this->GetComponent(a, pc);
+    const RealValueType tmpWeight = weight[pc];
     this->SetComponent(diff, pc, tmpDiff);
     norm[pc] = tmpWeight * tmpWeight * tmpDiff * tmpDiff;
   }
@@ -860,17 +847,18 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Compute3x3EigenAnalys
   // I3 = det(D) = DxxDyyDzz + 2DxyDxzDyz - (Dzz(Dxy)^2 + Dyy(Dxz)^2 +
   // Dxx(Dyz)^2)
 
-  RealTensorValueT I1, I2, I3, I1div3;
-  I1 = D0 + D3 + D5;
-  I2 = D0 * D3 + D0 * D5 + D3 * D5 - (DSq1 + DSq2 + DSq4);
-  I3 = D0 * D3 * D5 + 2 * D1 * D2 * D4 - (D5 * DSq1 + D3 * DSq2 + D0 * DSq4);
-  I1div3 = I1 / 3;
+  const RealTensorValueT I1 = D0 + D3 + D5;
+  const RealTensorValueT I2 = D0 * D3 + D0 * D5 + D3 * D5 - (DSq1 + DSq2 + DSq4);
+  const RealTensorValueT I3 = D0 * D3 * D5 + 2 * D1 * D2 * D4 - (D5 * DSq1 + D3 * DSq2 + D0 * DSq4);
+  const RealTensorValueT I1div3 = I1 / 3;
 
   // Compute rotationally-invariant variables n and s
   // n = (I1/3)^2 - I2/3
   // s = (I1/3)^3 - I1*I2/6 + I3/2
 
-  RealTensorValueT n, sqrtn, s;
+  RealTensorValueT n;     /*one-line-declaration*/
+  RealTensorValueT sqrtn; /*one-line-declaration*/
+  RealTensorValueT s;     /*one-line-declaration*/
   n = I1div3 * I1div3 - I2 / 3;
   s = I1div3 * I1div3 * I1div3 - I1 * I2 / 6 + I3 / 2;
   sqrtn = std::sqrt(n);
@@ -879,29 +867,22 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Compute3x3EigenAnalys
   // If these occur, default to the standard eigen analysis.
   // These basically enforce that the spdMatrix is in fact
   // symmetric positive definite.
-  if ((I3 < NumericTraits<RealTensorValueT>::epsilon()) || (D0 < NumericTraits<RealTensorValueT>::ZeroValue()) ||
-      (D3 < NumericTraits<RealTensorValueT>::ZeroValue()) || (D5 < NumericTraits<RealTensorValueT>::ZeroValue()) ||
-      (D0 * D3 < DSq1) || (D0 * D5 < DSq2) || (D3 * D5 < DSq4) || (n < NumericTraits<RealTensorValueT>::epsilon()))
+  if ((I3 < NumericTraits<RealTensorValueT>::epsilon()) || (D0 < RealTensorValueT{}) || (D3 < RealTensorValueT{}) ||
+      (D5 < RealTensorValueT{}) || (D0 * D3 < DSq1) || (D0 * D5 < DSq2) || (D3 * D5 < DSq4) ||
+      (n < NumericTraits<RealTensorValueT>::epsilon()))
   {
     spdMatrix.ComputeEigenAnalysis(eigenVals, eigenVecs);
     return;
   }
 
-  // Compute phi = (acos((s/n) * sqrt(1/n)) / 3)
-  RealTensorValueT phi;
-  double           acos_arg = (s / n) * 1 / sqrtn;
+
+  const double acos_arg = (s / n) * 1 / sqrtn;
   // When floating point exceptions are enabled, std::acos generates
-  // NaNs (domain errors) if std::abs(acos_arg) > 1.0
+  // NaNs (domain errors) if itk::Math::abs(acos_arg) > 1.0
   // We treat those out of domain arguments as 1.0 (the max allowed value
   // of the std::acos domain), in such case phi = acos(1.0) = acos(-1.0) = 0.0
-  if (std::abs(acos_arg) <= 1.0)
-  {
-    phi = std::acos(acos_arg) / 3;
-  }
-  else
-  {
-    phi = 0.0;
-  }
+  // Compute phi = (acos((s/n) * sqrt(1/n)) / 3)
+  const RealTensorValueT phi = (itk::Math::abs(acos_arg) <= 1.0) ? std::acos(acos_arg) / 3 : 0.0;
 
   // Now compute the eigenvalues
   // lambda1 = I1/3 + 2*sqrt(n)*cos(phi)
@@ -910,10 +891,9 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Compute3x3EigenAnalys
   // Due to trace invariance,
   // lambda3 also = I1 - lambda1 - lambda2
 
-  RealTensorValueT lambda1, lambda2, lambda3;
-  lambda1 = I1div3 + 2 * sqrtn * std::cos(phi);
-  lambda2 = I1div3 - 2 * sqrtn * std::cos(itk::Math::pi / 3 + phi);
-  lambda3 = I1 - lambda1 - lambda2;
+  const RealTensorValueT lambda1 = I1div3 + 2 * sqrtn * std::cos(phi);
+  const RealTensorValueT lambda2 = I1div3 - 2 * sqrtn * std::cos(itk::Math::pi / 3 + phi);
+  const RealTensorValueT lambda3 = I1 - lambda1 - lambda2;
 
   eigenVals[0] = lambda1;
   eigenVals[1] = lambda2;
@@ -933,10 +913,9 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Compute3x3EigenAnalys
     // Ai = Dxx - eigenVals[i]
     // Bi = Dyy - eigenVals[i]
     // Ci = Dzz - eigenVals[i]
-    RealTensorValueT A, B, C;
-    A = D0 - eigenVals[i];
-    B = D3 - eigenVals[i];
-    C = D5 - eigenVals[i];
+    const RealTensorValueT A = D0 - eigenVals[i];
+    const RealTensorValueT B = D3 - eigenVals[i];
+    const RealTensorValueT C = D5 - eigenVals[i];
 
     // Compute eigenvec components x, y and z
     // eix = (DxyDyz - BiDxz)(DxzDyz - CiDxy)
@@ -946,21 +925,20 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::Compute3x3EigenAnalys
     // eix = term1 * term2
     // eiy = term2 * term3
     // eiz = term1 * term3
-    RealTensorValueT term1, term2, term3;
-    RealTensorValueT ex, ey, ez;
-    term1 = D1 * D4 - B * D2;
-    term2 = D2 * D4 - C * D1;
-    term3 = D2 * D1 - A * D4;
-    ex = term1 * term2;
-    ey = term2 * term3;
-    ez = term1 * term3;
+    const RealTensorValueT term1 = D1 * D4 - B * D2;
+    const RealTensorValueT term2 = D2 * D4 - C * D1;
+    const RealTensorValueT term3 = D2 * D1 - A * D4;
+    const RealTensorValueT ex = term1 * term2;
+    const RealTensorValueT ey = term2 * term3;
+    const RealTensorValueT ez = term1 * term3;
 
+    // spell-check-disable
     // Now normalize the vector
     // e = [ex ey ez]
     // eigenVec = e / sqrt(e'e)
-    RealTensorValueT norm, sqrtnorm;
-    norm = ex * ex + ey * ey + ez * ez;
-    sqrtnorm = std::sqrt(norm);
+    // spell-check-enable
+    const RealTensorValueT norm = ex * ex + ey * ey + ez * ez;
+    const RealTensorValueT sqrtnorm = std::sqrt(norm);
     eigenVecs(i, 0) = ex / sqrtnorm;
     eigenVecs(i, 1) = ey / sqrtnorm;
     eigenVecs(i, 2) = ez / sqrtnorm;
@@ -988,12 +966,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeLogMapAndWeigh
 {
   using RealEigenValuesArrayType = typename RealType::EigenValuesArrayType;
   using RealEigenVectorsMatrixType = typename RealType::EigenVectorsMatrixType;
-  EigenValuesArrayType       eigenVals;
-  EigenVectorsMatrixType     eigenVecs;
-  RealEigenValuesArrayType   YEigenVals;
-  RealEigenVectorsMatrixType YEigenVecs;
-  RealType                   Y;
-
+  EigenValuesArrayType   eigenVals;
+  EigenVectorsMatrixType eigenVecs;
   if (useCachedComputations)
   {
     eigenVals = eigenValsCache[cacheIndex];
@@ -1038,13 +1012,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeLogMapAndWeigh
   // Since we are always working with DiffusionTensor3D pixels which are always
   // 3x3, these calculations can be optimized as follows.
 
-  RealValueType factor0;
-  RealValueType factor1;
-  RealValueType factor2;
-  factor0 = spdMatrixB[0] * eigenVecs(0, 0) + spdMatrixB[1] * eigenVecs(0, 1) + spdMatrixB[2] * eigenVecs(0, 2);
-  factor1 = spdMatrixB[1] * eigenVecs(0, 0) + spdMatrixB[3] * eigenVecs(0, 1) + spdMatrixB[4] * eigenVecs(0, 2);
-  factor2 = spdMatrixB[2] * eigenVecs(0, 0) + spdMatrixB[4] * eigenVecs(0, 1) + spdMatrixB[5] * eigenVecs(0, 2);
+  RealValueType factor0 =
+    spdMatrixB[0] * eigenVecs(0, 0) + spdMatrixB[1] * eigenVecs(0, 1) + spdMatrixB[2] * eigenVecs(0, 2);
+  RealValueType factor1 =
+    spdMatrixB[1] * eigenVecs(0, 0) + spdMatrixB[3] * eigenVecs(0, 1) + spdMatrixB[4] * eigenVecs(0, 2);
+  RealValueType factor2 =
+    spdMatrixB[2] * eigenVecs(0, 0) + spdMatrixB[4] * eigenVecs(0, 1) + spdMatrixB[5] * eigenVecs(0, 2);
 
+  RealType Y;
   Y[0] = (eigenVecs(0, 0) * factor0 + eigenVecs(0, 1) * factor1 + eigenVecs(0, 2) * factor2) / eigenVals[0];
   Y[1] = (eigenVecs(1, 0) * factor0 + eigenVecs(1, 1) * factor1 + eigenVecs(1, 2) * factor2) /
          std::sqrt(eigenVals[0] * eigenVals[1]);
@@ -1064,7 +1039,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeLogMapAndWeigh
   factor2 = spdMatrixB[2] * eigenVecs(2, 0) + spdMatrixB[4] * eigenVecs(2, 1) + spdMatrixB[5] * eigenVecs(2, 2);
 
   Y[5] = (eigenVecs(2, 0) * factor0 + eigenVecs(2, 1) * factor1 + eigenVecs(2, 2) * factor2) / eigenVals[2];
-
+  RealEigenValuesArrayType   YEigenVals;
+  RealEigenVectorsMatrixType YEigenVecs;
   if (m_UseFastTensorComputations)
   {
     this->Compute3x3EigenAnalysis(Y, YEigenVals, YEigenVecs);
@@ -1137,13 +1113,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeLogMapAndWeigh
 
   symMatrixLogMap[5] = YEigVal0 * temp20 * temp20 + YEigVal1 * temp21 * temp21 + YEigVal2 * temp22 * temp22;
 
-  RealValueType wt = weight[0];
+  const RealValueType wt = weight[0];
   geodesicDist[0] = wt * wt * (YEigVal0 * YEigVal0 + YEigVal1 * YEigVal1 + YEigVal2 * YEigVal2);
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::RealType
+auto
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::AddEuclideanUpdate(const RealType & a, const RealType & b)
+  -> RealType
 {
   RealType result = m_ZeroPixel;
 
@@ -1155,20 +1132,16 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::AddEuclideanUpdate(co
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::RealType
+auto
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::AddExponentialMapUpdate(
   const DiffusionTensor3D<RealValueType> & spdMatrix,
-  const DiffusionTensor3D<RealValueType> & symMatrix)
+  const DiffusionTensor3D<RealValueType> & symMatrix) -> RealType
 {
   using RealEigenValuesArrayType = typename RealType::EigenValuesArrayType;
   using RealEigenVectorsMatrixType = typename RealType::EigenVectorsMatrixType;
+
   RealEigenValuesArrayType   eigenVals;
   RealEigenVectorsMatrixType eigenVecs;
-  RealEigenValuesArrayType   YEigenVals;
-  RealEigenVectorsMatrixType YEigenVecs;
-  RealType                   Y;
-  RealType                   expMap;
-
   if (m_UseFastTensorComputations)
   {
     this->Compute3x3EigenAnalysis(spdMatrix, eigenVals, eigenVecs);
@@ -1197,14 +1170,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::AddExponentialMapUpda
   // Since we are always working with DiffusionTensor3D pixels which are always
   // 3x3, these calculations can be optimized as follows.
 
-  RealValueType factor0;
-  RealValueType factor1;
-  RealValueType factor2;
+  RealValueType factor0 =
+    symMatrix[0] * eigenVecs(0, 0) + symMatrix[1] * eigenVecs(0, 1) + symMatrix[2] * eigenVecs(0, 2);
+  RealValueType factor1 =
+    symMatrix[1] * eigenVecs(0, 0) + symMatrix[3] * eigenVecs(0, 1) + symMatrix[4] * eigenVecs(0, 2);
+  RealValueType factor2 =
+    symMatrix[2] * eigenVecs(0, 0) + symMatrix[4] * eigenVecs(0, 1) + symMatrix[5] * eigenVecs(0, 2);
 
-  factor0 = symMatrix[0] * eigenVecs(0, 0) + symMatrix[1] * eigenVecs(0, 1) + symMatrix[2] * eigenVecs(0, 2);
-  factor1 = symMatrix[1] * eigenVecs(0, 0) + symMatrix[3] * eigenVecs(0, 1) + symMatrix[4] * eigenVecs(0, 2);
-  factor2 = symMatrix[2] * eigenVecs(0, 0) + symMatrix[4] * eigenVecs(0, 1) + symMatrix[5] * eigenVecs(0, 2);
-
+  RealType Y;
   Y[0] = (eigenVecs(0, 0) * factor0 + eigenVecs(0, 1) * factor1 + eigenVecs(0, 2) * factor2) / eigenVals[0];
   Y[1] = (eigenVecs(1, 0) * factor0 + eigenVecs(1, 1) * factor1 + eigenVecs(1, 2) * factor2) /
          std::sqrt(eigenVals[0] * eigenVals[1]);
@@ -1236,6 +1209,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::AddExponentialMapUpda
   // Since we are always working with DiffusionTensor3D pixels which are always
   // 3x3, these calculations can be optimized as follows.
 
+  RealEigenValuesArrayType   YEigenVals;
+  RealEigenVectorsMatrixType YEigenVecs;
   if (m_UseFastTensorComputations)
   {
     this->Compute3x3EigenAnalysis(Y, YEigenVals, YEigenVecs);
@@ -1285,6 +1260,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::AddExponentialMapUpda
   const RealValueType temp22 = eigenVecs(0, 2) * YEigenVecs(2, 0) * eigVal0 +
                                eigenVecs(1, 2) * YEigenVecs(2, 1) * eigVal1 +
                                eigenVecs(2, 2) * YEigenVecs(2, 2) * eigVal2;
+  RealType expMap;
   expMap[0] = YEigVal0 * temp00 * temp00 + YEigVal1 * temp01 * temp01 + YEigVal2 * temp02 * temp02;
   expMap[1] = YEigVal0 * temp00 * temp10 + YEigVal1 * temp01 * temp11 + YEigVal2 * temp02 * temp12;
   expMap[2] = YEigVal0 * temp00 * temp20 + YEigVal1 * temp01 * temp21 + YEigVal2 * temp02 * temp22;
@@ -1338,7 +1314,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::InitializeIteration()
 
     // Provide a sampler to the thread
     m_ThreadData[thread].sampler = dynamic_cast<BaseSamplerType *>(m_Sampler->Clone().GetPointer());
-    typename ListAdaptorType::Pointer searchList = ListAdaptorType::New();
+    auto searchList = ListAdaptorType::New();
     searchList->SetImage(this->m_OutputImage);
     searchList->SetRadius(radius);
     m_ThreadData[thread].sampler->SetSeed(thread);
@@ -1355,9 +1331,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ApplyUpdate()
   ThreadFilterStruct str;
   str.Filter = this;
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->ApplyUpdateThreaderCallback, &str);
-  // Multithread the execution
-  this->GetMultiThreader()->SingleMethodExecute();
+  this->GetMultiThreader()->SetSingleMethodAndExecute(this->ApplyUpdateThreaderCallback, &str);
 
   // Explicitly call Modified on GetOutput here since ThreadedApplyUpdate
   // changes this buffer through iterators which don't increment the output
@@ -1369,21 +1343,22 @@ template <typename TInputImage, typename TOutputImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ApplyUpdateThreaderCallback(void * arg)
 {
-  const unsigned int threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  const unsigned int threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
+  const unsigned int workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const unsigned int workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  const ThreadFilterStruct * str = (ThreadFilterStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  const ThreadFilterStruct * str =
+    (ThreadFilterStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // Execute the actual method with appropriate output region
   // first find out how many pieces extent can be split into.
   // Using the SplitRequestedRegion method from itk::ImageSource.
   InputImageRegionType splitRegion;
 
-  const unsigned int total = str->Filter->SplitRequestedRegion(threadId, threadCount, splitRegion);
+  const unsigned int total = str->Filter->SplitRequestedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
-    str->Filter->ThreadedApplyUpdate(splitRegion, threadId);
+    str->Filter->ThreadedApplyUpdate(splitRegion, workUnitID);
   }
 
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
@@ -1481,38 +1456,40 @@ template <typename TInputImage, typename TOutputImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeSigmaUpdateThreaderCallback(void * arg)
 {
-  const unsigned int threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  const unsigned int threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
+  const unsigned int workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const unsigned int workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  const ThreadFilterStruct * str = (ThreadFilterStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  const ThreadFilterStruct * str =
+    (ThreadFilterStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // Execute the actual method with appropriate output region
   // first find out how many pieces extent can be split into.
   // Using the SplitRequestedRegion method from itk::ImageSource.
   InputImageRegionType splitRegion;
 
-  const unsigned int total = str->Filter->SplitRequestedRegion(threadId, threadCount, splitRegion);
+  const unsigned int total = str->Filter->SplitRequestedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
     str->Filter->SetThreadData(
-      threadId, str->Filter->ThreadedComputeSigmaUpdate(splitRegion, threadId, str->Filter->GetThreadData(threadId)));
+      workUnitID,
+      str->Filter->ThreadedComputeSigmaUpdate(splitRegion, workUnitID, str->Filter->GetThreadData(workUnitID)));
   }
 
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataStruct
+auto
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaUpdate(
   const InputImageRegionType & regionToProcess,
   const int                    itkNotUsed(threadId),
-  ThreadDataStruct             threadData)
+  ThreadDataStruct             threadData) -> ThreadDataStruct
 {
   // Create two images to list adaptors, one for the iteration over the region
   // the other for querying to find the patches set the region of interest for
   // the second to only include patches with at least as many in-bounds
-  // neighborsin the same areas of the patch as the query patch
+  // neighbors in the same areas of the patch as the query patch
   // initialize accumulators
   // for each element in the region
   //   set region of interest
@@ -1532,11 +1509,11 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
   const OutputImageType * output = this->m_OutputImage;
   const InputImageType *  inputImage = this->m_InputImage;
 
-  typename ListAdaptorType::Pointer inList = ListAdaptorType::New();
+  auto inList = ListAdaptorType::New();
   inList->SetImage(output);
   inList->SetRadius(radius);
 
-  BaseSamplerPointer sampler = threadData.sampler;
+  const BaseSamplerPointer sampler = threadData.sampler;
 
   // Break the input into a series of regions. The first region is free
   // of boundary conditions, the rest with boundary conditions. We operate
@@ -1544,9 +1521,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
   // For the sigma estimation, we only want to use pixels from the first
   // region to avoid using boundary conditions (and it's faster).
 
-  FaceCalculatorType              faceCalculator;
-  FaceListType                    faceList = faceCalculator(output, regionToProcess, radius);
-  typename FaceListType::iterator fIt;
+  FaceCalculatorType faceCalculator;
+  FaceListType       faceList = faceCalculator(output, regionToProcess, radius);
 
   const unsigned int lengthPatch = this->GetPatchLengthInVoxels();
   const unsigned int center = (lengthPatch - 1) / 2;
@@ -1561,7 +1537,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
 
   // Only use pixels whose patch is entirely in bounds
   // for the sigma calculation
-  fIt = faceList.begin();
+  const auto fIt = faceList.begin();
   if (!(fIt->GetNumberOfPixels()))
   {
     // Empty region, don't use.
@@ -1577,9 +1553,9 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
       // Skip this sample
       continue;
     }
-    InputImagePatchIterator currentPatch = sampleIt.GetMeasurementVector()[0];
-    IndexType               nIndex = currentPatch.GetIndex();
-    InstanceIdentifier      currentPatchId = inList->GetImage()->ComputeOffset(nIndex);
+    const InputImagePatchIterator currentPatch = sampleIt.GetMeasurementVector()[0];
+    IndexType                     nIndex = currentPatch.GetIndex();
+    const InstanceIdentifier      currentPatchId = inList->GetImage()->ComputeOffset(nIndex);
 
     // Select a set of patches from the full image, excluding points that have
     // neighbors outside the boundary at locations different than that of the
@@ -1601,8 +1577,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
       rIndex[dim] = std::min(nIndex[dim], static_cast<IndexValueType>(radius[dim]));
       rSize[dim] = std::max(nIndex[dim], static_cast<IndexValueType>(rSize[dim] - radius[dim] - 1)) - rIndex[dim] + 1;
     }
-    region.SetIndex(rIndex);
-    region.SetSize(rSize);
+    region = { rIndex, rSize };
 
     typename BaseSamplerType::SubsamplePointer selectedPatches = BaseSamplerType::SubsampleType::New();
     sampler->SetRegionConstraint(region);
@@ -1637,7 +1612,6 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
     }
 
     IndexType               lastSelectedIdx;
-    IndexType               currSelectedIdx;
     InputImagePatchIterator selectedPatch;
     if (numPatches > 0)
     {
@@ -1646,14 +1620,13 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
     }
     else
     {
-      InputImagePatchIterator queryIt = sampler->GetSample()->GetMeasurementVector(currentPatchId)[0];
-      itkDebugMacro(<< "unexpected index for current patch, search results are empty."
+      const InputImagePatchIterator queryIt = sampler->GetSample()->GetMeasurementVector(currentPatchId)[0];
+      itkDebugMacro("unexpected index for current patch, search results are empty."
                     << "\ncurrent patch id: " << currentPatchId << "\ncurrent patch index: " << nIndex
                     << "\nindex calculated by searcher: " << queryIt.GetIndex(queryIt.GetCenterNeighborhoodIndex())
                     << "\npatch accessed by searcher: ");
     }
 
-    RealType      centerPatchDifference;
     RealArrayType squaredNorm(m_NumIndependentComponents);
     RealArrayType centerPatchSquaredNorm(m_NumIndependentComponents);
     RealArrayType tmpNorm1(m_NumIndependentComponents);
@@ -1664,7 +1637,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
          selectedIt != selectedPatches->End();
          ++selectedIt)
     {
-      currSelectedIdx = selectedIt.GetMeasurementVector()[0].GetIndex();
+      const IndexType currSelectedIdx = selectedIt.GetMeasurementVector()[0].GetIndex();
       selectedPatch += currSelectedIdx - lastSelectedIdx;
       lastSelectedIdx = currSelectedIdx;
       // Since we make sure that the search query can only take place in a
@@ -1708,6 +1681,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
       }
 
       // Rescale intensities, and differences, to a range of 100
+      RealType centerPatchDifference;
       this->ComputeDifferenceAndWeightedSquaredNorm(currentPatchVec[center],
                                                     selectedPatch.GetPixel(center),
                                                     m_IntensityRescaleInvFactor,
@@ -1751,7 +1725,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
                                     (3.0 * distancePatchEntropySquared / pow(sigmaKernel, 4.0)));
         }
       } // end for each independent pixel component
-    }   // end for each selected patch
+    } // end for each selected patch
 
     for (unsigned int ic = 0; ic < m_NumIndependentComponents; ++ic)
     {
@@ -1786,8 +1760,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
                                              itk::Math::sqr(probPatchEntropyFirstDerivative[ic] / probPatchEntropy[ic]);
         }
       } // end if independent component hasn't converged yet
-    }   // end for each independent component
-  }     // end for each pixel in the sample
+    } // end for each independent component
+  } // end for each pixel in the sample
 
   for (unsigned int ic = 0; ic < m_NumIndependentComponents; ++ic)
   {
@@ -1814,8 +1788,8 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeSigmaU
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::RealArrayType
-PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ResolveSigmaUpdate()
+auto
+PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ResolveSigmaUpdate() -> RealArrayType
 {
   RealArrayType sigmaUpdate(m_NumIndependentComponents);
 
@@ -1829,7 +1803,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ResolveSigmaUpdate()
       continue;
     }
 
-    itkDebugMacro(<< "Resolving sigma update for pixel component " << ic);
+    itkDebugMacro("Resolving sigma update for pixel component " << ic);
 
     // Accumulate the first and second derivatives from all the threads
     const RealValueType kernelSigma = m_KernelBandwidthSigma[ic];
@@ -1847,15 +1821,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ResolveSigmaUpdate()
     firstDerivative /= static_cast<RealValueType>(m_TotalNumberPixels);
     secondDerivative /= static_cast<RealValueType>(m_TotalNumberPixels);
 
-    itkDebugMacro(<< "first deriv: " << firstDerivative << ", second deriv: " << secondDerivative
-                  << ", old sigma: " << kernelSigma);
+    itkDebugMacro("first deriv: " << firstDerivative << ", second deriv: " << secondDerivative
+                                  << ", old sigma: " << kernelSigma);
 
     // If second derivative is zero or negative, compute update using gradient
     // descent
-    if ((Math::ExactlyEquals(itk::Math::abs(secondDerivative), NumericTraits<RealValueType>::ZeroValue())) ||
-        (secondDerivative < 0))
+    if ((Math::ExactlyEquals(itk::Math::abs(secondDerivative), RealValueType{})) || (secondDerivative < 0))
     {
-      itkDebugMacro(<< "** Second derivative NOT POSITIVE");
+      itkDebugMacro("** Second derivative NOT POSITIVE");
       sigmaUpdate[ic] = -itk::Math::sgn(firstDerivative) * kernelSigma * 0.3;
     }
     else
@@ -1864,30 +1837,30 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ResolveSigmaUpdate()
       sigmaUpdate[ic] = -firstDerivative / secondDerivative;
     }
 
-    itkDebugMacro(<< "update: " << sigmaUpdate[ic]);
+    itkDebugMacro("update: " << sigmaUpdate[ic]);
 
     // Avoid very large updates to prevent instabilities in Newton-Raphson
     if (itk::Math::abs(sigmaUpdate[ic]) > kernelSigma * 0.3)
     {
-      itkDebugMacro(<< "** Restricting large updates \n");
+      itkDebugMacro("** Restricting large updates \n");
       sigmaUpdate[ic] = itk::Math::sgn(sigmaUpdate[ic]) * kernelSigma * 0.3;
 
-      itkDebugMacro(<< "update: " << sigmaUpdate[ic]);
+      itkDebugMacro("update: " << sigmaUpdate[ic]);
     }
 
     // keep the updated sigma from being too close to zero
     if (kernelSigma + sigmaUpdate[ic] < m_MinSigma)
     {
-      itkDebugMacro(<< "** TOO SMALL SIGMA: adjusting sigma");
+      itkDebugMacro("** TOO SMALL SIGMA: adjusting sigma");
       m_KernelBandwidthSigma[ic] = (kernelSigma + m_MinSigma) / 2.0;
 
-      itkDebugMacro(<< "new sigma: " << m_KernelBandwidthSigma[ic]);
+      itkDebugMacro("new sigma: " << m_KernelBandwidthSigma[ic]);
     }
     else
     {
       m_KernelBandwidthSigma[ic] = kernelSigma + sigmaUpdate[ic];
 
-      itkDebugMacro(<< "new sigma: " << m_KernelBandwidthSigma[ic]);
+      itkDebugMacro("new sigma: " << m_KernelBandwidthSigma[ic]);
     }
   } // end for each independent pixel component
 
@@ -1903,46 +1876,45 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeImageUpdate()
 
   str.Filter = this;
 
-  // Compute smoothing updated for intensites at each pixel
+  // Compute smoothing updated for intensities at each pixel
   // based on gradient of the joint entropy
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->ComputeImageUpdateThreaderCallback, &str);
-
-  // Multithread the execution
-  this->GetMultiThreader()->SingleMethodExecute();
+  this->GetMultiThreader()->SetSingleMethodAndExecute(this->ComputeImageUpdateThreaderCallback, &str);
 }
 
 template <typename TInputImage, typename TOutputImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeImageUpdateThreaderCallback(void * arg)
 {
-  const unsigned int threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  const unsigned int threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
+  const unsigned int workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const unsigned int workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  const ThreadFilterStruct * str = (ThreadFilterStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  const ThreadFilterStruct * str =
+    (ThreadFilterStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // Execute the actual method with appropriate output region
   // first find out how many pieces extent can be split into.
   // Using the SplitRequestedRegion method from itk::ImageSource.
   InputImageRegionType splitRegion;
 
-  const unsigned int total = str->Filter->SplitRequestedRegion(threadId, threadCount, splitRegion);
+  const unsigned int total = str->Filter->SplitRequestedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
     str->Filter->SetThreadData(
-      threadId, str->Filter->ThreadedComputeImageUpdate(splitRegion, threadId, str->Filter->GetThreadData(threadId)));
+      workUnitID,
+      str->Filter->ThreadedComputeImageUpdate(splitRegion, workUnitID, str->Filter->GetThreadData(workUnitID)));
   }
 
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadDataStruct
+auto
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageUpdate(
   const InputImageRegionType & regionToProcess,
   const int                    threadId,
-  ThreadDataStruct             threadData)
+  ThreadDataStruct             threadData) -> ThreadDataStruct
 {
   // Create two images to list adaptors, one for the iteration over the region
   // the other for querying to find the patches set the region of interest for
@@ -1968,7 +1940,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
   OutputImageType *      output = this->m_OutputImage;
   const InputImageType * inputImage = this->m_InputImage;
 
-  typename ListAdaptorType::Pointer inList = ListAdaptorType::New();
+  auto inList = ListAdaptorType::New();
   inList->SetImage(output);
   inList->SetRadius(radius);
 
@@ -1982,10 +1954,9 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
 
   FaceCalculatorType faceCalculator;
 
-  FaceListType                    faceList = faceCalculator(output, regionToProcess, radius);
-  typename FaceListType::iterator fIt;
+  FaceListType faceList = faceCalculator(output, regionToProcess, radius);
 
-  for (fIt = faceList.begin(); fIt != faceList.end(); ++fIt)
+  for (auto fIt = faceList.begin(); fIt != faceList.end(); ++fIt)
   {
 
     if (!(fIt->GetNumberOfPixels()))
@@ -2020,7 +1991,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
         const RealType gradientJointEntropy =
           this->ComputeGradientJointEntropy(sampleIt.GetInstanceIdentifier(), inList, sampler, threadData);
 
-        constexpr RealValueType stepSizeSmoothing = 0.2;
+        constexpr RealValueType stepSizeSmoothing{ 0.2 };
         result = AddUpdate(result, gradientJointEntropy * (smoothingWeight * stepSizeSmoothing));
       } // end if smoothingWeight > 0
 
@@ -2033,23 +2004,23 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
         const PixelType out = outputIt.Get();
         switch (this->GetNoiseModel())
         {
-          case Superclass::NOMODEL:
+          case Superclass::NoiseModelEnum::NOMODEL:
           {
             // Do nothing
             break;
           }
-          case Superclass::GAUSSIAN:
+          case Superclass::NoiseModelEnum::GAUSSIAN:
           {
             for (unsigned int pc = 0; pc < m_NumPixelComponents; ++pc)
             {
               const RealValueType gradientFidelity = 2.0 * (this->GetComponent(in, pc) - this->GetComponent(out, pc));
-              constexpr RealValueType stepSizeFidelity = 0.5;
+              constexpr RealValueType stepSizeFidelity{ 0.5 };
               const RealValueType     noiseVal = fidelityWeight * (stepSizeFidelity * gradientFidelity);
               this->SetComponent(result, pc, this->GetComponent(result, pc) + noiseVal);
             }
             break;
           }
-          case Superclass::RICIAN:
+          case Superclass::NoiseModelEnum::RICIAN:
           {
             for (unsigned int pc = 0; pc < m_NumPixelComponents; ++pc)
             {
@@ -2069,7 +2040,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
             }
             break;
           }
-          case Superclass::POISSON:
+          case Superclass::NoiseModelEnum::POISSON:
           {
             for (unsigned int pc = 0; pc < m_NumPixelComponents; ++pc)
             {
@@ -2089,7 +2060,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
           }
           default:
           {
-            itkExceptionMacro(<< "Unexpected noise model " << this->GetNoiseModel() << " specified.");
+            itkExceptionMacro("Unexpected noise model " << this->GetNoiseModel() << " specified.");
             break;
           }
         }
@@ -2113,17 +2084,17 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ThreadedComputeImageU
 
       progress.CompletedPixel();
     } // end for each pixel in the sample
-  }   // end for each face in the face list
+  } // end for each face in the face list
   return threadData;
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::RealType
+auto
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeGradientJointEntropy(
   InstanceIdentifier                  id,
   typename ListAdaptorType::Pointer & inList,
   BaseSamplerPointer &                sampler,
-  ThreadDataStruct &                  threadData)
+  ThreadDataStruct &                  threadData) -> RealType
 {
   using IndexType = typename OutputImageType::IndexType;
 
@@ -2144,8 +2115,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeGradientJointE
     rIndex[dim] = std::min(nIndex[dim], static_cast<IndexValueType>(radius[dim]));
     rSize[dim] = std::max(nIndex[dim], static_cast<IndexValueType>(rSize[dim] - radius[dim] - 1)) - rIndex[dim] + 1;
   }
-  region.SetIndex(rIndex);
-  region.SetSize(rSize);
+  region = { rIndex, rSize };
 
   typename BaseSamplerType::SubsamplePointer selectedPatches = BaseSamplerType::SubsampleType::New();
 
@@ -2174,7 +2144,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeGradientJointE
 
   for (unsigned int jj = 0; jj < lengthPatch; ++jj)
   {
-    bool isInBounds;
+    bool isInBounds = false;
     currentPatchVec[jj] = currentPatch.GetPixel(jj, isInBounds);
     patchWeightVec[jj].SetSize(m_NumIndependentComponents);
     patchWeightVec[jj].Fill(patchWeights[jj]);
@@ -2333,14 +2303,14 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeGradientJointE
       {
         squaredNorm[ic] += centerPatchSquaredNorm[ic];
       }
-    } // end if entire patch is inbounds
+    } // end if entire patch is in bounds
 
     useCachedComputations = true;
 
-    RealValueType gaussianJointEntropy = NumericTraits<RealValueType>::ZeroValue();
+    RealValueType gaussianJointEntropy{};
     for (unsigned int ic = 0; ic < m_NumIndependentComponents; ++ic)
     {
-      RealValueType kernelSigma = m_KernelBandwidthSigma[ic];
+      const RealValueType kernelSigma = m_KernelBandwidthSigma[ic];
 
       distanceJointEntropy += squaredNorm[ic] / itk::Math::sqr(kernelSigma);
 
@@ -2368,11 +2338,6 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::ComputeGradientJointE
 
 template <typename TInputImage, typename TOutputImage>
 void
-PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::PostProcessOutput()
-{}
-
-template <typename TInputImage, typename TOutputImage>
-void
 PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
@@ -2391,33 +2356,11 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostrea
     os << "(Cannot be computed: input not set)" << std::endl;
   }
 
-  if (m_UseSmoothDiscPatchWeights)
-  {
-    os << indent << "UseSmoothDiscPatchWeights: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "UseSmoothDiscPatchWeights: Off" << std::endl;
-  }
+  itkPrintSelfBooleanMacro(UseSmoothDiscPatchWeights);
+  itkPrintSelfBooleanMacro(UseFastTensorComputations);
 
-  if (m_UseFastTensorComputations)
-  {
-    os << indent << "UseFastTensorComputations: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "UseFastTensorComputations: Off" << std::endl;
-  }
-
-  os << indent << "Kernel bandwidth sigma: " << m_KernelBandwidthSigma << std::endl;
-  if (m_KernelBandwidthSigmaIsSet)
-  {
-    os << indent << "KernelBandwidthSigmaIsSet: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "KernelBandwidthSigmaIsSet: Off" << std::endl;
-  }
+  os << indent << "KernelBandwidthSigma: " << m_KernelBandwidthSigma << std::endl;
+  itkPrintSelfBooleanMacro(KernelBandwidthSigmaIsSet);
 
   os << indent << "IntensityRescaleInvFactor: " << m_IntensityRescaleInvFactor << std::endl;
 
@@ -2428,17 +2371,10 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostrea
   os << indent << "KernelBandwidthFractionPixelsForEstimation: " << m_KernelBandwidthFractionPixelsForEstimation
      << std::endl;
 
-  if (m_ComputeConditionalDerivatives)
-  {
-    os << indent << "ComputeConditionalDerivatives: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "ComputeConditionalDerivatives: Off" << std::endl;
-  }
+  itkPrintSelfBooleanMacro(ComputeConditionalDerivatives);
 
-  os << indent << "Min sigma: " << m_MinSigma << std::endl;
-  os << indent << "Min probability: " << m_MinProbability << std::endl;
+  os << indent << "MinSigma: " << m_MinSigma << std::endl;
+  os << indent << "MinProbability: " << m_MinProbability << std::endl;
 
   os << indent << "SigmaUpdateDecimationFactor: " << m_SigmaUpdateDecimationFactor << std::endl;
   os << indent << "Sigma update convergence tolerance: " << m_SigmaUpdateConvergenceTolerance << std::endl;
@@ -2447,14 +2383,7 @@ PatchBasedDenoisingImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostrea
 
   os << indent << "NoiseSigma: " << m_NoiseSigma << std::endl;
   os << indent << "NoiseSigmaSquared: " << m_NoiseSigmaSquared << std::endl;
-  if (m_NoiseSigmaIsSet)
-  {
-    os << indent << "NoiseSigmaIsSet: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "NoiseSigmaIsSet: Off" << std::endl;
-  }
+  itkPrintSelfBooleanMacro(NoiseSigmaIsSet);
 
   itkPrintSelfObjectMacro(Sampler);
   itkPrintSelfObjectMacro(UpdateBuffer);

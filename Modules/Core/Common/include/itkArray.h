@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,8 @@
 
 namespace itk
 {
-/** \class Array
+/**
+ * \class Array
  *  \brief Array class with size defined at construction time.
  *
  * This class derives from the vnl_vector<> class.
@@ -54,81 +55,90 @@ public:
 
 public:
   /** Default constructor. It is created with an empty array
-   *  it has to be allocated later by assignment              */
-  Array();
+   *  it has to be allocated later by assignment */
+  Array() = default;
 
   /** Copy constructor.  Uses VNL copy constructor with correct
-   *  setting for memory management.                          */
+   *  setting for memory management. */
   Array(const Array &);
 
-  /** Constructor with size. Size can only be changed by assignment */
+  /** Construct from a VnlVectorType */
+  explicit Array(const VnlVectorType &);
+
+  /** Constructor with size. Size can only be changed by assignment.
+   * \note This constructor may not initialize its elements.
+   */
   explicit Array(SizeValueType dimension);
+
+  /** Constructor with size and initial value for each element. */
+  explicit Array(SizeValueType dimension, const ValueType & value);
 
   /** Constructor that initializes array with contents from a user supplied
    * buffer. The pointer to the buffer and the length is specified. By default,
    * the array does not manage the memory of the buffer. It merely points to
    * that location and it is the user's responsibility to delete it.
    * If "LetArrayManageMemory" is true, then this class will free the
-   * memory when this object is destroyed. */
-  Array(ValueType * data, SizeValueType sz, bool LetArrayManageMemory = false);
+   * memory when this object is destroyed.
+   * \note This constructor supports class template argument deduction (CTAD). */
+  Array(TValue * datain, SizeValueType sz, bool LetArrayManageMemory = false);
 
 #if defined(ITK_LEGACY_REMOVE)
   /** Constructor that initializes array with contents from a user supplied
    * const buffer. The pointer to the buffer and the length is specified. By default,
    * the array does a deep copy of the const pointer data, so the array class also
-   * manages memory. */
-  Array(const ValueType * datain, SizeValueType sz);
+   * manages memory.
+   * \note This constructor supports class template argument deduction (CTAD). */
+  Array(const TValue * datain, SizeValueType sz);
 
 #else // defined ( ITK_LEGACY_REMOVE )
   /** Constructor that initializes array with contents from a user supplied
-   * buffer. The pointer to the buffer and the length is specified. By default,
-   * the array does not manage the memory of the buffer. It merely points to
-   * that location and it is the user's responsibility to delete it.
-   * If "LetArrayManageMemory" is true, then this class will free the
-   * memory when this object is destroyed. */
-  Array(const ValueType * data, SizeValueType sz, bool LetArrayManageMemory = false);
+   * buffer. The pointer to the buffer and the length is specified. The array
+   * does a deep copy of the const pointer data, so the array class also
+   * manages memory. The 3rd argument is only for backward compatibility.
+   * \note This constructor supports class template argument deduction (CTAD). */
+  Array(const TValue * datain, SizeValueType sz, bool LetArrayManageMemory = false);
 #endif
 
   /** Constructor to initialize an array from another of any data type */
   template <typename TArrayValue>
   Array(const Array<TArrayValue> & r)
   {
-    this->m_LetArrayManageMemory = true;
     this->SetSize(r.GetSize());
-    for (SizeValueType i = 0; i < r.GetSize(); i++)
+    for (SizeValueType i = 0; i < r.GetSize(); ++i)
     {
       this->operator[](i) = static_cast<TValue>(r[i]);
     }
   }
 
-  /** Set the all the elements of the array to the specified value */
+  /** Set all the elements of the array to the specified value */
   void
-  Fill(TValue const & v)
+  Fill(const TValue & v)
   {
     this->fill(v);
   }
 
   /** Copy operator */
-  const Self &
+  Self &
   operator=(const Self & rhs);
 
-  const Self &
+  Self &
   operator=(const VnlVectorType & rhs);
 
   /** Return the number of elements in the Array  */
-  SizeValueType
+  /** @ITKStartGrouping */
+  [[nodiscard]] SizeValueType
   Size() const
   {
     return static_cast<SizeValueType>(this->size());
   }
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfElements() const
   {
     return static_cast<SizeValueType>(this->size());
   }
-
+  /** @ITKEndGrouping */
   /** Get one element */
-  const TValue &
+  [[nodiscard]] const TValue &
   GetElement(SizeValueType i) const
   {
     return this->operator[](i);
@@ -145,7 +155,7 @@ public:
   void
   SetSize(SizeValueType sz);
 
-  SizeValueType
+  [[nodiscard]] SizeValueType
   GetSize() const
   {
     return static_cast<SizeValueType>(this->size());
@@ -160,7 +170,7 @@ public:
    *       replaced by data array of exactly the same size
    */
   void
-  SetDataSameSize(TValue * data, bool LetArrayManageMemory = false);
+  SetDataSameSize(TValue * datain, bool LetArrayManageMemory = false);
 
   /** Similar to the previous method. In the above method, the size must be
    * separately set prior to using user-supplied data. This introduces an
@@ -172,14 +182,14 @@ public:
    * "LetArrayManageMemory" is true, then this class will free the
    * memory when this object is destroyed. */
   void
-  SetData(TValue * data, SizeValueType sz, bool LetArrayManageMemory = false);
+  SetData(TValue * datain, SizeValueType sz, bool LetArrayManageMemory = false);
 
 #ifdef __INTEL_COMPILER
 #  pragma warning disable 444 // destructor for base class "itk::Array<>" is not virtual
 #endif
   /** This destructor is not virtual for performance reasons. However, this
    * means that subclasses cannot allocate memory. */
-  ~Array();
+  ~Array() override;
 
 #if !defined(ITK_LEGACY_REMOVE)
   void
@@ -190,7 +200,7 @@ public:
 #endif
 
   void
-  Swap(Array & other)
+  Swap(Array & other) noexcept
   {
     using std::swap;
     this->VnlVectorType::swap(other);
@@ -198,14 +208,19 @@ public:
   }
 
 private:
-  bool m_LetArrayManageMemory;
+  /** Indicates whether this array manages the memory of its data. */
+  bool m_LetArrayManageMemory{ true };
 };
+
+// Deduction guide to avoid compiler warnings (-wctad-maybe-unsupported) when using class template argument deduction.
+template <typename TValue>
+Array(TValue *, typename vnl_vector<TValue>::size_type, bool) -> Array<TValue>;
 
 template <typename TValue>
 std::ostream &
 operator<<(std::ostream & os, const Array<TValue> & arr)
 {
-  os << "[";
+  os << '[';
   const unsigned int length = arr.size();
   if (length >= 1)
   {
@@ -216,20 +231,20 @@ operator<<(std::ostream & os, const Array<TValue> & arr)
     }
     os << arr[last];
   }
-  os << "]";
+  os << ']';
   return os;
 }
 
 // declaration of specialization
 template <>
-ITKCommon_EXPORT std::ostream & operator<<<double>(std::ostream & os, const Array<double> & arr);
+ITKCommon_EXPORT std::ostream & operator<< <double>(std::ostream & os, const Array<double> & arr);
 template <>
-ITKCommon_EXPORT std::ostream & operator<<<float>(std::ostream & os, const Array<float> & arr);
+ITKCommon_EXPORT std::ostream & operator<< <float>(std::ostream & os, const Array<float> & arr);
 
 
 template <typename T>
 inline void
-swap(Array<T> & a, Array<T> & b)
+swap(Array<T> & a, Array<T> & b) noexcept
 {
   a.Swap(b);
 }

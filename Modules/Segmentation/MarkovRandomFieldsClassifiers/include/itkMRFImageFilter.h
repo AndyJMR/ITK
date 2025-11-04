@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,17 +32,31 @@
 
 namespace itk
 {
-/** \class MRFStopType
- *  \ingroup ITKMarkovRandomFieldsClassifiers
- * Enum to get the stopping condition of the MRF filter*/
-enum class MRFStopType : uint8_t
+/** \class MRFImageFilterEnums
+ * \brief Contains all enum classes in MRFImageFilter class;
+ * \ingroup ITKMarkovRandomFieldsClassifiers
+ */
+class MRFImageFilterEnums
 {
-  MaximumNumberOfIterations = 1,
-  ErrorTolerance
+public:
+  /**
+   * \class MRFStop
+   *  \ingroup ITKMarkovRandomFieldsClassifiers
+   * Enum to get the stopping condition of the MRF filter
+   */
+  enum class MRFStop : uint8_t
+  {
+    MaximumNumberOfIterations = 1,
+    ErrorTolerance
+  };
 };
 
-/** \class MRFImageFilter
- * \brief Implementation of a labeller object that uses Markov Random Fields
+// Define how to print enumeration
+extern ITKMarkovRandomFieldsClassifiers_EXPORT std::ostream &
+                                               operator<<(std::ostream & out, const MRFImageFilterEnums::MRFStop value);
+/**
+ * \class MRFImageFilter
+ * \brief Implementation of a labeler object that uses Markov Random Fields
  * to classify pixels in an image data set.
  *
  * This object classifies pixels based on a Markov Random Field (MRF)
@@ -54,7 +68,7 @@ enum class MRFStopType : uint8_t
  * on a MRF model) and finally, classifies each pixel to the class
  * which has the minimum distance to that pixel (taking the neighborhood
  * influence under consideration). DoNeighborhoodOperation is the function
- * that can be modified to achieve different falvors of MRF filters in
+ * that can be modified to achieve different flavors of MRF filters in
  * derived classes.
  *
  * The classified initial labeled image is needed. It is important
@@ -83,23 +97,23 @@ enum class MRFStopType : uint8_t
  * assigned a weight 1.5.  A weight of 1.3 is assigned to the influence of
  * the north, south, east, west, and diagonal pixels in the previous and next
  * slices.
- * \f[\begin{tabular}{ccc}
- *  \begin{tabular}{|c|c|c|}
+ * \f[\begin{array}{ccc}
+ *  \begin{array}{|c|c|c|}
  *   1.3 & 1.3 & 1.3 \\
  *   1.3 & 1.5 & 1.3 \\
  *   1.3 & 1.3 & 1.3 \\
- *  \end{tabular} &
- *  \begin{tabular}{|c|c|c|}
+ *  \end{array} &
+ *  \begin{array}{|c|c|c|}
  *   1.7 & 1.7 & 1.7 \\
  *   1.7 & 0 & 1.7 \\
  *   1.7 & 1.7 & 1.7 \\
- *  \end{tabular} &
- *  \begin{tabular}{|c|c|c|}
+ *  \end{array} &
+ *  \begin{array}{|c|c|c|}
  *   1.3 & 1.3 & 1.3 \\
  *   1.5 & 1.5 & 1.3 \\
  *   1.3 & 1.3 & 1.3 \\
- *  \end{tabular} \\
- * \end{tabular}\f]
+ *  \end{array} \\
+ * \end{array}\f]
  *
  * The user needs to set the neighborhood size using the SetNeighborhoodRadius
  * function. The details on the semantics of a neighborhood can be found
@@ -109,9 +123,8 @@ enum class MRFStopType : uint8_t
  *
  * For minimization of the MRF labeling function the MinimizeFunctional
  * virtual method is called. For our current implementation we use
- * the iterated conditional modes (ICM) algorithm described by Besag in the
- * paper "On the Statistical Analysis of Dirty Pictures" in J. Royal Stat.
- * Soc. B, Vol. 48, 1986.
+ * the iterated conditional modes (ICM) algorithm described in
+ * \cite besag1986.
  *
  * In each iteration, the algorithm visits each pixel in turn and
  * determines whether to update its classification by computing the influence
@@ -135,20 +148,20 @@ template <typename TInputImage, typename TClassifiedImage>
 class ITK_TEMPLATE_EXPORT MRFImageFilter : public ImageToImageFilter<TInputImage, TClassifiedImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MRFImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MRFImageFilter);
 
   /** Standard class type aliases. */
   using Self = MRFImageFilter;
   using Superclass = ImageToImageFilter<TInputImage, TClassifiedImage>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
-  using OutputImagePointer = typename Superclass::OutputImagePointer;
+  using typename Superclass::OutputImagePointer;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MRFImageFilter, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MRFImageFilter);
 
   /** Type definition for the input image. */
   using InputImageType = TInputImage;
@@ -199,7 +212,7 @@ public:
   /** Labelled Image dimension */
   static constexpr unsigned int ClassifiedImageDimension = TClassifiedImage::ImageDimension;
 
-  /** Type definitions for classifier to be used for the MRF lavbelling. */
+  /** Type definitions for classifier to be used for the MRF labeling. */
   using ClassifierType = ImageClassifierBase<TInputImage, TClassifiedImage>;
 
   /** Size and value type alias support */
@@ -219,7 +232,7 @@ public:
 
   using InputImageFaceListIterator = typename InputImageFaceListType::iterator;
 
-  /** Labelled image neighborhood interator type alias */
+  /** Labeled image neighborhood iterator type alias */
   using LabelledImageNeighborhoodIterator = NeighborhoodIterator<TClassifiedImage>;
 
   using LabelledImageNeighborhoodRadiusType = typename LabelledImageNeighborhoodIterator::RadiusType;
@@ -230,36 +243,41 @@ public:
 
   using LabelledImageFaceListIterator = typename LabelledImageFaceListType::iterator;
 
-  /** Set the pointer to the classifer being used. */
+  /** Set the pointer to the classifier being used. */
   void
   SetClassifier(typename ClassifierType::Pointer ptrToClassifier);
 
   /** Set/Get the number of classes. */
+  /** @ITKStartGrouping */
   itkSetMacro(NumberOfClasses, unsigned int);
   itkGetConstMacro(NumberOfClasses, unsigned int);
-
+  /** @ITKEndGrouping */
   /** Set/Get the number of iteration of the Iterated Conditional Mode
    * (ICM) algorithm. A default value is set at 50 iterations. */
+  /** @ITKStartGrouping */
   itkSetMacro(MaximumNumberOfIterations, unsigned int);
   itkGetConstMacro(MaximumNumberOfIterations, unsigned int);
-
+  /** @ITKEndGrouping */
   /** Set/Get the error tolerance level which is used as a threshold
    * to quit the iterations */
+  /** @ITKStartGrouping */
   itkSetMacro(ErrorTolerance, double);
   itkGetConstMacro(ErrorTolerance, double);
-
+  /** @ITKEndGrouping */
   /** Set/Get the degree of smoothing desired
    * */
+  /** @ITKStartGrouping */
   itkSetMacro(SmoothingFactor, double);
   itkGetConstMacro(SmoothingFactor, double);
-
-  /** Set the neighborhood radius */
+  /** @ITKEndGrouping */
+  /** Set the neighborhood radius. */
   void
   SetNeighborhoodRadius(const NeighborhoodRadiusType &);
 
-  /** Sets the radius for the neighborhood, calculates size from the
-   * radius, and allocates storage. */
-
+  /** Sets the radius for the neighborhood.
+   *
+   * Calculates size from the radius, and allocates storage.
+   */
   void
   SetNeighborhoodRadius(const SizeValueType);
 
@@ -285,7 +303,7 @@ public:
    * 3 x 3 x 3 kernel. The labeler needs to be extended for a different
    * kernel size. */
   virtual void
-  SetMRFNeighborhoodWeight(std::vector<double> BetaMatrix);
+  SetMRFNeighborhoodWeight(std::vector<double> betaMatrix);
 
   virtual std::vector<double>
   GetMRFNeighborhoodWeight()
@@ -293,24 +311,22 @@ public:
     return m_MRFNeighborhoodWeight;
   }
 
-  /** Backwards compatibility for enumerations */
-  using StopConditionType = MRFStopType;
+  using MRFStopEnum = MRFImageFilterEnums::MRFStop;
 #if !defined(ITK_LEGACY_REMOVE)
+  /** Backwards compatibility for enumerations */
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr StopConditionType MaximumNumberOfIterations = StopConditionType::MaximumNumberOfIterations;
-  static constexpr StopConditionType ErrorTolerance = StopConditionType::ErrorTolerance;
+  static constexpr MRFStopEnum MaximumNumberOfIterations = MRFStopEnum::MaximumNumberOfIterations;
+  static constexpr MRFStopEnum ErrorTolerance = MRFStopEnum::ErrorTolerance;
 #endif
 
   /** Get condition that stops the MRF filter (Number of Iterations
    * / Error tolerance ) */
-  itkGetConstReferenceMacro(StopCondition, StopConditionType);
+  itkGetConstReferenceMacro(StopCondition, MRFStopEnum);
 
   /* Get macro for number of iterations */
   itkGetConstReferenceMacro(NumberOfIterations, unsigned int);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(UnsignedIntConvertibleToClassifiedCheck,
                   (Concept::Convertible<unsigned int, LabelledImagePixelType>));
   itkConceptMacro(ClassifiedConvertibleToUnsignedIntCheck,
@@ -318,8 +334,6 @@ public:
   itkConceptMacro(ClassifiedConvertibleToIntCheck, (Concept::Convertible<LabelledImagePixelType, int>));
   itkConceptMacro(IntConvertibleToClassifiedCheck, (Concept::Convertible<int, LabelledImagePixelType>));
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<InputImageDimension, ClassifiedImageDimension>));
-  // End concept checking
-#endif
 
 protected:
   MRFImageFilter();
@@ -332,13 +346,11 @@ protected:
   Allocate();
 
   /** Apply MRF Classifier. In this example the images are labelled using
-   * Iterated Conditional Mode algorithm by J. Besag, "On statistical
-   * analysis of dirty pictures," J. Royal Stat. Soc. B, vol. 48,
-   * pp. 259-302, 1986. */
+   * Iterated Conditional Mode algorithm \cite besag1986.*/
   virtual void
   ApplyMRFImageFilter();
 
-  /** Minimization algorithm to be used. */
+  /** Minimize the functional to be used. */
   virtual void
   MinimizeFunctional();
 
@@ -350,8 +362,8 @@ protected:
 
   /** Labelled status image neighborhood iterator type alias */
   using LabelStatusImageNeighborhoodIterator = NeighborhoodIterator<LabelStatusImageType>;
-  // Function implementing the neighborhood operation
 
+  /** Perform the MRF operation with each neighborhood. */
   virtual void
   DoNeighborhoodOperation(const InputImageNeighborhoodIterator & imageIter,
                           LabelledImageNeighborhoodIterator &    labelledIter,
@@ -380,33 +392,33 @@ private:
 
   using LabelStatusImageFaceListIterator = typename LabelStatusImageFaceListType::iterator;
 
-  InputImageNeighborhoodRadiusType       m_InputImageNeighborhoodRadius;
-  LabelledImageNeighborhoodRadiusType    m_LabelledImageNeighborhoodRadius;
-  LabelStatusImageNeighborhoodRadiusType m_LabelStatusImageNeighborhoodRadius;
+  InputImageNeighborhoodRadiusType       m_InputImageNeighborhoodRadius{};
+  LabelledImageNeighborhoodRadiusType    m_LabelledImageNeighborhoodRadius{};
+  LabelStatusImageNeighborhoodRadiusType m_LabelStatusImageNeighborhoodRadius{};
 
   unsigned int m_NumberOfClasses{ 0 };
   unsigned int m_MaximumNumberOfIterations{ 50 };
-  unsigned int m_KernelSize;
+  unsigned int m_KernelSize{};
 
-  int               m_ErrorCounter{ 0 };
-  int               m_NeighborhoodSize{ 27 };
-  int               m_TotalNumberOfValidPixelsInOutputImage{ 1 };
-  int               m_TotalNumberOfPixelsInInputImage{ 1 };
-  double            m_ErrorTolerance{ 0.2 };
-  double            m_SmoothingFactor{ 1 };
-  double *          m_ClassProbability{ nullptr }; // Class liklihood
-  unsigned int      m_NumberOfIterations{ 0 };
-  StopConditionType m_StopCondition;
+  int          m_ErrorCounter{ 0 };
+  int          m_NeighborhoodSize{ 27 };
+  int          m_TotalNumberOfValidPixelsInOutputImage{ 1 };
+  int          m_TotalNumberOfPixelsInInputImage{ 1 };
+  double       m_ErrorTolerance{ 0.2 };
+  double       m_SmoothingFactor{ 1 };
+  double *     m_ClassProbability{ nullptr }; // Class likelihood
+  unsigned int m_NumberOfIterations{ 0 };
+  MRFStopEnum  m_StopCondition{ MRFStopEnum::MaximumNumberOfIterations };
 
-  LabelStatusImagePointer m_LabelStatusImage;
+  LabelStatusImagePointer m_LabelStatusImage{};
 
-  std::vector<double> m_MRFNeighborhoodWeight;
-  std::vector<double> m_NeighborInfluence;
-  std::vector<double> m_MahalanobisDistance;
-  std::vector<double> m_DummyVector;
+  std::vector<double> m_MRFNeighborhoodWeight{};
+  std::vector<double> m_NeighborInfluence{};
+  std::vector<double> m_MahalanobisDistance{};
+  std::vector<double> m_DummyVector{};
 
   /** Pointer to the classifier to be used for the MRF labelling. */
-  typename ClassifierType::Pointer m_ClassifierPtr;
+  typename ClassifierType::Pointer m_ClassifierPtr{};
 
   /** Set/Get the weighting parameters (Beta Matrix). A default 3 x 3 x 3
    * matrix is provided. However, the user is allowed to override it
@@ -414,15 +426,10 @@ private:
   virtual void
   SetDefaultMRFNeighborhoodWeight();
 
-  // Function implementing the ICM algorithm to label the images
+  /** Apply the ICM algorithm to label the images. */
   void
   ApplyICMLabeller();
 }; // class MRFImageFilter
-
-/** Define how to print enumerations. */
-extern ITKMarkovRandomFieldsClassifiers_EXPORT std::ostream &
-                                               operator<<(std::ostream & out, const MRFStopType value);
-
 } // namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

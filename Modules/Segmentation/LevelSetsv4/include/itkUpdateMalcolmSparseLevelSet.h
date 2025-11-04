@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,7 +42,7 @@ template <unsigned int VDimension, typename TEquationContainer>
 class ITK_TEMPLATE_EXPORT UpdateMalcolmSparseLevelSet : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(UpdateMalcolmSparseLevelSet);
+  ITK_DISALLOW_COPY_AND_MOVE(UpdateMalcolmSparseLevelSet);
 
   using Self = UpdateMalcolmSparseLevelSet;
   using Pointer = SmartPointer<Self>;
@@ -52,8 +52,8 @@ public:
   /** Method for creation through object factory */
   itkNewMacro(Self);
 
-  /** Run-time type information */
-  itkTypeMacro(UpdateMalcolmSparseLevelSet, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(UpdateMalcolmSparseLevelSet);
 
   static constexpr unsigned int ImageDimension = VDimension;
 
@@ -90,38 +90,41 @@ public:
   void
   Update();
 
-  /** Set/Get the sparse levet set image */
+  /** Set/Get the sparse level set image */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(InputLevelSet, LevelSetType);
   itkGetModifiableObjectMacro(InputLevelSet, LevelSetType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the RMS change for the update */
   itkGetMacro(RMSChangeAccumulator, LevelSetOutputRealType);
 
   /** Set/Get the Equation container for computing the update */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(EquationContainer, EquationContainerType);
   itkGetModifiableObjectMacro(EquationContainer, EquationContainerType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the current level set id */
+  /** @ITKStartGrouping */
   itkSetMacro(CurrentLevelSetId, IdentifierType);
   itkGetMacro(CurrentLevelSetId, IdentifierType);
-
+  /** @ITKEndGrouping */
 protected:
   UpdateMalcolmSparseLevelSet();
   ~UpdateMalcolmSparseLevelSet() override = default;
 
   // output
-  LevelSetPointer m_OutputLevelSet;
+  LevelSetPointer m_OutputLevelSet{};
 
-  LevelSetLayerType m_Update;
+  LevelSetLayerType m_Update{};
 
-  IdentifierType           m_CurrentLevelSetId;
-  LevelSetOutputRealType   m_RMSChangeAccumulator;
-  EquationContainerPointer m_EquationContainer;
+  IdentifierType           m_CurrentLevelSetId{};
+  LevelSetOutputRealType   m_RMSChangeAccumulator{};
+  EquationContainerPointer m_EquationContainer{};
 
   using LabelImageType = Image<int8_t, ImageDimension>;
   using LabelImagePointer = typename LabelImageType::Pointer;
 
-  LabelImagePointer m_InternalImage;
+  LabelImagePointer m_InternalImage{};
 
   using NeighborhoodIteratorType = ShapedNeighborhoodIterator<LabelImageType>;
 
@@ -139,7 +142,7 @@ protected:
   /** Update separately the zero layer for points with positive/negative update values
    *  Move points to -1 or +1 layers */
   void
-  EvolveWithPhasedPropagation(LevelSetLayerType & ioList, LevelSetLayerType & ioUpdate, const bool & iContraction);
+  EvolveWithPhasedPropagation(LevelSetLayerType & ioList, LevelSetLayerType & ioUpdate, const bool iContraction);
 
   /** Make sure the layers are of single pixel thickness only. This method is related
     to the minimal interface function described in the original paper. */
@@ -148,9 +151,9 @@ protected:
 
 private:
   // input
-  LevelSetPointer m_InputLevelSet;
+  LevelSetPointer m_InputLevelSet{};
 
-  LevelSetOffsetType m_Offset;
+  LevelSetOffsetType m_Offset{};
 
   using NodePairType = std::pair<LevelSetInputType, LevelSetOutputType>;
 };

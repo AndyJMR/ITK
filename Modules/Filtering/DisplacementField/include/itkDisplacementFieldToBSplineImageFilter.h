@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -44,7 +44,7 @@ template <typename TInputImage,
 class ITK_TEMPLATE_EXPORT DisplacementFieldToBSplineImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(DisplacementFieldToBSplineImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(DisplacementFieldToBSplineImageFilter);
 
   using Self = DisplacementFieldToBSplineImageFilter;
   using Superclass = ImageToImageFilter<TInputImage, TOutputImage>;
@@ -53,6 +53,9 @@ public:
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
+
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(DisplacementFieldToBSplineImageFilter);
 
   /** Extract dimension from input image. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
@@ -92,71 +95,43 @@ public:
   using ArrayType = typename BSplineFilterType::ArrayType;
 
   /** Set the displacement field */
-  void
-  SetDisplacementField(const InputFieldType * field)
-  {
-    this->SetInput(0, field);
-  }
+  itkSetInputMacro(DisplacementField, InputFieldType);
 
   /** Get the input displacement field. */
-  const InputFieldType *
-  GetDisplacementField() const
-  {
-    return this->GetInput(0);
-  }
+  itkGetInputMacro(DisplacementField, InputFieldType);
 
   /**
    * Set confidence image function.  If a confidence image is specified,
    * estimation of the displacement field weights the contribution of each voxel
    * according the value of the corresponding voxel in the confidence image.
    */
-  void
-  SetConfidenceImage(const RealImageType * image)
-  {
-    this->SetNthInput(1, const_cast<RealImageType *>(image));
-  }
+  /** @ITKStartGrouping */
+  itkSetInputMacro(ConfidenceImage, RealImageType);
+  itkGetInputMacro(ConfidenceImage, RealImageType);
+
   void
   SetInput1(const RealImageType * image)
   {
     this->SetConfidenceImage(image);
   }
+  /** @ITKEndGrouping */
 
   /** Get confidence image function. */
-  const RealImageType *
-  GetConfidenceImage() const
-  {
-    return static_cast<const RealImageType *>(this->ProcessObject::GetInput(1));
-  }
 
   /** Set the input point set */
-  void
-  SetPointSet(const InputPointSetType * points)
-  {
-    this->SetNthInput(2, const_cast<InputPointSetType *>(points));
-  }
+  /** @ITKStartGrouping */
+  itkSetInputMacro(PointSet, InputPointSetType);
+  itkGetInputMacro(PointSet, InputPointSetType);
   void
   SetInput2(const InputPointSetType * points)
   {
     this->SetPointSet(points);
   }
-
-  /** Get the input point set. */
-  const InputPointSetType *
-  GetPointSet() const
-  {
-    return static_cast<const InputPointSetType *>(this->ProcessObject::GetInput(2));
-  }
+  /** @ITKEndGrouping */
 
   /** Set the confidence weights associated with the input point set*/
   void
   SetPointSetConfidenceWeights(WeightsContainerType * weights);
-
-  /** Get the displacement field control point lattice. */
-  const DisplacementFieldControlPointLatticeType *
-  GetDisplacementFieldControlPointLattice() const
-  {
-    return static_cast<const DisplacementFieldControlPointLatticeType *>(this->GetOutput(1));
-  }
 
   /** Define the b-spline domain from an image */
   void
@@ -195,9 +170,10 @@ public:
   /* Set/Get b-spline domain direction. */
   itkGetConstMacro(BSplineDomainDirection, DirectionType);
 
-  /* Use input field to define the B-spline doain. */
+  /* Use input field to define the B-spline domain. */
   itkSetMacro(UseInputFieldToDefineTheBSplineDomain, bool);
-  itkGetConstMacro(UseInputFieldToDefineTheBSplineDomain, bool) itkBooleanMacro(UseInputFieldToDefineTheBSplineDomain);
+  itkGetConstMacro(UseInputFieldToDefineTheBSplineDomain, bool);
+  itkBooleanMacro(UseInputFieldToDefineTheBSplineDomain);
 
   /**
    * Set the spline order defining the bias field estimate.  Default = 3.
@@ -244,9 +220,7 @@ public:
   void
   SetNumberOfFittingLevels(unsigned int n)
   {
-    ArrayType nlevels;
-
-    nlevels.Fill(n);
+    auto nlevels = MakeFilled<ArrayType>(n);
     this->SetNumberOfFittingLevels(nlevels);
   }
 
@@ -261,16 +235,20 @@ public:
   /**
    * Estimate the inverse field instead of the forward field.  Default = false.
    */
+  /** @ITKStartGrouping */
   itkBooleanMacro(EstimateInverse);
   itkSetMacro(EstimateInverse, bool);
   itkGetConstMacro(EstimateInverse, bool);
+  /** @ITKEndGrouping */
 
   /**
    * Enforce stationary boundary conditions.  Default = false.
    */
+  /** @ITKStartGrouping */
   itkBooleanMacro(EnforceStationaryBoundary);
   itkSetMacro(EnforceStationaryBoundary, bool);
   itkGetConstMacro(EnforceStationaryBoundary, bool);
+  /** @ITKEndGrouping */
 
 protected:
   /** Constructor */
@@ -283,6 +261,9 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
+  void
+  VerifyPreconditions() const override;
+
   /** preprocessing function */
   void
   GenerateData() override;
@@ -291,16 +272,16 @@ private:
   bool         m_EstimateInverse{ false };
   bool         m_EnforceStationaryBoundary{ true };
   unsigned int m_SplineOrder{ 3 };
-  ArrayType    m_NumberOfControlPoints;
-  ArrayType    m_NumberOfFittingLevels;
+  ArrayType    m_NumberOfControlPoints{};
+  ArrayType    m_NumberOfFittingLevels{};
 
-  typename WeightsContainerType::Pointer m_PointWeights;
+  typename WeightsContainerType::Pointer m_PointWeights{};
   bool                                   m_UsePointWeights{ false };
 
-  OriginType    m_BSplineDomainOrigin;
-  SpacingType   m_BSplineDomainSpacing;
-  SizeType      m_BSplineDomainSize;
-  DirectionType m_BSplineDomainDirection;
+  OriginType    m_BSplineDomainOrigin{};
+  SpacingType   m_BSplineDomainSpacing{};
+  SizeType      m_BSplineDomainSize{};
+  DirectionType m_BSplineDomainDirection{};
 
   bool m_BSplineDomainIsDefined{ true };
   bool m_UseInputFieldToDefineTheBSplineDomain{ false };

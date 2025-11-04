@@ -20,26 +20,23 @@
 #include <iostream>
 #include <string>
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h> // strspn
-#include <assert.h>
-#include <errno.h>
+#include <cassert>
+#include <cerrno>
+#include <climits> // PATH_MAX
+#include <cstdio> // snprintf
+#include <cstdlib>
+#include <cstring> // strspn
 #include <sys/stat.h>
-#include <limits.h> // PATH_MAX
 
 // gettimeofday
 #ifdef GDCM_HAVE_SYS_TIME_H
 #include <sys/time.h>
 #endif
-#include <time.h>
+#include <ctime>
 #ifdef GDCM_HAVE_WINSOCK_H
 #include <winsock.h>
 #endif
-#include <stdio.h> // snprintf
-#if defined(GDCM_HAVE_SNPRINTF)
-// ok nothing to do
-#elif defined(GDCM_HAVE__SNPRINTF)
+#if defined(_MSC_VER) && (_MSC_VER < 1900)
 #define snprintf _snprintf
 #endif
 #ifdef GDCM_USE_COREFOUNDATION_LIBRARY
@@ -65,7 +62,6 @@
 
 // TODO: WIN32 replacement for C99 stuff:
 // #if defined(_WIN32) || defined(_WIN64)
-// #define snprintf _snprintf
 // #define vsnprintf _vsnprintf
 // #define strcasecmp _stricmp
 // #define strncasecmp _strnicmp
@@ -138,6 +134,16 @@ const char * System::GetCWD()
 */
 }
 
+static inline int Mkdir2(const char *utf8)
+{
+#ifdef _MSC_VER
+  const std::wstring unc = System::ConvertToUNC(utf8);
+  return _wmkdir(unc.c_str());
+#else
+  return Mkdir(utf8);
+#endif
+}
+
 bool System::MakeDirectory(const char *path)
 {
   if( !path || !*path )
@@ -159,7 +165,7 @@ bool System::MakeDirectory(const char *path)
   while(ok && (pos = dir.find('/', pos)) != std::string::npos)
     {
     topdir = dir.substr(0, pos+1);
-    ok = ok && (System::FileIsDirectory(topdir.c_str()) || 0 == Mkdir(topdir.c_str()));
+    ok = ok && (System::FileIsDirectory(topdir.c_str()) || 0 == Mkdir2(topdir.c_str()));
     pos++;
     }
   if( !ok ) return false;
@@ -171,7 +177,7 @@ bool System::MakeDirectory(const char *path)
     {
     topdir = dir;
     }
-  if(Mkdir(topdir.c_str()) != 0)
+  if(Mkdir2(topdir.c_str()) != 0)
     {
     // There is a bug in the Borland Run time library which makes MKDIR
     // return EACCES when it should return EEXISTS
@@ -192,29 +198,37 @@ bool System::MakeDirectory(const char *path)
 // return true if the file exists
 bool System::FileExists(const char* filename)
 {
-#ifdef _MSC_VER
-# define access _access
-#endif
 #ifndef R_OK
 # define R_OK 04
 #endif
+#ifdef _MSC_VER
+    const std::wstring unc = System::ConvertToUNC(filename);
+    if (_waccess(unc.c_str(), R_OK) != 0)
+#else
   if ( access(filename, R_OK) != 0 )
+#endif
     {
     return false;
     }
   else
     {
-    //assert( !FileIsDirectory(filename) );
+    //gdcm_assert( !FileIsDirectory(filename) );
     return true;
     }
 }
 
 bool System::FileIsDirectory(const char* name)
 {
+#ifdef _MSC_VER
+    struct _stat64i32 fs;
+    const std::wstring wname = System::ConvertToUNC(name);
+    if (_wstat(wname.c_str(), &fs) == 0)
+#else
   struct stat fs;
   if(stat(name, &fs) == 0)
+#endif
     {
-#if _WIN32
+#ifdef _WIN32
     return ((fs.st_mode & _S_IFDIR) != 0);
 #else
     return S_ISDIR(fs.st_mode);
@@ -369,6 +383,83 @@ bool System::DeleteDirectory(const char *source)
 #define PATH_MAX 4096
 #endif
 
+#ifdef _MSC_VER
+  namespace {
+  static inline std::wstring ToUtf16(std::string const &str) {
+    std::wstring ret;
+    int len = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), (int)str.length(),
+                                  nullptr, 0);
+    if (len > 0) {
+      ret.resize(len);
+      MultiByteToWideChar(CP_UTF8, 0, str.c_str(), (int)str.length(), &ret[0],
+                          len);
+    }
+    return ret;
+  }
+  // http://arsenmk.blogspot.com/2015/12/handling-long-paths-on-windows.html
+  static inline bool ComputeFullPath(std::wstring const &in,
+                                     std::wstring &out) {
+    // consider an input fileName of type PCWSTR (const wchar_t*)
+    const wchar_t *fileName = in.c_str();
+    DWORD requiredBufferLength =
+        GetFullPathNameW(fileName, 0, nullptr, nullptr);
+
+    if (0 == requiredBufferLength)  // means failure
+    {
+      return false;
+    }
+
+    out.resize(requiredBufferLength);
+    wchar_t *buffer = &out[0];
+
+    DWORD result =
+        GetFullPathNameW(fileName, requiredBufferLength, buffer, nullptr);
+
+    if (0 == result) {
+      return false;
+    }
+
+    // buffer now contains the full path name of fileName, use it.
+    return true;
+  }
+
+  static inline std::wstring HandleMaxPath(std::wstring const &in) {
+    if (in.size() >= MAX_PATH) {
+      std::wstring out;
+      bool ret = ComputeFullPath(in, out);
+      if (!ret) return in;
+      if (out.size() < 4) return in;
+      if (out[0] == '\\' && out[1] == '\\' && out[2] == '?') {
+        // nothing to do
+      } else if (out[0] == '\\' && out[1] == '\\' && out[2] != '?') {
+        // server path
+        const std::wstring prefix = LR"(\\?\UNC\)";
+        out = prefix + (out.c_str() + 2);
+      } else {
+        // regular C:\ style path:
+        gdcm_assert(out[1] == ':');
+        const std::wstring prefix = LR"(\\?\)";
+        out = prefix + out.c_str();
+      }
+      return out;
+    }
+    return in;
+  }
+  }  // namespace
+#endif
+
+std::wstring System::ConvertToUNC(const char *utf8path)
+{
+#ifdef _MSC_VER
+    const std::wstring uft16path = ToUtf16(utf8path);
+    const std::wstring uncpath = HandleMaxPath(uft16path);
+    return uncpath;
+#else
+    (void)utf8path;
+    return std::wstring();
+#endif
+}
+
 // return size of file; also returns zero if no file exists
 size_t System::FileSize(const char* filename)
 {
@@ -475,7 +566,7 @@ const char *System::GetCurrentModuleFileName()
   if (dladdr( (void*)&where_am_i, &info ) == 0)
     {
     size_t len = strlen(info.dli_fname);
-    if( len >= PATH_MAX ) return 0; // throw error ?
+    if( len >= PATH_MAX ) return nullptr; // throw error ?
     // else
     strcpy(path,info.dli_fname);
     return path;
@@ -515,28 +606,27 @@ const char *System::GetCurrentResourcesDirectory()
  */
 inline int getlastdigit(unsigned char *data, unsigned long size)
 {
-  int extended, carry = 0;
+  int carry = 0;
   for(unsigned int i=0;i<size;i++)
     {
-    extended = (carry << 8) + data[i];
+    int extended = (carry << 8) + data[i];
     data[i] = (unsigned char)(extended / 10);
     carry = extended % 10;
     }
-  assert( carry >= 0 && carry < 10 );
+  gdcm_assert( carry >= 0 && carry < 10 );
   return carry;
 }
 
 size_t System::EncodeBytes(char *out, const unsigned char *data, int size)
 {
   bool zero = false;
-  int res;
   std::string sres;
   unsigned char buffer[32];
   unsigned char *addr = buffer;
   memcpy(addr, data, size);
   while(!zero)
     {
-    res = getlastdigit(addr, size);
+    int res = getlastdigit(addr, size);
     const char v = (char)('0' + res);
     sres.insert(sres.begin(), v);
     zero = true;
@@ -599,7 +689,7 @@ int gettimeofday(struct timeval *tv, struct timezone *tz)
        (other than the declaration) is a bug. Thus, the following is purely of
        historic interest.
 */
-  assert( tz == 0 );
+  gdcm_assert( tz == 0 );
   FILETIME ft;
   unsigned __int64 tmpres = 0;
   //static int tzflag;
@@ -674,11 +764,11 @@ bool System::ParseDateTime(time_t &timep, long &milliseconds, const char date[22
     {
     switch (n)
       {
-    case 1: mon = 1;
-    case 2: day = 1;
-    case 3: hour = 0;
-    case 4: min = 0;
-    case 5: sec = 0;
+    case 1: mon = 1;  /* Falls through. */
+    case 2: day = 1;  /* Falls through. */
+    case 3: hour = 0; /* Falls through. */
+    case 4: min = 0;  /* Falls through. */
+    case 5: sec = 0;  /* Falls through. */
       break; // http://security.coverity.com/blog/2013/Sep/gimme-a-break.html
       }
     ptm.tm_year = year - 1900;
@@ -728,7 +818,7 @@ const char *System::GetTimezoneOffsetFromUTC()
   time_t t = time(nullptr);
   struct tm *tmp = localtime(&t);
   size_t l = strftime(outstr, sizeof(outstr), "%z", tmp);
-  assert( l == 5 ); (void)l;
+  gdcm_assert( l == 5 ); (void)l;
   buffer = outstr;
   return buffer.c_str();
 }
@@ -756,7 +846,7 @@ bool System::FormatDateTime(char date[22], time_t timep, long milliseconds)
     }
   // Format the date and time, down to a single second.
   size_t ret = strftime (tmp, sizeof (tmp), "%Y%m%d%H%M%S", ptm);
-  assert( ret == 14 );
+  gdcm_assert( ret == 14 );
   if( ret == 0 || ret >= maxsize )
     {
     return false;
@@ -821,7 +911,7 @@ bool System::GetCurrentDateTime(char date[22])
   // "59"), SS = Second (range "00" - "60").
   // FFFFFF = Fractional Second contains a fractional part of a second as small
   // as 1 millionth of a second (range 000000 - 999999).
-  assert( tv.tv_usec >= 0 && tv.tv_usec < 1000000 );
+  gdcm_assert( tv.tv_usec >= 0 && tv.tv_usec < 1000000 );
   milliseconds = tv.tv_usec;
 
   return FormatDateTime(date, timep, milliseconds);
@@ -835,7 +925,7 @@ int System::StrNCaseCmp(const char *s1, const char *s2, size_t n)
   return _strnicmp(s1,s2,n);
 #else // default implementation
 #error
-  assert( n ); // TODO
+  gdcm_assert( n ); // TODO
   while (--n && *s1 && (tolower(*s1) == tolower(*s2)))
     {
     s1++;
@@ -868,7 +958,7 @@ bool System::GetHostName(char name[255])
 {
 // http://msdn.microsoft.com/en-us/library/ms738527.aspx
 // WSANOTINITIALISED A successful WSAStartup call must occur before using this function.
-#if _WIN32
+#ifdef _WIN32
   // Get the hostname
   WORD wVersionRequested;
   WSADATA wsaData;
@@ -952,16 +1042,16 @@ char *System::StrSep(char **sp, const char *sep)
 #endif
 }
 
+#if defined(_WIN32)
 struct CharsetAliasType
 {
   const char *alias;
   const char *name;
 };
 
-#if defined(_WIN32)
 static const char *CharsetAliasToName(const char *alias)
 {
-  assert( alias );
+  gdcm_assert( alias );
   //gdcmDebugMacro( alias );
   // http://msdn.microsoft.com/en-us/library/windows/desktop/dd317756(v=vs.85).aspx
   // 1252 windows-1252  ANSI Latin 1; Western European (Windows)
@@ -1008,8 +1098,8 @@ const char *System::GetLocaleCharset()
   const char *codeset2;
   codeset1 = buf1;
   codeset2 = buf2;
-  sprintf(buf1, "CP%d", GetConsoleCP());
-  sprintf(buf2, "CP%d", GetConsoleOutputCP());
+  snprintf(buf1, sizeof(buf1), "CP%d", GetConsoleCP());
+  snprintf(buf2, sizeof(buf2), "CP%d", GetConsoleOutputCP());
 
   // BUG: both returns 'CP437' on debian + mingw32...
   // instead prefer GetACP() call:
@@ -1017,7 +1107,7 @@ const char *System::GetLocaleCharset()
   static char buf[2+10+1]; // 2 char, 10 bytes + 0
   // GetACP: Retrieves the current Windows ANSI code page identifier for the
   // operating system.
-  sprintf (buf, "CP%u", GetACP ());
+  snprintf (buf, sizeof(buf), "CP%u", GetACP ());
   codeset = CharsetAliasToName(buf);
 #endif
 

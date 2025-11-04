@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,107 +18,102 @@
 #ifndef itkScalarImageToCooccurrenceMatrixFilter_hxx
 #define itkScalarImageToCooccurrenceMatrixFilter_hxx
 
-#include "itkScalarImageToCooccurrenceMatrixFilter.h"
 
 #include "itkConstNeighborhoodIterator.h"
 #include "itkMath.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-template <typename TImageType, typename THistogramFrequencyContainer>
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::ScalarImageToCooccurrenceMatrixFilter()
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::
+  ScalarImageToCooccurrenceMatrixFilter()
+  : m_Min(NumericTraits<PixelType>::NonpositiveMin())
+  , m_Max(NumericTraits<PixelType>::max())
+  , m_NumberOfBinsPerAxis(DefaultBinsPerAxis)
+  , m_InsidePixelValue(NumericTraits<PixelType>::OneValue())
 {
   this->SetNumberOfRequiredInputs(1);
   this->SetNumberOfRequiredOutputs(1);
 
   this->ProcessObject::SetNthOutput(0, this->MakeOutput(0));
 
-  // constant for a coocurrence matrix.
-  constexpr unsigned int measurementVectorSize = 2;
-
-  auto * output = const_cast<HistogramType *>(this->GetOutput());
+  // constant for a cooccurrence matrix.
+  constexpr unsigned int measurementVectorSize{ 2 };
+  auto *                 output = const_cast<HistogramType *>(this->GetOutput());
 
   output->SetMeasurementVectorSize(measurementVectorSize);
-
   // initialize parameters
   this->m_LowerBound.SetSize(measurementVectorSize);
   this->m_UpperBound.SetSize(measurementVectorSize);
-
   this->m_LowerBound.Fill(NumericTraits<PixelType>::NonpositiveMin());
   this->m_UpperBound.Fill(NumericTraits<PixelType>::max() + 1);
-
-  this->m_Min = NumericTraits<PixelType>::NonpositiveMin();
-  this->m_Max = NumericTraits<PixelType>::max();
-
-  // mask inside pixel value
-  this->m_InsidePixelValue = NumericTraits<PixelType>::OneValue();
-
-  this->m_NumberOfBinsPerAxis = DefaultBinsPerAxis;
-  this->m_Normalize = false;
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::SetOffset(const OffsetType offset)
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::SetOffset(
+  const OffsetType offset)
 {
-  OffsetVectorPointer offsetVector = OffsetVector::New();
+  const OffsetVectorPointer offsetVector = OffsetVector::New();
 
   offsetVector->push_back(offset);
   this->SetOffsets(offsetVector);
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::SetInput(const ImageType * image)
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::SetInput(
+  const ImageType * image)
 {
   // Process object is not const-correct so the const_cast is required here
   this->ProcessObject::SetNthInput(0, const_cast<ImageType *>(image));
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::SetMaskImage(const ImageType * image)
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::SetMaskImage(
+  const MaskImageType * image)
 {
   // Process object is not const-correct so the const_cast is required here
-  this->ProcessObject::SetNthInput(1, const_cast<ImageType *>(image));
+  this->ProcessObject::SetNthInput(1, const_cast<MaskImageType *>(image));
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 const TImageType *
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::GetInput() const
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::GetInput() const
 {
   return itkDynamicCastInDebugMode<const ImageType *>(this->GetPrimaryInput());
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
-const TImageType *
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::GetMaskImage() const
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
+const TMaskImageType *
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::GetMaskImage() const
 {
-  return static_cast<const ImageType *>(this->ProcessObject::GetInput(1));
+  return static_cast<const MaskImageType *>(this->ProcessObject::GetInput(1));
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
-const typename ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::HistogramType *
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::GetOutput() const
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
+auto
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::GetOutput() const
+  -> const HistogramType *
 {
   const auto * output = static_cast<const HistogramType *>(this->ProcessObject::GetOutput(0));
 
   return output;
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
-typename ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::DataObjectPointer
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::MakeOutput(
-  DataObjectPointerArraySizeType itkNotUsed(idx))
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
+typename ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::
+  DataObjectPointer
+  ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::MakeOutput(
+    DataObjectPointerArraySizeType itkNotUsed(idx))
 {
   return HistogramType::New().GetPointer();
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::GenerateData()
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::GenerateData()
 {
   auto * output = static_cast<HistogramType *>(this->ProcessObject::GetOutput(0));
 
@@ -139,9 +134,9 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   typename OffsetVector::ConstIterator offsets;
   for (offsets = m_Offsets->Begin(); offsets != m_Offsets->End(); ++offsets)
   {
-    for (unsigned int i = 0; i < offsets.Value().GetOffsetDimension(); i++)
+    for (unsigned int i = 0; i < offsets.Value().GetOffsetDimension(); ++i)
     {
-      unsigned int distance = itk::Math::abs(offsets.Value()[i]);
+      const unsigned int distance = itk::Math::abs(offsets.Value()[i]);
       if (distance > minRadius)
       {
         minRadius = distance;
@@ -149,10 +144,9 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
     }
   }
 
-  RadiusType radius;
-  radius.Fill(minRadius);
+  auto radius = MakeFilled<RadiusType>(minRadius);
 
-  const ImageType * maskImage = nullptr;
+  const MaskImageType * maskImage = nullptr;
 
   // Check if a mask image has been provided
   //
@@ -171,17 +165,18 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
     this->FillHistogram(radius, input->GetRequestedRegion());
   }
 
-  // Normalizse the histogram if requested
+  // Normalize the histogram if requested
   if (m_Normalize)
   {
     this->NormalizeHistogram();
   }
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::FillHistogram(RadiusType radius,
-                                                                                               RegionType region)
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::FillHistogram(
+  RadiusType radius,
+  RegionType region)
 {
   // Iterate over all of those pixels and offsets, adding each
   // co-occurrence pair to the histogram
@@ -191,12 +186,10 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   auto * output = static_cast<HistogramType *>(this->ProcessObject::GetOutput(0));
 
   using NeighborhoodIteratorType = ConstNeighborhoodIterator<ImageType>;
-  NeighborhoodIteratorType neighborIt;
-  neighborIt = NeighborhoodIteratorType(radius, input, region);
 
   MeasurementVectorType cooccur(output->GetMeasurementVectorSize());
 
-  for (neighborIt.GoToBegin(); !neighborIt.IsAtEnd(); ++neighborIt)
+  for (NeighborhoodIteratorType neighborIt(radius, input, region); !neighborIt.IsAtEnd(); ++neighborIt)
   {
     const PixelType centerPixelIntensity = neighborIt.GetCenterPixel();
     if (centerPixelIntensity < m_Min || centerPixelIntensity > m_Max)
@@ -209,7 +202,7 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
     typename HistogramType::IndexType    index;
     for (offsets = m_Offsets->Begin(); offsets != m_Offsets->End(); ++offsets)
     {
-      bool            pixelInBounds;
+      bool            pixelInBounds = false;
       const PixelType pixelIntensity = neighborIt.GetPixel(offsets.Value(), pixelInBounds);
 
       if (!pixelInBounds)
@@ -239,12 +232,12 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   }
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::FillHistogramWithMask(
-  RadiusType        radius,
-  RegionType        region,
-  const ImageType * maskImage)
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::FillHistogramWithMask(
+  RadiusType            radius,
+  RegionType            region,
+  const MaskImageType * maskImage)
 {
   // Iterate over all of those pixels and offsets, adding each
   // co-occurrence pair to the histogram
@@ -256,9 +249,9 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   // Iterate over all of those pixels and offsets, adding each
   // co-occurrence pair to the histogram
   using NeighborhoodIteratorType = ConstNeighborhoodIterator<ImageType>;
-  NeighborhoodIteratorType neighborIt, maskNeighborIt;
-  neighborIt = NeighborhoodIteratorType(radius, input, region);
-  maskNeighborIt = NeighborhoodIteratorType(radius, maskImage, region);
+  NeighborhoodIteratorType neighborIt(radius, input, region);
+  using MaskNeighborhoodIteratorType = ConstNeighborhoodIterator<MaskImageType>;
+  MaskNeighborhoodIteratorType maskNeighborIt(radius, maskImage, region);
 
   MeasurementVectorType             cooccur(output->GetMeasurementVectorSize());
   typename HistogramType::IndexType index;
@@ -285,7 +278,7 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
         continue; // Go to the next loop if we're not in the mask
       }
 
-      bool            pixelInBounds;
+      bool            pixelInBounds = false;
       const PixelType pixelIntensity = neighborIt.GetPixel(offsets.Value(), pixelInBounds);
 
       if (!pixelInBounds)
@@ -316,13 +309,13 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   }
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::NormalizeHistogram()
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::NormalizeHistogram()
 {
   auto * output = static_cast<HistogramType *>(this->ProcessObject::GetOutput(0));
 
-  typename HistogramType::AbsoluteFrequencyType totalFrequency = output->GetTotalFrequency();
+  const typename HistogramType::AbsoluteFrequencyType totalFrequency = output->GetTotalFrequency();
 
   typename HistogramType::Iterator hit = output->Begin();
   while (hit != output->End())
@@ -332,10 +325,11 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   }
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::SetPixelValueMinMax(PixelType min,
-                                                                                                     PixelType max)
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::SetPixelValueMinMax(
+  PixelType min,
+  PixelType max)
 {
   itkDebugMacro("setting Min to " << min << "and Max to " << max);
   m_Min = min;
@@ -345,10 +339,11 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   this->Modified();
 }
 
-template <typename TImageType, typename THistogramFrequencyContainer>
+template <typename TImageType, typename THistogramFrequencyContainer, typename TMaskImageType>
 void
-ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>::PrintSelf(std::ostream & os,
-                                                                                           Indent         indent) const
+ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer, TMaskImageType>::PrintSelf(
+  std::ostream & os,
+  Indent         indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "Offsets: " << this->GetOffsets() << std::endl;
@@ -358,7 +353,6 @@ ScalarImageToCooccurrenceMatrixFilter<TImageType, THistogramFrequencyContainer>:
   os << indent << "Normalize: " << this->GetNormalize() << std::endl;
   os << indent << "InsidePixelValue: " << this->GetInsidePixelValue() << std::endl;
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,15 +18,17 @@
 #ifndef itkOpenCVVideoCapture_hxx
 #define itkOpenCVVideoCapture_hxx
 
-#include "itkOpenCVVideoCapture.h"
 #include "itkNumericTraits.h"
 #include "itkImageRegionConstIteratorWithIndex.h"
 
 #include "opencv2/core/version.hpp"
-#if !defined(CV_VERSION_EPOCH)
-// OpenCV 3.x
+#if !defined(CV_VERSION_EPOCH) // OpenCV >= 3.0
 #  include "opencv2/videoio.hpp"
 #  include "opencv2/imgproc/types_c.h" // CV_RGB2BGR, CV_BGR2GRAY, ...
+#  include "opencv2/imgproc/imgproc_c.h"
+#  if CV_VERSION_MAJOR > 3 // OpenCV 4.x
+#    include "opencv2/videoio/legacy/constants_c.h"
+#  endif
 #else
 // OpenCV 2.4.x
 #  include "cv.h"
@@ -185,7 +187,7 @@ OpenCVVideoCapture<TVideoStream>::retrieve(cv::Mat & image, int itkNotUsed(chann
   }
   else
   {
-    itkExceptionMacro("itk::OpenCVVideoCaptures -> Pixel type not supported");
+    itkExceptionStringMacro("itk::OpenCVVideoCaptures -> Pixel type not supported");
   }
 
   // Pass off to the Mat
@@ -257,7 +259,7 @@ OpenCVVideoCapture<TVideoStream>::set(int propId, double value)
   {
     // Figure out the frame numbers from the value -- This is not currently supported
     case CV_CAP_PROP_POS_MSEC:
-      itkExceptionMacro("OpenCVVideoCapture: Video Pipeline does not currently support RealTime");
+      itkExceptionStringMacro("OpenCVVideoCapture: Video Pipeline does not currently support RealTime");
       break;
 
     // Set the frame start of the requested region and update the pipeline
@@ -274,7 +276,7 @@ OpenCVVideoCapture<TVideoStream>::set(int propId, double value)
 
       // Verify that we aren't trying to skip past the end of the video
       maxFrame = largestPossible.GetFrameStart() + largestPossible.GetFrameDuration() - 1;
-      nextFrame = (long)value;
+      nextFrame = static_cast<long>(value);
       if (nextFrame > maxFrame)
       {
         return false;
@@ -299,7 +301,7 @@ OpenCVVideoCapture<TVideoStream>::set(int propId, double value)
       // Compute the new frame
       m_VideoStream->UpdateOutputInformation();
       largestPossible = m_VideoStream->GetLargestPossibleTemporalRegion();
-      ratioFrameOffset = (SizeValueType)((double)largestPossible.GetFrameDuration() * value);
+      ratioFrameOffset = (SizeValueType)(static_cast<double>(largestPossible.GetFrameDuration()) * value);
       newFrame = largestPossible.GetFrameStart() + ratioFrameOffset;
 
       // Use the CV_CAP_PROP_POS_FRAMES property to update
@@ -308,7 +310,7 @@ OpenCVVideoCapture<TVideoStream>::set(int propId, double value)
 
     // Set FourCC
     case CV_CAP_PROP_FOURCC:
-      m_FourCC = (int)value;
+      m_FourCC = static_cast<int>(value);
       break;
 
     // Set FpS
@@ -349,7 +351,7 @@ OpenCVVideoCapture<TVideoStream>::get(int propId)
   {
     // Figure out the frame numbers from the value -- This is not currently supported
     case CV_CAP_PROP_POS_MSEC:
-      itkExceptionMacro("OpenCVVideoCapture: Video Pipeline does not currently support RealTime");
+      itkExceptionStringMacro("OpenCVVideoCapture: Video Pipeline does not currently support RealTime");
       break;
 
     // Get the frame start of the requested region and update the pipeline
@@ -364,7 +366,7 @@ OpenCVVideoCapture<TVideoStream>::get(int propId)
       largest = m_VideoStream->GetLargestPossibleTemporalRegion();
       requested = m_VideoStream->GetRequestedTemporalRegion();
       currentOffset = requested.GetFrameStart() - largest.GetFrameStart();
-      return (double)currentOffset / (double)largest.GetFrameDuration();
+      return static_cast<double>(currentOffset) / static_cast<double>(largest.GetFrameDuration());
 
     // Get FourCC
     case CV_CAP_PROP_FOURCC:

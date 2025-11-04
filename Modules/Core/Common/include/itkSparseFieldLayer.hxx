@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,6 @@
  *=========================================================================*/
 #ifndef itkSparseFieldLayer_hxx
 #define itkSparseFieldLayer_hxx
-#include "itkSparseFieldLayer.h"
 #include <cmath>
 
 namespace itk
@@ -25,16 +24,8 @@ namespace itk
 template <typename TNodeType>
 SparseFieldLayer<TNodeType>::SparseFieldLayer()
 {
-  m_HeadNode = new NodeType;
-  m_HeadNode->Next = m_HeadNode;
-  m_HeadNode->Previous = m_HeadNode;
-  m_Size = 0;
-}
-
-template <typename TNodeType>
-SparseFieldLayer<TNodeType>::~SparseFieldLayer()
-{
-  delete m_HeadNode;
+  m_HeadNode->Next = m_HeadNode.get();
+  m_HeadNode->Previous = m_HeadNode.get();
 }
 
 template <typename TNodeType>
@@ -43,8 +34,8 @@ SparseFieldLayer<TNodeType>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "m_HeadNode:  " << m_HeadNode << std::endl;
-  os << indent << "Empty? : " << this->Empty() << std::endl;
+  os << indent << "HeadNode: " << m_HeadNode.get() << std::endl;
+  os << indent << "Size: " << m_Size << std::endl;
 }
 
 template <typename TNodeType>
@@ -55,24 +46,24 @@ SparseFieldLayer<TNodeType>::Size() const
 }
 
 template <typename TNodeType>
-typename SparseFieldLayer<TNodeType>::RegionListType
-SparseFieldLayer<TNodeType>::SplitRegions(int num) const
+auto
+SparseFieldLayer<TNodeType>::SplitRegions(int num) const -> RegionListType
 {
-  std::vector<RegionType> regionlist;
-  unsigned int            size, regionsize;
-  size = Size();
-  regionsize = static_cast<unsigned int>(std::ceil(static_cast<float>(size) / static_cast<float>(num)));
+  const unsigned int size = Size();
+  const auto    regionsize = static_cast<unsigned int>(std::ceil(static_cast<float>(size) / static_cast<float>(num)));
   ConstIterator position = Begin();
-  ConstIterator last = End();
+  const ConstIterator last = End();
 
-  for (int i = 0; i < num; i++)
+  std::vector<RegionType> regionlist;
+  regionlist.reserve(num);
+  for (int i = 0; i < num; ++i)
   {
     unsigned int j = 0;
     RegionType   region;
     region.first = position;
     while ((j < regionsize) && (position != last))
     {
-      j++;
+      ++j;
       ++position;
     }
     region.last = position;

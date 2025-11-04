@@ -1,9 +1,13 @@
-set(DOCUMENTATION "This module contains multiple variations of image
+set(
+  DOCUMENTATION
+  "This module contains multiple variations of image
 thresholding filters. In addition to the classical binary thresholding, you
 will find here the thresholding filters based on the Otsu criterion, both for
-single and multiple thresholds.")
+single and multiple thresholds."
+)
 
-itk_module(ITKThresholding
+itk_module(
+  ITKThresholding
   DEPENDS
     ITKImageIntensity
   COMPILE_DEPENDS
@@ -11,8 +15,7 @@ itk_module(ITKThresholding
   TEST_DEPENDS
     ITKTestKernel
     ITKSignedDistanceFunction
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )
 
 # Extra test dependency on ITKSignedDistanceFunction  is introduced by itkBinaryThresholdSpatialFunctionTest.

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,7 +35,7 @@ itkLabelMapMaskImageFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Declare the pixel type
   using PixelType = unsigned char;
@@ -52,15 +52,15 @@ itkLabelMapMaskImageFilterTest(int argc, char * argv[])
 
   // Read the label image and the input image to be masked.
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
-  ReaderType::Pointer reader2 = ReaderType::New();
+  auto reader2 = ReaderType::New();
   reader2->SetFileName(argv[2]);
 
   // Convert the label image to a label collection image.
   using I2LType = itk::LabelImageToLabelMapFilter<ImageType, LabelMapType>;
-  I2LType::Pointer i2l = I2LType::New();
+  auto i2l = I2LType::New();
   i2l->SetInput(reader->GetOutput());
   // i2l->SetUseBackground( true );
 
@@ -75,7 +75,7 @@ itkLabelMapMaskImageFilterTest(int argc, char * argv[])
   // image is not cropped by default.
 
   using MaskFilterType = itk::LabelMapMaskImageFilter<LabelMapType, ImageType>;
-  MaskFilterType::Pointer maskFilter = MaskFilterType::New();
+  auto maskFilter = MaskFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(maskFilter, LabelMapMaskImageFilter, LabelMapFilter);
 
@@ -83,11 +83,11 @@ itkLabelMapMaskImageFilterTest(int argc, char * argv[])
 
   maskFilter->SetFeatureImage(reader2->GetOutput());
 
-  MaskFilterType::InputImagePixelType label = std::stoi(argv[4]);
+  const MaskFilterType::InputImagePixelType label = std::stoi(argv[4]);
   maskFilter->SetLabel(label);
   ITK_TEST_SET_GET_VALUE(label, maskFilter->GetLabel());
 
-  MaskFilterType::OutputImagePixelType backgroundValue = std::stoi(argv[5]);
+  const MaskFilterType::OutputImagePixelType backgroundValue = std::stoi(argv[5]);
   maskFilter->SetBackgroundValue(backgroundValue);
   ITK_TEST_SET_GET_VALUE(backgroundValue, maskFilter->GetBackgroundValue());
 
@@ -119,16 +119,15 @@ itkLabelMapMaskImageFilterTest(int argc, char * argv[])
     ITK_TEST_SET_GET_VALUE(false, maskFilter->GetCrop());
   }
 
-  MaskFilterType::SizeType border;
-  border.Fill(std::stoi(argv[8]));
+  auto border = MaskFilterType::SizeType::Filled(std::stoi(argv[8]));
   maskFilter->SetCropBorder(border);
   ITK_TEST_SET_GET_VALUE(border, maskFilter->GetCropBorder());
 
-  itk::SimpleFilterWatcher watcher(maskFilter, "LabelMapMaskImageFilter");
+  const itk::SimpleFilterWatcher watcher(maskFilter, "LabelMapMaskImageFilter");
 
   // Finally, save the output image.
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(maskFilter->GetOutput());
   writer->SetFileName(argv[3]);
 

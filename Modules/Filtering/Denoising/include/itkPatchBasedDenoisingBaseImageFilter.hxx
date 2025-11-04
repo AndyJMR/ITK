@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkPatchBasedDenoisingBaseImageFilter_hxx
 #define itkPatchBasedDenoisingBaseImageFilter_hxx
 
-#include "itkPatchBasedDenoisingBaseImageFilter.h"
 #include "itkEventObject.h"
 
 namespace itk
@@ -26,26 +25,22 @@ namespace itk
 
 template <typename TInputImage, typename TOutputImage>
 PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::PatchBasedDenoisingBaseImageFilter()
-  : m_NoiseModel(NOMODEL)
-  , m_ComponentSpace(EUCLIDEAN)
-  , m_State(UNINITIALIZED)
-{
-  m_InputImage = nullptr;
-  m_OutputImage = nullptr;
-}
+  : m_InputImage(nullptr)
+  , m_OutputImage(nullptr)
+{}
 
 template <typename TInputImage, typename TOutputImage>
 void
 PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::SetStateToInitialized()
 {
-  this->SetState(INITIALIZED);
+  this->SetState(FilterStateEnum::INITIALIZED);
 }
 
 template <typename TInputImage, typename TOutputImage>
 void
 PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::SetStateToUninitialized()
 {
-  this->SetState(UNINITIALIZED);
+  this->SetState(FilterStateEnum::UNINITIALIZED);
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -61,7 +56,7 @@ template <typename TInputImage, typename TOutputImage>
 void
 PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GenerateData()
 {
-  if (this->GetState() == UNINITIALIZED)
+  if (this->GetState() == FilterStateEnum::UNINITIALIZED)
   {
     // Allocate the output image
     this->AllocateOutputs();
@@ -104,7 +99,7 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GenerateData()
       // Find the optimal kernel bandwidth parameter.
       this->ComputeKernelBandwidthUpdate();
     }
-    itkDebugMacro(<< "Computing Image Update iteration " << m_ElapsedIterations + 1 << " of " << m_NumberOfIterations);
+    itkDebugMacro("Computing Image Update iteration " << m_ElapsedIterations + 1 << " of " << m_NumberOfIterations);
 
     // Update the image intensities to denoise the image.
     this->ComputeImageUpdate();
@@ -166,29 +161,25 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::SetPatchWeights(c
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::PatchWeightsType
-PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchWeights() const
+auto
+PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchWeights() const -> PatchWeightsType
 {
   return m_PatchWeights;
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::PatchRadiusType::SizeValueType
-PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchLengthInVoxels() const
+auto
+PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchLengthInVoxels() const ->
+  typename PatchRadiusType::SizeValueType
 {
   const PatchRadiusType diameter = this->GetPatchDiameterInVoxels();
 
-  typename PatchRadiusType::SizeValueType length = 1;
-  for (unsigned int dim = 0; dim < ImageDimension; ++dim)
-  {
-    length *= diameter[dim];
-  }
-  return length;
+  return diameter.CalculateProductOfElements();
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::PatchRadiusType
-PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchDiameterInVoxels() const
+auto
+PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchDiameterInVoxels() const -> PatchRadiusType
 {
   PatchRadiusType one;
   PatchRadiusType two;
@@ -201,8 +192,8 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchDiameterI
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::PatchRadiusType
-PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchRadiusInVoxels() const
+auto
+PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchRadiusInVoxels() const -> PatchRadiusType
 {
   const typename Self::Pointer thisPtr = const_cast<Self *>(this);
 
@@ -214,8 +205,7 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchRadiusInV
     thisPtr->m_InputImage = this->GetInput();
   }
   const typename InputImageType::SpacingType & spacing = this->m_InputImage->GetSpacing();
-  typename InputImageType::SpacingValueType    maxSpacing;
-  maxSpacing = spacing[0];
+  typename InputImageType::SpacingValueType    maxSpacing = spacing[0];
   for (unsigned int dim = 1; dim < ImageDimension; ++dim)
   {
     if (spacing[dim] > maxSpacing)
@@ -223,8 +213,7 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::GetPatchRadiusInV
       maxSpacing = spacing[dim];
     }
   }
-  PatchRadiusType radius;
-  radius.Fill(m_PatchRadius);
+  auto radius = MakeFilled<PatchRadiusType>(m_PatchRadius);
   for (unsigned int dim = 0; dim < ImageDimension; ++dim)
   {
     radius[dim] = itk::Math::ceil(maxSpacing * radius[dim] / spacing[dim]);
@@ -246,10 +235,8 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::Halt()
   {
     return true;
   }
-  else
-  {
-    return false;
-  }
+
+  return false;
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -260,65 +247,16 @@ PatchBasedDenoisingBaseImageFilter<TInputImage, TOutputImage>::PrintSelf(std::os
 
   os << indent << "State: " << m_State << std::endl;
   os << indent << "PatchRadius: " << m_PatchRadius << std::endl;
-  if (m_KernelBandwidthEstimation)
-  {
-    os << indent << "KernelBandwidthEstimation: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "KernelBandwidthEstimation: Off" << std::endl;
-  }
-
+  itkPrintSelfBooleanMacro(KernelBandwidthEstimation);
   os << indent << "KernelBandwidthUpdateFrequency: " << m_KernelBandwidthUpdateFrequency << std::endl;
   os << indent << "NumberOfIterations: " << m_NumberOfIterations << std::endl;
   os << indent << "ElapsedIterations: " << m_ElapsedIterations << std::endl;
-
-  if (m_NoiseModel == Self::GAUSSIAN)
-  {
-    os << indent << "NoiseModel: GAUSSIAN" << std::endl;
-  }
-  else if (m_NoiseModel == Self::RICIAN)
-  {
-    os << indent << "NoiseModel: RICIAN" << std::endl;
-  }
-  else if (m_NoiseModel == Self::POISSON)
-  {
-    os << indent << "NoiseModel: POISSON" << std::endl;
-  }
-  else
-  {}
-
+  os << indent << "NoiseModel: " << m_NoiseModel << std::endl;
   os << indent << "SmoothingWeight: " << m_SmoothingWeight << std::endl;
   os << indent << "NoiseModelFidelityWeight: " << m_NoiseModelFidelityWeight << std::endl;
-
-  if (m_AlwaysTreatComponentsAsEuclidean)
-  {
-    os << indent << "AlwaysTreatComponentsAsEuclidean: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "AlwaysTreatComponentsAsEuclidean: Off" << std::endl;
-  }
-
-  if (m_ComponentSpace == Self::EUCLIDEAN)
-  {
-    os << indent << "ComponentSpace: EUCLIDEAN" << std::endl;
-  }
-  else if (m_ComponentSpace == Self::RIEMANNIAN)
-  {
-    os << indent << "ComponentSpace: RIEMANNIAN" << std::endl;
-  }
-  else
-  {}
-
-  if (m_ManualReinitialization)
-  {
-    os << indent << "ManualReinitialization: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "ManualReinitialization: Off" << std::endl;
-  }
+  itkPrintSelfBooleanMacro(AlwaysTreatComponentsAsEuclidean);
+  os << indent << "ComponentSpace: " << m_ComponentSpace << std::endl;
+  itkPrintSelfBooleanMacro(ManualReinitialization);
 }
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,16 +20,14 @@
 
 #include "itkQuadraticEdgeCell.h"
 #include "itkQuadraticTriangleCellTopology.h"
+#include "itkMakeFilled.h"
+
+#include <array>
 
 namespace itk
 {
 /** \class QuadraticTriangleCell
  *  \brief Represents a second order triangular patch for a Mesh.
- *
- * \tparam TPixelType The type associated with a point, cell, or boundary
- * for use in storing its data.
- *
- * \tparam TCellTraits Type information of mesh containing cell.
  *
  * \ingroup MeshObjects
  * \ingroup ITKCommon
@@ -40,14 +38,15 @@ class ITK_TEMPLATE_EXPORT QuadraticTriangleCell
   , private QuadraticTriangleCellTopology
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(QuadraticTriangleCell);
+  ITK_DISALLOW_COPY_AND_MOVE(QuadraticTriangleCell);
 
   /** Standard class type aliases. */
+  /** @ITKStartGrouping */
   itkCellCommonTypedefs(QuadraticTriangleCell);
   itkCellInheritedTypedefs(TCellInterface);
-
-  /** Standard part of every itk Object. */
-  itkTypeMacro(QuadraticTriangleCell, CellInterface);
+  /** @ITKEndGrouping */
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(QuadraticTriangleCell);
 
   /** The type of boundary for this triangle's vertices. */
   using VertexType = VertexCell<TCellInterface>;
@@ -64,18 +63,19 @@ public:
   static constexpr unsigned int CellDimension = 2;
 
   /** Implement the standard CellInterface. */
-  CellGeometry
+  /** @ITKStartGrouping */
+  [[nodiscard]] CellGeometryEnum
   GetType() const override
   {
-    return Superclass::QUADRATIC_TRIANGLE_CELL;
+    return CellGeometryEnum::QUADRATIC_TRIANGLE_CELL;
   }
   void
   MakeCopy(CellAutoPointer &) const override;
-
-  unsigned int
+  /** @ITKEndGrouping */
+  [[nodiscard]] unsigned int
   GetDimension() const override;
 
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfPoints() const override;
 
   CellFeatureCount
@@ -116,7 +116,7 @@ public:
   GetEdge(CellFeatureIdentifier, EdgeAutoPointer &);
 
   /** Cell visitor interface. */
-  itkCellVisitMacro(Superclass::QUADRATIC_TRIANGLE_CELL);
+  itkCellVisitMacro(CellGeometryEnum::QUADRATIC_TRIANGLE_CELL);
 
   /** Given the parametric coordinates of a point in the cell
    *  determine the value of its Shape Functions
@@ -126,19 +126,14 @@ public:
                          ShapeFunctionsArrayType &        weights) const override;
 
 public:
-  QuadraticTriangleCell()
-  {
-    for (PointIdentifier i = 0; i < Self::NumberOfPoints; i++)
-    {
-      m_PointIds[i] = NumericTraits<PointIdentifier>::max();
-    }
-  }
+  QuadraticTriangleCell() = default;
 
   ~QuadraticTriangleCell() override = default;
 
 protected:
   /** Store the number of points needed for a triangle. */
-  PointIdentifier m_PointIds[NumberOfPoints];
+  std::array<PointIdentifier, NumberOfPoints> m_PointIds{ MakeFilled<std::array<PointIdentifier, NumberOfPoints>>(
+    NumericTraits<PointIdentifier>::max()) };
 };
 } // end namespace itk
 

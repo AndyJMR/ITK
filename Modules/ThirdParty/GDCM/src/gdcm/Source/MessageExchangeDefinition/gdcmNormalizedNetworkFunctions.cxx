@@ -132,7 +132,7 @@ namespace gdcm
 			gdcmErrorMacro( "Failed to GetResponses." );
 			return false;
 		}
-		assert( theResponses.size() >= 1 );
+		gdcm_assert( !theResponses.empty() );
 		// take the last one:
 		const DataSet &ds = theResponses[ theResponses.size() - 1 ]; // FIXME
 		assert ( ds.FindDataElement(Tag(0x0, 0x0900)) );
@@ -154,6 +154,7 @@ namespace gdcm
 			{
 				gdcmWarningMacro( "Requested optional Attributes are not supported." );
 			}
+			break;
 		case 0xB305: 
 			{
 				gdcmWarningMacro( "The UPS is already in the requested state of COMPLETED" );
@@ -242,7 +243,7 @@ namespace gdcm
 			gdcmErrorMacro( "Failed to GetResponses." );
 			return false;
 		}
-		assert( theResponses.size() >= 1 );
+		gdcm_assert( !theResponses.empty() );
 		// take the last one:
 		const DataSet &ds = theResponses[ theResponses.size() - 1 ]; // FIXME
 		assert ( ds.FindDataElement(Tag(0x0, 0x0900)) );
@@ -269,6 +270,7 @@ namespace gdcm
 			{
 				gdcmWarningMacro( "Offending Element: The UPS is already in the requested state of CANCELED" );
 			}
+			break;
 		case 0xB306: // The UPS is already in the requested state of COMPLETED
 			{
 				gdcmWarningMacro( "The UPS is already in the requested state of COMPLETED" );

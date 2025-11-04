@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@ namespace itk
 
 /** \class GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform
  * \brief Modifies the UpdateTransformParameters method
- * to peform a Gaussian smoothing of the
+ * to perform a Gaussian smoothing of the
  * velocity field after adding the update array.
  *
  * This class is the same as \c TimeVaryingVelocityFieldTransform, except
@@ -35,36 +35,36 @@ namespace itk
  *
  * \ingroup ITKDisplacementField
  */
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 class ITK_TEMPLATE_EXPORT GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform
-  : public TimeVaryingVelocityFieldTransform<TParametersValueType, NDimensions>
+  : public TimeVaryingVelocityFieldTransform<TParametersValueType, VDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform);
+  ITK_DISALLOW_COPY_AND_MOVE(GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform);
 
   /** Standard class type aliases. */
   using Self = GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform;
-  using Superclass = TimeVaryingVelocityFieldTransform<TParametersValueType, NDimensions>;
+  using Superclass = TimeVaryingVelocityFieldTransform<TParametersValueType, VDimension>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform, TimeVaryingVelocityFieldTransform);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);
 
   /** Dimension of the time varying velocity field. */
-  static constexpr unsigned int TimeVaryingVelocityFieldDimension = NDimensions + 1;
+  static constexpr unsigned int TimeVaryingVelocityFieldDimension = VDimension + 1;
 
   /** Types from superclass */
-  using ScalarType = typename Superclass::ScalarType;
-  using DerivativeType = typename Superclass::DerivativeType;
+  using typename Superclass::ScalarType;
+  using typename Superclass::DerivativeType;
   using DerivativeValueType = typename DerivativeType::ValueType;
-  using VelocityFieldType = typename Superclass::VelocityFieldType;
+  using typename Superclass::VelocityFieldType;
 
-  using TimeVaryingVelocityFieldType = typename Superclass::TimeVaryingVelocityFieldType;
-  using TimeVaryingVelocityFieldPointer = typename Superclass::TimeVaryingVelocityFieldPointer;
+  using typename Superclass::TimeVaryingVelocityFieldType;
+  using typename Superclass::TimeVaryingVelocityFieldPointer;
 
   using DisplacementVectorType = typename VelocityFieldType::PixelType;
   using DisplacementVectorValueType = typename DisplacementVectorType::ValueType;
@@ -74,30 +74,34 @@ public:
    * Get/Set the Gaussian spatial smoothing variance for the update field.
    * Default = 3.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(GaussianSpatialSmoothingVarianceForTheUpdateField, ScalarType);
   itkGetConstReferenceMacro(GaussianSpatialSmoothingVarianceForTheUpdateField, ScalarType);
-
+  /** @ITKEndGrouping */
   /**
    * Get/Set the Gaussian temporal smoothing variance for the update field.
    * Default = 1.0.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(GaussianTemporalSmoothingVarianceForTheUpdateField, ScalarType);
   itkGetConstReferenceMacro(GaussianTemporalSmoothingVarianceForTheUpdateField, ScalarType);
-
+  /** @ITKEndGrouping */
   /**
    * Get/Set the Gaussian spatial smoothing variance for the total field.
    * Default = 0.5.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(GaussianSpatialSmoothingVarianceForTheTotalField, ScalarType);
   itkGetConstReferenceMacro(GaussianSpatialSmoothingVarianceForTheTotalField, ScalarType);
-
+  /** @ITKEndGrouping */
   /**
    * Get/Set the Gaussian temporal smoothing variance for the total field.
    * Default = 0.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(GaussianTemporalSmoothingVarianceForTheTotalField, ScalarType);
   itkGetConstReferenceMacro(GaussianTemporalSmoothingVarianceForTheTotalField, ScalarType);
-
+  /** @ITKEndGrouping */
   /** Update the transform's parameters by the values in \c update.
    * We assume \c update is of the same length as Parameters. Throw
    * exception otherwise.
@@ -130,10 +134,10 @@ protected:
   /** Used in GaussianSmoothTimeVaryingVelocityField as variance for the
    * GaussianOperator
    */
-  ScalarType m_GaussianSpatialSmoothingVarianceForTheUpdateField;
-  ScalarType m_GaussianSpatialSmoothingVarianceForTheTotalField;
-  ScalarType m_GaussianTemporalSmoothingVarianceForTheUpdateField;
-  ScalarType m_GaussianTemporalSmoothingVarianceForTheTotalField;
+  ScalarType m_GaussianSpatialSmoothingVarianceForTheUpdateField{};
+  ScalarType m_GaussianSpatialSmoothingVarianceForTheTotalField{};
+  ScalarType m_GaussianTemporalSmoothingVarianceForTheUpdateField{};
+  ScalarType m_GaussianTemporalSmoothingVarianceForTheTotalField{};
 };
 
 } // end namespace itk

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,7 @@
 int
 itkChainCodeToFourierSeriesPathFilterTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using PolyLinePathType = itk::PolyLineParametricPath<Dimension>;
   using ChainPathType = itk::ChainCodePath<Dimension>;
   using FSPathType = itk::FourierSeriesPath<Dimension>;
@@ -44,7 +44,7 @@ itkChainCodeToFourierSeriesPathFilterTest(int, char *[])
   std::cout << "Making a triangle Path with v0 at (30,30) -> (30,33) -> (33,33)" << std::endl;
   VertexType v;
 
-  PolyLinePathType::Pointer inputPath = PolyLinePathType::New();
+  auto inputPath = PolyLinePathType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(inputPath, PolyLineParametricPath, ParametricPath);
 
@@ -59,19 +59,19 @@ itkChainCodeToFourierSeriesPathFilterTest(int, char *[])
   inputPath->AddVertex(v);
 
   // Set up the first filter
-  PathToChainCodePathFilterType::Pointer pathToChainCodePathFilter = PathToChainCodePathFilterType::New();
+  auto pathToChainCodePathFilter = PathToChainCodePathFilterType::New();
   pathToChainCodePathFilter->SetInput(inputPath);
 
-  ChainPathType::Pointer chainPath = pathToChainCodePathFilter->GetOutput();
+  const ChainPathType::Pointer chainPath = pathToChainCodePathFilter->GetOutput();
 
   // Set up the second filter
-  ChainCodeToFSPathFilterType::Pointer chainCodeToFSPathFilter = ChainCodeToFSPathFilterType::New();
+  auto chainCodeToFSPathFilter = ChainCodeToFSPathFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(chainCodeToFSPathFilter, ChainCodeToFourierSeriesPathFilter, PathToPathFilter);
 
   chainCodeToFSPathFilter->SetInput(pathToChainCodePathFilter->GetOutput());
 
-  FSPathType::Pointer outputPath = chainCodeToFSPathFilter->GetOutput();
+  const FSPathType::Pointer outputPath = chainCodeToFSPathFilter->GetOutput();
 
   chainCodeToFSPathFilter->Update();
 
@@ -82,11 +82,14 @@ itkChainCodeToFourierSeriesPathFilterTest(int, char *[])
   }
   std::cout << "ChainCodeToFourierSeriesPathFilter: smoothed path is from [" << outputPath->Evaluate(0.0) << "] to ["
             << outputPath->Evaluate(1.0) << "] with a center at [" << outputPath->Evaluate(0.5) << "]." << std::endl;
-  // Floating point can be inprecise, so convert to rounded int for comparison:
-  if (int(0.5 + 1000 * (outputPath->Evaluate(1.0))[0]) != int(0.5 + 1000 * (outputPath->Evaluate(0.0))[0]) ||
-      int(0.5 + 1000 * (outputPath->Evaluate(1.0))[1]) != int(0.5 + 1000 * (outputPath->Evaluate(0.0))[1]) ||
-      int(0.5 + (outputPath->Evaluate(0.5))[0]) < 31 || int(0.5 + (outputPath->Evaluate(0.5))[0]) > 32 ||
-      int(0.5 + (outputPath->Evaluate(0.5))[1]) != 33)
+  // Floating point can be imprecise, so convert to rounded int for comparison:
+  if (static_cast<int>(0.5 + 1000 * (outputPath->Evaluate(1.0))[0]) !=
+        static_cast<int>(0.5 + 1000 * (outputPath->Evaluate(0.0))[0]) ||
+      static_cast<int>(0.5 + 1000 * (outputPath->Evaluate(1.0))[1]) !=
+        static_cast<int>(0.5 + 1000 * (outputPath->Evaluate(0.0))[1]) ||
+      static_cast<int>(0.5 + (outputPath->Evaluate(0.5))[0]) < 31 ||
+      static_cast<int>(0.5 + (outputPath->Evaluate(0.5))[0]) > 32 ||
+      static_cast<int>(0.5 + (outputPath->Evaluate(0.5))[1]) != 33)
   {
     passed = false;
   }
@@ -96,9 +99,7 @@ itkChainCodeToFourierSeriesPathFilterTest(int, char *[])
     std::cout << "Test passed" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Test failed" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Test failed" << std::endl;
+  return EXIT_FAILURE;
 }

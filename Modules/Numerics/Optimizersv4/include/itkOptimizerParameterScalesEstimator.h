@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,8 @@
 namespace itk
 {
 
-/** \class OptimizerParameterScalesEstimatorTemplate
+/**
+ * \class OptimizerParameterScalesEstimatorTemplate
  *  \brief OptimizerParameterScalesEstimatorTemplate is the base class offering a
  * empty method of estimating the parameter scales for optimizers.
  *
@@ -38,7 +39,7 @@ template <typename TInternalComputationValueType = double>
 class OptimizerParameterScalesEstimatorTemplate : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(OptimizerParameterScalesEstimatorTemplate);
+  ITK_DISALLOW_COPY_AND_MOVE(OptimizerParameterScalesEstimatorTemplate);
 
   /** Standard class type aliases. */
   using Self = OptimizerParameterScalesEstimatorTemplate;
@@ -46,8 +47,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(OptimizerParameterScalesEstimatorTemplate, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(OptimizerParameterScalesEstimatorTemplate);
 
   /** Type of scales */
   using ScalesType = OptimizerParameters<TInternalComputationValueType>;

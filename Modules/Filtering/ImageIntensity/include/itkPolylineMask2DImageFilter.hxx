@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkPolylineMask2DImageFilter_hxx
 #define itkPolylineMask2DImageFilter_hxx
 
-#include "itkPolylineMask2DImageFilter.h"
 #include "itkLineIterator.h"
 #include "itkImageLinearIteratorWithIndex.h"
 #include "itkPathIterator.h"
@@ -28,18 +27,13 @@
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TInputImage, typename TPolyline, typename TOutputImage>
 PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::PolylineMask2DImageFilter()
 {
   this->SetNumberOfRequiredInputs(2);
 }
 
-/**
- *
- */
 template <typename TInputImage, typename TPolyline, typename TOutputImage>
 void
 PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::SetInput1(const TInputImage * input)
@@ -49,9 +43,6 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::SetInput1(const
   this->ProcessObject::SetNthInput(0, const_cast<TInputImage *>(input));
 }
 
-/**
- *
- */
 template <typename TInputImage, typename TPolyline, typename TOutputImage>
 void
 PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::SetInput2(const TPolyline * input)
@@ -60,9 +51,6 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::SetInput2(const
   this->ProcessObject::SetNthInput(1, const_cast<TPolyline *>(input));
 }
 
-/**
- *
- */
 template <typename TInputImage, typename TPolyline, typename TOutputImage>
 void
 PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
@@ -79,9 +67,10 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
   using VertexType = typename TPolyline::VertexType;
   using VertexListType = typename TPolyline::VertexListType;
 
-  typename TInputImage::ConstPointer inputImagePtr(dynamic_cast<const TInputImage *>(this->ProcessObject::GetInput(0)));
-  typename TPolyline::ConstPointer   polylinePtr(dynamic_cast<const TPolyline *>(this->ProcessObject::GetInput(1)));
-  typename TOutputImage::Pointer     outputImagePtr(dynamic_cast<TOutputImage *>(this->ProcessObject::GetOutput(0)));
+  const typename TInputImage::ConstPointer inputImagePtr(
+    dynamic_cast<const TInputImage *>(this->ProcessObject::GetInput(0)));
+  const typename TPolyline::ConstPointer polylinePtr(dynamic_cast<const TPolyline *>(this->ProcessObject::GetInput(1)));
+  const typename TOutputImage::Pointer outputImagePtr(dynamic_cast<TOutputImage *>(this->ProcessObject::GetOutput(0)));
 
   outputImagePtr->SetOrigin(inputImagePtr->GetOrigin());
   outputImagePtr->SetSpacing(inputImagePtr->GetSpacing());
@@ -110,7 +99,7 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
     const auto tmpIndex = outputImagePtr->TransformPhysicalPointToIndex(tmpVertex);
     if (!outputImagePtr->GetBufferedRegion().IsInside(tmpIndex))
     {
-      itkExceptionMacro(<< "Polyline vertex is out of bounds (Vertex,Index): " << tmpVertex << ", " << tmpIndex);
+      itkExceptionMacro("Polyline vertex is out of bounds (Vertex,Index): " << tmpVertex << ", " << tmpIndex);
     }
     ++piter;
   }
@@ -118,14 +107,12 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
   // reset piter
   piter = container->Begin();
 
-  /* define flag to indicate the line segment slope */
-  bool pflag;
 
   /* define background, foreground pixel values and unlabeled pixel value */
-  PixelType zero_val = NumericTraits<PixelType>::ZeroValue();
-  auto      u_val = static_cast<PixelType>(0);
-  auto      b_val = static_cast<PixelType>(2);
-  auto      f_val = static_cast<PixelType>(255);
+  constexpr PixelType zero_val{};
+  auto                u_val = static_cast<PixelType>(0);
+  auto                b_val = static_cast<PixelType>(2);
+  auto                f_val = static_cast<PixelType>(255);
   outputImagePtr->FillBuffer(u_val);
 
   pstartVertex = piter.Value();
@@ -133,25 +120,22 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
   tmpVertex = pstartVertex;
   ++piter;
 
-  ImageIndexType tmpImageIndex;
-  tmpImageIndex.Fill(0);
+  ImageIndexType tmpImageIndex{};
 
   ImageLineIteratorType imit(outputImagePtr, outputImagePtr->GetLargestPossibleRegion());
   imit.SetDirection(0);
 
-  itkDebugMacro(<< "Generating the mask defined by the polyline.....");
+  itkDebugMacro("Generating the mask defined by the polyline.....");
 
   while (piter != container->End())
   {
-    pflag = false;
+    /* define flag to indicate the line segment slope */
+    bool pflag = false;
     startVertex = tmpVertex;
     endVertex = piter.Value();
 
     const auto startImageIndex = outputImagePtr->TransformPhysicalPointToIndex(startVertex);
     const auto endImageIndex = outputImagePtr->TransformPhysicalPointToIndex(endVertex);
-
-    // itkDebugMacro(<<"Projection image (index,physical
-    // coordinate):"<<startImageIndex<<","<<startVertex<<std::endl);
 
     if (endImageIndex[1] > startImageIndex[1])
     {
@@ -190,7 +174,7 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
   }
 
   /* Close the polygon */
-  pflag = false;
+  bool pflag = false;
   startVertex = tmpVertex;
   endVertex = pstartVertex;
 
@@ -203,7 +187,6 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
   }
 
   LineIteratorType it(outputImagePtr, startImageIndex, endImageIndex);
-  it.GoToBegin();
 
   while (!it.IsAtEnd())
   {
@@ -233,8 +216,6 @@ PolylineMask2DImageFilter<TInputImage, TPolyline, TOutputImage>::GenerateData()
   /* Mask the input image with the mask generated */
   InputImageConstIteratorType inputI(inputImagePtr, inputImagePtr->GetLargestPossibleRegion());
   OutputImageIteratorType     outputI(outputImagePtr, outputImagePtr->GetLargestPossibleRegion());
-  inputI.GoToBegin();
-  outputI.GoToBegin();
   while (!outputI.IsAtEnd())
   {
     if (outputI.Get() == f_val)

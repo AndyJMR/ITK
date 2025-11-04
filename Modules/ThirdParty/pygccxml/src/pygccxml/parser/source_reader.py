@@ -116,15 +116,16 @@ class source_reader_t(object):
 
         # Always require a compiler path at this point
         if self.__config.compiler_path is None:
-            raise(RuntimeError(
+            raise (RuntimeError(
                 "Please pass the compiler_path as argument to " +
                 "your xml_generator_configuration_t(), or add it to your " +
                 "pygccxml configuration file."))
 
         # Platform specific options
         if platform.system() == 'Windows':
-
-            if "mingw" in self.__config.compiler_path.lower():
+            compilers = ("mingw", "g++", "gcc")
+            compiler_path = self.__config.compiler_path.lower()
+            if any(compiler in compiler_path for compiler in compilers):
                 # Look at the compiler path. This is a bad way
                 # to find out if we are using mingw; but it
                 # should probably work in most of the cases
@@ -136,7 +137,6 @@ class source_reader_t(object):
                 if self.__config.compiler == 'msvc9':
                     cmd.append('"-D_HAS_TR1=0"')
         else:
-
             # On mac or linux, use gcc or clang (the flag is the same)
             cmd.append('--castxml-cc-gnu ')
 
@@ -145,9 +145,14 @@ class source_reader_t(object):
             else:
                 std_flag = ' ' + self.__cxx_std.stdcxx + ' '
 
+            ccflags = self.__config.ccflags
             if std_flag:
+                ccflags += std_flag
+
+            if ccflags:
+                all_cc_opts = self.__config.compiler_path + ' ' + ccflags
                 cmd.append(
-                    '"(" ' + self.__config.compiler_path + std_flag + '")"')
+                    '"(" ' + all_cc_opts + ' ")"')
             else:
                 cmd.append(self.__config.compiler_path)
 

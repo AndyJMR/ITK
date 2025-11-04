@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,22 +38,15 @@ ImageType::Pointer
 itkImageFromBuffer(itk::OpenCVVideoIO::Pointer opencvIO, void * buffer, size_t bufferSize)
 {
   // Set up for incoming image
-  ImageType::RegionType region;
-  ImageType::SizeType   size;
-  ImageType::IndexType  start;
-
-  size[0] = opencvIO->GetDimensions(0);
-  size[1] = opencvIO->GetDimensions(1);
-  start.Fill(0);
-  region.SetIndex(start);
-  region.SetSize(size);
-  ImageType::PointType   origin;
-  ImageType::SpacingType space;
+  const ImageType::SizeType size{ opencvIO->GetDimensions(0), opencvIO->GetDimensions(1) };
+  ImageType::RegionType     region = { size };
+  ImageType::PointType      origin;
   origin.Fill(0.0);
+  ImageType::SpacingType space;
   space.Fill(1.0); // May need fixing
 
   // Use itkImportImageFilter to create an ITK image
-  ImportFilterType::Pointer importFilter = ImportFilterType::New();
+  auto importFilter = ImportFilterType::New();
   importFilter->SetRegion(region);
   importFilter->SetOrigin(origin);
   importFilter->SetSpacing(space);
@@ -74,7 +67,7 @@ readCorrectly(itk::OpenCVVideoIO::Pointer opencvIO, CvCapture * capture, FrameOf
 {
   bool ret = true;
   // Check meta data
-  for (unsigned int i = 0; i < ImageType::ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageType::ImageDimension; ++i)
   {
     if (opencvIO->GetSpacing(i) != 1.0)
     {
@@ -107,7 +100,7 @@ readCorrectly(itk::OpenCVVideoIO::Pointer opencvIO, CvCapture * capture, FrameOf
   cvCvtColor(cvFrameBGR, cvFrameRGB, CV_BGR2RGB);
 
   // Make sure buffers are same sized
-  if (cvFrameRGB->imageSize != (int)bufferSize)
+  if (cvFrameRGB->imageSize != static_cast<int>(bufferSize))
   {
     std::cerr << "Frame buffer sizes don't match. Got: " << bufferSize << ", Expected: " << cvFrameRGB->imageSize
               << std::endl;
@@ -226,18 +219,18 @@ test_OpenCVVideoIO(char *          input,
     ret = EXIT_FAILURE;
   }
 
-  // Test CanReadFile on non-existant file
-  std::string nonExistantFile = "Bad/Path/To/Nothing";
-  if (opencvIO->CanReadFile(nonExistantFile.c_str()))
+  // Test CanReadFile on non-existent file
+  std::string nonExistentFile = "Bad/Path/To/Nothing";
+  if (opencvIO->CanReadFile(nonExistentFile.c_str()))
   {
-    std::cerr << "Should have failed to open \"" << nonExistantFile << "\"" << std::endl;
+    std::cerr << "Should have failed to open \"" << nonExistentFile << '"' << std::endl;
     ret = EXIT_FAILURE;
   }
 
   // Test CanReadFile on non-video file
   if (opencvIO->CanReadFile(nonVideoInput))
   {
-    std::cerr << "Should have failed to open \"" << nonVideoInput << "\"" << std::endl;
+    std::cerr << "Should have failed to open \"" << nonVideoInput << '"' << std::endl;
     ret = EXIT_FAILURE;
   }
 
@@ -289,7 +282,7 @@ test_OpenCVVideoIO(char *          input,
   // Set up OpenCV capture
   CvCapture * capture = cvCaptureFromFile(opencvIO->GetFileName());
   // Loop through all frames
-  for (FrameOffsetType i = 0; i * opencvIO->GetIFrameInterval() < opencvIO->GetFrameTotal(); i++)
+  for (FrameOffsetType i = 0; i * opencvIO->GetIFrameInterval() < opencvIO->GetFrameTotal(); ++i)
   {
     if (!readCorrectly(opencvIO, capture, i * opencvIO->GetIFrameInterval()))
     {
@@ -387,7 +380,7 @@ test_OpenCVVideoIO(char *          input,
     {
       opencvIO->ReadImageInformation();
     }
-    catch (itk::ExceptionObject & e)
+    catch (const itk::ExceptionObject & e)
     {
       std::cerr << "Could not read information from the camera" << std::endl;
       std::cerr << "If a camera is present, this test requires it to be on with OpenCV 2" << std::endl;
@@ -404,7 +397,7 @@ test_OpenCVVideoIO(char *          input,
     {
       opencvIO->Read(reinterpret_cast<void *>(camBuffer));
     }
-    catch (itk::ExceptionObject & e)
+    catch (const itk::ExceptionObject & e)
     {
       std::cerr << "Could not read from the camera" << std::endl;
       std::cerr << e << std::endl;
@@ -416,7 +409,7 @@ test_OpenCVVideoIO(char *          input,
     delete[] camBuffer;
 
     // Write out the ITK image -- DEBUG
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetFileName(cameraOutput);
     writer->SetInput(cameraFrame);
     writer->Update();
@@ -444,13 +437,13 @@ test_OpenCVVideoIO(char *          input,
   std::vector<itk::SizeValueType> size;
   size.push_back(width);
   size.push_back(height);
-  opencvIO->SetWriterParameters(fps, size, fourCC, nChannels, itk::ImageIOBase::UCHAR);
+  opencvIO->SetWriterParameters(fps, size, fourCC, nChannels, itk::IOComponentEnum::UCHAR);
 
   // Make sure they set correctly
   if (opencvIO->GetFramesPerSecond() != fps || opencvIO->GetDimensions(0) != width ||
       opencvIO->GetDimensions(1) != height || opencvIO->GetNumberOfComponents() != nChannels)
   {
-    std::cerr << "Didn't set writer parmeters correctly" << std::endl;
+    std::cerr << "Didn't set writer parameters correctly" << std::endl;
     ret = EXIT_FAILURE;
   }
 
@@ -486,7 +479,7 @@ test_OpenCVVideoIO(char *          input,
   opencvIO2->SetFileName(input);
   opencvIO2->ReadImageInformation();
   // Loop through all frames to read with opencvIO2 and write with opencvIO
-  for (unsigned int i = 0; i * opencvIO2->GetIFrameInterval() < inNumFrames; i++)
+  for (unsigned int i = 0; i * opencvIO2->GetIFrameInterval() < inNumFrames; ++i)
   {
     // Set up a buffer to read to
     itk::SizeValueType bufferSizeT = opencvIO2->GetImageSizeInBytes();
@@ -531,9 +524,9 @@ itkOpenCVVideoIOTest(int argc, char * argv[])
 {
   if (argc != 9)
   {
-    std::cerr << "Usage: [Video Input] [Non-Video Input] [Video Output] [Webcam Output] "
-                 "[Width] [Height] [Num Frames] [FpS]"
-              << std::endl;
+    std::cerr
+      << "Usage: [Video Input] [Non-Video Input] [Video Output] [Webcam Output] [Width] [Height] [Num Frames] [FpS]"
+      << std::endl;
     return EXIT_FAILURE;
   }
 

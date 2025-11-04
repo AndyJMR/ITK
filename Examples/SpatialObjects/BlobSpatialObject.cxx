@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,7 +20,7 @@
 //
 // \index{itk::BlobSpatialObject}
 //
-// \doxygen{BlobSpatialObject} defines an N-dimensional blob.
+// \doxygen{BlobSpatialObject} defines an n-dimensional blob.
 // This class derives from \doxygen{itkPointBasedSpatialObject}.  A blob
 // is defined as a list of points which compose the object.
 //
@@ -79,7 +79,7 @@ main(int, char *[])
   // Software Guide : BeginCodeSnippet
   BlobType::BlobPointListType list;
 
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     BlobPointType p;
     PointType     pnt;
@@ -98,15 +98,15 @@ main(int, char *[])
   // Software Guide : BeginLatex
   //
   // Next, we create the blob and set its name using the \code{SetName()}
-  // function. We also set its Identification number with \code{SetId()} and we
-  // add the list of points previously created and call \code{Update()} so that
-  // the object can update its transforms, bounding boxes, and other cached
-  // convenience member variables.
+  // function. We also set its Identification number with \code{SetId()} and
+  // we add the list of points previously created and call \code{Update()} so
+  // that the object can update its transforms, bounding boxes, and other
+  // cached convenience member variables.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  BlobPointer blob = BlobType::New();
+  const BlobPointer blob = BlobType::New();
   blob->GetProperty().SetName("My Blob");
   blob->SetId(1);
   blob->SetPoints(list);
@@ -121,7 +121,7 @@ main(int, char *[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  BlobType::BlobPointListType pointList = blob->GetPoints();
+  const BlobType::BlobPointListType pointList = blob->GetPoints();
   std::cout << "The blob contains " << pointList.size();
   std::cout << " points" << std::endl;
   // Software Guide : EndCodeSnippet
@@ -133,23 +133,21 @@ main(int, char *[])
   // \code{GetPositionInWorldSpace()} and \code{GetColor()} functions return
   // respectively the position and the color of the point.
   //
-  // \code{GetPositionInWorldSpace()} applies the \code{ObjectToParentTransform}s
-  // of all of the parent objects to this point.   Since this object has no
-  // parents
-  // and since this object's \code{ObjectToParentTransform} is the identify
-  // transform
-  // (by default), these world space positions are the same as the object space
-  // positions that were set.
+  // \code{GetPositionInWorldSpace()} applies the
+  // \code{ObjectToParentTransform}s of all of the parent objects to this
+  // point.   Since this object has no parents and since this object's
+  // \code{ObjectToParentTransform} is the identify transform (by default),
+  // these world space positions are the same as the object space positions
+  // that were set.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  BlobType::BlobPointListType::const_iterator it = blob->GetPoints().begin();
-  while (it != blob->GetPoints().end())
+  for (auto & currentPoint : blob->GetPoints())
   {
-    std::cout << "Position = " << (*it).GetPositionInWorldSpace() << std::endl;
-    std::cout << "Color = " << (*it).GetColor() << std::endl;
-    ++it;
+    std::cout << "Position = " << currentPoint.GetPositionInWorldSpace()
+              << std::endl;
+    std::cout << "Color = " << currentPoint.GetColor() << std::endl;
   }
   // Software Guide : EndCodeSnippet
 

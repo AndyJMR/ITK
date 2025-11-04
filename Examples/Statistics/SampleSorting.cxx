@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -140,7 +140,7 @@ main()
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
 
   MeasurementVectorType mv;
   for (unsigned int i = 5; i > 0; --i)
@@ -163,7 +163,7 @@ main()
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  SubsampleType::Pointer subsample = SubsampleType::New();
+  auto subsample = SubsampleType::New();
   subsample->SetSample(sample);
   initializeSubsample(subsample, sample);
   printSubsample(subsample, "Unsorted");
@@ -190,7 +190,7 @@ main()
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  int activeDimension = 0;
+  constexpr int activeDimension = 0;
   itk::Statistics::Algorithm::InsertSort<SubsampleType>(
     subsample, activeDimension, 0, subsample->Size());
   printSubsample(subsample, "InsertSort");
@@ -217,9 +217,9 @@ main()
   // The introspective sort algorithm needs an additional argument that
   // specifies when to stop the introspective sort loop and sort the fragment
   // of the sample using the heap sort algorithm. Since we set the threshold
-  // value as \code{16}, when the sort loop reach the point where the number of
-  // measurement vectors in a sort loop is not greater than \code{16}, it will
-  // sort that fragment using the insert sort algorithm.
+  // value as \code{16}, when the sort loop reach the point where the number
+  // of measurement vectors in a sort loop is not greater than \code{16}, it
+  // will sort that fragment using the insert sort algorithm.
   //
   // Software Guide : EndLatex
 
@@ -243,9 +243,13 @@ main()
 
   // Software Guide : BeginCodeSnippet
   initializeSubsample(subsample, sample);
-  SubsampleType::MeasurementType median =
-    itk::Statistics::Algorithm::QuickSelect<SubsampleType>(
-      subsample, activeDimension, 0, subsample->Size(), subsample->Size() / 2);
+  const SubsampleType::MeasurementType median =
+    itk::Statistics::Algorithm::QuickSelect<SubsampleType>(subsample,
+                                                           activeDimension,
+                                                           0,
+                                                           subsample->Size(),
+                                                           subsample->Size() /
+                                                             2);
   std::cout << std::endl;
   std::cout << "Quick Select: median = " << median << std::endl;
   // Software Guide : EndCodeSnippet

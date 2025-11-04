@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,9 +24,7 @@
 
 #include <vector>
 
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 /** \class ListSample
  *  \brief This class is the native implementation of the a Sample with an STL container
@@ -51,7 +49,7 @@ template <typename TMeasurementVector>
 class ITK_TEMPLATE_EXPORT ListSample : public Sample<TMeasurementVector>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ListSample);
+  ITK_DISALLOW_COPY_AND_MOVE(ListSample);
 
   /** Standard class type alias. */
   using Self = ListSample;
@@ -59,19 +57,19 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Standard macros */
-  itkTypeMacro(ListSample, Sample);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ListSample);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
   /** Typedefs inherited from the superclass */
-  using MeasurementVectorType = typename Superclass::MeasurementVectorType;
-  using MeasurementVectorSizeType = typename Superclass::MeasurementVectorSizeType;
-  using MeasurementType = typename Superclass::MeasurementType;
-  using AbsoluteFrequencyType = typename Superclass::AbsoluteFrequencyType;
-  using TotalAbsoluteFrequencyType = typename Superclass::TotalAbsoluteFrequencyType;
-  using InstanceIdentifier = typename Superclass::InstanceIdentifier;
+  using typename Superclass::MeasurementVectorType;
+  using typename Superclass::MeasurementVectorSizeType;
+  using typename Superclass::MeasurementType;
+  using typename Superclass::AbsoluteFrequencyType;
+  using typename Superclass::TotalAbsoluteFrequencyType;
+  using typename Superclass::InstanceIdentifier;
 
   /** Value type of a measurement (component of the measurement
    * vector) */
@@ -81,7 +79,7 @@ public:
   using InternalDataContainerType = std::vector<MeasurementVectorType>;
 
   /** Resize the container. Using Resize() and then SetMeasurementVector() is
-   * about nine times faster than usign PushBack() continuously. Which means that
+   * about nine times faster than using PushBack() continuously. Which means that
    * whenever the total number of Measurement vectors is known, the users
    * should prefer calling Resize() first and then set the values by calling
    * SetMeasurementVector(). On the other hand, if the number of measurement
@@ -105,20 +103,20 @@ public:
   /** Get the measurement associated with the specified
    * InstanceIdentifier */
   const MeasurementVectorType &
-  GetMeasurementVector(InstanceIdentifier id) const override;
+  GetMeasurementVector(InstanceIdentifier instanceId) const override;
 
   /** Set a component a measurement to a particular value. */
   void
-  SetMeasurement(InstanceIdentifier id, unsigned int dim, const MeasurementType & value);
+  SetMeasurement(InstanceIdentifier instanceId, unsigned int dim, const MeasurementType & value);
 
   /** Replace a measurement with a different measurement */
   void
-  SetMeasurementVector(InstanceIdentifier id, const MeasurementVectorType & mv);
+  SetMeasurementVector(InstanceIdentifier instanceId, const MeasurementVectorType & mv);
 
   /** Get the frequency of a measurement. Returns 1 if the measurement
    * exist. */
   AbsoluteFrequencyType
-  GetFrequency(InstanceIdentifier id) const override;
+  GetFrequency(InstanceIdentifier instanceId) const override;
 
   /** Get the total frequency of the sample.  This is equivalent to
    * the size of the sample. */
@@ -141,32 +139,28 @@ public:
     ConstIterator(const ListSample * sample) { *this = sample->Begin(); }
 
     ConstIterator(const ConstIterator & iter)
-    {
-      m_Iter = iter.m_Iter;
-      m_InstanceIdentifier = iter.m_InstanceIdentifier;
-    }
+      : m_Iter(iter.m_Iter)
+      , m_InstanceIdentifier(iter.m_InstanceIdentifier)
+    {}
+
+    ConstIterator() = delete;
 
     ConstIterator &
-    operator=(const ConstIterator & iter)
-    {
-      m_Iter = iter.m_Iter;
-      m_InstanceIdentifier = iter.m_InstanceIdentifier;
-      return *this;
-    }
+    operator=(const ConstIterator & iter) = default;
 
-    AbsoluteFrequencyType
+    [[nodiscard]] AbsoluteFrequencyType
     GetFrequency() const
     {
       return 1;
     }
 
-    const MeasurementVectorType &
+    [[nodiscard]] const MeasurementVectorType &
     GetMeasurementVector() const
     {
       return static_cast<const MeasurementVectorType &>(*m_Iter);
     }
 
-    InstanceIdentifier
+    [[nodiscard]] InstanceIdentifier
     GetInstanceIdentifier() const
     {
       return m_InstanceIdentifier;
@@ -181,27 +175,21 @@ public:
     }
 
     bool
-    operator!=(const ConstIterator & it)
+    operator==(const ConstIterator & it) const
     {
-      return (m_Iter != it.m_Iter);
+      return m_Iter == it.m_Iter;
     }
 
-    bool
-    operator==(const ConstIterator & it)
-    {
-      return (m_Iter == it.m_Iter);
-    }
+    ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(ConstIterator);
 
   protected:
     // This method should only be available to the ListSample class
     ConstIterator(typename InternalDataContainerType::const_iterator iter, InstanceIdentifier iid)
-    {
-      m_Iter = iter;
-      m_InstanceIdentifier = iid;
-    }
+      : m_Iter(iter)
+      , m_InstanceIdentifier(iid)
+    {}
 
   private:
-    ConstIterator() = delete;
     using InternalIterator = typename InternalDataContainerType::const_iterator;
     InternalIterator   m_Iter;
     InstanceIdentifier m_InstanceIdentifier;
@@ -216,6 +204,13 @@ public:
     friend class ListSample;
 
   public:
+    Iterator() = delete;
+    Iterator(const Self * sample) = delete;
+    Iterator(typename InternalDataContainerType::const_iterator iter, InstanceIdentifier iid) = delete;
+    Iterator(const ConstIterator & it) = delete;
+    ConstIterator &
+    operator=(const ConstIterator & it) = delete;
+
     Iterator(Self * sample)
       : ConstIterator(sample)
     {}
@@ -235,23 +230,13 @@ public:
     Iterator(typename InternalDataContainerType::iterator iter, InstanceIdentifier iid)
       : ConstIterator(iter, iid)
     {}
-
-  private:
-    // To ensure const-correctness these method must not be in the public API.
-    // The are purposly not implemented, since they should never be called.
-    Iterator() = delete;
-    Iterator(const Self * sample) = delete;
-    Iterator(typename InternalDataContainerType::const_iterator iter, InstanceIdentifier iid) = delete;
-    Iterator(const ConstIterator & it) = delete;
-    ConstIterator &
-    operator=(const ConstIterator & it) = delete;
   };
 
   /** returns an iterator that points to the beginning of the container */
   Iterator
   Begin()
   {
-    Iterator iter(m_InternalContainer.begin(), 0);
+    const Iterator iter(m_InternalContainer.begin(), 0);
 
     return iter;
   }
@@ -260,7 +245,7 @@ public:
   Iterator
   End()
   {
-    Iterator iter(m_InternalContainer.end(), static_cast<InstanceIdentifier>(m_InternalContainer.size()));
+    const Iterator iter(m_InternalContainer.end(), static_cast<InstanceIdentifier>(m_InternalContainer.size()));
 
     return iter;
   }
@@ -269,7 +254,7 @@ public:
   ConstIterator
   Begin() const
   {
-    ConstIterator iter(m_InternalContainer.begin(), 0);
+    const ConstIterator iter(m_InternalContainer.begin(), 0);
 
     return iter;
   }
@@ -278,7 +263,7 @@ public:
   ConstIterator
   End() const
   {
-    ConstIterator iter(m_InternalContainer.end(), static_cast<InstanceIdentifier>(m_InternalContainer.size()));
+    const ConstIterator iter(m_InternalContainer.end(), static_cast<InstanceIdentifier>(m_InternalContainer.size()));
 
     return iter;
   }
@@ -290,10 +275,9 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  InternalDataContainerType m_InternalContainer;
+  InternalDataContainerType m_InternalContainer{};
 };
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkListSample.hxx"

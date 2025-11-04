@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,9 +26,8 @@ namespace itk
 /** \class MeanProjectionImageFilter
  * \brief Mean projection
  *
- * This class was contributed to the Insight Journal by Gaetan Lehmann.
- * The original paper can be found at
- *   https://hdl.handle.net/1926/164
+ * This class was contributed to the Insight Journal by Gaetan Lehmann
+ * \cite Lehmann_2006_a.
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction,
  * INRA de Jouy-en-Josas, France.
@@ -51,14 +50,16 @@ class MeanAccumulator
 public:
   using RealType = typename NumericTraits<TInputPixel>::RealType;
 
-  MeanAccumulator(SizeValueType size) { m_Size = size; }
+  MeanAccumulator(SizeValueType size)
+    : m_Size(size)
+  {}
 
-  ~MeanAccumulator() { m_Size = NumericTraits<SizeValueType>::ZeroValue(); }
+  ~MeanAccumulator() { m_Size = SizeValueType{}; }
 
   inline void
   Initialize()
   {
-    m_Sum = NumericTraits<TAccumulate>::ZeroValue();
+    m_Sum = TAccumulate{};
   }
 
   inline void
@@ -87,7 +88,7 @@ class MeanProjectionImageFilter
                                  Functor::MeanAccumulator<typename TInputImage::PixelType, TAccumulate>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MeanProjectionImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MeanProjectionImageFilter);
 
   using Self = MeanProjectionImageFilter;
   using Superclass = ProjectionImageFilter<TInputImage,
@@ -103,20 +104,16 @@ public:
   using OutputImageType = TOutputImage;
   using OutputPixelType = typename OutputImageType::PixelType;
 
-  /** Runtime information support. */
-  itkTypeMacro(MeanProjectionImageFilter, ProjectionImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MeanProjectionImageFilter);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputPixelToOutputPixelTypeGreaterAdditiveOperatorCheck,
                   (Concept::AdditiveOperators<OutputPixelType, InputPixelType, OutputPixelType>));
 
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputPixelType>));
-  // End concept checking
-#endif
 
 protected:
   MeanProjectionImageFilter() = default;

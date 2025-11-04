@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -40,7 +40,7 @@ class ITK_TEMPLATE_EXPORT GPUUnaryFunctorImageFilter
   : public GPUInPlaceImageFilter<TInputImage, TOutputImage, TParentImageFilter>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GPUUnaryFunctorImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(GPUUnaryFunctorImageFilter);
 
   /** Standard class type aliases. */
   using Self = GPUUnaryFunctorImageFilter;
@@ -52,8 +52,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GPUUnaryFunctorImageFilter, GPUInPlaceImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GPUUnaryFunctorImageFilter);
 
   /** Some type alias. */
   using FunctorType = TFunction;
@@ -68,11 +68,13 @@ public:
   using OutputImageRegionType = typename OutputImageType::RegionType;
   using OutputImagePixelType = typename OutputImageType::PixelType;
 
+#if !defined(ITK_WRAPPING_PARSER)
   FunctorType &
   GetFunctor()
   {
     return m_Functor;
   }
+
   const FunctorType &
   GetFunctor() const
   {
@@ -89,10 +91,11 @@ public:
       this->Modified();
     }
   }
+#endif // !defined( ITK_WRAPPING_PARSER )
 
 protected:
-  GPUUnaryFunctorImageFilter() {}
-  ~GPUUnaryFunctorImageFilter() override {}
+  GPUUnaryFunctorImageFilter() = default;
+  ~GPUUnaryFunctorImageFilter() override = default;
 
   void
   GenerateOutputInformation() override;
@@ -102,10 +105,10 @@ protected:
 
   /** GPU kernel handle is defined here instead of in the child class
    * because GPUGenerateData() in this base class is used. */
-  int m_UnaryFunctorImageFilterGPUKernelHandle;
+  int m_UnaryFunctorImageFilterGPUKernelHandle{};
 
 private:
-  FunctorType m_Functor;
+  FunctorType m_Functor{};
 };
 
 } // end of namespace itk

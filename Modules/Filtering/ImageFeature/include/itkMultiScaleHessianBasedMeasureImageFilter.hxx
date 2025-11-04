@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,17 +18,15 @@
 #ifndef itkMultiScaleHessianBasedMeasureImageFilter_hxx
 #define itkMultiScaleHessianBasedMeasureImageFilter_hxx
 
-#include "itkMultiScaleHessianBasedMeasureImageFilter.h"
 #include "itkImageRegionIterator.h"
 #include "itkMath.h"
 
 /*
  *
  * This code was contributed in the Insight Journal paper:
- * "Efficient implementation of kernel filtering"
- * by Beare R., Lehmann G
- * https://hdl.handle.net/1926/576
- * http://www.insight-journal.org/browse/publication/175
+ * "Generalizing vesselness with respect to dimensionality and shape"
+ * by Antiga L.
+ * https://doi.org/10.54294/urgadx
  *
  */
 
@@ -38,26 +36,18 @@ namespace itk
 template <typename TInputImage, typename THessianImage, typename TOutputImage>
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::
   MultiScaleHessianBasedMeasureImageFilter()
+  : m_NonNegativeHessianBasedMeasure(true)
+  , m_SigmaMinimum(0.2)
+  , m_SigmaMaximum(2.0)
+  , m_NumberOfSigmaSteps(10)
+  , m_SigmaStepMethod(Self::SigmaStepMethodEnum::LogarithmicSigmaSteps)
+  , m_HessianToMeasureFilter(nullptr)
+  , m_HessianFilter(HessianFilterType::New())
+  , m_UpdateBuffer(UpdateBufferType::New())
+
 {
-  m_NonNegativeHessianBasedMeasure = true;
-
-  m_SigmaMinimum = 0.2;
-  m_SigmaMaximum = 2.0;
-
-  m_NumberOfSigmaSteps = 10;
-  m_SigmaStepMethod = Self::LogarithmicSigmaSteps;
-
-  m_HessianFilter = HessianFilterType::New();
-  m_HessianToMeasureFilter = nullptr;
-
-  // Instantiate Update buffer
-  m_UpdateBuffer = UpdateBufferType::New();
-
-  m_GenerateScalesOutput = false;
-  m_GenerateHessianOutput = false;
-
-  typename ScalesImageType::Pointer  scalesImage = ScalesImageType::New();
-  typename HessianImageType::Pointer hessianImage = HessianImageType::New();
+  auto scalesImage = ScalesImageType::New();
+  auto hessianImage = HessianImageType::New();
   this->ProcessObject::SetNumberOfRequiredOutputs(3);
   this->ProcessObject::SetNthOutput(1, scalesImage.GetPointer());
   this->ProcessObject::SetNthOutput(2, hessianImage.GetPointer());
@@ -76,9 +66,9 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
 
 
 template <typename TInputImage, typename THessianImage, typename TOutputImage>
-typename MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::DataObjectPointer
+auto
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::MakeOutput(
-  DataObjectPointerArraySizeType idx)
+  DataObjectPointerArraySizeType idx) -> DataObjectPointer
 {
   if (idx == 1)
   {
@@ -99,7 +89,7 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
   /* The update buffer looks just like the output and holds the best response
      in the  objectness measure */
 
-  typename TOutputImage::Pointer output = this->GetOutput();
+  const typename TOutputImage::Pointer output = this->GetOutput();
 
   // this copies meta data describing the output such as origin,
   // spacing and the largest region
@@ -113,7 +103,7 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
   // just to be sure. Thanks to Hauke Heibel.
   if (m_NonNegativeHessianBasedMeasure)
   {
-    m_UpdateBuffer->FillBuffer(itk::NumericTraits<BufferValueType>::ZeroValue());
+    m_UpdateBuffer->FillBuffer(BufferValueType{});
   }
   else
   {
@@ -132,21 +122,21 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
 
   if (m_HessianToMeasureFilter.IsNull())
   {
-    itkExceptionMacro(" HessianToMeasure filter is not set. Use SetHessianToMeasureFilter() ");
+    itkExceptionStringMacro(" HessianToMeasure filter is not set. Use SetHessianToMeasureFilter() ");
   }
 
   if (m_GenerateScalesOutput)
   {
-    typename ScalesImageType::Pointer scalesImage = dynamic_cast<ScalesImageType *>(this->ProcessObject::GetOutput(1));
+    const typename ScalesImageType::Pointer scalesImage =
+      dynamic_cast<ScalesImageType *>(this->ProcessObject::GetOutput(1));
 
     scalesImage->SetBufferedRegion(scalesImage->GetRequestedRegion());
-    scalesImage->Allocate(true); // initialize
-                                 // buffer to zero
+    scalesImage->AllocateInitialized();
   }
 
   if (m_GenerateHessianOutput)
   {
-    typename HessianImageType::Pointer hessianImage =
+    const typename HessianImageType::Pointer hessianImage =
       dynamic_cast<HessianImageType *>(this->ProcessObject::GetOutput(2));
 
     hessianImage->SetBufferedRegion(hessianImage->GetRequestedRegion());
@@ -155,14 +145,14 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
     // construction.
     // No strict need of filling the buffer, but we do it explicitly here to
     // make sure.
-    typename HessianImageType::PixelType zeroTensor(0.0);
+    const typename HessianImageType::PixelType zeroTensor(0.0);
     hessianImage->FillBuffer(zeroTensor);
   }
 
   // Allocate the buffer
   AllocateUpdateBuffer();
 
-  typename InputImageType::ConstPointer input = this->GetInput();
+  const typename InputImageType::ConstPointer input = this->GetInput();
 
   this->m_HessianFilter->SetInput(input);
 
@@ -170,7 +160,7 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
 
   // Create a process accumulator for tracking the progress of this
   // minipipeline
-  ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
   progress->SetMiniPipelineFilter(this);
 
   // prevent a divide by zero
@@ -184,7 +174,7 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
   {
     const double sigma = this->ComputeSigmaValue(scaleLevel);
 
-    itkDebugMacro(<< "Computing measure for scale with sigma = " << sigma);
+    itkDebugMacro("Computing measure for scale with sigma = " << sigma);
 
     m_HessianFilter->SetSigma(sigma);
 
@@ -198,12 +188,10 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
   // Write out the best response to the output image
   // we can assume that the meta-data should match between these two
   // image, therefore we iterate over the desired output region
-  OutputRegionType                      outputRegion = this->GetOutput()->GetBufferedRegion();
+  const OutputRegionType                outputRegion = this->GetOutput()->GetBufferedRegion();
   ImageRegionIterator<UpdateBufferType> it(m_UpdateBuffer, outputRegion);
-  it.GoToBegin();
 
   ImageRegionIterator<TOutputImage> oit(this->GetOutput(), outputRegion);
-  oit.GoToBegin();
 
   while (!oit.IsAtEnd())
   {
@@ -222,17 +210,18 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
 {
   // the meta-data should match between these images, therefore we
   // iterate over the desired output region
-  OutputRegionType outputRegion = this->GetOutput()->GetBufferedRegion();
+  const OutputRegionType outputRegion = this->GetOutput()->GetBufferedRegion();
 
   ImageRegionIterator<UpdateBufferType> oit(m_UpdateBuffer, outputRegion);
 
-  typename ScalesImageType::Pointer    scalesImage = static_cast<ScalesImageType *>(this->ProcessObject::GetOutput(1));
+  const typename ScalesImageType::Pointer scalesImage =
+    static_cast<ScalesImageType *>(this->ProcessObject::GetOutput(1));
   ImageRegionIterator<ScalesImageType> osit;
 
-  typename HessianImageType::Pointer hessianImage = static_cast<HessianImageType *>(this->ProcessObject::GetOutput(2));
+  const typename HessianImageType::Pointer hessianImage =
+    static_cast<HessianImageType *>(this->ProcessObject::GetOutput(2));
   ImageRegionIterator<HessianImageType> ohit;
 
-  oit.GoToBegin();
   if (m_GenerateScalesOutput)
   {
     osit = ImageRegionIterator<ScalesImageType>(scalesImage, outputRegion);
@@ -248,9 +237,6 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
 
   ImageRegionIterator<HessianToMeasureOutputImageType> it(m_HessianToMeasureFilter->GetOutput(), outputRegion);
   ImageRegionIterator<HessianImageType>                hit(m_HessianFilter->GetOutput(), outputRegion);
-
-  it.GoToBegin();
-  hit.GoToBegin();
 
   while (!oit.IsAtEnd())
   {
@@ -285,22 +271,21 @@ template <typename TInputImage, typename THessianImage, typename TOutputImage>
 double
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::ComputeSigmaValue(int scaleLevel)
 {
-  double sigmaValue;
-
   if (m_NumberOfSigmaSteps < 2)
   {
     return m_SigmaMinimum;
   }
 
+  double sigmaValue = NAN;
   switch (m_SigmaStepMethod)
   {
-    case Self::EquispacedSigmaSteps:
+    case Self::SigmaStepMethodEnum::EquispacedSigmaSteps:
     {
       const double stepSize = std::max(1e-10, (m_SigmaMaximum - m_SigmaMinimum) / (m_NumberOfSigmaSteps - 1));
       sigmaValue = m_SigmaMinimum + stepSize * scaleLevel;
       break;
     }
-    case Self::LogarithmicSigmaSteps:
+    case Self::SigmaStepMethodEnum::LogarithmicSigmaSteps:
     {
       const double stepSize =
         std::max(1e-10, (std::log(m_SigmaMaximum) - std::log(m_SigmaMinimum)) / (m_NumberOfSigmaSteps - 1));
@@ -320,7 +305,7 @@ template <typename TInputImage, typename THessianImage, typename TOutputImage>
 void
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::SetSigmaStepMethodToEquispaced()
 {
-  this->SetSigmaStepMethod(Self::EquispacedSigmaSteps);
+  this->SetSigmaStepMethod(Self::SigmaStepMethodEnum::EquispacedSigmaSteps);
 }
 
 
@@ -328,15 +313,16 @@ template <typename TInputImage, typename THessianImage, typename TOutputImage>
 void
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::SetSigmaStepMethodToLogarithmic()
 {
-  this->SetSigmaStepMethod(Self::LogarithmicSigmaSteps);
+  this->SetSigmaStepMethod(Self::SigmaStepMethodEnum::LogarithmicSigmaSteps);
 }
 
 
 /** Get the image containing the Hessian at which each pixel gave the
  * best response */
 template <typename TInputImage, typename THessianImage, typename TOutputImage>
-const typename MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::HessianImageType *
+auto
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::GetHessianOutput() const
+  -> const HessianImageType *
 {
   return static_cast<const HessianImageType *>(this->ProcessObject::GetOutput(2));
 }
@@ -345,8 +331,9 @@ MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImag
 /** Get the image containing the scales at which each pixel gave the
  * best response */
 template <typename TInputImage, typename THessianImage, typename TOutputImage>
-const typename MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::ScalesImageType *
+auto
 MultiScaleHessianBasedMeasureImageFilter<TInputImage, THessianImage, TOutputImage>::GetScalesOutput() const
+  -> const ScalesImageType *
 {
   return static_cast<const ScalesImageType *>(this->ProcessObject::GetOutput(1));
 }

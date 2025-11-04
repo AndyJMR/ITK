@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@
 namespace itk
 {
 VideoIOBase::Pointer
-VideoIOFactory::CreateVideoIO(IOModeType mode, const char * arg)
+VideoIOFactory::CreateVideoIO(IOModeEnum mode, const char * arg)
 {
   std::list<VideoIOBase::Pointer> possibleVideoIO;
   for (auto & allobject : ObjectFactoryBase::CreateAllInstance("itkVideoIOBase"))
@@ -38,9 +38,7 @@ VideoIOFactory::CreateVideoIO(IOModeType mode, const char * arg)
     }
     else
     {
-      itkSpecializedMessageExceptionMacro(ExceptionObject,
-                                          "VideoIO factory did not return "
-                                          "a VideoIOBase");
+      itkGenericExceptionMacro("VideoIO factory did not return a VideoIOBase");
     }
   }
 
@@ -48,7 +46,7 @@ VideoIOFactory::CreateVideoIO(IOModeType mode, const char * arg)
   {
 
     // Check file readability if reading from file
-    if (mode == IOModeType::ReadFileMode)
+    if (mode == IOModeEnum::ReadFileMode)
     {
       if (j->CanReadFile(arg))
       {
@@ -57,9 +55,9 @@ VideoIOFactory::CreateVideoIO(IOModeType mode, const char * arg)
     }
 
     // Check camera readability if reading from camera
-    else if (mode == IOModeType::ReadCameraMode)
+    else if (mode == IOModeEnum::ReadCameraMode)
     {
-      int cameraIndex = std::stoi(arg);
+      const int cameraIndex = std::stoi(arg);
       if (j->CanReadCamera(cameraIndex))
       {
         return j;
@@ -67,7 +65,7 @@ VideoIOFactory::CreateVideoIO(IOModeType mode, const char * arg)
     }
 
     // Check file writability if writing
-    else if (mode == IOModeType::WriteMode)
+    else if (mode == IOModeEnum::WriteMode)
     {
       if (j->CanWriteFile(arg))
       {
@@ -79,25 +77,23 @@ VideoIOFactory::CreateVideoIO(IOModeType mode, const char * arg)
   // Didn't find a usable VideoIO
   return nullptr;
 }
-/** Print Enumerations */
+
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const VideoIOFactory::IOModeType value)
+operator<<(std::ostream & out, const VideoIOFactoryEnums::IOMode value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case VideoIOFactory::IOModeType::ReadFileMode:
-      s = "VideoIOFactory::IOModeType::ReadFileMode";
-      break;
-    case VideoIOFactory::IOModeType::ReadCameraMode:
-      s = "VideoIOFactory::IOModeType::ReadCameraMode";
-      break;
-    case VideoIOFactory::IOModeType::WriteMode:
-      s = "VideoIOFactory::IOModeType::WriteMode";
-      break;
-    default:
-      s = "INVALID VALUE FOR VideoIOFactory::IOModeType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case VideoIOFactoryEnums::IOMode::ReadFileMode:
+        return "itk::VideoIOFactoryEnums::IOMode::ReadFileMode";
+      case VideoIOFactoryEnums::IOMode::ReadCameraMode:
+        return "itk::VideoIOFactoryEnums::IOMode::ReadCameraMode";
+      case VideoIOFactoryEnums::IOMode::WriteMode:
+        return "itk::VideoIOFactoryEnums::IOMode::WriteMode";
+      default:
+        return "INVALID VALUE FOR itk::VideoIOFactoryEnums::IOMode";
+    }
+  }();
 }
 } // end namespace itk

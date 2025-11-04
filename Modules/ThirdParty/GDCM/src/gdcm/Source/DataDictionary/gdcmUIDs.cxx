@@ -16,7 +16,7 @@
 
 =========================================================================*/
 #include "gdcmUIDs.h"
-#include <string.h> // strcmp
+#include <cstring> // strcmp
 
 namespace gdcm
 {
@@ -454,7 +454,7 @@ namespace gdcm
 {"1.2.840.113619.4.30","GE Advance (PET) Raw Data Storage" },
 {"2.16.840.1.113709.1.5.1","GEPACS_PRIVATE_IMS_INFO Storage" },
 {"2.16.840.1.113709.1.2.2","COMPRESS_EXPRESS TRANSFER SYNTAX" },
-{"1.2.840.113543.6.6.1.3.10002","Unregistred (?) Philips3D" },
+{"1.2.840.113543.6.6.1.3.10002","Unregistered (?) Philips3D" },
 {"1.2.392.200036.9116.7.8.1.1.1","Toshiba Private Data Storage" },
 // business.fujifilm.co.uk/medical/downloads/DICOM_xg1.pdf
 {"1.2.392.200036.9125.1.1.2","Fuji Private CR Image Storage"},
@@ -490,6 +490,7 @@ namespace gdcm
 {"1.2.840.113619.5.2","Implicit VR Big Endian DLX (G.E Private)"},
 // DICOM_Conformance_Statement_GEMINI_R3.5_R3.6.pdf
 {"1.3.46.670589.33.1.4.1","CT-private-ELE"},
+{"1.2.392.200036.9125.1.1.4","Fuji Private Mammo CR Image Storage"},
 //
 //
 //
@@ -510,8 +511,8 @@ const char * const * UIDs::GetTransferSyntaxString(unsigned int ts)
 {
   if( ts > 0 && ts <= UIDs::GetNumberOfTransferSyntaxStrings() ) return TransferSyntaxStrings[ts];
   // else return the {0x0, 0x0} sentinel (begin or end)
-  assert( *TransferSyntaxStrings[ UIDs::GetNumberOfTransferSyntaxStrings() + 1 ] == 0 );
-  assert( *TransferSyntaxStrings[ 0 ] == 0 );
+  gdcm_assert( *TransferSyntaxStrings[ UIDs::GetNumberOfTransferSyntaxStrings() + 1 ] == nullptr );
+  gdcm_assert( *TransferSyntaxStrings[ 0 ] == nullptr );
   return TransferSyntaxStrings[ UIDs::GetNumberOfTransferSyntaxStrings() + 1 ];
 }
 
@@ -552,11 +553,11 @@ bool UIDs::SetFromUID(const char *str)
   if( p )
     {
     TSField = TSType(i);
-    assert( TSField != (TSType)0 );
+    gdcm_assert( TSField != (TSType)0 );
     return true;
     }
 
-  assert( TSField == (TSType)0 );
+  gdcm_assert( TSField == (TSType)0 );
   return false;
 }
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,7 +29,7 @@ itkShapedFloodFilledImageFunctionConditionalConstIteratorTest3(int, char *[])
 {
   try
   {
-    constexpr unsigned int ImageDimension = 3;
+    constexpr unsigned int ImageDimension{ 3 };
     using PixelType = unsigned char;
 
     using ImageType = itk::Image<PixelType, ImageDimension>;
@@ -51,10 +51,9 @@ itkShapedFloodFilledImageFunctionConditionalConstIteratorTest3(int, char *[])
     region.SetIndex(1, 0);
     region.SetIndex(2, 0);
 
-    ImageType::Pointer inputImage = ImageType::New();
+    auto inputImage = ImageType::New();
     inputImage->SetRegions(region);
-    inputImage->Allocate(true); // initialize
-                                // buffer to zero
+    inputImage->AllocateInitialized();
 
     itk::ImageLinearIteratorWithIndex<ImageType> it(inputImage, region);
 
@@ -90,7 +89,7 @@ itkShapedFloodFilledImageFunctionConditionalConstIteratorTest3(int, char *[])
       }
     }
 
-    FunctionType::Pointer function = FunctionType::New();
+    auto function = FunctionType::New();
 
     function->SetInputImage(inputImage);
     function->ThresholdAbove(1); // >= 1
@@ -113,7 +112,7 @@ itkShapedFloodFilledImageFunctionConditionalConstIteratorTest3(int, char *[])
       return EXIT_FAILURE;
     }
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     e.Print(std::cerr);
     return EXIT_FAILURE;

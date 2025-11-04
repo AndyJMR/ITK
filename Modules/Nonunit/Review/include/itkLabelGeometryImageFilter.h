@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -64,8 +64,12 @@ namespace itk
  *  This filter was contributed in the Insight Journal paper:
  *  "A Label Geometry Image Filter for Multiple Object Measurement"
  *  by Padfield D., Miller J
- *  http://www.insight-journal.org/browse/publication/301
- *  https://hdl.handle.net/1926/1493
+ *  https://doi.org/10.54294/saa3nn
+ *
+ * This class contains computational inefficiencies and bugs such as some attributes are not computed with respect to
+ * image geometry, consider using these supported alternatives:
+ * \sa LabelStatisticsImageFilter
+ * \sa LabelImageToShapeLabelMapFilter
  *
  * \ingroup ITKReview
  *
@@ -74,10 +78,14 @@ namespace itk
  * \endsphinx
  */
 template <typename TLabelImage, typename TIntensityImage = TLabelImage>
-class ITK_TEMPLATE_EXPORT LabelGeometryImageFilter : public ImageToImageFilter<TLabelImage, TIntensityImage>
+class ITK_TEMPLATE_EXPORT
+#if !defined(ITK_LEGACY_SILENT)
+  [[deprecated("This class contains known computational bugs. See class documentation for details.")]]
+#endif
+  LabelGeometryImageFilter : public ImageToImageFilter<TLabelImage, TIntensityImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(LabelGeometryImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(LabelGeometryImageFilter);
 
   /** Standard Self type alias */
   using Self = LabelGeometryImageFilter;
@@ -88,8 +96,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(LabelGeometryImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LabelGeometryImageFilter);
 
   /** Image related type alias. */
   using IntensityImageType = TIntensityImage;
@@ -155,11 +163,10 @@ public:
   public:
     // default constructor
     LabelGeometry()
+      : m_Label(0)
+      , m_Sum(RealType{})
     {
       // initialized to the default values
-      this->m_Label = 0;
-      this->m_Sum = NumericTraits<RealType>::ZeroValue();
-
       const unsigned int imageDimension = Self::ImageDimension;
 
       // m_BoundingBox.resize(imageDimension*2);
@@ -185,9 +192,8 @@ public:
       m_Eccentricity = 1;
       m_Elongation = 1;
       m_Orientation = 0;
-      LabelPointType emptyPoint;
-      emptyPoint.Fill(0);
-      unsigned int numberOfVertices = 1 << ImageDimension;
+      LabelPointType emptyPoint{};
+      unsigned int   numberOfVertices = 1 << ImageDimension;
       m_OrientedBoundingBoxVertices.resize(numberOfVertices, emptyPoint);
       m_OrientedBoundingBoxVolume = 0;
       m_OrientedBoundingBoxSize.Fill(0);
@@ -199,9 +205,9 @@ public:
 
       m_SecondOrderRawMoments.set_size(ImageDimension, ImageDimension);
       m_SecondOrderCentralMoments.set_size(ImageDimension, ImageDimension);
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
-        for (unsigned int j = 0; j < ImageDimension; j++)
+        for (unsigned int j = 0; j < ImageDimension; ++j)
         {
           m_SecondOrderRawMoments(i, j) = 0;
           m_SecondOrderCentralMoments(i, j) = 0;
@@ -215,7 +221,7 @@ public:
     LabelPointType                          m_WeightedCentroid;
     SizeValueType                           m_ZeroOrderMoment;
     IndexArrayType                          m_FirstOrderRawMoments;
-    IndexArrayType                          m_FirstOrderWeightedRawMoments;
+    AxesLengthType                          m_FirstOrderWeightedRawMoments;
     SizeValueType                           m_FirstOrderRawCrossMoment;
     RealType                                m_FirstOrderCentralCrossMoment;
     MatrixType                              m_SecondOrderRawMoments;
@@ -258,8 +264,8 @@ public:
     // turned off if any of these flags are turned on.
     if (value == false)
     {
-      if ((this->m_CalculateOrientedBoundingBox == true) || (this->m_CalculateOrientedLabelRegions == true) ||
-          (this->m_CalculateOrientedIntensityRegions == true))
+      if ((this->m_CalculateOrientedBoundingBox) || (this->m_CalculateOrientedLabelRegions) ||
+          (this->m_CalculateOrientedIntensityRegions))
       {
         // We cannot change the value, so return.
         return;
@@ -286,7 +292,7 @@ public:
 
     // CalculateOrientedBoundingBox needs
     // CalculatePixelIndices to be turned on.
-    if (value == true)
+    if (value)
     {
       this->SetCalculatePixelIndices(true);
     }
@@ -304,7 +310,7 @@ public:
 
       // CalculateOrientedLabelImage needs
       // CalculateOrientedBoundingBox to be turned on.
-      if (value == true)
+      if (value)
       {
         SetCalculateOrientedBoundingBox(true);
       }
@@ -323,7 +329,7 @@ public:
 
       // CalculateOrientedIntensityImage needs
       // CalculateOrientedBoundingBox to be turned on.
-      if (value == true)
+      if (value)
       {
         this->SetCalculateOrientedBoundingBox(true);
       }
@@ -354,13 +360,13 @@ public:
   }
 
   /** Get the number of labels used */
-  SizeValueType
+  [[nodiscard]] SizeValueType
   GetNumberOfObjects() const
   {
     return m_LabelGeometryMapper.size();
   }
 
-  SizeValueType
+  [[nodiscard]] SizeValueType
   GetNumberOfLabels() const
   {
     return this->GetNumberOfObjects();
@@ -381,9 +387,6 @@ public:
    * the volume and the zero order moment */
   SizeValueType
   GetVolume(LabelPixelType label) const;
-
-  /** Return the number of pixels for all labels. */
-  // std::vector< SizeValueType > GetAllCounts() const;
 
   /** Return the computed integrated pixel intensity for a label. */
   RealType
@@ -485,11 +488,7 @@ public:
   TIntensityImage *
   GetOrientedIntensityImage(LabelPixelType label) const;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<PixelType>));
-  // End concept checking
-#endif
 
 protected:
   LabelGeometryImageFilter();
@@ -504,14 +503,14 @@ private:
   bool
   CalculateOrientedBoundingBoxVertices(vnl_symmetric_eigensystem<double> eig, LabelGeometry & m_LabelGeometry);
 
-  bool m_CalculatePixelIndices;
-  bool m_CalculateOrientedBoundingBox;
-  bool m_CalculateOrientedLabelRegions;
-  bool m_CalculateOrientedIntensityRegions;
+  bool m_CalculatePixelIndices{};
+  bool m_CalculateOrientedBoundingBox{};
+  bool m_CalculateOrientedLabelRegions{};
+  bool m_CalculateOrientedIntensityRegions{};
 
-  MapType       m_LabelGeometryMapper;
-  LabelGeometry m_LabelGeometry;
-  LabelsType    m_AllLabels;
+  MapType       m_LabelGeometryMapper{};
+  LabelGeometry m_LabelGeometry{};
+  LabelsType    m_AllLabels{};
 }; // end of class
 
 } // end namespace itk

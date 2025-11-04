@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,47 +18,50 @@
 #ifndef itkSpatialObjectReader_hxx
 #define itkSpatialObjectReader_hxx
 
-#include "itkSpatialObjectReader.h"
 
 namespace itk
 {
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
-SpatialObjectReader<NDimensions, PixelType, TMeshTraits>::SpatialObjectReader()
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+SpatialObjectReader<VDimension, PixelType, TMeshTraits>::SpatialObjectReader()
+  : m_FileName("")
+  , m_Group(nullptr)
+  , m_SpatialObject(nullptr)
+  , m_MetaToSpatialConverter(MetaSceneConverterType::New())
+{}
+
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+void
+SpatialObjectReader<VDimension, PixelType, TMeshTraits>::Update()
 {
-  m_FileName = "";
+  m_SpatialObject = m_MetaToSpatialConverter->ReadMeta(m_FileName.c_str());
   m_Group = nullptr;
-  m_MetaToSpatialConverter = MetaSceneConverterType::New();
+
+  if (m_SpatialObject == nullptr)
+  {
+    itkExceptionMacro("No objects were found in file " << m_FileName);
+  }
 }
 
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
 void
-SpatialObjectReader<NDimensions, PixelType, TMeshTraits>::Update()
+SpatialObjectReader<VDimension, PixelType, TMeshTraits>::SetMetaIOVersion(unsigned int ver)
 {
-  m_Group = m_MetaToSpatialConverter->ReadMeta(m_FileName.c_str());
+  m_MetaToSpatialConverter->SetMetaIOVersion(ver);
+}
 
-  if (m_Group->GetNumberOfChildren(0) == 0)
-  {
-    itkExceptionMacro("No groups were found in file " << m_FileName);
-  }
-  else if (m_Group->GetNumberOfChildren(0) == 1)
-  {
-    typename GroupType::ChildrenListType * list = m_Group->GetChildren(0);
-    auto                                   it = list->begin();
-    if ((*it)->GetTypeName().find("GroupSpatialObject") != std::string::npos)
-    {
-      m_Group = static_cast<GroupType *>((*it).GetPointer());
-    }
-    delete list;
-  }
-  m_Group->Update();
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+unsigned int
+SpatialObjectReader<VDimension, PixelType, TMeshTraits>::GetMetaIOVersion() const
+{
+  return m_MetaToSpatialConverter->GetMetaIOVersion();
 }
 
 /** Add a converter for a new MetaObject/SpatialObject type */
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
 void
-SpatialObjectReader<NDimensions, PixelType, TMeshTraits>::RegisterMetaConverter(const char * metaTypeName,
-                                                                                const char * spatialObjectTypeName,
-                                                                                MetaConverterBaseType * converter)
+SpatialObjectReader<VDimension, PixelType, TMeshTraits>::RegisterMetaConverter(const char * metaTypeName,
+                                                                               const char * spatialObjectTypeName,
+                                                                               MetaConverterBaseType * converter)
 {
   this->m_MetaToSpatialConverter->RegisterMetaConverter(metaTypeName, spatialObjectTypeName, converter);
 }

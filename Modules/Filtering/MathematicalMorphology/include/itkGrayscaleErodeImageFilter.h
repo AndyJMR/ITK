@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@
 #define itkGrayscaleErodeImageFilter_h
 
 #include "itkKernelImageFilter.h"
+#include "itkMathematicalMorphologyEnums.h"
 #include "itkMovingHistogramErodeImageFilter.h"
 #include "itkBasicErodeImageFilter.h"
 #include "itkAnchorErodeImageFilter.h"
@@ -53,7 +54,7 @@ template <typename TInputImage, typename TOutputImage, typename TKernel>
 class ITK_TEMPLATE_EXPORT GrayscaleErodeImageFilter : public KernelImageFilter<TInputImage, TOutputImage, TKernel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GrayscaleErodeImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(GrayscaleErodeImageFilter);
 
   /** Standard class type aliases. */
   using Self = GrayscaleErodeImageFilter;
@@ -64,8 +65,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(GrayscaleErodeImageFilter, KernelImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GrayscaleErodeImageFilter);
 
   /** Image related type alias. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
@@ -78,16 +79,7 @@ public:
   using IndexType = typename TInputImage::IndexType;
   using PixelType = typename TInputImage::PixelType;
   using OffsetType = typename TInputImage::OffsetType;
-  using OutputImageRegionType = typename Superclass::OutputImageRegionType;
-
-  /** define values used to determine which algorithm to use */
-  enum AlgorithmType
-  {
-    BASIC = 0,
-    HISTO = 1,
-    ANCHOR = 2,
-    VHGW = 3
-  };
+  using typename Superclass::OutputImageRegionType;
 
   using HistogramFilterType = MovingHistogramErodeImageFilter<TInputImage, TOutputImage, TKernel>;
   using BasicFilterType = BasicErodeImageFilter<TInputImage, TOutputImage, TKernel>;
@@ -108,6 +100,19 @@ public:
   //   using KernelSuperclass = typename KernelType::Superclass;
   //   using KernelSuperclass = Neighborhood< typename KernelType::PixelType, ImageDimension >;
 
+  using AlgorithmEnum = MathematicalMorphologyEnums::Algorithm;
+
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Backwards compatibility for enum values */
+  using AlgorithmType = AlgorithmEnum;
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr AlgorithmType BASIC = AlgorithmType::BASIC;
+  static constexpr AlgorithmType HISTO = AlgorithmType::HISTO;
+  static constexpr AlgorithmType ANCHOR = AlgorithmType::ANCHOR;
+  static constexpr AlgorithmType VHGW = AlgorithmType::VHGW;
+#endif
+
   /** Set kernel (structuring element). */
   void
   SetKernel(const KernelType & kernel) override;
@@ -119,11 +124,11 @@ public:
   itkGetConstMacro(Boundary, PixelType);
 
   /** Set/Get the backend filter class. */
+  /** @ITKStartGrouping */
   void
-  SetAlgorithm(int algo);
-
-  itkGetConstMacro(Algorithm, int);
-
+  SetAlgorithm(AlgorithmEnum algo);
+  itkGetConstMacro(Algorithm, AlgorithmEnum);
+  /** @ITKEndGrouping */
   /** GrayscaleErodeImageFilter need to set its internal filters as modified */
   void
   Modified() const override;
@@ -141,22 +146,22 @@ protected:
   GenerateData() override;
 
 private:
-  PixelType m_Boundary;
+  PixelType m_Boundary{};
 
   // the filters used internally
-  typename HistogramFilterType::Pointer m_HistogramFilter;
+  typename HistogramFilterType::Pointer m_HistogramFilter{};
 
-  typename BasicFilterType::Pointer m_BasicFilter;
+  typename BasicFilterType::Pointer m_BasicFilter{};
 
-  typename AnchorFilterType::Pointer m_AnchorFilter;
+  typename AnchorFilterType::Pointer m_AnchorFilter{};
 
-  typename VHGWFilterType::Pointer m_VHGWFilter;
+  typename VHGWFilterType::Pointer m_VHGWFilter{};
 
   // and the name of the filter
-  int m_Algorithm;
+  AlgorithmEnum m_Algorithm{};
 
   // the boundary condition need to be stored here
-  DefaultBoundaryConditionType m_BoundaryCondition;
+  DefaultBoundaryConditionType m_BoundaryCondition{};
 }; // end of class
 } // end namespace itk
 

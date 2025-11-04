@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,10 +23,10 @@
 //
 // \index{itk::MeshSpatialObject}
 //
-// A \doxygen{MeshSpatialObject} contains a pointer to an \doxygen{Mesh} but adds the
-// notion of spatial transformations and parent-child hierarchy.
-// This example shows how to create an \doxygen{MeshSpatialObject},
-// use it to form a binary image, and write the mesh to disk.
+// A \doxygen{MeshSpatialObject} contains a pointer to an \doxygen{Mesh} but
+// adds the notion of spatial transformations and parent-child hierarchy. This
+// example shows how to create an \doxygen{MeshSpatialObject}, use it to form
+// a binary image, and write the mesh to disk.
 //
 // Let's begin by including the appropriate header file.
 //
@@ -61,22 +61,21 @@ main(int, char *[])
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginCodeSnippet
-  MeshType::Pointer myMesh = MeshType::New();
+  auto myMesh = MeshType::New();
 
-  MeshType::CoordRepType testPointCoords[4][3] = {
+  constexpr MeshType::CoordinateType testPointCoords[4][3] = {
     { 0, 0, 0 }, { 9, 0, 0 }, { 9, 9, 0 }, { 0, 0, 9 }
   };
 
   MeshType::PointIdentifier tetraPoints[4] = { 0, 1, 2, 4 };
-
-  int i;
-  for (i = 0; i < 4; ++i)
+  for (int i = 0; i < 4; ++i)
   {
     myMesh->SetPoint(i, PointType(testPointCoords[i]));
   }
 
   myMesh->SetCellsAllocationMethod(
-    itk::MeshClassCellsAllocationMethodType::CellsAllocatedDynamicallyCellByCell);
+    itk::MeshEnums::MeshClassCellsAllocationMethod::
+      CellsAllocatedDynamicallyCellByCell);
   CellAutoPointer testCell1;
   testCell1.TakeOwnership(new TetraCellType);
   testCell1->SetPointIds(tetraPoints);
@@ -88,14 +87,14 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // We then create a \code{MeshSpatialObject} which is templated over the type of mesh
-  // previously defined...
+  // We then create a \code{MeshSpatialObject} which is templated over the
+  // type of mesh previously defined...
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using MeshSpatialObjectType = itk::MeshSpatialObject<MeshType>;
-  MeshSpatialObjectType::Pointer myMeshSpatialObject = MeshSpatialObjectType::New();
+  auto myMeshSpatialObject = MeshSpatialObjectType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -129,26 +128,27 @@ main(int, char *[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  std::cout << "Mesh bounds : "
-            << myMeshSpatialObject->GetMyBoundingBoxInWorldSpace()->GetBounds()
-            << std::endl;
-  MeshSpatialObjectType::PointType myPhysicalPoint;
-  myPhysicalPoint.Fill(1);
+  std::cout
+    << "Mesh bounds : "
+    << myMeshSpatialObject->GetMyBoundingBoxInWorldSpace()->GetBounds()
+    << std::endl;
+  auto myPhysicalPoint = itk::MakeFilled<MeshSpatialObjectType::PointType>(1);
   std::cout << "Is my physical point inside? : "
-            << myMeshSpatialObject->IsInsideInWorldSpace(myPhysicalPoint) << std::endl;
+            << myMeshSpatialObject->IsInsideInWorldSpace(myPhysicalPoint)
+            << std::endl;
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // Now that we have defined the \code{MeshSpatialObject}, we can save the actual mesh
-  // using the \doxygen{SpatialObjectWriter}. In order to do so,
+  // Now that we have defined the \code{MeshSpatialObject}, we can save the
+  // actual mesh using the \doxygen{SpatialObjectWriter}. In order to do so,
   // we need to specify the type of Mesh we are writing.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using WriterType = itk::SpatialObjectWriter<3, float, MeshTrait>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -173,7 +173,7 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::SpatialObjectReader<3, float, MeshTrait>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -201,14 +201,13 @@ main(int, char *[])
   using GroupType = itk::GroupSpatialObject<3>;
   using SpatialObjectToImageFilterType =
     itk::SpatialObjectToImageFilter<GroupType, ImageType>;
-  SpatialObjectToImageFilterType::Pointer imageFilter =
-    SpatialObjectToImageFilterType::New();
+  auto imageFilter = SpatialObjectToImageFilterType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // Then we pass the output of the reader, i.e the \code{MeshSpatialObject}, to the
-  // filter.
+  // Then we pass the output of the reader, i.e the \code{MeshSpatialObject},
+  // to the filter.
   //
   // Software Guide : EndLatex
 
@@ -231,12 +230,13 @@ main(int, char *[])
 
   //  Software Guide : BeginLatex
   //
-  //  Then we can get the resulting binary image using the \code{GetOutput()} function.
+  //  Then we can get the resulting binary image using the \code{GetOutput()}
+  //  function.
   //
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  ImageType::Pointer myBinaryMeshImage = imageFilter->GetOutput();
+  const ImageType::Pointer myBinaryMeshImage = imageFilter->GetOutput();
   //  Software Guide : EndCodeSnippet
 
   return EXIT_SUCCESS;

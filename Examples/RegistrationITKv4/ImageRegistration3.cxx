@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -104,8 +104,8 @@ public:
 
   //  Software Guide : BeginLatex
   //
-  //  The following type alias declares the type of the SmartPointer capable of
-  //  holding a reference to this object.
+  //  The following type alias declares the type of the SmartPointer capable
+  //  of holding a reference to this object.
   //
   //  Software Guide : EndLatex
 
@@ -187,9 +187,9 @@ public:
   //  Software Guide : BeginLatex
   //
   // Finally we get to the heart of the observer, the \code{Execute()} method.
-  // Two arguments are passed to this method. The first argument is the pointer
-  // to the object that invoked the event. The second argument is the event that
-  // was invoked.
+  // Two arguments are passed to this method. The first argument is the
+  // pointer to the object that invoked the event. The second argument is the
+  // event that was invoked.
   //
   //  Software Guide : EndLatex
 
@@ -217,15 +217,16 @@ public:
 
     //  Software Guide : BeginLatex
     //
-    //  The next step is to verify that the event invoked is actually the one in
-    //  which we are interested. This is checked using the RTTI\footnote{RTTI
-    //  stands for: Run-Time Type Information} support. The \code{CheckEvent()}
-    //  method allows us to compare the actual type of two events.  In this case
-    //  we compare the type of the received event with an IterationEvent. The
-    //  comparison will return true if \code{event} is of type
-    //  \code{IterationEvent} or derives from \code{IterationEvent}.  If we find
-    //  that the event is not of the expected type then the \code{Execute()}
-    //  method of this command observer should return without any further action.
+    //  The next step is to verify that the event invoked is actually the one
+    //  in which we are interested. This is checked using the
+    //  RTTI\footnote{RTTI stands for: Run-Time Type Information} support. The
+    //  \code{CheckEvent()} method allows us to compare the actual type of two
+    //  events.  In this case we compare the type of the received event with
+    //  an IterationEvent. The comparison will return true if \code{event} is
+    //  of type \code{IterationEvent} or derives from \code{IterationEvent}.
+    //  If we find that the event is not of the expected type then the
+    //  \code{Execute()} method of this command observer should return without
+    //  any further action.
     //
     // \index{itk::EventObject!CheckEvent}
     //
@@ -244,9 +245,9 @@ public:
     //  If the event matches the type we are looking for, we are ready to
     //  query data from the optimizer. Here, for example, we get the current
     //  number of iterations, the current value of the cost function and the
-    //  current position on the parameter space. All of these values are printed
-    //  to the standard output. You could imagine more elaborate actions like
-    //  updating a GUI or refreshing a visualization pipeline.
+    //  current position on the parameter space. All of these values are
+    //  printed to the standard output. You could imagine more elaborate
+    //  actions like updating a GUI or refreshing a visualization pipeline.
     //
     //  Software Guide : EndLatex
 
@@ -289,26 +290,26 @@ main(int argc, char * argv[])
 
   using OptimizerType = itk::RegularStepGradientDescentOptimizerv4<double>;
 
-  using RegistrationType =
-    itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
+  using RegistrationType = itk::
+    ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
 
   using MetricType =
     itk::MeanSquaresImageToImageMetricv4<FixedImageType, MovingImageType>;
 
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto optimizer = OptimizerType::New();
+  auto registration = RegistrationType::New();
 
   registration->SetOptimizer(optimizer);
 
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
 
   registration->SetMetric(metric);
 
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
@@ -349,7 +350,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -403,7 +404,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
@@ -447,15 +448,15 @@ main(int argc, char * argv[])
   //   19 = 0.00516378 : [12.99928608126834, 17.000045636412015]
   //   20 = 0.000228075 : [13.00123653240422, 16.999943471681494]
   //  \end{verbatim}
-  //  You can verify from the code in the \code{Execute()} method that the first
-  //  column is the iteration number, the second column is the metric value and
-  //  the third and fourth columns are the parameters of the transform, which
-  //  is a $2D$ translation transform in this case. By tracking these values as
-  //  the registration progresses, you will be able to determine whether the
-  //  optimizer is advancing in the right direction and whether the step-length
-  //  is reasonable or not.  That will allow you to interrupt the registration
-  //  process and fine-tune parameters without having to wait until the
-  //  optimizer stops by itself.
+  //  You can verify from the code in the \code{Execute()} method that the
+  //  first column is the iteration number, the second column is the metric
+  //  value and the third and fourth columns are the parameters of the
+  //  transform, which is a $2D$ translation transform in this case. By
+  //  tracking these values as the registration progresses, you will be able
+  //  to determine whether the optimizer is advancing in the right direction
+  //  and whether the step-length is reasonable or not.  That will allow you
+  //  to interrupt the registration process and fine-tune parameters without
+  //  having to wait until the optimizer stops by itself.
   //
   //  Software Guide : EndLatex
 
@@ -479,14 +480,15 @@ main(int argc, char * argv[])
 
   // Prepare the resampling filter in order to map the moving image.
   //
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(registration->GetTransform());
   resample->SetInput(movingImageReader->GetOutput());
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   resample->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resample->SetOutputOrigin(fixedImage->GetOrigin());
@@ -502,12 +504,13 @@ main(int argc, char * argv[])
 
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);

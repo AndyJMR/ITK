@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,8 +21,8 @@
 //  In order to facilitate access to particular cell types, a convenience
 //  mechanism has been built-in on the \doxygen{Mesh}. This mechanism is
 //  based on the \emph{Visitor Pattern} presented  in \cite{Gamma1995}. The
-//  visitor pattern is designed to facilitate the process of walking through an
-//  heterogeneous list of objects sharing a common base class.
+//  visitor pattern is designed to facilitate the process of walking through
+//  an heterogeneous list of objects sharing a common base class.
 //
 //  The first requirement for using the \code{CellVisitor} mechanism it to
 //  include the \code{CellInterfaceVisitor} header file.
@@ -68,8 +68,8 @@ using TetrahedronType = itk::TetrahedronCell<CellType>;
 //
 //  Then, a custom CellVisitor class should be declared. In this particular
 //  example, the visitor class is intended to act only on \code{TriangleType}
-//  cells. The only requirement on the declaration of the visitor class is that
-//  it must provide a method named \code{Visit()}. This method expects as
+//  cells. The only requirement on the declaration of the visitor class is
+//  that it must provide a method named \code{Visit()}. This method expects as
 //  arguments a cell identifier and a pointer to the \emph{specific} cell type
 //  for which this visitor is intended. Nothing prevents a visitor class from
 //  providing \code{Visit()} methods for several different cell types.  The
@@ -84,8 +84,8 @@ using TetrahedronType = itk::TetrahedronCell<CellType>;
 //  Software Guide : EndLatex
 
 
-#ifndef __CustomTriangleVisitor
-#  define __CustomTriangleVisitor
+#ifndef CustomTriangleVisitorDefine
+#  define CustomTriangleVisitorDefine
 // Software Guide : BeginCodeSnippet
 class CustomTriangleVisitor
 {
@@ -101,12 +101,12 @@ public:
   virtual ~CustomTriangleVisitor() = default;
 };
 // Software Guide : EndCodeSnippet
-#endif
+#endif // CustomTriangleVisitorDefine
 
 int
 main(int, char *[])
 {
-  MeshType::Pointer mesh = MeshType::New();
+  auto mesh = MeshType::New();
 
 
   // Creating the points and inserting them in the mesh
@@ -240,9 +240,9 @@ main(int, char *[])
   // \index{CellVisitor}
   //
   //  This newly defined class will now be used to instantiate a cell visitor.
-  //  In this particular example we create a class \code{CustomTriangleVisitor}
-  //  which will be invoked each time a triangle cell is found while the mesh
-  //  iterates over the cells.
+  //  In this particular example we create a class
+  //  \code{CustomTriangleVisitor} which will be invoked each time a triangle
+  //  cell is found while the mesh iterates over the cells.
   //
   //  Software Guide : EndLatex
 
@@ -269,8 +269,7 @@ main(int, char *[])
 
 
   // Software Guide : BeginCodeSnippet
-  TriangleVisitorInterfaceType::Pointer triangleVisitor =
-    TriangleVisitorInterfaceType::New();
+  auto triangleVisitor = TriangleVisitorInterfaceType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -278,15 +277,15 @@ main(int, char *[])
   //
   //  Many different visitors can be configured in this way. The set of all
   //  visitors can be registered with the MultiVisitor class provided for the
-  //  mesh. An instance of the MultiVisitor class will walk through the cells and
-  //  delegate action to every registered visitor when the appropriate cell type is
-  //  encountered.
+  //  mesh. An instance of the MultiVisitor class will walk through the cells
+  //  and delegate action to every registered visitor when the appropriate
+  //  cell type is encountered.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using CellMultiVisitorType = CellType::MultiVisitor;
-  CellMultiVisitorType::Pointer multiVisitor = CellMultiVisitorType::New();
+  auto multiVisitor = CellMultiVisitorType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -326,9 +325,9 @@ main(int, char *[])
   //  visitor is interested on the current cell type the cell is just ignored
   //  and skipped.
   //
-  //  MultiVisitors make it possible to add behavior to the cells without having to
-  //  create new methods on the cell types or creating a complex visitor class
-  //  that knows about every CellType.
+  //  MultiVisitors make it possible to add behavior to the cells without
+  //  having to create new methods on the cell types or creating a complex
+  //  visitor class that knows about every CellType.
   //
   //  Software Guide : EndLatex
 

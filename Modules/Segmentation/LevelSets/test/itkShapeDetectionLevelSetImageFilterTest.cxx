@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,6 +24,7 @@
 #include "itkFastMarchingImageFilter.h"
 #include "itkBinaryThresholdImageFilter.h"
 #include "itkSimilarityIndexImageFilter.h"
+#include "itkTestingMacros.h"
 
 /* Uncomment to write out image files */
 /*
@@ -33,7 +34,7 @@ int
 itkShapeDetectionLevelSetImageFilterTest(int, char *[])
 {
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
   using PixelType = unsigned char;
   using InternalPixelType = float;
 
@@ -51,21 +52,17 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
    * Create an input image.
    * A light square on a dark background.
    */
-  PixelType background = 0;
-  PixelType foreground = 190;
+  constexpr PixelType background{ 0 };
+  constexpr PixelType foreground{ 190 };
 
-  ImageType::Pointer inputImage = ImageType::New();
+  auto inputImage = ImageType::New();
   inputImage->SetRegions(imageRegion);
   inputImage->Allocate();
   inputImage->FillBuffer(background);
 
-  ImageType::IndexType squareStart;
-  squareStart.Fill(20);
-  ImageType::SizeType squareSize;
-  squareSize.Fill(60);
-  ImageType::RegionType squareRegion;
-  squareRegion.SetIndex(squareStart);
-  squareRegion.SetSize(squareSize);
+  auto                        squareStart = ImageType::IndexType::Filled(20);
+  auto                        squareSize = ImageType::SizeType::Filled(60);
+  const ImageType::RegionType squareRegion{ squareStart, squareSize };
 
   using Iterator = itk::ImageRegionIterator<ImageType>;
   Iterator it(inputImage, squareRegion);
@@ -84,17 +81,17 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
      * Then apply a sigmoid function to the gradient magnitude.
      */
     using CastFilterType = itk::CastImageFilter<ImageType, InternalImageType>;
-    CastFilterType::Pointer caster = CastFilterType::New();
+    auto caster = CastFilterType::New();
     caster->SetInput(inputImage);
 
     using GradientImageType = itk::GradientMagnitudeRecursiveGaussianImageFilter<InternalImageType, InternalImageType>;
 
-    GradientImageType::Pointer gradMagnitude = GradientImageType::New();
+    auto gradMagnitude = GradientImageType::New();
     gradMagnitude->SetInput(caster->GetOutput());
     gradMagnitude->SetSigma(1.0);
 
     using SigmoidFilterType = itk::SigmoidImageFilter<InternalImageType, InternalImageType>;
-    SigmoidFilterType::Pointer sigmoid = SigmoidFilterType::New();
+    auto sigmoid = SigmoidFilterType::New();
     sigmoid->SetOutputMinimum(0.0);
     sigmoid->SetOutputMaximum(1.0);
     sigmoid->SetAlpha(-0.4);
@@ -106,12 +103,12 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
      * Use fast marching to create an signed distance from a seed point.
      */
     using FastMarchingFilterType = itk::FastMarchingImageFilter<InternalImageType>;
-    FastMarchingFilterType::Pointer fastMarching = FastMarchingFilterType::New();
+    auto fastMarching = FastMarchingFilterType::New();
 
     using NodeContainer = FastMarchingFilterType::NodeContainer;
     using NodeType = FastMarchingFilterType::NodeType;
 
-    NodeContainer::Pointer seeds = NodeContainer::New();
+    auto seeds = NodeContainer::New();
 
     // Choose an initial contour that is wholly within the square to be segmented.
     InternalImageType::IndexType seedPosition;
@@ -134,7 +131,11 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
      */
     using ShapeDetectionFilterType = itk::ShapeDetectionLevelSetImageFilter<InternalImageType, InternalImageType>;
 
-    ShapeDetectionFilterType::Pointer shapeDetection = ShapeDetectionFilterType::New();
+    auto shapeDetection = ShapeDetectionFilterType::New();
+
+    ITK_EXERCISE_BASIC_OBJECT_METHODS(
+      shapeDetection, ShapeDetectionLevelSetImageFilter, SegmentationLevelSetImageFilter);
+
 
     // set the initial level set
     shapeDetection->SetInput(fastMarching->GetOutput());
@@ -154,7 +155,7 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
      * Threshold the output level set to display the final contour.
      */
     using ThresholdFilterType = itk::BinaryThresholdImageFilter<InternalImageType, ImageType>;
-    ThresholdFilterType::Pointer thresholder = ThresholdFilterType::New();
+    auto thresholder = ThresholdFilterType::New();
 
     thresholder->SetInput(shapeDetection->GetOutput());
     thresholder->SetLowerThreshold(-1e+10);
@@ -166,7 +167,7 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
      * Compute overlap between the true shape and the segmented shape
      */
     using OverlapCalculatorType = itk::SimilarityIndexImageFilter<ImageType, ImageType>;
-    OverlapCalculatorType::Pointer overlap = OverlapCalculatorType::New();
+    auto overlap = OverlapCalculatorType::New();
 
     overlap->SetInput1(inputImage);
     overlap->SetInput2(thresholder->GetOutput());
@@ -185,11 +186,11 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
      */
     /*
       using WriterType = itk::ImageFileWriter< ImageType >;
-      WriterType::Pointer writer = WriterType::New();
+      auto writer = WriterType::New();
 
       using RescaleFilterType = itk::RescaleIntensityImageFilter< InternalImageType,
         ImageType >;
-      RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+      auto rescaler = RescaleFilterType::New();
 
       writer->SetFileName( "inputImage.png" );
       writer->SetInput( inputImage );
@@ -235,7 +236,7 @@ itkShapeDetectionLevelSetImageFilterTest(int, char *[])
     std::cout << "Test Passed. " << std::endl;
     return EXIT_SUCCESS;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << err << std::endl;
     return EXIT_FAILURE;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,72 +28,61 @@ itkBinaryContourImageFilterTest(int argc, char * argv[])
 {
   if (argc != 6)
   {
-    std::cerr << "usage: " << itkNameOfTestExecutableMacro(argv) << " intput output fullyConnected fg bg" << std::endl;
-    std::cerr << " input: the input image" << std::endl;
-    std::cerr << " output: the output image" << std::endl;
-    std::cerr << " fullyConnected: 0 or 1" << std::endl;
+    std::cerr << "Missing Parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv)
+              << " intputImage outputImage fullyConnected foregroundValue backgroundValue" << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int dim = 3;
+  constexpr unsigned int Dimension{ 3 };
 
-  using PType = unsigned char;
-  using IType = itk::Image<PType, dim>;
+  using PixelType = unsigned char;
+  using ImageType = itk::Image<PixelType, Dimension>;
 
-  using ReaderType = itk::ImageFileReader<IType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  using ReaderType = itk::ImageFileReader<ImageType>;
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
-  using FilterType = itk::BinaryContourImageFilter<IType, IType>;
-  FilterType::Pointer filter = FilterType::New();
+  using FilterType = itk::BinaryContourImageFilter<ImageType, ImageType>;
+  auto filter = FilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, BinaryContourImageFilter, InPlaceImageFilter);
 
-  // test default values
-  if (filter->GetFullyConnected() != false)
-  {
-    std::cerr << "Wrong default FullyConnected." << std::endl;
-    return EXIT_FAILURE;
-  }
-  if (filter->GetForegroundValue() != 255)
-  {
-    std::cerr << "Wrong default foreground value." << std::endl;
-    return EXIT_FAILURE;
-  }
-  if (filter->GetBackgroundValue() != 0)
-  {
-    std::cerr << "Wrong default background value." << std::endl;
-    return EXIT_FAILURE;
-  }
+  // Test default values
+  ITK_TEST_EXPECT_TRUE(!filter->GetFullyConnected());
+
+  ITK_TEST_EXPECT_TRUE(filter->GetForegroundValue() == itk::NumericTraits<FilterType::OutputImagePixelType>::max());
+
+  ITK_TEST_EXPECT_TRUE(filter->GetBackgroundValue() ==
+                       itk::NumericTraits<FilterType::OutputImagePixelType>::NonpositiveMin());
+
 
   ITK_TRY_EXPECT_EXCEPTION(filter->Update());
 
   ITK_TEST_SET_GET_BOOLEAN(filter, FullyConnected, std::stoi(argv[3]));
 
-  filter->SetForegroundValue(std::stoi(argv[4]));
-  if (filter->GetForegroundValue() != std::stoi(argv[4]))
-  {
-    std::cerr << "Set/Get ForegroundValue problem." << std::endl;
-    return EXIT_FAILURE;
-  }
 
-  filter->SetBackgroundValue(std::stoi(argv[5]));
-  if (filter->GetBackgroundValue() != std::stoi(argv[5]))
-  {
-    std::cerr << "Set/Get BackgroundValue problem." << std::endl;
-    return EXIT_FAILURE;
-  }
+  auto foregroundValue = std::stoi(argv[4]);
+  filter->SetForegroundValue(foregroundValue);
+  ITK_TEST_SET_GET_VALUE(foregroundValue, filter->GetForegroundValue());
+
+  auto backgroundValue = std::stoi(argv[5]);
+  filter->SetBackgroundValue(backgroundValue);
+  ITK_TEST_SET_GET_VALUE(backgroundValue, filter->GetBackgroundValue());
+
 
   filter->SetInput(reader->GetOutput());
 
-  itk::SimpleFilterWatcher watcher(filter, "filter");
+  const itk::SimpleFilterWatcher watcher(filter, "filter");
 
-  using WriterType = itk::ImageFileWriter<IType>;
-  WriterType::Pointer writer = WriterType::New();
+  using WriterType = itk::ImageFileWriter<ImageType>;
+  auto writer = WriterType::New();
   writer->SetInput(filter->GetOutput());
   writer->SetFileName(argv[2]);
 
   ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,8 +29,45 @@ namespace itk
 {
 
 class JPEG2000ImageIOInternal;
+class JPEG2000ImageIOInternalEnums;
+/** \class JPEG2000ImageIOInternalEnums
+ * \brief This class contains all enum classes used by JPEG2000ImageIOInternal class.
+ * \ingroup ITKIOJPEG2000
+ */
+class JPEG2000ImageIOInternalEnums
+{
+public:
+  /**
+   * \class DecodingFormat
+   * \ingroup ITKIOJPEG2000
+   * */
+  enum class DecodingFormat : uint8_t
+  {
+    J2K_CFMT = 0,
+    JP2_CFMT = 1,
+    JPT_CFMT = 2,
+    MJ2_CFMT = 3
+  };
 
-/** \class JPEG2000ImageIO
+  /** \class DFMFormat
+   * \ingroup ITKIOJPEG2000
+   * */
+  enum class DFMFormat : uint8_t
+  {
+    PXM_DFMT = 0,
+    PGX_DFMT = 1,
+    BMP_DFMT = 2,
+    YUV_DFMT = 3
+  };
+};
+// Define how to print enumeration
+extern ITKIOJPEG2000_EXPORT std::ostream &
+                            operator<<(std::ostream & out, const JPEG2000ImageIOInternalEnums::DecodingFormat value);
+extern ITKIOJPEG2000_EXPORT std::ostream &
+                            operator<<(std::ostream & out, const JPEG2000ImageIOInternalEnums::DFMFormat value);
+
+/**
+ * \class JPEG2000ImageIO
  *
  * \brief Supports for the JPEG2000 file format based on openjpeg
  *
@@ -41,8 +78,7 @@ class JPEG2000ImageIOInternal;
  * This code was contributed in the Insight Journal paper:
  * "Support for Streaming the JPEG2000 File Format"
  * by Mosaliganti K., Ibanez L., Megason S
- * https://hdl.handle.net/10380/3187
- * http://www.insight-journal.org/browse/publication/741
+ * https://doi.org/10.54294/bo53br
  *
  *
  *  \ingroup IOFilters
@@ -51,7 +87,7 @@ class JPEG2000ImageIOInternal;
 class ITKIOJPEG2000_EXPORT JPEG2000ImageIO : public StreamingImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(JPEG2000ImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(JPEG2000ImageIO);
 
   /** Standard class type aliases. */
   using Self = JPEG2000ImageIO;
@@ -61,8 +97,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(JPEG2000ImageIO, StreamingImageIOBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(JPEG2000ImageIO);
 
   /*-------- This part of the interfaces deals with reading data. ----- */
 
@@ -100,7 +136,7 @@ public:
    * streamable region, which will be smaller than the LargestPossibleRegion and
    * greater or equal to the RequestedRegion */
   ImageIORegion
-  GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requested) const override;
+  GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requestedRegion) const override;
 
   /** Method required by the base class StreamingImageIOBase */
   SizeType

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,7 +35,7 @@ itkCannyEdgeDetectionImageFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using InputPixelType = float;
   using InputImage = itk::Image<InputPixelType, Dimension>;
   using OutputPixelType = unsigned char;
@@ -43,36 +43,36 @@ itkCannyEdgeDetectionImageFilterTest(int argc, char * argv[])
   using CannyEdgeDetectionImageFilterType = itk::CannyEdgeDetectionImageFilter<InputImage, InputImage>;
 
 
-  itk::ImageFileReader<InputImage>::Pointer reader = itk::ImageFileReader<InputImage>::New();
+  const itk::ImageFileReader<InputImage>::Pointer reader = itk::ImageFileReader<InputImage>::New();
   reader->SetFileName(argv[1]);
 
   // Set up the filter
-  CannyEdgeDetectionImageFilterType::Pointer filter = CannyEdgeDetectionImageFilterType::New();
+  auto filter = CannyEdgeDetectionImageFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, CannyEdgeDetectionImageFilter, ImageToImageFilter);
 
-  itk::SimpleFilterWatcher watcher(filter);
+  const itk::SimpleFilterWatcher watcher(filter);
 
   filter->SetInput(reader->GetOutput());
 
-  CannyEdgeDetectionImageFilterType::OutputImagePixelType upperThreshold = 30;
+  constexpr CannyEdgeDetectionImageFilterType::OutputImagePixelType upperThreshold{ 30 };
   filter->SetUpperThreshold(upperThreshold);
   ITK_TEST_SET_GET_VALUE(upperThreshold, filter->GetUpperThreshold());
 
-  CannyEdgeDetectionImageFilterType::OutputImagePixelType lowerThreshold = 15;
+  constexpr CannyEdgeDetectionImageFilterType::OutputImagePixelType lowerThreshold{ 15 };
   filter->SetLowerThreshold(lowerThreshold);
   ITK_TEST_SET_GET_VALUE(lowerThreshold, filter->GetLowerThreshold());
 
-  CannyEdgeDetectionImageFilterType::ArrayType variance = 1.0f;
+  const CannyEdgeDetectionImageFilterType::ArrayType variance(1.0f);
   filter->SetVariance(variance);
   ITK_TEST_SET_GET_VALUE(variance, filter->GetVariance());
 
-  CannyEdgeDetectionImageFilterType::ArrayType maximumError = .01f;
+  const CannyEdgeDetectionImageFilterType::ArrayType maximumError(.01f);
   filter->SetMaximumError(maximumError);
   ITK_TEST_SET_GET_VALUE(maximumError, filter->GetMaximumError());
 
 
-  itk::RescaleIntensityImageFilter<InputImage, OutputImage>::Pointer rescale =
+  const itk::RescaleIntensityImageFilter<InputImage, OutputImage>::Pointer rescale =
     itk::RescaleIntensityImageFilter<InputImage, OutputImage>::New();
 
   rescale->SetInput(filter->GetOutput());
@@ -80,7 +80,7 @@ itkCannyEdgeDetectionImageFilterTest(int argc, char * argv[])
   rescale->SetOutputMinimum(0);
   rescale->SetOutputMaximum(255);
 
-  itk::ImageFileWriter<OutputImage>::Pointer writer = itk::ImageFileWriter<OutputImage>::New();
+  const itk::ImageFileWriter<OutputImage>::Pointer writer = itk::ImageFileWriter<OutputImage>::New();
   writer->SetInput(rescale->GetOutput());
   writer->SetFileName(argv[2]);
 

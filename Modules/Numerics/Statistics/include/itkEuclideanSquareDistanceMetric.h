@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,11 +20,10 @@
 
 #include "itkDistanceMetric.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-/** \class EuclideanSquareDistanceMetric
+/**
+ * \class EuclideanSquareDistanceMetric
  * \brief Computes Euclidean distance between origin and given measurement vector.
  *
  * \sa DistanceMetric
@@ -42,11 +41,11 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  using MeasurementVectorSizeType = typename Superclass::MeasurementVectorSizeType;
-  using MeasurementVectorType = typename Superclass::MeasurementVectorType;
+  using typename Superclass::MeasurementVectorSizeType;
+  using typename Superclass::MeasurementVectorType;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(EuclideanSquareDistanceMetric, DistanceMetric);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(EuclideanSquareDistanceMetric);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -63,8 +62,7 @@ protected:
   EuclideanSquareDistanceMetric() = default;
   ~EuclideanSquareDistanceMetric() override = default;
 }; // end of class
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkEuclideanSquareDistanceMetric.hxx"

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,7 +38,7 @@ namespace itk
 class ITKCommon_EXPORT TBBMultiThreader : public MultiThreaderBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TBBMultiThreader);
+  ITK_DISALLOW_COPY_AND_MOVE(TBBMultiThreader);
 
   /** Standard class type aliases. */
   using Self = TBBMultiThreader;
@@ -49,13 +49,13 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TBBMultiThreader, MultiThreaderBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TBBMultiThreader);
 
   /** Get/Set the number of work units to create. TBBMultiThreader
    * does not limit the number of work units. This number is
    * only respected by SetSingleMethod/SingleMethodExecute. */
-  virtual void
+  void
   SetNumberOfWorkUnits(ThreadIdType numberOfWorkUnits) override;
 
   /** Execute the SingleMethod (as define by SetSingleMethod) using

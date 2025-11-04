@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,13 +28,13 @@ itkConicShellInteriorExteriorSpatialFunctionTest(int, char *[])
   int testStatus = EXIT_SUCCESS;
 
   // Define the dimensionality
-  constexpr unsigned int PointDimension = 3;
+  constexpr unsigned int PointDimension{ 3 };
 
   // Define the point coordinate representation type
-  using PointCoordRepType = float;
+  using PointCoordinateType = float;
 
   // Define the point type
-  using PointType = itk::Point<PointCoordRepType, PointDimension>;
+  using PointType = itk::Point<PointCoordinateType, PointDimension>;
 
   // Define the type for the conic spatial function
   using ConicShellInteriorExteriorSpatialFunctionType =
@@ -42,7 +42,7 @@ itkConicShellInteriorExteriorSpatialFunctionTest(int, char *[])
 
 
   // Create the conic shell function
-  ConicShellInteriorExteriorSpatialFunctionType::Pointer conicShellInteriorExteriorSpatialFunction =
+  const ConicShellInteriorExteriorSpatialFunctionType::Pointer conicShellInteriorExteriorSpatialFunction =
     ConicShellInteriorExteriorSpatialFunctionType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(conicShellInteriorExteriorSpatialFunction,
@@ -50,18 +50,16 @@ itkConicShellInteriorExteriorSpatialFunctionTest(int, char *[])
                                     InteriorExteriorSpatialFunction);
 
   // Set the conic shell properties
-  ConicShellInteriorExteriorSpatialFunctionType::InputType origin;
-  origin.Fill(1.0);
+  auto origin = itk::MakeFilled<ConicShellInteriorExteriorSpatialFunctionType::InputType>(1.0);
 
   conicShellInteriorExteriorSpatialFunction->SetOrigin(origin);
   ITK_TEST_SET_GET_VALUE(origin, conicShellInteriorExteriorSpatialFunction->GetOrigin());
 
-  ConicShellInteriorExteriorSpatialFunctionType::GradientType originGradient;
-  originGradient.Fill(1.6);
+  auto originGradient = itk::MakeFilled<ConicShellInteriorExteriorSpatialFunctionType::GradientType>(1.6);
   originGradient.GetVnlVector().normalize();
   conicShellInteriorExteriorSpatialFunction->SetOriginGradient(originGradient);
 
-  double tolerance = 10e-6;
+  constexpr double tolerance{ 10e-6 };
   std::cerr.precision(static_cast<int>(itk::Math::abs(std::log10(tolerance))));
   for (unsigned int i = 0; i < originGradient.Size(); ++i)
   {
@@ -76,15 +74,15 @@ itkConicShellInteriorExteriorSpatialFunctionTest(int, char *[])
     }
   }
 
-  double distanceMin = 10.0;
+  constexpr double distanceMin{ 10.0 };
   conicShellInteriorExteriorSpatialFunction->SetDistanceMin(distanceMin);
   ITK_TEST_SET_GET_VALUE(distanceMin, conicShellInteriorExteriorSpatialFunction->GetDistanceMin());
 
-  double distanceMax = 50.0;
+  constexpr double distanceMax{ 50.0 };
   conicShellInteriorExteriorSpatialFunction->SetDistanceMax(distanceMax);
   ITK_TEST_SET_GET_VALUE(distanceMax, conicShellInteriorExteriorSpatialFunction->GetDistanceMax());
 
-  double epsilon = 1e-3;
+  constexpr double epsilon{ 1e-3 };
   conicShellInteriorExteriorSpatialFunction->SetEpsilon(epsilon);
   ITK_TEST_SET_GET_VALUE(epsilon, conicShellInteriorExteriorSpatialFunction->GetEpsilon());
 

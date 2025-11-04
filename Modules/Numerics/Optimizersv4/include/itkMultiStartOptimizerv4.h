@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,20 +23,9 @@
 
 namespace itk
 {
-/** \class StopType
- *  \ingroup ITKOptimizersv4
- * Codes of stopping conditions. */
-enum class StopType : uint8_t
-{
-  MAXIMUM_NUMBER_OF_ITERATIONS,
-  COSTFUNCTION_ERROR,
-  UPDATE_PARAMETERS_ERROR,
-  STEP_TOO_SMALL,
-  CONVERGENCE_CHECKER_PASSED,
-  OTHER_ERROR
-};
 
-/** \class MultiStartOptimizerv4Template
+/**
+ * \class MultiStartOptimizerv4Template
  *  \brief Multi-start searches over input parameters and returns the best metric value
  *
  *   The multi-start algorithm performs gradient descent from N (large) number of starting points and
@@ -54,7 +43,7 @@ class ITK_TEMPLATE_EXPORT MultiStartOptimizerv4Template
   : public ObjectToObjectOptimizerBaseTemplate<TInternalComputationValueType>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MultiStartOptimizerv4Template);
+  ITK_DISALLOW_COPY_AND_MOVE(MultiStartOptimizerv4Template);
 
   /** Standard class type aliases. */
   using Self = MultiStartOptimizerv4Template;
@@ -62,13 +51,13 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MultiStartOptimizerv4Template, Superclass);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MultiStartOptimizerv4Template);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  using ParametersType = typename Superclass::ParametersType;
+  using typename Superclass::ParametersType;
   using ParametersListType = std::vector<ParametersType>;
   using ParameterListSizeType = typename ParametersListType::size_type;
 
@@ -78,41 +67,47 @@ public:
   using LocalOptimizerPointer = typename LocalOptimizerType::Pointer;
 
   /** Enables backwards compatibility for enum values */
-  using StopConditionType = StopType;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr StopConditionType MAXIMUM_NUMBER_OF_ITERATIONS = StopConditionType::MAXIMUM_NUMBER_OF_ITERATIONS;
-  static constexpr StopConditionType COSTFUNCTION_ERROR = StopConditionType::COSTFUNCTION_ERROR;
-  static constexpr StopConditionType UPDATE_PARAMETERS_ERROR = StopConditionType::UPDATE_PARAMETERS_ERROR;
-  static constexpr StopConditionType STEP_TOO_SMALL = StopConditionType::STEP_TOO_SMALL;
-  static constexpr StopConditionType CONVERGENCE_CHECKER_PASSED = StopConditionType::CONVERGENCE_CHECKER_PASSED;
-  static constexpr StopConditionType OTHER_ERROR = StopConditionType::OTHER_ERROR;
+  static constexpr itk::StopConditionObjectToObjectOptimizerEnum MAXIMUM_NUMBER_OF_ITERATIONS =
+    itk::StopConditionObjectToObjectOptimizerEnum::MAXIMUM_NUMBER_OF_ITERATIONS;
+  static constexpr itk::StopConditionObjectToObjectOptimizerEnum COSTFUNCTION_ERROR =
+    itk::StopConditionObjectToObjectOptimizerEnum::COSTFUNCTION_ERROR;
+  static constexpr itk::StopConditionObjectToObjectOptimizerEnum UPDATE_PARAMETERS_ERROR =
+    itk::StopConditionObjectToObjectOptimizerEnum::UPDATE_PARAMETERS_ERROR;
+  static constexpr itk::StopConditionObjectToObjectOptimizerEnum STEP_TOO_SMALL =
+    itk::StopConditionObjectToObjectOptimizerEnum::STEP_TOO_SMALL;
+  static constexpr itk::StopConditionObjectToObjectOptimizerEnum CONVERGENCE_CHECKER_PASSED =
+    itk::StopConditionObjectToObjectOptimizerEnum::CONVERGENCE_CHECKER_PASSED;
+  static constexpr itk::StopConditionObjectToObjectOptimizerEnum OTHER_ERROR =
+    itk::StopConditionObjectToObjectOptimizerEnum::OTHER_ERROR;
 #endif
 
   /** Stop condition return string type */
-  using StopConditionReturnStringType = typename Superclass::StopConditionReturnStringType;
+  using typename Superclass::StopConditionReturnStringType;
 
   /** Stop condition internal string type */
-  using StopConditionDescriptionType = typename Superclass::StopConditionDescriptionType;
+  using typename Superclass::StopConditionDescriptionType;
+
   /** Stop condition return string type */
 
   /** It should be possible to derive the internal computation type from the class object. */
   using InternalComputationValueType = TInternalComputationValueType;
 
   /** Metric type over which this class is templated */
-  using MetricType = typename Superclass::MetricType;
+  using typename Superclass::MetricType;
   using MetricTypePointer = typename MetricType::Pointer;
 
   /** Derivative type */
   using DerivativeType = typename MetricType::DerivativeType;
 
   /** Measure type */
-  using MeasureType = typename Superclass::MeasureType;
+  using typename Superclass::MeasureType;
   using MetricValuesListType = std::vector<MeasureType>;
 
   /** Get stop condition enum */
-  itkGetConstReferenceMacro(StopCondition, StopConditionType);
+  itkGetConstReferenceMacro(StopCondition, StopConditionObjectToObjectOptimizerEnum);
 
   /** Create an instance of the local optimizer */
   void
@@ -133,29 +128,30 @@ public:
   ResumeOptimization();
 
   /** Get the reason for termination */
-  const StopConditionReturnStringType
+  StopConditionReturnStringType
   GetStopConditionDescription() const override;
 
   /** Get the list of parameters over which to search.  */
   ParametersListType &
   GetParametersList();
 
-  /** Set the list of parameters over which to search */
+  /** Set the list of parameters over which to search. */
   void
   SetParametersList(ParametersListType & p);
 
-  /** Get the list of metric values that we produced after the multi-start search.  */
+  /** Get the list of metric values that we produced after the multi-start search. */
   const MetricValuesListType &
   GetMetricValuesList() const;
 
-  /** Return the parameters from the best visited position */
+  /** Return the parameters from the best visited position. */
   ParametersType
   GetBestParameters();
 
   /** Set/Get the optimizer. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(LocalOptimizer, OptimizerType);
   itkGetModifiableObjectMacro(LocalOptimizer, OptimizerType);
-
+  /** @ITKEndGrouping */
   inline ParameterListSizeType
   GetBestParametersIndex()
   {
@@ -164,30 +160,27 @@ public:
 
 protected:
   /** Default constructor */
+  /** @ITKStartGrouping */
   MultiStartOptimizerv4Template();
   ~MultiStartOptimizerv4Template() override = default;
-
+  /** @ITKEndGrouping */
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   /* Common variables for optimization control and reporting */
-  bool                         m_Stop{ false };
-  StopConditionType            m_StopCondition;
-  StopConditionDescriptionType m_StopConditionDescription;
-  ParametersListType           m_ParametersList;
-  MetricValuesListType         m_MetricValuesList;
-  MeasureType                  m_MinimumMetricValue;
-  MeasureType                  m_MaximumMetricValue;
-  ParameterListSizeType        m_BestParametersIndex;
-  OptimizerPointer             m_LocalOptimizer;
+  bool                                     m_Stop{ false };
+  StopConditionObjectToObjectOptimizerEnum m_StopCondition{};
+  StopConditionDescriptionType             m_StopConditionDescription{};
+  ParametersListType                       m_ParametersList{};
+  MetricValuesListType                     m_MetricValuesList{};
+  MeasureType                              m_MinimumMetricValue{};
+  MeasureType                              m_MaximumMetricValue{};
+  ParameterListSizeType                    m_BestParametersIndex{};
+  OptimizerPointer                         m_LocalOptimizer{};
 };
 
 /** This helps to meet backward compatibility */
 using MultiStartOptimizerv4 = MultiStartOptimizerv4Template<double>;
-
-/** Define how to print enumerations */
-extern ITKOptimizersv4_EXPORT std::ostream &
-                              operator<<(std::ostream & out, const StopType value);
 
 } // end namespace itk
 

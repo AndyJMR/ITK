@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,13 +29,15 @@
 // differs with the previous k-means clustering algorithms in several
 // ways. The biggest difference is that this classifier uses the
 // \subdoxygen{Statistics}{GaussianDensityFunction}s as membership functions
-// instead of the \subdoxygen{Statistics}{DistanceToCentroidMembershipFunction}.
-// Since the membership function is different, the membership function requires
-// a different set of parameters, mean vectors and covariance matrices. We
-// choose the \subdoxygen{Statistics}{CovarianceSampleFilter} (sample covariance)
-// for the estimation algorithms of the two parameters. If we want a more robust
-// estimation algorithm, we can replace this estimation algorithm with more
-// alternatives without changing other components in the classifier system.
+// instead of the
+// \subdoxygen{Statistics}{DistanceToCentroidMembershipFunction}. Since the
+// membership function is different, the membership function requires a
+// different set of parameters, mean vectors and covariance matrices. We
+// choose the \subdoxygen{Statistics}{CovarianceSampleFilter} (sample
+// covariance) for the estimation algorithms of the two parameters. If we want
+// a more robust estimation algorithm, we can replace this estimation
+// algorithm with more alternatives without changing other components in the
+// classifier system.
 //
 // It is a bad idea to use the same sample for test and training
 // (parameter estimation) of the parameters. However, for simplicity, in
@@ -44,8 +46,8 @@
 // \begin{figure}
 //   \centering
 //   \includegraphics[width=0.9\textwidth]{BayesianPluginClassifier}
-//   \itkcaption[Bayesian plug-in classifier for two Gaussian classes]{Bayesian
-//   plug-in classifier for two Gaussian classes.}
+//   \itkcaption[Bayesian plug-in classifier for two Gaussian
+//   classes]{Bayesian plug-in classifier for two Gaussian classes.}
 //  \protect\label{fig:BayesianPluginClassifier}
 // \end{figure}
 //
@@ -118,7 +120,7 @@ main(int, char *[])
   constexpr unsigned int measurementVectorLength = 1;
   using MeasurementVectorType = itk::Vector<double, measurementVectorLength>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
   // length of measurement vectors in the sample.
   sample->SetMeasurementVectorSize(measurementVectorLength);
 
@@ -152,7 +154,7 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using NormalGeneratorType = itk::Statistics::NormalVariateGenerator;
-  NormalGeneratorType::Pointer normalGenerator = NormalGeneratorType::New();
+  auto normalGenerator = NormalGeneratorType::New();
 
   normalGenerator->Initialize(101);
 
@@ -251,32 +253,34 @@ main(int, char *[])
   using MembershipFunctionType =
     itk::Statistics::GaussianMembershipFunction<MeasurementVectorType>;
   using DecisionRuleType = itk::Statistics::MaximumRatioDecisionRule;
-  DecisionRuleType::Pointer decisionRule = DecisionRuleType::New();
+  auto decisionRule = DecisionRuleType::New();
 
   DecisionRuleType::PriorProbabilityVectorType aPrioris;
-  aPrioris.push_back((double)classSamples[0]->GetTotalFrequency() /
-                     (double)sample->GetTotalFrequency());
-  aPrioris.push_back((double)classSamples[1]->GetTotalFrequency() /
-                     (double)sample->GetTotalFrequency());
+  aPrioris.push_back(
+    static_cast<double>(classSamples[0]->GetTotalFrequency()) /
+    static_cast<double>(sample->GetTotalFrequency()));
+  aPrioris.push_back(
+    static_cast<double>(classSamples[1]->GetTotalFrequency()) /
+    static_cast<double>(sample->GetTotalFrequency()));
   decisionRule->SetPriorProbabilities(aPrioris);
 
   using ClassifierType = itk::Statistics::SampleClassifierFilter<SampleType>;
-  ClassifierType::Pointer classifier = ClassifierType::New();
+  auto classifier = ClassifierType::New();
 
   classifier->SetDecisionRule(decisionRule);
   classifier->SetInput(sample);
   classifier->SetNumberOfClasses(2);
 
-  using ClassLabelVectorObjectType = ClassifierType::ClassLabelVectorObjectType;
+  using ClassLabelVectorObjectType =
+    ClassifierType::ClassLabelVectorObjectType;
   using ClassLabelVectorType = ClassifierType::ClassLabelVectorType;
 
-  ClassLabelVectorObjectType::Pointer classLabelVectorObject =
-    ClassLabelVectorObjectType::New();
+  auto classLabelVectorObject = ClassLabelVectorObjectType::New();
   ClassLabelVectorType classLabelVector = classLabelVectorObject->Get();
 
-  ClassifierType::ClassLabelType class1 = 100;
+  constexpr ClassifierType::ClassLabelType class1 = 100;
   classLabelVector.push_back(class1);
-  ClassifierType::ClassLabelType class2 = 200;
+  constexpr ClassifierType::ClassLabelType class2 = 200;
   classLabelVector.push_back(class2);
 
   classLabelVectorObject->Set(classLabelVector);
@@ -294,9 +298,9 @@ main(int, char *[])
   // parameters, the mean, set by the \code{SetMean()} method, and the
   // covariance, set by the \code{SetCovariance()} method. To plug-in two
   // distribution functions, we create a new instance of
-  // \code{MembershipFunctionVectorObjectType} and populate its internal vector
-  // with new instances of \code{MembershipFunction}
-  // (i.e. GaussianMembershipFunction). This is done by calling the \code{Get()}
+  // \code{MembershipFunctionVectorObjectType} and populate its internal
+  // vector with new instances of \code{MembershipFunction} (i.e.
+  // GaussianMembershipFunction). This is done by calling the \code{Get()}
   // method of \code{membershipFunctionVectorObject} to get the internal
   // vector, populating this vector with two new membership functions and then
   // calling
@@ -309,19 +313,21 @@ main(int, char *[])
   // Software Guide : BeginCodeSnippet
   using MembershipFunctionVectorObjectType =
     ClassifierType::MembershipFunctionVectorObjectType;
-  using MembershipFunctionVectorType = ClassifierType::MembershipFunctionVectorType;
+  using MembershipFunctionVectorType =
+    ClassifierType::MembershipFunctionVectorType;
 
-  MembershipFunctionVectorObjectType::Pointer membershipFunctionVectorObject =
+  auto membershipFunctionVectorObject =
     MembershipFunctionVectorObjectType::New();
   MembershipFunctionVectorType membershipFunctionVector =
     membershipFunctionVectorObject->Get();
 
   for (unsigned int i = 0; i < 2; ++i)
   {
-    MembershipFunctionType::Pointer membershipFunction = MembershipFunctionType::New();
+    auto membershipFunction = MembershipFunctionType::New();
     membershipFunction->SetMean(covarianceEstimators[i]->GetMean());
-    membershipFunction->SetCovariance(covarianceEstimators[i]->GetCovarianceMatrix());
-    membershipFunctionVector.push_back(membershipFunction);
+    membershipFunction->SetCovariance(
+      covarianceEstimators[i]->GetCovarianceMatrix());
+    membershipFunctionVector.emplace_back(membershipFunction);
   }
   membershipFunctionVectorObject->Set(membershipFunctionVector);
   classifier->SetMembershipFunctions(membershipFunctionVectorObject);
@@ -339,7 +345,8 @@ main(int, char *[])
   // Software Guide : BeginCodeSnippet
   const ClassifierType::MembershipSampleType * membershipSample =
     classifier->GetOutput();
-  ClassifierType::MembershipSampleType::ConstIterator iter = membershipSample->Begin();
+  ClassifierType::MembershipSampleType::ConstIterator iter =
+    membershipSample->Begin();
 
   while (iter != membershipSample->End())
   {

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,6 @@
 #ifndef itkRescaleIntensityImageFilter_hxx
 #define itkRescaleIntensityImageFilter_hxx
 
-#include "itkRescaleIntensityImageFilter.h"
 #include "itkMinimumMaximumImageCalculator.h"
 #include "itkMath.h"
 
@@ -40,7 +39,7 @@ RescaleIntensityImageFilter<TInputImage, TOutputImage>::RescaleIntensityImageFil
   : m_Scale(1.0)
   , m_Shift(0.0)
   , m_InputMinimum(NumericTraits<InputPixelType>::max())
-  , m_InputMaximum(NumericTraits<InputPixelType>::ZeroValue())
+  , m_InputMaximum(InputPixelType{})
   , m_OutputMinimum(NumericTraits<OutputPixelType>::NonpositiveMin())
   , m_OutputMaximum(NumericTraits<OutputPixelType>::max())
 {}
@@ -51,13 +50,12 @@ RescaleIntensityImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerateDa
 {
   if (this->m_OutputMinimum > this->m_OutputMaximum)
   {
-    itkExceptionMacro(<< "Minimum output value cannot be greater than Maximum output value.");
-    return;
+    itkExceptionStringMacro("Minimum output value cannot be greater than Maximum output value.");
   }
 
   using CalculatorType = MinimumMaximumImageCalculator<TInputImage>;
 
-  typename CalculatorType::Pointer calculator = CalculatorType::New();
+  auto calculator = CalculatorType::New();
 
   calculator->SetImage(this->GetInput());
 
@@ -71,8 +69,7 @@ RescaleIntensityImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerateDa
     this->m_Scale = (static_cast<RealType>(this->m_OutputMaximum) - static_cast<RealType>(this->m_OutputMinimum)) /
                     (static_cast<RealType>(this->m_InputMaximum) - static_cast<RealType>(this->m_InputMinimum));
   }
-  else if (itk::Math::NotAlmostEquals(this->m_InputMaximum,
-                                      NumericTraits<typename NumericTraits<InputPixelType>::ValueType>::ZeroValue()))
+  else if (itk::Math::NotAlmostEquals(this->m_InputMaximum, typename NumericTraits<InputPixelType>::ValueType{}))
   {
     this->m_Scale = (static_cast<RealType>(this->m_OutputMaximum) - static_cast<RealType>(this->m_OutputMinimum)) /
                     static_cast<RealType>(this->m_InputMaximum);

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -48,22 +48,16 @@ itkMutualInformationMetricTest(int, char *[])
     ImageDimension = MovingImageType::ImageDimension
   };
 
-  MovingImageType::SizeType   size = { { 100, 100 } };
-  MovingImageType::IndexType  index = { { 0, 0 } };
-  MovingImageType::RegionType region;
-  region.SetSize(size);
-  region.SetIndex(index);
+  constexpr MovingImageType::SizeType  size{ 100, 100 };
+  constexpr MovingImageType::IndexType index{ 0, 0 };
+  const MovingImageType::RegionType    region{ index, size };
 
-  MovingImageType::Pointer imgMoving = MovingImageType::New();
-  imgMoving->SetLargestPossibleRegion(region);
-  imgMoving->SetBufferedRegion(region);
-  imgMoving->SetRequestedRegion(region);
+  auto imgMoving = MovingImageType::New();
+  imgMoving->SetRegions(region);
   imgMoving->Allocate();
 
-  FixedImageType::Pointer imgFixed = FixedImageType::New();
-  imgFixed->SetLargestPossibleRegion(region);
-  imgFixed->SetBufferedRegion(region);
-  imgFixed->SetRequestedRegion(region);
+  auto imgFixed = FixedImageType::New();
+  imgFixed->SetRegions(region);
   imgFixed->Allocate();
 
   // Fill images with a 2D gaussian
@@ -71,10 +65,10 @@ itkMutualInformationMetricTest(int, char *[])
   using TargetIteratorType = itk::ImageRegionIterator<FixedImageType>;
 
   itk::Point<double, 2> center;
-  center[0] = (double)region.GetSize()[0] / 2.0;
-  center[1] = (double)region.GetSize()[1] / 2.0;
+  center[0] = static_cast<double>(region.GetSize()[0]) / 2.0;
+  center[1] = static_cast<double>(region.GetSize()[1]) / 2.0;
 
-  const double s = (double)region.GetSize()[0] / 2.0;
+  const double s = static_cast<double>(region.GetSize()[0]) / 2.0;
 
   itk::Point<double, 2>  p;
   itk::Vector<double, 2> d;
@@ -95,7 +89,7 @@ itkMutualInformationMetricTest(int, char *[])
     d += displacement;
     const double x = d[0];
     const double y = d[1];
-    ri.Set((unsigned char)(200.0 * std::exp(-(x * x + y * y) / (s * s))));
+    ri.Set(static_cast<unsigned char>(200.0 * std::exp(-(x * x + y * y) / (s * s))));
     ++ri;
   }
 
@@ -108,7 +102,7 @@ itkMutualInformationMetricTest(int, char *[])
     d = p - center;
     const double x = d[0];
     const double y = d[1];
-    ti.Set((unsigned char)(200.0 * std::exp(-(x * x + y * y) / (s * s))));
+    ti.Set(static_cast<unsigned char>(200.0 * std::exp(-(x * x + y * y) / (s * s))));
     ++ti;
   }
 
@@ -118,21 +112,21 @@ itkMutualInformationMetricTest(int, char *[])
   using TransformType = itk::AffineTransform<double, ImageDimension>;
   using ParametersType = TransformType::ParametersType;
 
-  TransformType::Pointer transformer = TransformType::New();
+  auto transformer = TransformType::New();
 
   //------------------------------------------------------------
-  // Set up a interpolator
+  // Set up an interpolator
   //------------------------------------------------------------
   using InterpolatorType = itk::LinearInterpolateImageFunction<MovingImageType, double>;
 
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   //------------------------------------------------------------
   // Set up the metric
   //------------------------------------------------------------
   using MetricType = itk::MutualInformationImageToImageMetric<FixedImageType, MovingImageType>;
 
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
 
   // connect the interpolator
   metric->SetInterpolator(interpolator);
@@ -158,18 +152,18 @@ itkMutualInformationMetricTest(int, char *[])
   metric->Initialize();
 
   //------------------------------------------------------------
-  // Set up a affine transform parameters
+  // Set up an affine transform parameters
   //------------------------------------------------------------
-  unsigned int   numberOfParameters = transformer->GetNumberOfParameters();
-  ParametersType parameters(numberOfParameters);
+  const unsigned int numberOfParameters = transformer->GetNumberOfParameters();
+  ParametersType     parameters(numberOfParameters);
 
   // set the parameters to the identity
   unsigned long count = 0;
 
   // initialize the linear/matrix part
-  for (unsigned int row = 0; row < ImageDimension; row++)
+  for (unsigned int row = 0; row < ImageDimension; ++row)
   {
-    for (unsigned int col = 0; col < ImageDimension; col++)
+    for (unsigned int col = 0; col < ImageDimension; ++col)
     {
       parameters[count] = 0;
       if (row == col)
@@ -181,7 +175,7 @@ itkMutualInformationMetricTest(int, char *[])
   }
 
   // initialize the offset/vector part
-  for (unsigned int k = 0; k < ImageDimension; k++)
+  for (unsigned int k = 0; k < ImageDimension; ++k)
   {
     parameters[count] = 0;
     ++count;
@@ -193,7 +187,7 @@ itkMutualInformationMetricTest(int, char *[])
   // for parameters[4] = {-10,10}
   //---------------------------------------------------------
 
-  MetricType::MeasureType    measure;
+  MetricType::MeasureType    measure = NAN;
   MetricType::DerivativeType derivative(numberOfParameters);
 
   itk::TimeProbesCollectorBase collector;
@@ -206,7 +200,7 @@ itkMutualInformationMetricTest(int, char *[])
     parameters[4] = trans;
     metric->GetValueAndDerivative(parameters, measure, derivative);
 
-    std::cout << trans << "\t" << measure << "\t" << derivative[4] << std::endl;
+    std::cout << trans << '\t' << measure << '\t' << derivative[4] << std::endl;
 
     // exercise the other functions
     metric->GetValue(parameters);
@@ -225,11 +219,11 @@ itkMutualInformationMetricTest(int, char *[])
 
   metric->Print(std::cout);
 
-  itk::KernelFunctionBase<double>::Pointer theKernel = metric->GetModifiableKernelFunction();
+  const itk::KernelFunctionBase<double>::Pointer theKernel = metric->GetModifiableKernelFunction();
   metric->SetKernelFunction(theKernel);
   theKernel->Print(std::cout);
 
-  std::cout << "Try causing a exception by making std dev too small";
+  std::cout << "Try causing an exception by making std dev too small";
   std::cout << std::endl;
   metric->SetFixedImageStandardDeviation(0.001);
   try
@@ -238,7 +232,7 @@ itkMutualInformationMetricTest(int, char *[])
     std::cout << "Value = " << metric->GetValue(parameters);
     std::cout << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "Caught the exception." << std::endl;
     std::cout << err << std::endl;
@@ -247,7 +241,7 @@ itkMutualInformationMetricTest(int, char *[])
   // reset standard deviation
   metric->SetFixedImageStandardDeviation(5.0);
 
-  std::cout << "Try causing a exception by making fixed image nullptr";
+  std::cout << "Try causing an exception by making fixed image nullptr";
   std::cout << std::endl;
   metric->SetFixedImage(nullptr);
   try
@@ -256,7 +250,7 @@ itkMutualInformationMetricTest(int, char *[])
     std::cout << "Value = " << metric->GetValue(parameters);
     std::cout << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "Caught the exception." << std::endl;
     std::cout << err << std::endl;

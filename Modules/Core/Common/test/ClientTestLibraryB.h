@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,9 +31,9 @@ extern "C"
                  Image();
 
   ITK_ABI_EXPORT int
-  dynamic_castDownCastEquivalencyTable(const char * type, const char * instanceSource, itk::Object const * base);
+  dynamic_castDownCastEquivalencyTable(const char * type, const char * instanceSource, const itk::Object * base);
   ITK_ABI_EXPORT int
-  dynamic_castDownCastImage(const char * type, const char * instanceSource, itk::Object const * base);
+  dynamic_castDownCastImage(const char * type, const char * instanceSource, const itk::Object * base);
 }
 
 namespace LibraryB

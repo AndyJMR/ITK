@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,21 +34,21 @@
 
 namespace itk
 {
-/** \class MRCImageIOFactory
+/**
+ * \class MRCImageIOFactory
  * \brief Create instances of MRCImageIO objects using an object factory.
  *
  *  This code was contributed in the Insight Journal paper:
  *  "A Streaming IO Base Class and Support for Streaming the MRC and VTK File Format"
  *  by Lowekamp B., Chen D.
- *  http://www.insight-journal.org/browse/publication/729
- *  https://hdl.handle.net/10380/3171
+ *  https://doi.org/10.54294/ufs19w
  *
  * \ingroup ITKIOMRC
  */
 class ITKIOMRC_EXPORT MRCImageIOFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MRCImageIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(MRCImageIOFactory);
 
   /** Standard class type aliases. */
   using Self = MRCImageIOFactory;
@@ -66,14 +66,14 @@ public:
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MRCImageIOFactory, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MRCImageIOFactory);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    MRCImageIOFactory::Pointer vtkFactory = MRCImageIOFactory::New();
+    auto vtkFactory = MRCImageIOFactory::New();
 
     ObjectFactoryBase::RegisterFactoryInternal(vtkFactory);
   }

@@ -7,14 +7,11 @@ shopt -s dotglob
 readonly name="Eigen3"
 readonly ownership="Eigen Upstream <kwrobot@kitware.com>"
 readonly subtree="Modules/ThirdParty/Eigen3/src/itkeigen"
-# readonly repo="https://github.com/eigenteam/eigen-git-mirror"
-# readonly repo="https://gitlab.kitware.com/third-party/eigen.git"
-readonly repo="https://gitlab.kitware.com/phcerdan/eigen.git"
-readonly tag="for/itk"
+readonly repo="https://github.com/InsightSoftwareConsortium/eigen"
+readonly tag="for/itk-20250707-master-6854da2e"
 readonly paths="
 Eigen/Cholesky
 Eigen/CholmodSupport
-Eigen/CMakeLists.txt
 Eigen/Core
 Eigen/Dense
 Eigen/Eigen
@@ -26,21 +23,21 @@ Eigen/Jacobi
 Eigen/LU
 Eigen/MetisSupport
 Eigen/OrderingMethods
-Eigen/PardisoSupport
 Eigen/PaStiXSupport
+Eigen/PardisoSupport
 Eigen/QR
 Eigen/QtAlignedMalloc
+Eigen/SPQRSupport
+Eigen/SVD
 Eigen/Sparse
 Eigen/SparseCholesky
 Eigen/SparseCore
 Eigen/SparseLU
 Eigen/SparseQR
-Eigen/SPQRSupport
 Eigen/StdDeque
 Eigen/StdList
 Eigen/StdVector
 Eigen/SuperLUSupport
-Eigen/SVD
 Eigen/UmfPackSupport
 Eigen/src
 

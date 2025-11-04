@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,15 +30,8 @@ namespace itk
  * \brief Fast binary dilation
  *
  * FastIncrementalBinaryDilateImageFilter is a binary dilation
- * morphologic operation. This implementation is based on the papers:
- *
- * L.Vincent "Morphological transformations of binary images with
- * arbitrary structuring elements", and
- *
- * N.Nikopoulos et al. "An efficient algorithm for 3d binary
- * morphological transformations with 3d structuring elements
- * for arbitrary size and shape". IEEE Transactions on Image
- * Processing. Vol. 9. No. 3. 2000. pp. 283-286.
+ * morphologic operation. This implementation is based on the papers
+ * \cite vincent1991 and \cite nikopoulos1997.
  *
  * This filter is maintained for backward compatibility. It is now a
  * subclass of BinaryDilateImageFilter (the fast incremental binary
@@ -49,10 +42,11 @@ namespace itk
  * \ingroup ITKBinaryMathematicalMorphology
  */
 template <typename TInputImage, typename TOutputImage, typename TKernel>
-class FastIncrementalBinaryDilateImageFilter : public BinaryDilateImageFilter<TInputImage, TOutputImage, TKernel>
+class ITK_TEMPLATE_EXPORT FastIncrementalBinaryDilateImageFilter
+  : public BinaryDilateImageFilter<TInputImage, TOutputImage, TKernel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FastIncrementalBinaryDilateImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(FastIncrementalBinaryDilateImageFilter);
 
   /** Extract dimension from input and output image. */
   static constexpr unsigned int InputImageDimension = TInputImage::ImageDimension;
@@ -75,8 +69,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(FastIncrementalBinaryDilateImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FastIncrementalBinaryDilateImageFilter);
 
 protected:
   FastIncrementalBinaryDilateImageFilter() = default;

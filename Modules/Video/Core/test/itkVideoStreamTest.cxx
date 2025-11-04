@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,8 +36,7 @@ SetUpSpatialRegion(unsigned int x, unsigned int y)
   size[0] = x;
   size[1] = y;
   start.Fill(0);
-  out.SetSize(size);
-  out.SetIndex(start);
+  out = { start, size };
   return out;
 }
 
@@ -52,7 +51,7 @@ itkVideoStreamTest(int, char *[])
   //////
 
   // Instantiate a new VideoStream
-  VideoType::Pointer video1 = VideoType::New();
+  auto video1 = VideoType::New();
 
   // Check dimension
   if (video1->GetFrameDimension() != Dimension)
@@ -60,14 +59,14 @@ itkVideoStreamTest(int, char *[])
     std::cerr << "GetFrameDimesion failed" << std::endl;
     return EXIT_FAILURE;
   }
-  if (VideoType::FrameDimension != Dimension)
+  if constexpr (VideoType::FrameDimension != Dimension)
   {
     std::cerr << "VideoType::FrameDimension failed" << std::endl;
     return EXIT_FAILURE;
   }
 
   // Create a second VideoStream
-  VideoType::Pointer video2 = VideoType::New();
+  auto video2 = VideoType::New();
 
   // Use GetFrameBuffer and SetFrameBuffer to make video1 point to the same
   // buffer as video2
@@ -108,20 +107,20 @@ itkVideoStreamTest(int, char *[])
   }
 
   // Test appending frames to video2
-  FrameType::Pointer frame1 = FrameType::New();
-  FrameType::Pointer frame2 = FrameType::New();
-  FrameType::Pointer frame3 = FrameType::New();
+  auto frame1 = FrameType::New();
+  auto frame2 = FrameType::New();
+  auto frame3 = FrameType::New();
   video2->SetFrame(0, frame1);
   video2->SetFrame(1, frame2);
   video2->SetFrame(2, frame3);
 
-  // Test retreiving frames
-  FrameType::Pointer outFrame1 = video2->GetFrame(0);
-  FrameType::Pointer outFrame2 = video2->GetFrame(1);
-  FrameType::Pointer outFrame3 = video2->GetFrame(2);
+  // Test retrieving frames
+  const FrameType::Pointer outFrame1 = video2->GetFrame(0);
+  const FrameType::Pointer outFrame2 = video2->GetFrame(1);
+  const FrameType::Pointer outFrame3 = video2->GetFrame(2);
   if (outFrame3 != frame3 || outFrame2 != frame2 || outFrame1 != frame1)
   {
-    std::cerr << "Frames not retreived correctly" << std::endl;
+    std::cerr << "Frames not retrieved correctly" << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -163,8 +162,8 @@ itkVideoStreamTest(int, char *[])
 
   // Set the buffered temporal region
   VideoType::TemporalRegionType temporalRegion;
-  SizeValueType                 startFrame = 0;
-  SizeValueType                 numFrames = 5;
+  constexpr SizeValueType       startFrame{ 0 };
+  constexpr SizeValueType       numFrames{ 5 };
   temporalRegion.SetFrameStart(startFrame);
   temporalRegion.SetFrameDuration(numFrames);
   video1->SetLargestPossibleTemporalRegion(temporalRegion);
@@ -175,9 +174,9 @@ itkVideoStreamTest(int, char *[])
   video1->InitializeEmptyFrames();
 
   // Set the buffered spatial region for each frame
-  FrameType::RegionType largestSpatialRegion = SetUpSpatialRegion(100, 100);
-  FrameType::RegionType requestedSpatialRegion = SetUpSpatialRegion(40, 40);
-  FrameType::RegionType bufferedSpatialRegion = SetUpSpatialRegion(50, 40);
+  const FrameType::RegionType largestSpatialRegion = SetUpSpatialRegion(100, 100);
+  const FrameType::RegionType requestedSpatialRegion = SetUpSpatialRegion(40, 40);
+  const FrameType::RegionType bufferedSpatialRegion = SetUpSpatialRegion(50, 40);
   video1->SetAllLargestPossibleSpatialRegions(largestSpatialRegion);
   video1->SetAllRequestedSpatialRegions(requestedSpatialRegion);
   video1->SetAllBufferedSpatialRegions(bufferedSpatialRegion);
@@ -258,25 +257,17 @@ itkVideoStreamTest(int, char *[])
   }
 
   // Set the cached meta-data for a non-buffered frame
-  FrameType::RegionType            spatReg;
-  FrameType::RegionType::SizeType  sz;
-  FrameType::RegionType::IndexType start;
-  FrameType::SpacingType           space;
-  FrameType::PointType             orgn;
-  FrameType::DirectionType         direction;
-  sz[0] = 10;
-  sz[1] = 20;
-  start.Fill(0);
-  spatReg.SetSize(sz);
-  spatReg.SetIndex(start);
-  space[0] = 0.1;
-  space[1] = 0.5;
-  orgn[0] = 5.432;
-  orgn[1] = -23.4;
+  constexpr FrameType::RegionType::SizeType sz{ 10, 20 };
+  FrameType::RegionType                     spatReg = { sz };
+  FrameType::SpacingType                    space{ { 0.1, 0.5 } };
+  FrameType::PointType                      orgn{ { 5.432, -23.4 } };
+
+  FrameType::DirectionType direction;
   direction[0][0] = 1;
   direction[0][1] = 2;
   direction[1][0] = -2;
   direction[1][1] = 1;
+
   video1->SetFrameLargestPossibleSpatialRegion(0, spatReg);
   video1->SetFrameRequestedSpatialRegion(0, spatReg);
   video1->SetFrameBufferedSpatialRegion(0, spatReg);

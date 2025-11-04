@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 
 #include "itkLightObject.h"
 #include "itkObjectFactory.h"
+#include "itkCommonEnums.h"
 
 namespace itk
 {
@@ -44,7 +45,7 @@ template <typename TPixelType, typename TCellTraits>
 class ITK_TEMPLATE_EXPORT CellInterfaceVisitor : public LightObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(CellInterfaceVisitor);
+  ITK_DISALLOW_COPY_AND_MOVE(CellInterfaceVisitor);
 
   /** Standard class type aliases. */
   using Self = CellInterfaceVisitor;
@@ -53,15 +54,15 @@ public:
   using ConstPointer = SmartPointer<const Self>;
   using CellIdentifier = typename TCellTraits::CellIdentifier;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(CellInterfaceVisitor, LightObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(CellInterfaceVisitor);
 
   /** This method is called by each cell as it visits this visitor. */
   virtual void
   VisitFromCell(CellIdentifier cellId, CellInterface<TPixelType, TCellTraits> *) = 0;
 
   /**  Return the index of the CellTopology. */
-  virtual int
+  virtual CellGeometryEnum
   GetCellTopologyId() = 0;
 
 protected:
@@ -101,7 +102,7 @@ class CellInterfaceVisitorImplementation
   , public UserVisitor
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(CellInterfaceVisitorImplementation);
+  ITK_DISALLOW_COPY_AND_MOVE(CellInterfaceVisitorImplementation);
 
   /** Standard class type aliases. */
   using Self = CellInterfaceVisitorImplementation;
@@ -111,19 +112,19 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(CellInterfaceVisitorImplementation, LightObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(CellInterfaceVisitorImplementation);
 
   /** Call the static method GetTopologyId for the CellTopology type that
    * we are templated over. */
-  int
+  CellGeometryEnum
   GetCellTopologyId() override
   {
     return CellTopology::GetTopologyId();
   }
 
   /** Call the method Visit from the UserVisitor template parameter that
-   * this class inherits from.  I am my own gradpa... */
+   * this class inherits from.  I am my own grandpa... */
   void
   VisitFromCell(CellIdentifier cellId, CellInterface<TPixelType, TCellTraits> * c) override
   {

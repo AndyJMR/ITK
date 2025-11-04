@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,66 +24,99 @@
 #include "itkImageFileWriter.h"
 #include "itkMaskFeaturePointSelectionFilter.h"
 #include "itkImageFileReader.h"
-#include "itkImageFileWriter.h"
 #include "itkRGBPixel.h"
+#include "itkRegionOfInterestImageFilter.h"
+#include "itkTestingMacros.h"
 
 
 int
 itkMaskFeaturePointSelectionFilterTest(int argc, char * argv[])
 {
-  if (argc < 2)
+  if (argc < 7)
   {
-    std::cerr << "Usage: " << std::endl;
-    std::cerr << " itkMaskFeaturePointSelectionFilterTest inputImageFile outputImageFile [Mask File] ";
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv)
+              << " inputImageFile outputImageFile nonConnectivity blockRadius computeStructureTensors selectFraction "
+                 "[maskImage]"
+              << std::endl;
     return EXIT_FAILURE;
   }
+
+  constexpr unsigned int Dimension{ 3 };
 
   using InputPixelType = unsigned char;
   using OutputPixelType = itk::RGBPixel<InputPixelType>;
 
-  using InputImageType = itk::Image<InputPixelType, 3>;
-  using OutputImageType = itk::Image<OutputPixelType, 3>;
+  using InputImageType = itk::Image<InputPixelType, Dimension>;
+  using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using PointSetPixelType = itk::Matrix<itk::SpacePrecisionType, 3, 3>;
-  using PointSetType = itk::PointSet<PointSetPixelType, 3>;
+  using PointSetPixelType = itk::Matrix<itk::SpacePrecisionType, Dimension, Dimension>;
+  using PointSetType = itk::PointSet<PointSetPixelType, Dimension>;
 
   using ReaderType = itk::ImageFileReader<InputImageType>;
 
   using FilterType = itk::MaskFeaturePointSelectionFilter<InputImageType, InputImageType, PointSetType>;
 
   // Set up the reader
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   // Set up filter
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, MaskFeaturePointSelectionFilter, ImageToMeshFilter);
+
 
   filter->SetInput(reader->GetOutput());
 
-  filter->SetSelectFraction(0.01);
-  filter->ComputeStructureTensorsOff();
+  // Test exceptions
+  unsigned int nonConnectivity = Dimension;
+  filter->SetNonConnectivity(nonConnectivity);
+  ITK_TRY_EXPECT_EXCEPTION(filter->Update());
 
-  std::cout << "Filter: " << filter << std::endl;
+  nonConnectivity = static_cast<unsigned int>(std::stoi(argv[3]));
+  filter->SetNonConnectivity(nonConnectivity);
+  ITK_TEST_SET_GET_VALUE(nonConnectivity, filter->GetNonConnectivity());
 
-  try
+  auto blockRadiusValue = static_cast<typename FilterType::SizeType::SizeValueType>(std::stod(argv[4]));
+  auto blockRadius = FilterType::SizeType::Filled(blockRadiusValue);
+  filter->SetBlockRadius(blockRadius);
+  ITK_TEST_SET_GET_VALUE(blockRadius, filter->GetBlockRadius());
+
+  auto computeStructureTensors = static_cast<bool>(std::stoi(argv[5]));
+  ITK_TEST_SET_GET_BOOLEAN(filter, ComputeStructureTensors, computeStructureTensors);
+
+  auto selectFraction = std::stod(argv[6]);
+  filter->SetSelectFraction(selectFraction);
+  ITK_TEST_SET_GET_VALUE(selectFraction, filter->GetSelectFraction());
+
+  // Use the whole input image as a mask if none is provided
+  using MaskPixelType = unsigned char;
+  using MaskImageType = itk::Image<MaskPixelType, Dimension>;
+  MaskImageType::Pointer maskImage;
+
+  if (argc >= 8)
   {
-    filter->Update();
+    maskImage = itk::ReadImage<InputImageType>(argv[7]);
+    filter->SetMaskImage(maskImage);
+    ITK_TEST_SET_GET_VALUE(maskImage, filter->GetMaskImage());
   }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cerr << err << std::endl;
-    return EXIT_FAILURE;
-  }
+  filter->SetMaskImage(maskImage);
+  ITK_TEST_SET_GET_VALUE(maskImage, filter->GetMaskImage());
+
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
+
 
   // Set up the writer
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   using InputIteratorType = itk::ImageRegionConstIterator<InputImageType>;
   InputIteratorType inputIterator(reader->GetOutput(), reader->GetOutput()->GetBufferedRegion());
   using OutputIteratorType = itk::ImageRegionIterator<OutputImageType>;
 
-  OutputImageType::Pointer outputImage = OutputImageType::New();
+  auto outputImage = OutputImageType::New();
   outputImage->CopyInformation(reader->GetOutput());
   outputImage->SetBufferedRegion(reader->GetOutput()->GetBufferedRegion());
   outputImage->SetRequestedRegion(reader->GetOutput()->GetRequestedRegion());
@@ -108,8 +141,8 @@ itkMaskFeaturePointSelectionFilterTest(int argc, char * argv[])
   // Highlight the feature points identified in the output image
   using PointIteratorType = PointSetType::PointsContainer::ConstIterator;
 
-  PointIteratorType pointItr = filter->GetOutput()->GetPoints()->Begin();
-  PointIteratorType pointEnd = filter->GetOutput()->GetPoints()->End();
+  PointIteratorType       pointItr = filter->GetOutput()->GetPoints()->Begin();
+  const PointIteratorType pointEnd = filter->GetOutput()->GetPoints()->End();
 
   OutputImageType::IndexType index;
 

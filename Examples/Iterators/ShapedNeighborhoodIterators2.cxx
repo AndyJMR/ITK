@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,23 +49,23 @@ main(int argc, char ** argv)
     itk::ConstShapedNeighborhoodIterator<ImageType>;
   using IteratorType = itk::ImageRegionIterator<ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
-  unsigned int element_radius = ::std::stoi(argv[3]);
+  const unsigned int element_radius = std::stoi(argv[3]);
 
   try
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
     return EXIT_FAILURE;
   }
 
-  ImageType::Pointer output = ImageType::New();
+  auto output = ImageType::New();
   output->SetRegions(reader->GetOutput()->GetRequestedRegion());
   output->Allocate();
 
@@ -76,10 +76,11 @@ main(int argc, char ** argv)
   FaceCalculatorType::FaceListType           faceList;
   FaceCalculatorType::FaceListType::iterator fit;
 
-  ShapedNeighborhoodIteratorType::RadiusType radius;
-  radius.Fill(element_radius);
+  auto radius = itk::MakeFilled<ShapedNeighborhoodIteratorType::RadiusType>(
+    element_radius);
 
-  faceList = faceCalculator(reader->GetOutput(), output->GetRequestedRegion(), radius);
+  faceList =
+    faceCalculator(reader->GetOutput(), output->GetRequestedRegion(), radius);
 
   IteratorType out;
   const auto   rad = static_cast<float>(element_radius);
@@ -92,15 +93,15 @@ main(int argc, char ** argv)
     ShapedNeighborhoodIteratorType it(radius, reader->GetOutput(), *fit);
     out = IteratorType(output, *fit);
 
-    // Creates a circular structuring element by activating all the pixels less
-    // than radius distance from the center of the neighborhood.
-    for (float y = -rad; y <= rad; y++)
+    // Creates a circular structuring element by activating all the pixels
+    // less than radius distance from the center of the neighborhood.
+    for (float y = -rad; y <= rad; ++y)
     {
-      for (float x = -rad; x <= rad; x++)
+      for (float x = -rad; x <= rad; ++x)
       {
         ShapedNeighborhoodIteratorType::OffsetType off;
 
-        float dis = std::sqrt(x * x + y * y);
+        const float dis = std::sqrt(x * x + y * y);
         if (dis <= rad)
         {
           off[0] = static_cast<int>(x);
@@ -113,8 +114,8 @@ main(int argc, char ** argv)
     // Software Guide : BeginLatex
     //
     // The logic of the inner loop can be rewritten to perform
-    // dilation.  Dilation of the set $I$ by $E$ is the set of all $x$ such that
-    // $E$ positioned at $x$ contains at least one element in $I$.
+    // dilation.  Dilation of the set $I$ by $E$ is the set of all $x$ such
+    // that $E$ positioned at $x$ contains at least one element in $I$.
     //
     // Software Guide : EndLatex
 
@@ -125,7 +126,7 @@ main(int argc, char ** argv)
       ShapedNeighborhoodIteratorType::ConstIterator ci;
 
       bool flag = false;
-      for (ci = it.Begin(); ci != it.End(); ci++)
+      for (ci = it.Begin(); ci != it.End(); ++ci)
       {
         if (ci.Get() != background_value)
         {
@@ -159,26 +160,25 @@ main(int argc, char ** argv)
   // \includegraphics[width=0.18\textwidth]{ShapedNeighborhoodIterators1b}
   // \includegraphics[width=0.18\textwidth]{ShapedNeighborhoodIterators1c}
   // \includegraphics[width=0.18\textwidth]{ShapedNeighborhoodIterators1d}
-  // \itkcaption[Binary image morphology]{The effects of morphological operations
-  // on a binary image using a circular structuring element of size 4.  From left
-  // to right are the original image, erosion, dilation, opening, and closing.
-  // The opening operation is erosion of the image followed by dilation.  Closing
-  // is dilation of the image followed by erosion.}
-  // \protect\label{fig:ShapedNeighborhoodExample2}
-  // \end{figure}
+  // \itkcaption[Binary image morphology]{The effects of morphological
+  // operations on a binary image using a circular structuring element of
+  // size 4.  From left to right are the original image, erosion, dilation,
+  // opening, and closing. The opening operation is erosion of the image
+  // followed by dilation.  Closing is dilation of the image followed by
+  // erosion.} \protect\label{fig:ShapedNeighborhoodExample2} \end{figure}
   //
   // Software Guide : EndLatex
 
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
   writer->SetInput(output);
   try
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;

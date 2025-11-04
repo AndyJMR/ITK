@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,14 +25,14 @@
 int
 itkImageToListSampleAdaptorTest2(int, char *[])
 {
-  constexpr unsigned int MeasurementVectorSize = 8;
+  constexpr unsigned int MeasurementVectorSize{ 8 };
   using MeasurementComponentType = unsigned long;
   using PixelType = itk::FixedArray<MeasurementComponentType, MeasurementVectorSize>;
 
-  constexpr unsigned int ImageDimension = 3;
+  constexpr unsigned int ImageDimension{ 3 };
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
-  ImageType::Pointer image = ImageType::New();
+  auto image = ImageType::New();
 
   ImageType::IndexType start;
   ImageType::SizeType  size;
@@ -40,7 +40,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   start.Fill(0);
   size.Fill(10);
 
-  ImageType::RegionType region(start, size);
+  const ImageType::RegionType region(start, size);
   image->SetRegions(region);
   image->Allocate();
   using IteratorType = itk::ImageRegionIteratorWithIndex<ImageType>;
@@ -49,7 +49,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   while (!it.IsAtEnd())
   {
     PixelType value;
-    for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
     {
       value[i] = i + it.GetIndex()[0];
     }
@@ -59,26 +59,25 @@ itkImageToListSampleAdaptorTest2(int, char *[])
 
   // define an adaptor type
   using ImageToListSampleAdaptorType = itk::Statistics::ImageToListSampleAdaptor<ImageType>;
-  ImageToListSampleAdaptorType::Pointer adaptor = ImageToListSampleAdaptorType::New();
+  auto adaptor = ImageToListSampleAdaptorType::New();
 
   adaptor->SetImage(image);
 
   ImageType::IndexType index;
-  ImageType::PixelType pixel;
 
-  ImageToListSampleAdaptorType::InstanceIdentifier id;
-
-  for (unsigned int i = 0; i < size[2]; i++)
-    for (unsigned int j = 0; j < size[1]; j++)
-      for (unsigned int k = 0; k < size[0]; k++)
+  for (unsigned int i = 0; i < size[2]; ++i)
+  {
+    for (unsigned int j = 0; j < size[1]; ++j)
+    {
+      for (unsigned int k = 0; k < size[0]; ++k)
       {
         index[0] = k;
         index[1] = j;
         index[2] = i;
 
-        pixel = image->GetPixel(index);
-        id = image->ComputeOffset(index);
-        for (unsigned int m = 0; m < adaptor->GetMeasurementVectorSize(); m++)
+        ImageType::PixelType                             pixel = image->GetPixel(index);
+        ImageToListSampleAdaptorType::InstanceIdentifier id = image->ComputeOffset(index);
+        for (unsigned int m = 0; m < adaptor->GetMeasurementVectorSize(); ++m)
         {
           if (adaptor->GetMeasurementVector(id)[m] != pixel[m])
           {
@@ -87,14 +86,16 @@ itkImageToListSampleAdaptorTest2(int, char *[])
           }
         }
       }
+    }
+  }
 
   //
   // Exercise the iterators
   //
   using ConstIterator = ImageToListSampleAdaptorType::ConstIterator;
 
-  ConstIterator itrBegin = adaptor->Begin();
-  ConstIterator itrEnd = adaptor->End();
+  const ConstIterator itrBegin = adaptor->Begin();
+  const ConstIterator itrEnd = adaptor->End();
 
   ConstIterator citr = itrBegin;
 
@@ -117,9 +118,9 @@ itkImageToListSampleAdaptorTest2(int, char *[])
 
   using VariableLengthImageType = itk::Image<VariableLengthPixelType, ImageDimension>;
 
-  constexpr unsigned int vMeasurementVectorSize = 4;
+  constexpr unsigned int vMeasurementVectorSize{ 4 };
 
-  VariableLengthImageType::Pointer vImage = VariableLengthImageType::New();
+  auto vImage = VariableLengthImageType::New();
 
   VariableLengthImageType::IndexType vStart;
   VariableLengthImageType::SizeType  vSize;
@@ -127,7 +128,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   vStart.Fill(0);
   vSize.Fill(10);
 
-  VariableLengthImageType::RegionType vRegion(vStart, vSize);
+  const VariableLengthImageType::RegionType vRegion(vStart, vSize);
   vImage->SetRegions(vRegion);
   vImage->Allocate();
 
@@ -141,7 +142,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   {
     VariableLengthPixelType value(vMeasurementVectorSize);
 
-    for (unsigned int i = 0; i < vMeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < vMeasurementVectorSize; ++i)
     {
       value[i] = i + ivt.GetIndex()[0];
     }
@@ -152,20 +153,20 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   // define an adaptor for the image with variable length vector type
   using VariableLengthImageToListSampleAdaptorType = itk::Statistics::ImageToListSampleAdaptor<VariableLengthImageType>;
 
-  VariableLengthImageToListSampleAdaptorType::Pointer vAdaptor = VariableLengthImageToListSampleAdaptorType::New();
+  auto vAdaptor = VariableLengthImageToListSampleAdaptorType::New();
 
   vAdaptor->SetImage(vImage);
 
   VariableLengthImageType::IndexType vIndex;
   VariableLengthImageType::PixelType vPixel;
 
-  VariableLengthImageToListSampleAdaptorType::InstanceIdentifier vId;
+  VariableLengthImageToListSampleAdaptorType::InstanceIdentifier vId = 0;
 
-  for (unsigned int i = 0; i < size[2]; i++)
+  for (unsigned int i = 0; i < size[2]; ++i)
   {
-    for (unsigned int j = 0; j < size[1]; j++)
+    for (unsigned int j = 0; j < size[1]; ++j)
     {
-      for (unsigned int k = 0; k < size[0]; k++)
+      for (unsigned int k = 0; k < size[0]; ++k)
       {
         vIndex[0] = k;
         vIndex[1] = j;
@@ -173,7 +174,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
 
         vPixel = vImage->GetPixel(vIndex);
         vId = vImage->ComputeOffset(vIndex);
-        for (unsigned int m = 0; m < vAdaptor->GetMeasurementVectorSize(); m++)
+        for (unsigned int m = 0; m < vAdaptor->GetMeasurementVectorSize(); ++m)
         {
           if (itk::Math::NotExactlyEquals(vAdaptor->GetMeasurementVector(vId)[m], vPixel[m]))
           {
@@ -191,11 +192,11 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   //
   using RGBPixelType = itk::RGBPixel<unsigned char>;
 
-  unsigned int rgbMeasurementVectorSize = 3;
+  constexpr unsigned int rgbMeasurementVectorSize{ 3 };
 
   using RGBImageType = itk::Image<RGBPixelType, ImageDimension>;
 
-  RGBImageType::Pointer rgbImage = RGBImageType::New();
+  auto rgbImage = RGBImageType::New();
 
   RGBImageType::IndexType rgbStart;
   RGBImageType::SizeType  rgbSize;
@@ -203,7 +204,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   rgbStart.Fill(0);
   rgbSize.Fill(10);
 
-  RGBImageType::RegionType rgbRegion(rgbStart, rgbSize);
+  const RGBImageType::RegionType rgbRegion(rgbStart, rgbSize);
   rgbImage->SetRegions(rgbRegion);
   rgbImage->Allocate();
 
@@ -217,7 +218,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   {
     RGBPixelType value;
 
-    for (unsigned int i = 0; i < rgbMeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < rgbMeasurementVectorSize; ++i)
     {
       value[i] = i + rgbt.GetIndex()[0];
     }
@@ -228,20 +229,20 @@ itkImageToListSampleAdaptorTest2(int, char *[])
   // define an adaptor for the image with variable length vector type
   using RGBImageToListSampleAdaptorType = itk::Statistics::ImageToListSampleAdaptor<RGBImageType>;
 
-  RGBImageToListSampleAdaptorType::Pointer rgbAdaptor = RGBImageToListSampleAdaptorType::New();
+  auto rgbAdaptor = RGBImageToListSampleAdaptorType::New();
 
   rgbAdaptor->SetImage(rgbImage);
 
   RGBImageType::IndexType rgbIndex;
   RGBImageType::PixelType rgbPixel;
 
-  RGBImageToListSampleAdaptorType::InstanceIdentifier rgbId;
+  RGBImageToListSampleAdaptorType::InstanceIdentifier rgbId = 0;
 
-  for (unsigned int i = 0; i < size[2]; i++)
+  for (unsigned int i = 0; i < size[2]; ++i)
   {
-    for (unsigned int j = 0; j < size[1]; j++)
+    for (unsigned int j = 0; j < size[1]; ++j)
     {
-      for (unsigned int k = 0; k < size[0]; k++)
+      for (unsigned int k = 0; k < size[0]; ++k)
       {
         rgbIndex[0] = k;
         rgbIndex[1] = j;
@@ -249,7 +250,7 @@ itkImageToListSampleAdaptorTest2(int, char *[])
 
         rgbPixel = rgbImage->GetPixel(rgbIndex);
         rgbId = rgbImage->ComputeOffset(rgbIndex);
-        for (unsigned int m = 0; m < rgbAdaptor->GetMeasurementVectorSize(); m++)
+        for (unsigned int m = 0; m < rgbAdaptor->GetMeasurementVectorSize(); ++m)
         {
           if (rgbAdaptor->GetMeasurementVector(rgbId)[m] != rgbPixel[m])
           {

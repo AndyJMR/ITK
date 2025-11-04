@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,15 @@
 // dimensions are taken from the array.The data types used are float and
 // double.
 int
-itkFFTWF_FFTTest(int argc, char * argv[])
+itkFFTWF_FFTTest(
+#  ifndef ITK_USE_CUFFTW
+  int    argc,
+  char * argv[]
+#  else
+  int    itkNotUsed(argc),
+  char * itkNotUsed(argv)[]
+#  endif
+)
 {
   using ImageF1 = itk::Image<float, 1>;
   using ImageCF1 = itk::Image<std::complex<float>, 1>;
@@ -55,9 +63,6 @@ itkFFTWF_FFTTest(int argc, char * argv[])
   std::cout << "WisdomCacheBase " << itk::FFTWGlobalConfiguration::GetWisdomCacheBase() << std::endl;
   std::cout << "WisdomeFile     " << itk::FFTWGlobalConfiguration::GetWisdomFileDefaultBaseName() << std::endl;
 #  endif
-  // Avoid unused parameter warnings.
-  (void)argc;
-  (void)argv;
 
   unsigned int SizeOfDimensions1[] = { 4, 4, 4 };
   unsigned int SizeOfDimensions2[] = { 3, 5, 4 };
@@ -88,7 +93,7 @@ itkFFTWF_FFTTest(int argc, char * argv[])
     rval++;
 
   // Exercise the plan rigor methods
-  itk::FFTWForwardFFTImageFilter<ImageF3>::Pointer fft = itk::FFTWForwardFFTImageFilter<ImageF3>::New();
+  const itk::FFTWForwardFFTImageFilter<ImageF3>::Pointer fft = itk::FFTWForwardFFTImageFilter<ImageF3>::New();
   fft->SetPlanRigor(FFTW_ESTIMATE);
   if (fft->GetPlanRigor() != FFTW_ESTIMATE)
   {
@@ -97,7 +102,7 @@ itkFFTWF_FFTTest(int argc, char * argv[])
   }
   fft->SetPlanRigor(FFTW_MEASURE);
 
-  itk::FFTWInverseFFTImageFilter<ImageCF3>::Pointer ifft = itk::FFTWInverseFFTImageFilter<ImageCF3>::New();
+  const itk::FFTWInverseFFTImageFilter<ImageCF3>::Pointer ifft = itk::FFTWInverseFFTImageFilter<ImageCF3>::New();
   ifft->SetPlanRigor(FFTW_ESTIMATE);
   if (ifft->GetPlanRigor() != FFTW_ESTIMATE)
   {

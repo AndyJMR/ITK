@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
 #include "itkAtanRegularizedHeavisideStepFunction.h"
+#include "itkTestingMacros.h"
 
 int
 itkScalarChanAndVeseSparseLevelSetImageFilterTest2(int argc, char * argv[])
@@ -27,9 +28,9 @@ itkScalarChanAndVeseSparseLevelSetImageFilterTest2(int argc, char * argv[])
 
   if (argc < 4)
   {
-    std::cerr << "Missing arguments" << std::endl;
-    std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << "inputLevelSetImage inputFeatureImage ";
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << "inputLevelSetImage inputFeatureImage ";
     std::cerr << " outputLevelSetImage" << std::endl;
     return EXIT_FAILURE;
   }
@@ -42,7 +43,7 @@ itkScalarChanAndVeseSparseLevelSetImageFilterTest2(int argc, char * argv[])
   double       l1 = 1.;
   double       l2 = 3.;
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using ScalarPixelType = float;
 
   using LevelSetImageType = itk::Image<ScalarPixelType, Dimension>;
@@ -68,19 +69,27 @@ itkScalarChanAndVeseSparseLevelSetImageFilterTest2(int argc, char * argv[])
 
   using DomainFunctionType = itk::AtanRegularizedHeavisideStepFunction<ScalarPixelType, ScalarPixelType>;
 
-  DomainFunctionType::Pointer domainFunction = DomainFunctionType::New();
+  auto domainFunction = DomainFunctionType::New();
 
   domainFunction->SetEpsilon(epsilon);
 
-  LevelSetReaderType::Pointer levelSetReader1 = LevelSetReaderType::New();
+  auto levelSetReader1 = LevelSetReaderType::New();
   levelSetReader1->SetFileName(argv[1]);
-  levelSetReader1->Update();
 
-  FeatureReaderType::Pointer featureReader = FeatureReaderType::New();
+  ITK_TRY_EXPECT_NO_EXCEPTION(levelSetReader1->Update());
+
+
+  auto featureReader = FeatureReaderType::New();
   featureReader->SetFileName(argv[2]);
-  featureReader->Update();
 
-  MultiLevelSetType::Pointer levelSetFilter = MultiLevelSetType::New();
+  ITK_TRY_EXPECT_NO_EXCEPTION(featureReader->Update());
+
+
+  auto levelSetFilter = MultiLevelSetType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    levelSetFilter, ScalarChanAndVeseSparseLevelSetImageFilter, MultiphaseSparseFiniteDifferenceImageFilter);
+
 
   levelSetFilter->SetFunctionCount(1); // Protected ?
   levelSetFilter->SetFeatureImage(featureReader->GetOutput());
@@ -96,25 +105,18 @@ itkScalarChanAndVeseSparseLevelSetImageFilterTest2(int argc, char * argv[])
   levelSetFilter->GetDifferenceFunction(0)->SetLambda1(l1);
   levelSetFilter->GetDifferenceFunction(0)->SetLambda2(l2);
 
-  levelSetFilter->Update();
+  ITK_TRY_EXPECT_NO_EXCEPTION(levelSetFilter->Update());
 
-  WriterType::Pointer writer1 = WriterType::New();
+
+  auto writer1 = WriterType::New();
 
   writer1->SetInput(levelSetFilter->GetOutput());
   writer1->UseCompressionOn();
 
   writer1->SetFileName(argv[3]);
 
-  try
-  {
-    writer1->Update();
-  }
-  catch (itk::ExceptionObject & excep)
-  {
-    std::cerr << "Exception caught !" << std::endl;
-    std::cerr << excep << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer1->Update());
+
 
   return EXIT_SUCCESS;
 }

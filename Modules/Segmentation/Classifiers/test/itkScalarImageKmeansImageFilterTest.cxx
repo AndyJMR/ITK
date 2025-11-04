@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,46 +27,48 @@ itkScalarImageKmeansImageFilterTest(int argc, char * argv[])
 {
   if (argc < 5)
   {
-    std::cerr << "Usage: " << std::endl;
-    std::cerr << itkNameOfTestExecutableMacro(argv);
-    std::cerr << " inputScalarImage outputLabeledImage numberOfClasses mean1 mean2... meanN " << std::endl;
+    std::cerr << "Missing Parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " inputScalarImage"
+              << " outputLabeledImage"
+              << " useNonContiguousLabels"
+              << " numberOfClasses"
+              << " mean1 mean2... meanN" << std::endl;
     return EXIT_FAILURE;
   }
 
   using PixelType = unsigned char;
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using ImageType = itk::Image<PixelType, Dimension>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
-  try
-  {
-    reader->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Problem encoutered while reading image file : " << argv[1] << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
 
 
   using KMeansFilterType = itk::ScalarImageKmeansImageFilter<ImageType>;
 
-  KMeansFilterType::Pointer kmeansFilter = KMeansFilterType::New();
+  auto kmeansFilter = KMeansFilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(kmeansFilter, ScalarImageKmeansImageFilter, ImageToImageFilter);
 
   kmeansFilter->SetInput(reader->GetOutput());
 
-  kmeansFilter->SetUseNonContiguousLabels(argv[3]);
+  auto useNonContiguousLabels = static_cast<bool>(std::stoi(argv[3]));
+  ITK_TEST_SET_GET_BOOLEAN(kmeansFilter, UseNonContiguousLabels, useNonContiguousLabels);
+
+  constexpr typename KMeansFilterType::ImageRegionType::IndexType index = { { 50, 50 } };
+  constexpr typename KMeansFilterType::ImageRegionType::SizeType  size = { { 80, 100 } };
+  typename KMeansFilterType::ImageRegionType                      region = { index, size };
+  kmeansFilter->SetImageRegion(region);
+  ITK_TEST_SET_GET_VALUE(region, kmeansFilter->GetImageRegion());
 
   const unsigned int numberOfInitialClasses = std::stoi(argv[4]);
 
-  constexpr unsigned int numberOfArgumentsBeforeMeans = 5;
+  constexpr unsigned int numberOfArgumentsBeforeMeans{ 5 };
   if (static_cast<unsigned int>(argc) < numberOfInitialClasses + numberOfArgumentsBeforeMeans)
   {
     std::cerr << "Error: " << std::endl;
@@ -76,26 +78,17 @@ itkScalarImageKmeansImageFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  // before we add any mean check that an expection is thrown
+  // Before we add any mean check that an exception is thrown
   ITK_TRY_EXPECT_EXCEPTION(kmeansFilter->Update());
 
 
-  for (unsigned k = 0; k < numberOfInitialClasses; k++)
+  for (unsigned int k = 0; k < numberOfInitialClasses; ++k)
   {
     kmeansFilter->AddClassWithInitialMean(std::stod(argv[k + numberOfArgumentsBeforeMeans]));
   }
 
+  ITK_TRY_EXPECT_NO_EXCEPTION(kmeansFilter->Update());
 
-  try
-  {
-    kmeansFilter->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Problem encoutered while classifying the image " << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
 
   KMeansFilterType::ParametersType estimatedMeans = kmeansFilter->GetFinalMeans();
 
@@ -112,25 +105,16 @@ itkScalarImageKmeansImageFilterTest(int argc, char * argv[])
   using RelabelFilterType = itk::RelabelComponentImageFilter<OutputImageType, OutputImageType>;
 
 
-  RelabelFilterType::Pointer relabeler = RelabelFilterType::New();
+  auto relabeler = RelabelFilterType::New();
 
   relabeler->SetInput(kmeansFilter->GetOutput());
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(relabeler->GetOutput());
   writer->SetFileName(argv[2]);
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Problem encoutered while writing image file : " << argv[2] << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
 
   using SizesType = RelabelFilterType::ObjectSizeInPixelsContainerType;
@@ -149,5 +133,7 @@ itkScalarImageKmeansImageFilterTest(int argc, char * argv[])
     ++sizeItr;
   }
 
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -52,30 +52,25 @@ test_fft(unsigned int * SizeOfDimensions)
   // passed as an argument to this function. Based on the template
   // argument VImageDimensions, we create a 1D, 2D, or 3D image by
   // selecting the sizes of image dimensions from this array.
-  for (unsigned int i = 0; i < VImageDimensions; i++)
+  for (unsigned int i = 0; i < VImageDimensions; ++i)
   {
     imageSize.SetElement(i, SizeOfDimensions[i]);
     imageIndex.SetElement(i, -2 * static_cast<indexValueType>(i)); // Test for handling non-zero
                                                                    // image indices correctly
   }
 
-  typename RealImageType::RegionType region;
-  region.SetSize(imageSize);
-  region.SetIndex(imageIndex);
+  typename RealImageType::RegionType region{ imageIndex, imageSize };
 
-  typename RealImageType::Pointer realImage = RealImageType::New();
+  auto realImage = RealImageType::New();
   // Create the Real Image.
-  realImage->SetLargestPossibleRegion(region);
-  realImage->SetBufferedRegion(region);
-  realImage->SetRequestedRegion(region);
+  realImage->SetRegions(region);
   realImage->Allocate();
 
   // Set up spacing and origin to test passing of metadata
   typename RealImageType::PointType     origin;
   typename RealImageType::SpacingType   spacing;
-  typename RealImageType::DirectionType direction;
-  direction.Fill(0.0);
-  for (unsigned int i = 0; i < VImageDimensions; i++)
+  typename RealImageType::DirectionType direction{};
+  for (unsigned int i = 0; i < VImageDimensions; ++i)
   {
     origin[i] = static_cast<typename RealImageType::PointValueType>(i) + 1.0;
     spacing[i] = static_cast<typename RealImageType::SpacingValueType>(i) + 2.0;
@@ -84,7 +79,7 @@ test_fft(unsigned int * SizeOfDimensions)
   realImage->SetOrigin(origin);
   realImage->SetSpacing(spacing);
   realImage->SetDirection(direction);
-  vnl_sample_reseed(static_cast<int>(123456));
+  vnl_sample_reseed(123456);
 
   // We use 2 region iterators for this test: the original image
   // iterator and another iterator for the resultant image after
@@ -105,7 +100,7 @@ test_fft(unsigned int * SizeOfDimensions)
       }
       else
       {
-        std::cout << val << " ";
+        std::cout << val << ' ';
       }
       counter++;
       originalImageIterator.Set(val);
@@ -113,16 +108,16 @@ test_fft(unsigned int * SizeOfDimensions)
     }
     std::cout << std::endl << std::endl;
   }
-  catch (itk::ExceptionObject & ex)
+  catch (const itk::ExceptionObject & ex)
   {
     ex.Print(std::cerr);
     return -1;
   }
 
   // Real to complex pointer. This computes the forward FFT.
-  typename R2CType::Pointer R2C = R2CType::New();
+  auto R2C = R2CType::New();
   // Complex to Real pointer. This computes the Inverse FFT.
-  typename C2RType::Pointer C2R = C2RType::New();
+  auto C2R = C2RType::New();
 
   // Set the real image created as the input to the forward FFT
   // filter.
@@ -133,34 +128,34 @@ test_fft(unsigned int * SizeOfDimensions)
   {
     R2C->Update();
   }
-  catch (itk::ExceptionObject & ex)
+  catch (const itk::ExceptionObject & ex)
   {
     ex.Print(std::cerr);
     return -1;
   }
 
   // Get the size and the pointer to the complex image.
-  typename ComplexImageType::Pointer          complexImage = R2C->GetOutput();
+  const typename ComplexImageType::Pointer    complexImage = R2C->GetOutput();
   std::complex<TPixel> *                      fftbuf = complexImage->GetBufferPointer();
   const typename ComplexImageType::SizeType & complexImageSize = complexImage->GetLargestPossibleRegion().GetSize();
 
   unsigned int sizes[4] = { 1, 1, 1, 1 };
-  for (unsigned int i = 0; i < VImageDimensions; i++)
+  for (unsigned int i = 0; i < VImageDimensions; ++i)
   {
     sizes[i] = complexImageSize[i];
   }
-  /* Print out the the frequency domain data obtained after performing
+  /* Print out the frequency domain data obtained after performing
    * the forward transform. */
   std::cout << "Frequency domain data after forward transform:" << std::endl;
-  for (unsigned int i = 0; i < sizes[2]; i++)
+  for (unsigned int i = 0; i < sizes[2]; ++i)
   {
-    unsigned int zStride = i * sizes[1] * sizes[0];
-    for (unsigned int j = 0; j < sizes[1]; j++)
+    const unsigned int zStride = i * sizes[1] * sizes[0];
+    for (unsigned int j = 0; j < sizes[1]; ++j)
     {
-      unsigned int yStride = j * sizes[0];
-      for (unsigned int k = 0; k < sizes[0]; k++)
+      const unsigned int yStride = j * sizes[0];
+      for (unsigned int k = 0; k < sizes[0]; ++k)
       {
-        std::cout << fftbuf[zStride + yStride + k] << " ";
+        std::cout << fftbuf[zStride + yStride + k] << ' ';
       }
       std::cout << std::endl;
     }
@@ -198,7 +193,7 @@ test_fft(unsigned int * SizeOfDimensions)
   C2R->Print(std::cout);
   C2R->Update();
   std::cerr << "C2R region: " << C2R->GetOutput()->GetLargestPossibleRegion() << std::endl;
-  typename RealImageType::Pointer imageAfterInverseFFT = C2R->GetOutput();
+  const typename RealImageType::Pointer imageAfterInverseFFT = C2R->GetOutput();
 
   // Check to see that the metadata has been copied
   if (imageAfterInverseFFT->GetOrigin() != origin)
@@ -236,7 +231,7 @@ test_fft(unsigned int * SizeOfDimensions)
     }
     else
     {
-      std::cerr << val << " ";
+      std::cerr << val << ' ';
     }
     counter++;
     ++inverseFFTImageIterator;
@@ -260,7 +255,7 @@ test_fft(unsigned int * SizeOfDimensions)
     }
     if (diff > 0.01)
     {
-      std::cerr << "Diff found in test_fft: " << val << " " << val2 << " diff " << diff << std::endl;
+      std::cerr << "Diff found in test_fft: " << val << ' ' << val2 << " diff " << diff << std::endl;
       return -1;
     }
     ++originalImageIterator;
@@ -290,21 +285,17 @@ test_fft_rtc(unsigned int * SizeOfDimensions)
   // passed as an argument to this function. Based on the template
   // argument VImageDimensions, we create a 1D, 2D, or 3D image by
   // selecting the sizes of image dimensions from this array.
-  for (unsigned int i = 0; i < VImageDimensions; i++)
+  for (unsigned int i = 0; i < VImageDimensions; ++i)
   {
     imageSize.SetElement(i, SizeOfDimensions[i]);
     imageIndex.SetElement(i, 0);
   }
 
-  typename RealImageType::RegionType region;
-  region.SetSize(imageSize);
-  region.SetIndex(imageIndex);
-  typename RealImageType::Pointer realImage = RealImageType::New();
+  typename RealImageType::RegionType region{ imageIndex, imageSize };
+  auto                               realImage = RealImageType::New();
 
   // Create the Real Image.
-  realImage->SetLargestPossibleRegion(region);
-  realImage->SetBufferedRegion(region);
-  realImage->SetRequestedRegion(region);
+  realImage->SetRegions(region);
   realImage->Allocate();
   vnl_sample_reseed(static_cast<int>(itksys::SystemTools::GetTime() / 10000.0));
 
@@ -326,7 +317,7 @@ test_fft_rtc(unsigned int * SizeOfDimensions)
       }
       else
       {
-        std::cout << val << " ";
+        std::cout << val << ' ';
       }
       counter++;
       originalImageIterator.Set(val);
@@ -334,17 +325,17 @@ test_fft_rtc(unsigned int * SizeOfDimensions)
     }
     std::cout << std::endl << std::endl;
   }
-  catch (itk::ExceptionObject & ex)
+  catch (const itk::ExceptionObject & ex)
   {
     ex.Print(std::cerr);
     return -1;
   }
 
   // Real to complex pointers. This computes the forward FFT.
-  typename R2CAType::Pointer R2Ca = R2CAType::New();
+  auto R2Ca = R2CAType::New();
 
   // Real to complex pointers. This computes the forward FFT.
-  typename R2CBType::Pointer R2Cb = R2CBType::New();
+  auto R2Cb = R2CBType::New();
 
   // Set the real image created as the input to the forward FFT
   // filter.
@@ -355,18 +346,18 @@ test_fft_rtc(unsigned int * SizeOfDimensions)
   R2Cb->Update();
 
   // Get the size and the pointer to the complex image.
-  typename ComplexImageType::Pointer          complexImageA = R2Ca->GetOutput();
+  const typename ComplexImageType::Pointer    complexImageA = R2Ca->GetOutput();
   std::complex<TPixel> *                      fftbufA = complexImageA->GetBufferPointer();
   const typename ComplexImageType::SizeType & complexImageSizeA = complexImageA->GetLargestPossibleRegion().GetSize();
 
-  typename ComplexImageType::Pointer          complexImageB = R2Cb->GetOutput();
+  const typename ComplexImageType::Pointer    complexImageB = R2Cb->GetOutput();
   std::complex<TPixel> *                      fftbufB = complexImageB->GetBufferPointer();
   const typename ComplexImageType::SizeType & complexImageSizeB = complexImageB->GetLargestPossibleRegion().GetSize();
 
 
   unsigned int sizesA[4] = { 1, 1, 1, 1 };
   unsigned int sizesB[4] = { 1, 1, 1, 1 };
-  for (unsigned int i = 0; i < VImageDimensions; i++)
+  for (unsigned int i = 0; i < VImageDimensions; ++i)
   {
     // The size may be different if one implementation returns a
     // full matrix but not the other.
@@ -374,33 +365,33 @@ test_fft_rtc(unsigned int * SizeOfDimensions)
     sizesB[i] = complexImageSizeB[i];
   }
 
-  // Print out the the frequency domain data obtained after performing
+  // Print out the frequency domain data obtained after performing
   // the forward transform.
   std::cout << "Frequency domain data after forward transform:" << std::endl;
-  for (unsigned int i = 0; i < sizesA[2]; i++)
+  for (unsigned int i = 0; i < sizesA[2]; ++i)
   {
-    unsigned int zStride = i * sizesA[1] * sizesA[0];
-    for (unsigned int j = 0; j < sizesA[1]; j++)
+    const unsigned int zStride = i * sizesA[1] * sizesA[0];
+    for (unsigned int j = 0; j < sizesA[1]; ++j)
     {
-      unsigned int yStride = j * sizesA[0];
-      for (unsigned int k = 0; k < sizesA[0]; k++)
+      const unsigned int yStride = j * sizesA[0];
+      for (unsigned int k = 0; k < sizesA[0]; ++k)
       {
-        std::cout << fftbufA[zStride + yStride + k] << " ";
+        std::cout << fftbufA[zStride + yStride + k] << ' ';
       }
       std::cout << std::endl;
     }
   }
   std::cout << std::endl << std::endl;
 
-  for (unsigned int i = 0; i < sizesB[2]; i++)
+  for (unsigned int i = 0; i < sizesB[2]; ++i)
   {
-    unsigned int zStride = i * sizesB[1] * sizesB[0];
-    for (unsigned int j = 0; j < sizesB[1]; j++)
+    const unsigned int zStride = i * sizesB[1] * sizesB[0];
+    for (unsigned int j = 0; j < sizesB[1]; ++j)
     {
-      unsigned int yStride = j * sizesB[0];
-      for (unsigned int k = 0; k < sizesB[0]; k++)
+      const unsigned int yStride = j * sizesB[0];
+      for (unsigned int k = 0; k < sizesB[0]; ++k)
       {
-        std::cout << fftbufB[zStride + yStride + k] << " ";
+        std::cout << fftbufB[zStride + yStride + k] << ' ';
       }
       std::cout << std::endl;
     }
@@ -411,25 +402,25 @@ test_fft_rtc(unsigned int * SizeOfDimensions)
   // Subtract the pixel values from the two images. If one pixel
   // difference is greater than 0.01, the test is considered to have
   // failed.
-  for (unsigned int i = 0; i < std::min(sizesA[2], sizesB[2]); i++)
+  for (unsigned int i = 0; i < std::min(sizesA[2], sizesB[2]); ++i)
   {
-    unsigned int zStrideA = i * sizesA[1] * sizesA[0];
-    unsigned int zStrideB = i * sizesB[1] * sizesB[0];
-    for (unsigned int j = 0; j < std::min(sizesA[1], sizesB[1]); j++)
+    const unsigned int zStrideA = i * sizesA[1] * sizesA[0];
+    const unsigned int zStrideB = i * sizesB[1] * sizesB[0];
+    for (unsigned int j = 0; j < std::min(sizesA[1], sizesB[1]); ++j)
     {
-      unsigned int yStrideA = j * sizesA[0];
-      unsigned int yStrideB = j * sizesB[0];
-      for (unsigned int k = 0; k < std::min(sizesA[0], sizesB[0]); k++)
+      const unsigned int yStrideA = j * sizesA[0];
+      const unsigned int yStrideB = j * sizesB[0];
+      for (unsigned int k = 0; k < std::min(sizesA[0], sizesB[0]); ++k)
       {
-        double val = std::abs(fftbufA[zStrideA + yStrideA + k]);
-        double diff = std::abs(fftbufA[zStrideA + yStrideA + k] - fftbufB[zStrideB + yStrideB + k]);
+        const double val = itk::Math::abs(fftbufA[zStrideA + yStrideA + k]);
+        double       diff = itk::Math::abs(fftbufA[zStrideA + yStrideA + k] - fftbufB[zStrideB + yStrideB + k]);
         if (itk::Math::NotAlmostEquals(val, 0.0))
         {
           diff /= itk::Math::abs(val);
         }
         if (diff > 0.01)
         {
-          std::cerr << "Diff found in test_fft_r2c: " << fftbufA[zStrideA + yStrideA + k] << " "
+          std::cerr << "Diff found in test_fft_r2c: " << fftbufA[zStrideA + yStrideA + k] << ' '
                     << fftbufB[zStrideB + yStrideB + k] << " diff " << diff << std::endl;
           return -1;
         }

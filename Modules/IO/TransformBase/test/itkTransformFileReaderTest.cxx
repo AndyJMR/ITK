@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,18 +21,11 @@
 #include "itkTestingMacros.h"
 
 int
-itkTransformFileReaderTest(int argc, char * argv[])
+itkTransformFileReaderTest(int, char *[])
 {
-  if (argc < 1)
-  {
-    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
-    std::cerr << std::endl;
-    return EXIT_FAILURE;
-  }
-
   using TransformReaderType = itk::TransformFileReader;
 
-  TransformReaderType::Pointer transformReader = TransformReaderType::New();
+  auto transformReader = TransformReaderType::New();
 
   std::cout << "Reader class = " << transformReader->GetNameOfClass() << "Reader base = "
             << dynamic_cast<TransformReaderType::Superclass *>(transformReader.GetPointer())->GetNameOfClass()
@@ -43,19 +36,19 @@ itkTransformFileReaderTest(int argc, char * argv[])
     // trigger empty read exception
     transformReader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Expected exception (no filename)" << std::endl << excp << std::endl;
   }
   transformReader->SetFileName("transform.garbage");
   try
   {
-    // trigger exception for transformio not found
+    // trigger exception for transformIO not found
     transformReader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
-    std::cerr << "Expected exception (no transformio that can read garbage and no transformio should be registered)"
+    std::cerr << "Expected exception (no transformIO that can read garbage and no transformIO should be registered)"
               << excp << std::endl;
   }
 

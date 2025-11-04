@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,7 +34,7 @@ class ITK_TEMPLATE_EXPORT BSplineSmoothingOnUpdateDisplacementFieldTransformPara
   : public DisplacementFieldTransformParametersAdaptor<TTransform>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BSplineSmoothingOnUpdateDisplacementFieldTransformParametersAdaptor);
+  ITK_DISALLOW_COPY_AND_MOVE(BSplineSmoothingOnUpdateDisplacementFieldTransformParametersAdaptor);
 
   /** Standard class type aliases. */
   using Self = BSplineSmoothingOnUpdateDisplacementFieldTransformParametersAdaptor;
@@ -45,9 +45,8 @@ public:
   /** New macro for creation of through a Smart Pointer. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BSplineSmoothingOnUpdateDisplacementFieldTransformParametersAdaptor,
-               DisplacementFieldTransformParametersAdaptor);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BSplineSmoothingOnUpdateDisplacementFieldTransformParametersAdaptor);
 
   using TransformType = TTransform;
   using ScalarType = typename TransformType::ScalarType;
@@ -127,10 +126,10 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  ArrayType        m_NumberOfControlPointsForTheUpdateField;
-  ArrayType        m_NumberOfControlPointsForTheTotalField;
-  ModifiedTimeType m_NumberOfControlPointsForTheUpdateFieldSetTime;
-  ModifiedTimeType m_NumberOfControlPointsForTheTotalFieldSetTime;
+  ArrayType        m_NumberOfControlPointsForTheUpdateField{};
+  ArrayType        m_NumberOfControlPointsForTheTotalField{};
+  ModifiedTimeType m_NumberOfControlPointsForTheUpdateFieldSetTime{};
+  ModifiedTimeType m_NumberOfControlPointsForTheTotalFieldSetTime{};
 
 
 }; // class BSplineSmoothingOnUpdateDisplacementFieldTransformParametersAdaptor

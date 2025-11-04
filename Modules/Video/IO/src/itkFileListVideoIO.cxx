@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,19 +18,14 @@
 #include "itkFileListVideoIO.h"
 
 #include "itkImageIOFactory.h"
+#include "itkPrintHelper.h"
 
 namespace itk
 {
 
-FileListVideoIO::FileListVideoIO()
-{
-  this->ResetMembers();
-}
+FileListVideoIO::FileListVideoIO() { this->ResetMembers(); }
 
-FileListVideoIO::~FileListVideoIO()
-{
-  this->FinishReadingOrWriting();
-}
+FileListVideoIO::~FileListVideoIO() { this->FinishReadingOrWriting(); }
 
 void
 FileListVideoIO::FinishReadingOrWriting()
@@ -56,7 +51,7 @@ FileListVideoIO::SetFileName(const char * fileList)
 }
 
 std::vector<std::string>
-FileListVideoIO ::SplitFileNames(const std::string & fileList)
+FileListVideoIO::SplitFileNames(const std::string & fileList)
 {
   std::vector<std::string> out;
 
@@ -65,7 +60,7 @@ FileListVideoIO ::SplitFileNames(const std::string & fileList)
   while (pos != std::string::npos && len > 0)
   {
     // Get the substring
-    std::string str = fileList.substr(pos, len);
+    const std::string str = fileList.substr(pos, len);
 
     // Update pos
     pos = str.find(',');
@@ -76,7 +71,7 @@ FileListVideoIO ::SplitFileNames(const std::string & fileList)
     // Move past the delimiter
     if (pos != std::string::npos)
     {
-      pos++;
+      ++pos;
     }
     len -= pos;
   }
@@ -89,25 +84,25 @@ FileListVideoIO::SetReadFromFile()
 {
   if (!m_ReaderOpen && !m_WriterOpen)
   {
-    m_ReadType = ReadType::ReadFromFile;
+    m_ReadFrom = ReadFromEnum::ReadFromFile;
   }
   else
   {
-    itkExceptionMacro("Cannot change read type while reader is open");
+    itkExceptionStringMacro("Cannot change read type while reader is open");
   }
 }
 
 void
 FileListVideoIO::SetReadFromCamera()
 {
-  itkExceptionMacro("Read From Camera is not supported by this VideoIO");
+  itkExceptionStringMacro("Read From Camera is not supported by this VideoIO");
 }
 
 bool
 FileListVideoIO::CanReadFile(const char * filename)
 {
   // Make sure file names have been specified
-  std::string              strFileName = filename;
+  const std::string        strFileName = filename;
   std::vector<std::string> fileList = this->SplitFileNames(strFileName);
   if (fileList.empty())
   {
@@ -121,8 +116,8 @@ FileListVideoIO::CanReadFile(const char * filename)
   }
 
   // Make sure we can instantiate an ImageIO to read the first file
-  ImageIOBase::Pointer ioTemp =
-    ImageIOFactory::CreateImageIO(fileList[0].c_str(), ImageIOFactory::FileModeType::ReadMode);
+  const ImageIOBase::Pointer ioTemp =
+    ImageIOFactory::CreateImageIO(fileList[0].c_str(), ImageIOFactory::IOFileModeEnum::ReadMode);
   if (ioTemp.IsNull())
   {
     return false;
@@ -141,14 +136,14 @@ void
 FileListVideoIO::ReadImageInformation()
 {
   // Open from a file
-  if (m_ReadType == ReadType::ReadFromFile)
+  if (m_ReadFrom == ReadFromEnum::ReadFromFile)
   {
 
     // Make sure file can be read
-    std::string filename = m_FileNames[0];
+    const std::string filename = m_FileNames[0];
     if (!this->CanReadFile(filename.c_str()))
     {
-      itkExceptionMacro(<< "Cannot Read File: " << filename);
+      itkExceptionMacro("Cannot Read File: " << filename);
     }
 
     // Open the internal IO (don't use local so that spacing, origin, direction
@@ -166,7 +161,7 @@ FileListVideoIO::ReadImageInformation()
     m_LastIFrame = m_FrameTotal - 1;
 
     // Fill dimensions and origin
-    unsigned int numberOfDimensions = m_ImageIO->GetNumberOfDimensions();
+    const unsigned int numberOfDimensions = m_ImageIO->GetNumberOfDimensions();
     this->SetNumberOfDimensions(numberOfDimensions);
 
     for (unsigned int i = 0; i < numberOfDimensions; ++i)
@@ -185,15 +180,15 @@ FileListVideoIO::ReadImageInformation()
   }
 
   // Open capture from a camera
-  else if (m_ReadType == ReadType::ReadFromCamera)
+  else if (m_ReadFrom == ReadFromEnum::ReadFromCamera)
   {
-    itkExceptionMacro("FileListVideoIO cannot read from a camera");
+    itkExceptionStringMacro("FileListVideoIO cannot read from a camera");
   }
 
   // Should never get here
   else
   {
-    itkExceptionMacro("Invalid Read Type... How did we get here?");
+    itkExceptionStringMacro("Invalid Read Type... How did we get here?");
   }
 }
 
@@ -204,7 +199,7 @@ FileListVideoIO::Read(void * buffer)
   // non-zero)
   if (m_Dimensions[0] == 0)
   {
-    itkExceptionMacro(<< "Cannot read frame with zero dimension. May need to call ReadImageInformation");
+    itkExceptionStringMacro("Cannot read frame with zero dimension. May need to call ReadImageInformation");
   }
 
   // If video is not already open, open it and keep it open
@@ -220,7 +215,7 @@ FileListVideoIO::Read(void * buffer)
   // Move on to the next frame
   if (m_CurrentFrame < m_FrameTotal - 1)
   {
-    m_CurrentFrame++;
+    ++m_CurrentFrame;
   }
 }
 
@@ -241,7 +236,7 @@ FileListVideoIO::GetSpacing(unsigned int i) const
 {
   if (!m_ReaderOpen)
   {
-    itkExceptionMacro("Can't get Spacing without ImageIO open for reading");
+    itkExceptionStringMacro("Can't get Spacing without ImageIO open for reading");
   }
   return m_ImageIO->GetSpacing(i);
 }
@@ -251,7 +246,7 @@ FileListVideoIO::GetOrigin(unsigned int i) const
 {
   if (!m_ReaderOpen)
   {
-    itkExceptionMacro("Can't get Origin without ImageIO open for reading");
+    itkExceptionStringMacro("Can't get Origin without ImageIO open for reading");
   }
   return m_ImageIO->GetOrigin(i);
 }
@@ -261,7 +256,7 @@ FileListVideoIO::GetDirection(unsigned int i) const
 {
   if (!m_ReaderOpen)
   {
-    itkExceptionMacro("Can't get Direction without ImageIO open for reading");
+    itkExceptionStringMacro("Can't get Direction without ImageIO open for reading");
   }
   return m_ImageIO->GetDirection(i);
 }
@@ -283,8 +278,8 @@ FileListVideoIO::CanWriteFile(const char * filename)
   }
 
   // Make sure we can instantiate an ImageIO to write the first file
-  ImageIOBase::Pointer ioTemp =
-    ImageIOFactory::CreateImageIO(fileList[0].c_str(), ImageIOFactory::FileModeType::WriteMode);
+  const ImageIOBase::Pointer ioTemp =
+    ImageIOFactory::CreateImageIO(fileList[0].c_str(), ImageIOFactory::IOFileModeEnum::WriteMode);
   if (ioTemp.IsNull())
   {
     return false;
@@ -309,7 +304,7 @@ FileListVideoIO::SetWriterParameters(TemporalRatioType                  framesPe
                                      const std::vector<SizeValueType> & dim,
                                      const char *                       itkNotUsed(fourCC),
                                      unsigned int                       nChannels,
-                                     IOComponentType                    itkNotUsed(componentType))
+                                     IOComponentEnum                    itkNotUsed(componentType))
 {
   m_Dimensions.clear();
   m_Origin.clear();
@@ -331,7 +326,7 @@ FileListVideoIO::Write(const void * buffer)
   // Make sure parameters are specified
   if (m_Dimensions.empty())
   {
-    itkExceptionMacro("Cannot write with empty parameters. You probably need to call SetWriterParameters");
+    itkExceptionStringMacro("Cannot write with empty parameters. You probably need to call SetWriterParameters");
   }
 
   // If the writer isn't open yet, open it
@@ -356,7 +351,7 @@ FileListVideoIO::Write(const void * buffer)
   // Move to the next frame
   if (m_CurrentFrame < m_FrameTotal - 1)
   {
-    m_CurrentFrame++;
+    ++m_CurrentFrame;
   }
 }
 
@@ -365,42 +360,41 @@ FileListVideoIO::OpenReader()
 {
   if (m_ReaderOpen)
   {
-    itkExceptionMacro("Cannot open reader while video is already open for reading");
+    itkExceptionStringMacro("Cannot open reader while video is already open for reading");
   }
 
   if (m_WriterOpen)
   {
-    itkExceptionMacro("Cannot open reader while video is already open for writing");
+    itkExceptionStringMacro("Cannot open reader while video is already open for writing");
   }
 
   // Make sure FileNames have been specified
   if (m_FileNames.empty())
   {
-    itkExceptionMacro("Cannot open reader without file names set");
+    itkExceptionStringMacro("Cannot open reader without file names set");
   }
 
   // If neither reader nor writer is currently open, open the reader
-  if (m_ReadType == ReadType::ReadFromFile)
+  if (m_ReadFrom == ReadFromEnum::ReadFromFile)
   {
     // Use the ImageIOFactory to instantiate a working ImageIO
-    m_ImageIO = ImageIOFactory::CreateImageIO(m_FileNames[0].c_str(), ImageIOFactory::FileModeType::ReadMode);
+    m_ImageIO = ImageIOFactory::CreateImageIO(m_FileNames[0].c_str(), ImageIOFactory::IOFileModeEnum::ReadMode);
     if (!m_ImageIO.IsNull())
     {
       m_ReaderOpen = true;
     }
     else
     {
-      itkExceptionMacro("Video failed to open");
+      itkExceptionStringMacro("Video failed to open");
     }
   }
-  else if (m_ReadType == ReadType::ReadFromCamera)
+  else if (m_ReadFrom == ReadFromEnum::ReadFromCamera)
   {
-    itkExceptionMacro("FileListVideoIO doesn't support reading from camera");
+    itkExceptionStringMacro("FileListVideoIO doesn't support reading from camera");
   }
   else
   {
-    itkExceptionMacro("FileListVideoIO doesn't support reading from unknown "
-                      "ReadType");
+    itkExceptionStringMacro("FileListVideoIO doesn't support reading from unknown ReadType");
   }
 }
 
@@ -409,29 +403,29 @@ FileListVideoIO::OpenWriter()
 {
   if (m_WriterOpen)
   {
-    itkExceptionMacro("Cannot open writer while video is already open for writing");
+    itkExceptionStringMacro("Cannot open writer while video is already open for writing");
   }
 
   if (m_ReaderOpen)
   {
-    itkExceptionMacro("Cannot open writer while video is already open for reading");
+    itkExceptionStringMacro("Cannot open writer while video is already open for reading");
   }
 
   // Make sure FileNames have been specified
   if (m_FileNames.empty())
   {
-    itkExceptionMacro("Cannot open reader without file names set");
+    itkExceptionStringMacro("Cannot open reader without file names set");
   }
 
   // If neither reader nor writer is currently open, open the writer
-  m_ImageIO = ImageIOFactory::CreateImageIO(m_FileNames[0].c_str(), ImageIOFactory::FileModeType::WriteMode);
+  m_ImageIO = ImageIOFactory::CreateImageIO(m_FileNames[0].c_str(), ImageIOFactory::IOFileModeEnum::WriteMode);
   if (!m_ImageIO.IsNull())
   {
     m_WriterOpen = true;
   }
   else
   {
-    itkExceptionMacro("File failed to open for writing");
+    itkExceptionStringMacro("File failed to open for writing");
   }
 }
 
@@ -451,11 +445,11 @@ FileListVideoIO::ResetMembers()
   m_LastIFrame = 0;
 
   // Default to reading from a file
-  m_ReadType = ReadType::ReadFromFile;
+  m_ReadFrom = ReadFromEnum::ReadFromFile;
 
   // Members from ImageIOBase
-  m_PixelType = SCALAR;
-  m_ComponentType = UCHAR;
+  m_PixelType = IOPixelEnum::SCALAR;
+  m_ComponentType = IOComponentEnum::UCHAR;
   this->SetNumberOfDimensions(2);
   m_Spacing[0] = 1.0;
   m_Spacing[1] = 1.0;
@@ -464,18 +458,18 @@ FileListVideoIO::ResetMembers()
 }
 
 bool
-FileListVideoIO ::VerifyExtensions(const std::vector<std::string> & fileList) const
+FileListVideoIO::VerifyExtensions(const std::vector<std::string> & fileList) const
 {
   for (size_t i = 1; i < fileList.size(); ++i)
   {
-    size_t prevExtPos = fileList[i - 1].rfind(".");
-    size_t extPos = fileList[i].rfind(".");
+    const size_t prevExtPos = fileList[i - 1].rfind('.');
+    const size_t extPos = fileList[i].rfind('.');
     if (prevExtPos == std::string::npos || extPos == std::string::npos)
     {
       return false;
     }
-    std::string prevExt = fileList[i - 1].substr(prevExtPos + 1, fileList[i - 1].length() - prevExtPos - 1);
-    std::string ext = fileList[i].substr(extPos + 1, fileList[i].length() - extPos - 1);
+    const std::string prevExt = fileList[i - 1].substr(prevExtPos + 1, fileList[i - 1].length() - prevExtPos - 1);
+    const std::string ext = fileList[i].substr(extPos + 1, fileList[i].length() - extPos - 1);
 
     if (strcmp(prevExt.c_str(), ext.c_str()))
     {
@@ -488,21 +482,13 @@ FileListVideoIO ::VerifyExtensions(const std::vector<std::string> & fileList) co
 void
 FileListVideoIO::PrintSelf(std::ostream & os, Indent indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
 
-  if (!m_ImageIO.IsNull())
-  {
-    os << indent << "Internal ImageIO:" << std::endl;
-    m_ImageIO->Print(os, indent.GetNextIndent());
-  }
+  itkPrintSelfObjectMacro(ImageIO);
 
-  os << indent << "Image filenames:" << std::endl;
-  auto it = m_FileNames.begin();
-  while (it != m_FileNames.end())
-  {
-    os << indent << *it << std::endl;
-    ++it;
-  }
+  os << indent << "FileNames: " << m_FileNames << std::endl;
 }
 
 } // end namespace itk

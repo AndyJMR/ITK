@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,16 +25,15 @@
 #include "itkObject.h"
 #include "itkMembershipFunctionBase.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-/** \class MixtureModelComponentBase
+/**
+ * \class MixtureModelComponentBase
  * \brief base class for distribution modules that supports analytical way
  * to update the distribution parameters
  *
  * This class expects that its subclasses (distribution components) should
- * have analytical expressions for updating its paraters using only
+ * have analytical expressions for updating its parameters using only
  * the measurement vectors and their associated weights.
  *
  * This class can be considered as a macro class that encapsulates the
@@ -63,7 +62,7 @@ public:
   using ConstPointer = SmartPointer<const Self>;
 
   /**Standard Macros */
-  itkTypeMacro(MixtureModelComponentBase, Object);
+  itkOverrideGetNameOfClassMacro(MixtureModelComponentBase);
 
   using MeasurementVectorType = typename TSample::MeasurementVectorType;
   using MeasurementVectorSizeType = typename TSample::MeasurementVectorSizeType;
@@ -71,7 +70,7 @@ public:
   /** type alias for the MembershipFunctionBase */
   using MembershipFunctionType = MembershipFunctionBase<MeasurementVectorType>;
 
-  /** type alias of strorage for the weights */
+  /** type alias of storage for the weights */
   using WeightArrayType = Array<double>;
 
   using ParametersType = Array<double>;
@@ -156,23 +155,22 @@ protected:
 
 private:
   /** target sample data pointer */
-  const TSample * m_Sample;
+  const TSample * m_Sample{};
 
-  double m_MinimalParametersChange;
+  double m_MinimalParametersChange{};
 
-  ParametersType m_Parameters;
+  ParametersType m_Parameters{};
 
-  /** SmartPointer to the memberhip function - usually density function */
-  MembershipFunctionType * m_MembershipFunction;
+  /** SmartPointer to the membership function - usually density function */
+  MembershipFunctionType * m_MembershipFunction{};
 
   /** weights array */
-  WeightArrayType m_Weights;
+  WeightArrayType m_Weights{};
 
   /** indicative flag of membership function's parameter changes */
-  bool m_ParametersModified;
+  bool m_ParametersModified{};
 }; // end of class
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkMixtureModelComponentBase.hxx"

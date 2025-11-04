@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,7 +31,7 @@ namespace itk
 class ITKIOMeshFreeSurfer_EXPORT FreeSurferBinaryMeshIOFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FreeSurferBinaryMeshIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(FreeSurferBinaryMeshIOFactory);
 
   /** Standard class type aliases. */
   using Self = FreeSurferBinaryMeshIOFactory;
@@ -49,14 +49,14 @@ public:
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(FreeSurferBinaryMeshIOFactory, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FreeSurferBinaryMeshIOFactory);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    FreeSurferBinaryMeshIOFactory::Pointer freesurferFactory = FreeSurferBinaryMeshIOFactory::New();
+    auto freesurferFactory = FreeSurferBinaryMeshIOFactory::New();
 
     ObjectFactoryBase::RegisterFactoryInternal(freesurferFactory);
   }

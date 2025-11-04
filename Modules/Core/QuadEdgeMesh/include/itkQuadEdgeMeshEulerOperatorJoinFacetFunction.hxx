@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,32 +18,31 @@
 #ifndef itkQuadEdgeMeshEulerOperatorJoinFacetFunction_hxx
 #define itkQuadEdgeMeshEulerOperatorJoinFacetFunction_hxx
 
-#include "itkQuadEdgeMeshEulerOperatorJoinFacetFunction.h"
 
 namespace itk
 {
 template <typename TMesh, typename TQEType>
-typename QuadEdgeMeshEulerOperatorJoinFacetFunction<TMesh, TQEType>::OutputType
-QuadEdgeMeshEulerOperatorJoinFacetFunction<TMesh, TQEType>::Evaluate(QEType * e)
+auto
+QuadEdgeMeshEulerOperatorJoinFacetFunction<TMesh, TQEType>::Evaluate(QEType * e) -> OutputType
 {
 #ifndef NDEBUG
   if (!e)
   {
     itkDebugMacro("Input is not an edge.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if (!this->m_Mesh)
   {
     itkDebugMacro("No mesh present.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 #endif
 
   if (!e->IsInternal())
   {
     itkDebugMacro("The edge is either border or wire.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   //     Initial state                           Final state        //
@@ -76,7 +75,7 @@ QuadEdgeMeshEulerOperatorJoinFacetFunction<TMesh, TQEType>::Evaluate(QEType * e)
   // Build a new face in replacement of the one we deleted:
   this->m_Mesh->AddFace(return_e);
   this->m_Mesh->Modified();
-  return (return_e);
+  return return_e;
 }
 
 } // end namespace itk

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,6 +22,7 @@
 #include "itkImageFileWriter.h"
 #include "itkJoinImageFilter.h"
 #include "itkHistogramToEntropyImageFilter.h"
+#include "itkTestingMacros.h"
 
 int
 itkHistogramToEntropyImageFilterTest2(int argc, char * argv[])
@@ -29,39 +30,32 @@ itkHistogramToEntropyImageFilterTest2(int argc, char * argv[])
 
   if (argc < 3)
   {
-    std::cerr << "Missing command line arguments" << std::endl;
-    std::cerr << "Usage :  " << argv[0] << " inputScalarImageFileName outputImage" << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << " inputScalarImageFileName outputImage" << std::endl;
     return EXIT_FAILURE;
   }
 
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using PixelComponentType = unsigned char;
 
   using ScalarImageType = itk::Image<PixelComponentType, Dimension>;
   using ReaderType = itk::ImageFileReader<ScalarImageType>;
 
-  ReaderType::Pointer reader1 = ReaderType::New();
-  ReaderType::Pointer reader2 = ReaderType::New();
+  auto reader1 = ReaderType::New();
+  auto reader2 = ReaderType::New();
 
   reader1->SetFileName(argv[1]);
   reader2->SetFileName(argv[2]);
 
-  try
-  {
-    reader1->Update();
-    reader2->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Problem encoutered while reading image file : " << argv[1] << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader1->Update());
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader2->Update());
+
 
   using JoinFilterType = itk::JoinImageFilter<ScalarImageType, ScalarImageType>;
 
-  JoinFilterType::Pointer joinFilter = JoinFilterType::New();
+  auto joinFilter = JoinFilterType::New();
 
   using ArrayImageType = JoinFilterType::OutputImageType;
 
@@ -72,16 +66,17 @@ itkHistogramToEntropyImageFilterTest2(int argc, char * argv[])
 
   using HistogramMeasurementVectorType = HistogramFilterType::HistogramMeasurementVectorType;
 
-  constexpr unsigned int NumberOfComponents = 2;
+  constexpr unsigned int NumberOfComponents{ 2 };
 
-  itk::MinimumMaximumImageFilter<ScalarImageType>::Pointer minmaxFilter =
+  const itk::MinimumMaximumImageFilter<ScalarImageType>::Pointer minmaxFilter =
     itk::MinimumMaximumImageFilter<ScalarImageType>::New();
 
   HistogramMeasurementVectorType imageMin(NumberOfComponents);
   HistogramMeasurementVectorType imageMax(NumberOfComponents);
 
   minmaxFilter->SetInput(reader1->GetOutput());
-  minmaxFilter->Update();
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(minmaxFilter->Update());
 
   imageMin[0] = minmaxFilter->GetMinimum();
   imageMax[0] = minmaxFilter->GetMaximum();
@@ -93,7 +88,7 @@ itkHistogramToEntropyImageFilterTest2(int argc, char * argv[])
   imageMax[1] = minmaxFilter->GetMaximum();
 
 
-  HistogramFilterType::Pointer histogramFilter = HistogramFilterType::New();
+  auto histogramFilter = HistogramFilterType::New();
 
   histogramFilter->SetInput(joinFilter->GetOutput());
 
@@ -109,35 +104,28 @@ itkHistogramToEntropyImageFilterTest2(int argc, char * argv[])
   histogramFilter->SetHistogramBinMinimum(imageMin);
   histogramFilter->SetHistogramBinMaximum(imageMax);
 
-  histogramFilter->Update();
+  ITK_TRY_EXPECT_NO_EXCEPTION(histogramFilter->Update());
 
 
   using HistogramType = HistogramFilterType::HistogramType;
   const HistogramType * histogram = histogramFilter->GetOutput();
 
   using HistogramToImageFilterType = itk::HistogramToEntropyImageFilter<HistogramType>;
-  HistogramToImageFilterType::Pointer histogramToImageFilter = HistogramToImageFilterType::New();
+  auto histogramToImageFilter = HistogramToImageFilterType::New();
 
   histogramToImageFilter->SetInput(histogram);
 
   using OutputImageType = HistogramToImageFilterType::OutputImageType;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[3]);
 
   writer->SetInput(histogramToImageFilter->GetOutput());
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
 
   return EXIT_SUCCESS;
 }

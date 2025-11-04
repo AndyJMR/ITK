@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,15 +24,14 @@
 
 namespace itk
 {
-/** \class LabelImageToShapeLabelMapFilter
+/**
+ * \class LabelImageToShapeLabelMapFilter
  * \brief Converts a label image to a label map and valuates the shape attributes
  *
  *  A convenient class that converts a label image to a label map and valuates the shape attribute at once.
  *
  * This implementation was taken from the Insight Journal paper:
- *
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
@@ -51,7 +50,7 @@ template <typename TInputImage,
 class ITK_TEMPLATE_EXPORT LabelImageToShapeLabelMapFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(LabelImageToShapeLabelMapFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(LabelImageToShapeLabelMapFilter);
 
   /** Standard class type aliases. */
   using Self = LabelImageToShapeLabelMapFilter;
@@ -85,49 +84,49 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(LabelImageToShapeLabelMapFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LabelImageToShapeLabelMapFilter);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputEqualityComparableCheck, (Concept::EqualityComparable<InputImagePixelType>));
   itkConceptMacro(IntConvertibleToInputCheck, (Concept::Convertible<int, InputImagePixelType>));
   itkConceptMacro(InputOStreamWritableCheck, (Concept::OStreamWritable<InputImagePixelType>));
-  // End concept checking
-#endif
 
   /**
    * Set/Get the value used as "background" in the output image.
    * Defaults to NumericTraits<PixelType>::NonpositiveMin().
    */
+  /** @ITKStartGrouping */
   itkSetMacro(BackgroundValue, OutputImagePixelType);
   itkGetConstMacro(BackgroundValue, OutputImagePixelType);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get whether the maximum Feret diameter should be computed or not.
    * Default value is false, because of the high computation time required.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ComputeFeretDiameter, bool);
   itkGetConstReferenceMacro(ComputeFeretDiameter, bool);
   itkBooleanMacro(ComputeFeretDiameter);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get whether the perimeter should be computed or not.
    * Default value is false, because of the high computation time required.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ComputePerimeter, bool);
   itkGetConstReferenceMacro(ComputePerimeter, bool);
   itkBooleanMacro(ComputePerimeter);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get whether the oriented bounding box should be
    * computed or not. Default value is false because of potential
    * memory consumption issues with sparse labels.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ComputeOrientedBoundingBox, bool);
   itkGetConstReferenceMacro(ComputeOrientedBoundingBox, bool);
   itkBooleanMacro(ComputeOrientedBoundingBox);
-
+  /** @ITKEndGrouping */
 
 protected:
   LabelImageToShapeLabelMapFilter();
@@ -150,10 +149,10 @@ protected:
   GenerateData() override;
 
 private:
-  OutputImagePixelType m_BackgroundValue;
-  bool                 m_ComputeFeretDiameter;
-  bool                 m_ComputePerimeter;
-  bool                 m_ComputeOrientedBoundingBox;
+  OutputImagePixelType m_BackgroundValue{};
+  bool                 m_ComputeFeretDiameter{};
+  bool                 m_ComputePerimeter{};
+  bool                 m_ComputeOrientedBoundingBox{};
 }; // end of class
 } // end namespace itk
 

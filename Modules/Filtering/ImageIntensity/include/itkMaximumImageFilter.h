@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,19 +33,13 @@ template <typename TInput1, typename TInput2 = TInput1, typename TOutput = TInpu
 class Maximum
 {
 public:
-  Maximum() = default;
-  ~Maximum() = default;
   bool
-  operator!=(const Maximum &) const
+  operator==(const Maximum &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const Maximum & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(Maximum);
 
   inline TOutput
   operator()(const TInput1 & A, const TInput2 & B) const
@@ -54,15 +48,14 @@ public:
     {
       return static_cast<TOutput>(A);
     }
-    else
-    {
-      return static_cast<TOutput>(B);
-    }
+
+    return static_cast<TOutput>(B);
   }
 };
 } // namespace Functor
 
-/** \class MaximumImageFilter
+/**
+ * \class MaximumImageFilter
  * \brief Implements a pixel-wise operator Max(a,b) between two images.
  *
  * The pixel values of the output image are the maximum between the
@@ -81,10 +74,11 @@ public:
  * \endsphinx
  */
 template <typename TInputImage1, typename TInputImage2 = TInputImage1, typename TOutputImage = TInputImage1>
-class MaximumImageFilter : public BinaryGeneratorImageFilter<TInputImage1, TInputImage2, TOutputImage>
+class ITK_TEMPLATE_EXPORT MaximumImageFilter
+  : public BinaryGeneratorImageFilter<TInputImage1, TInputImage2, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MaximumImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MaximumImageFilter);
 
   /** Standard class type aliases. */
   using Self = MaximumImageFilter;
@@ -98,19 +92,15 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(MaximumImageFilter, BinaryGeneratorImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MaximumImageFilter);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(Input1ConvertibleToOutputCheck,
                   (Concept::Convertible<typename TInputImage1::PixelType, typename TOutputImage::PixelType>));
   itkConceptMacro(Input2ConvertibleToOutputCheck,
                   (Concept::Convertible<typename TInputImage2::PixelType, typename TOutputImage::PixelType>));
   itkConceptMacro(Input1GreaterThanInput2Check,
                   (Concept::GreaterThanComparable<typename TInputImage1::PixelType, typename TInputImage2::PixelType>));
-  // End concept checking
-#endif
 
 protected:
   MaximumImageFilter()

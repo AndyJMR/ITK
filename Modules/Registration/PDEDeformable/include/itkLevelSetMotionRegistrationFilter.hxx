@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,18 +17,14 @@
  *=========================================================================*/
 #ifndef itkLevelSetMotionRegistrationFilter_hxx
 #define itkLevelSetMotionRegistrationFilter_hxx
-#include "itkLevelSetMotionRegistrationFilter.h"
 
 namespace itk
 {
-/**
- * Default constructor
- */
+
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::LevelSetMotionRegistrationFilter()
 {
-  typename LevelSetMotionFunctionType::Pointer drfp;
-  drfp = LevelSetMotionFunctionType::New();
+  auto drfp = LevelSetMotionFunctionType::New();
 
   this->SetDifferenceFunction(static_cast<FiniteDifferenceFunctionType *>(drfp.GetPointer()));
 
@@ -44,15 +40,13 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
                                                                                            Indent         indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Intensity difference threshold: " << this->GetIntensityDifferenceThreshold() << std::endl;
-  os << indent << "Gradient magnitude threshold: " << this->GetGradientMagnitudeThreshold() << std::endl;
-  os << indent << "Gradient smoothing standard deviations: " << this->GetGradientSmoothingStandardDeviations()
+
+  os << indent << "IntensityDifferenceThreshold: " << this->GetIntensityDifferenceThreshold() << std::endl;
+  os << indent << "GradientMagnitudeThreshold: " << this->GetGradientMagnitudeThreshold() << std::endl;
+  os << indent << "GradientSmoothingStandardDeviations: " << this->GetGradientSmoothingStandardDeviations()
      << std::endl;
 }
 
-/*
- * Set the function state values before each iteration
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 void
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::InitializeIteration()
@@ -65,7 +59,7 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   drfp->SetUseImageSpacing(this->GetUseImageSpacing());
@@ -79,9 +73,6 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
   }
 }
 
-/**
- * Get the metric value from the difference function
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 bool
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::Halt()
@@ -97,9 +88,6 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
   return halt;
 }
 
-/**
- * Get the metric value from the difference function
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 double
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::GetMetric() const
@@ -108,15 +96,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   return drfp->GetMetric();
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 double
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::GetAlpha() const
@@ -125,15 +110,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   return drfp->GetAlpha();
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 void
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::SetAlpha(double alpha)
@@ -142,15 +124,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   drfp->SetAlpha(alpha);
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 double
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::GetIntensityDifferenceThreshold() const
@@ -159,15 +138,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   return drfp->GetIntensityDifferenceThreshold();
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 void
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::SetIntensityDifferenceThreshold(
@@ -177,15 +153,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   drfp->SetIntensityDifferenceThreshold(threshold);
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 double
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::GetGradientMagnitudeThreshold() const
@@ -194,15 +167,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   return drfp->GetGradientMagnitudeThreshold();
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 void
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::SetGradientMagnitudeThreshold(
@@ -212,15 +182,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   drfp->SetGradientMagnitudeThreshold(threshold);
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 double
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::
@@ -230,15 +197,12 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   return drfp->GetGradientSmoothingStandardDeviations();
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 void
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::SetGradientSmoothingStandardDeviations(
@@ -248,21 +212,18 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   drfp->SetGradientSmoothingStandardDeviations(sigma);
 }
 
-/**
- * Get the metric value from the difference function
- */
 template <typename TFixedImage, typename TMovingImage, typename TDisplacementField>
 void
 LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>::ApplyUpdate(const TimeStepType & dt)
 {
   // If we smooth the update buffer before applying it, then the are
-  // approximating a viscuous problem as opposed to an elastic problem
+  // approximating a viscous problem as opposed to an elastic problem
   if (this->GetSmoothUpdateField())
   {
     this->SmoothUpdateField();
@@ -274,7 +235,7 @@ LevelSetMotionRegistrationFilter<TFixedImage, TMovingImage, TDisplacementField>:
 
   if (!drfp)
   {
-    itkExceptionMacro(<< "Could not cast difference function to LevelSetMotionRegistrationFunction");
+    itkExceptionStringMacro("Could not cast difference function to LevelSetMotionRegistrationFunction");
   }
 
   this->SetRMSChange(drfp->GetRMSChange());

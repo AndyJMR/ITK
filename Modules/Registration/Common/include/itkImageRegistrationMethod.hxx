@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,34 +18,27 @@
 #ifndef itkImageRegistrationMethod_hxx
 #define itkImageRegistrationMethod_hxx
 
-#include "itkImageRegistrationMethod.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedImage, typename TMovingImage>
 ImageRegistrationMethod<TFixedImage, TMovingImage>::ImageRegistrationMethod()
+  : m_Metric(nullptr)
+  , m_Optimizer(nullptr)
+  , m_MovingImage(nullptr)
+  , m_FixedImage(nullptr)
+  , m_Transform(nullptr)
+  , m_Interpolator(nullptr)
+  , m_InitialTransformParameters(ParametersType(1))
+  , m_LastTransformParameters(ParametersType(1))
+
 {
   this->SetNumberOfRequiredOutputs(1); // for the Transform
-
-  m_FixedImage = nullptr;   // has to be provided by the user.
-  m_MovingImage = nullptr;  // has to be provided by the user.
-  m_Transform = nullptr;    // has to be provided by the user.
-  m_Interpolator = nullptr; // has to be provided by the user.
-  m_Metric = nullptr;       // has to be provided by the user.
-  m_Optimizer = nullptr;    // has to be provided by the user.
-
-  m_InitialTransformParameters = ParametersType(1);
-  m_LastTransformParameters = ParametersType(1);
-
   m_InitialTransformParameters.Fill(0.0f);
   m_LastTransformParameters.Fill(0.0f);
 
-  m_FixedImageRegionDefined = false;
-
-  TransformOutputPointer transformDecorator =
+  const TransformOutputPointer transformDecorator =
     itkDynamicCastInDebugMode<TransformOutputType *>(this->MakeOutput(0).GetPointer());
 
   this->ProcessObject::SetNthOutput(0, transformDecorator.GetPointer());
@@ -53,61 +46,55 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::ImageRegistrationMethod()
   this->SetNumberOfWorkUnits(this->GetMultiThreader()->GetNumberOfWorkUnits());
 }
 
-/**
- *
- */
 template <typename TFixedImage, typename TMovingImage>
 ModifiedTimeType
 ImageRegistrationMethod<TFixedImage, TMovingImage>::GetMTime() const
 {
   ModifiedTimeType mtime = Superclass::GetMTime();
-  ModifiedTimeType m;
 
   // Some of the following should be removed once ivars are put in the
   // input and output lists
 
+
   if (m_Transform)
   {
-    m = m_Transform->GetMTime();
+    ModifiedTimeType m = m_Transform->GetMTime();
     mtime = (m > mtime ? m : mtime);
   }
 
   if (m_Interpolator)
   {
-    m = m_Interpolator->GetMTime();
+    ModifiedTimeType m = m_Interpolator->GetMTime();
     mtime = (m > mtime ? m : mtime);
   }
 
   if (m_Metric)
   {
-    m = m_Metric->GetMTime();
+    ModifiedTimeType m = m_Metric->GetMTime();
     mtime = (m > mtime ? m : mtime);
   }
 
   if (m_Optimizer)
   {
-    m = m_Optimizer->GetMTime();
+    ModifiedTimeType m = m_Optimizer->GetMTime();
     mtime = (m > mtime ? m : mtime);
   }
 
   if (m_FixedImage)
   {
-    m = m_FixedImage->GetMTime();
+    ModifiedTimeType m = m_FixedImage->GetMTime();
     mtime = (m > mtime ? m : mtime);
   }
 
   if (m_MovingImage)
   {
-    m = m_MovingImage->GetMTime();
+    ModifiedTimeType m = m_MovingImage->GetMTime();
     mtime = (m > mtime ? m : mtime);
   }
 
   return mtime;
 }
 
-/*
- * Set the initial transform parameters
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageRegistrationMethod<TFixedImage, TMovingImage>::SetInitialTransformParameters(const ParametersType & param)
@@ -116,10 +103,6 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::SetInitialTransformParameter
   this->Modified();
 }
 
-/**
-
- * Set the region of the fixed image to be considered for registration
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageRegistrationMethod<TFixedImage, TMovingImage>::SetFixedImageRegion(const FixedImageRegionType & region)
@@ -129,36 +112,33 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::SetFixedImageRegion(const Fi
   this->Modified();
 }
 
-/**
- * Initialize by setting the interconnects between components.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageRegistrationMethod<TFixedImage, TMovingImage>::Initialize()
 {
   if (!m_FixedImage)
   {
-    itkExceptionMacro(<< "FixedImage is not present");
+    itkExceptionStringMacro("FixedImage is not present");
   }
 
   if (!m_MovingImage)
   {
-    itkExceptionMacro(<< "MovingImage is not present");
+    itkExceptionStringMacro("MovingImage is not present");
   }
 
   if (!m_Metric)
   {
-    itkExceptionMacro(<< "Metric is not present");
+    itkExceptionStringMacro("Metric is not present");
   }
 
   if (!m_Optimizer)
   {
-    itkExceptionMacro(<< "Optimizer is not present");
+    itkExceptionStringMacro("Optimizer is not present");
   }
 
   if (!m_Transform)
   {
-    itkExceptionMacro(<< "Transform is not present");
+    itkExceptionStringMacro("Transform is not present");
   }
 
   //
@@ -170,7 +150,7 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::Initialize()
 
   if (!m_Interpolator)
   {
-    itkExceptionMacro(<< "Interpolator is not present");
+    itkExceptionStringMacro("Interpolator is not present");
   }
 
   // Setup the metric
@@ -198,7 +178,7 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::Initialize()
   // Validate initial transform parameters
   if (m_InitialTransformParameters.Size() != m_Transform->GetNumberOfParameters())
   {
-    itkExceptionMacro(<< "Size mismatch between initial parameters and transform."
+    itkExceptionMacro("Size mismatch between initial parameters and transform."
                       << "Expected " << m_Transform->GetNumberOfParameters() << " parameters and received "
                       << m_InitialTransformParameters.Size() << " parameters");
   }
@@ -206,9 +186,6 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::Initialize()
   m_Optimizer->SetInitialPosition(m_InitialTransformParameters);
 }
 
-/**
- * Starts the Optimization process
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageRegistrationMethod<TFixedImage, TMovingImage>::StartOptimization()
@@ -218,14 +195,14 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::StartOptimization()
     // do the optimization
     m_Optimizer->StartOptimization();
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
     // An error has occurred in the optimization.
     // Update the parameters
     m_LastTransformParameters = m_Optimizer->GetCurrentPosition();
 
     // Pass exception to caller
-    throw err;
+    throw;
   }
 
   // get the results
@@ -233,29 +210,25 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::StartOptimization()
   m_Transform->SetParameters(m_LastTransformParameters);
 }
 
-/**
- * PrintSelf
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageRegistrationMethod<TFixedImage, TMovingImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Metric: " << m_Metric.GetPointer() << std::endl;
-  os << indent << "Optimizer: " << m_Optimizer.GetPointer() << std::endl;
-  os << indent << "Transform: " << m_Transform.GetPointer() << std::endl;
-  os << indent << "Interpolator: " << m_Interpolator.GetPointer() << std::endl;
-  os << indent << "Fixed Image: " << m_FixedImage.GetPointer() << std::endl;
-  os << indent << "Moving Image: " << m_MovingImage.GetPointer() << std::endl;
-  os << indent << "Fixed Image Region Defined: " << m_FixedImageRegionDefined << std::endl;
-  os << indent << "Fixed Image Region: " << m_FixedImageRegion << std::endl;
-  os << indent << "Initial Transform Parameters: " << m_InitialTransformParameters << std::endl;
-  os << indent << "Last    Transform Parameters: " << m_LastTransformParameters << std::endl;
+
+  itkPrintSelfObjectMacro(Metric);
+  itkPrintSelfObjectMacro(Optimizer);
+  itkPrintSelfObjectMacro(FixedImage);
+  itkPrintSelfObjectMacro(MovingImage);
+  itkPrintSelfObjectMacro(Transform);
+  itkPrintSelfObjectMacro(Interpolator);
+
+  os << indent << "InitialTransformParameters: " << m_InitialTransformParameters << std::endl;
+  os << indent << "LastTransformParameters: " << m_LastTransformParameters << std::endl;
+  itkPrintSelfBooleanMacro(FixedImageRegionDefined);
+  os << indent << "FixedImageRegion: " << m_FixedImageRegion << std::endl;
 }
 
-/*
- * Generate Data
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageRegistrationMethod<TFixedImage, TMovingImage>::GenerateData()
@@ -267,23 +240,20 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::GenerateData()
     // initialize the interconnects between components
     this->Initialize();
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
     m_LastTransformParameters = empty;
 
     // pass exception to caller
-    throw err;
+    throw;
   }
 
   this->StartOptimization();
 }
 
-/**
- *  Get Output
- */
 template <typename TFixedImage, typename TMovingImage>
-const typename ImageRegistrationMethod<TFixedImage, TMovingImage>::TransformOutputType *
-ImageRegistrationMethod<TFixedImage, TMovingImage>::GetOutput() const
+auto
+ImageRegistrationMethod<TFixedImage, TMovingImage>::GetOutput() const -> const TransformOutputType *
 {
   return static_cast<const TransformOutputType *>(this->ProcessObject::GetOutput(0));
 }
@@ -294,7 +264,7 @@ ImageRegistrationMethod<TFixedImage, TMovingImage>::MakeOutput(DataObjectPointer
 {
   if (output > 0)
   {
-    itkExceptionMacro("MakeOutput request for an output number larger than the expected number of outputs.");
+    itkExceptionStringMacro("MakeOutput request for an output number larger than the expected number of outputs.");
   }
   return TransformOutputType::New().GetPointer();
 }

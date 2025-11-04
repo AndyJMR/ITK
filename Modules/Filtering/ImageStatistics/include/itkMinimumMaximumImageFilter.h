@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -48,7 +48,7 @@ template <typename TInputImage>
 class ITK_TEMPLATE_EXPORT MinimumMaximumImageFilter : public ImageSink<TInputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MinimumMaximumImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MinimumMaximumImageFilter);
 
   /** Extract dimension from input image. */
   static constexpr unsigned int InputImageDimension = TInputImage::ImageDimension;
@@ -73,8 +73,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MinimumMaximumImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MinimumMaximumImageFilter);
 
   /** Image type alias support */
   using InputImageType = TInputImage;
@@ -96,17 +96,22 @@ public:
   MakeOutput(const DataObjectIdentifierType & name) override;
 
 
-  // Change the acces from protected to public to expose streaming option
-  using Superclass::SetNumberOfStreamDivisions;
-  using Superclass::GetNumberOfStreamDivisions;
+  // Change the access from protected to public to expose streaming option, a using statement can not be used due to
+  // limitations of wrapping.
+  void
+  SetNumberOfStreamDivisions(const unsigned int n) override
+  {
+    Superclass::SetNumberOfStreamDivisions(n);
+  }
+  [[nodiscard]] unsigned int
+  GetNumberOfStreamDivisions() const override
+  {
+    return Superclass::GetNumberOfStreamDivisions();
+  }
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(LessThanComparableCheck, (Concept::LessThanComparable<PixelType>));
   itkConceptMacro(GreaterThanComparableCheck, (Concept::GreaterThanComparable<PixelType>));
   itkConceptMacro(OStreamWritableCheck, (Concept::OStreamWritable<PixelType>));
-  // End concept checking
-#endif
 
 protected:
   MinimumMaximumImageFilter();
@@ -131,10 +136,10 @@ protected:
   itkSetDecoratedOutputMacro(Maximum, PixelType);
 
 private:
-  PixelType m_ThreadMin;
-  PixelType m_ThreadMax;
+  PixelType m_ThreadMin{};
+  PixelType m_ThreadMax{};
 
-  std::mutex m_Mutex;
+  std::mutex m_Mutex{};
 };
 } // end namespace itk
 

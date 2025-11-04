@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,25 +19,22 @@
 
 namespace itk
 {
-/** Define how to print enumerations. */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const EnumGaussianOrderType value)
+operator<<(std::ostream & out, const RecursiveGaussianImageFilterEnums::GaussianOrder value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case EnumGaussianOrderType::ZeroOrder:
-      s = "EnumType::ZeroOrder";
-      break;
-    case EnumGaussianOrderType::FirstOrder:
-      s = "EnumType::FirstOrder";
-      break;
-    case EnumGaussianOrderType::SecondOrder:
-      s = "EnumType::SecondOrder";
-      break;
-    default:
-      s = "INVALID VALUE FOR EnumType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case RecursiveGaussianImageFilterEnums::GaussianOrder::ZeroOrder:
+        return "itk::RecursiveGaussianImageFilterEnums::GaussianOrder::ZeroOrder";
+      case RecursiveGaussianImageFilterEnums::GaussianOrder::FirstOrder:
+        return "itk::RecursiveGaussianImageFilterEnums::GaussianOrder::FirstOrder";
+      case RecursiveGaussianImageFilterEnums::GaussianOrder::SecondOrder:
+        return "itk::RecursiveGaussianImageFilterEnums::GaussianOrder::SecondOrder";
+      default:
+        return "INVALID VALUE FOR itk::RecursiveGaussianImageFilterEnums::GaussianOrder";
+    }
+  }();
 }
 } // namespace itk

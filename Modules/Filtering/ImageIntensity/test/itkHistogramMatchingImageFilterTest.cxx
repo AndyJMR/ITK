@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@
 #include <iomanip>
 #include "itkHistogramMatchingImageFilter.h"
 #include "itkCommand.h"
+#include "itkTestingMacros.h"
 
 /**
  * This file tests the functionality of the HistogramMatchingImageFilter.
@@ -73,7 +74,7 @@ srcPattern(unsigned long offset)
 namespace
 {
 
-// The following classe is used to support callbacks
+// The following class is used to support callbacks
 // on the filter in the pipeline that follows later
 class ShowProgressObject
 {
@@ -97,12 +98,12 @@ CompareImages(itk::ImageRegionIterator<ImageType> & refIter, itk::ImageRegionIte
   outIter.GoToBegin();
   while (!outIter.IsAtEnd())
   {
-    typename ImageType::PixelType diff = refIter.Get() - outIter.Get();
+    const typename ImageType::PixelType diff = refIter.Get() - outIter.Get();
     if (itk::Math::abs(diff) > 1)
     {
       passed = false;
-      std::cout << "Test failed at: " << outIter.GetIndex() << " ";
-      std::cout << "Output value: " << outIter.Get() << " ";
+      std::cout << "Test failed at: " << outIter.GetIndex() << ' ';
+      std::cout << "Output value: " << outIter.Get() << ' ';
       std::cout << "Ref value: " << refIter.Get() << std::endl;
     }
     ++outIter;
@@ -131,7 +132,7 @@ PrintHistogramInfo(HistogramConstPointerType refHistogram)
   const auto &  allReferenceMinsFirstDimension = allReferenceMinsByDimension.at(0); // Mins for dimension 0
   const auto &  allReferenceMaxsByDimension = refHistogram->GetMaxs();              // Array of dimensions
   const auto &  allReferenceMaxsFirstDimension = allReferenceMaxsByDimension.at(0); // Maxes for dimension 0
-  constexpr int colWidth = 8;
+  constexpr int colWidth{ 8 };
   const std::ios_base::fmtflags initial_cout_state{ std::cout.flags() };
   std::cout << std::left << std::setw(colWidth) << "INDEX" << std::left << std::setw(colWidth) << "FREQ" << std::left
             << std::setw(colWidth) << "MIN" << std::left << std::setw(colWidth) << "MAX" << std::left
@@ -155,7 +156,7 @@ int
 itkHistogramMatchingImageFilterTest()
 {
   using PixelType = TScalar;
-  constexpr unsigned int ImageDimension = 3;
+  constexpr unsigned int ImageDimension{ 3 };
 
   using ImageType = itk::Image<PixelType, ImageDimension>;
   using Iterator = itk::ImageRegionIterator<ImageType>;
@@ -168,8 +169,8 @@ itkHistogramMatchingImageFilterTest()
   typename ImageType::RegionType region;
   region.SetSize(size);
 
-  typename ImageType::Pointer reference = ImageType::New();
-  typename ImageType::Pointer source = ImageType::New();
+  auto reference = ImageType::New();
+  auto source = ImageType::New();
 
   reference->SetLargestPossibleRegion(region);
   reference->SetBufferedRegion(region);
@@ -205,46 +206,59 @@ itkHistogramMatchingImageFilterTest()
   using FilterType = itk::HistogramMatchingImageFilter<ImageType, ImageType>;
   typename FilterType::HistogramType::ConstPointer refHistogram = nullptr;
 
+
   // Test with historical reference image input, and then capture the histogram as cached
   // value for other tests
   {
-    typename FilterType::Pointer filterWithReferenceImage = FilterType::New();
+    auto filterWithReferenceImage = FilterType::New();
+
+    ITK_EXERCISE_BASIC_OBJECT_METHODS(filterWithReferenceImage, HistogramMatchingImageFilter, ImageToImageFilter);
+
+
+    constexpr bool generateReferenceHistogramFromImage{ true };
+    ITK_TEST_SET_GET_BOOLEAN(
+      filterWithReferenceImage, GenerateReferenceHistogramFromImage, generateReferenceHistogramFromImage);
 
     filterWithReferenceImage->SetReferenceImage(reference);
-    filterWithReferenceImage->SetSourceImage(source);
-    filterWithReferenceImage->SetNumberOfHistogramLevels(50);
-    filterWithReferenceImage->SetNumberOfMatchPoints(8);
+    ITK_TEST_SET_GET_VALUE(reference, filterWithReferenceImage->GetReferenceImage());
 
-    ShowProgressObject                                    progressWatch(filterWithReferenceImage);
-    itk::SimpleMemberCommand<ShowProgressObject>::Pointer command;
-    command = itk::SimpleMemberCommand<ShowProgressObject>::New();
+    filterWithReferenceImage->SetSourceImage(source);
+    ITK_TEST_SET_GET_VALUE(source, filterWithReferenceImage->GetSourceImage());
+
+    constexpr itk::SizeValueType numberOfHistogramLevels{ 50 };
+    filterWithReferenceImage->SetNumberOfHistogramLevels(numberOfHistogramLevels);
+    ITK_TEST_SET_GET_VALUE(numberOfHistogramLevels, filterWithReferenceImage->GetNumberOfHistogramLevels());
+
+    constexpr itk::SizeValueType numberOfMatchPoints{ 8 };
+    filterWithReferenceImage->SetNumberOfMatchPoints(numberOfMatchPoints);
+    ITK_TEST_SET_GET_VALUE(numberOfMatchPoints, filterWithReferenceImage->GetNumberOfMatchPoints());
+
+    ShowProgressObject                                          progressWatch(filterWithReferenceImage);
+    const itk::SimpleMemberCommand<ShowProgressObject>::Pointer command =
+      itk::SimpleMemberCommand<ShowProgressObject>::New();
     command->SetCallbackFunction(&progressWatch, &ShowProgressObject::ShowProgress);
     filterWithReferenceImage->AddObserver(itk::ProgressEvent(), command);
 
     {
       // Exercise and test with ThresholdAtMeanIntensityOff
-      filterWithReferenceImage->ThresholdAtMeanIntensityOff();
+      constexpr bool thresholdAtMeanIntensity{ false };
+      ITK_TEST_SET_GET_BOOLEAN(filterWithReferenceImage, ThresholdAtMeanIntensity, thresholdAtMeanIntensity);
+
       filterWithReferenceImage->Update();
-      filterWithReferenceImage->Print(std::cout);
     }
     {
       // Exercise auxiliary functions
       std::cout << "Exercise auxiliary functions" << std::endl;
-      std::cout << filterWithReferenceImage->GetNumberOfHistogramLevels() << std::endl;
-      std::cout << filterWithReferenceImage->GetNumberOfMatchPoints() << std::endl;
 
       std::cout << "Source Histogram: " << filterWithReferenceImage->GetSourceHistogram() << std::endl;
-      std::cout << "Reference Histogram: " << filterWithReferenceImage->GetReferenceHistogram() << std::endl;
       std::cout << "Output Histogram: " << filterWithReferenceImage->GetOutputHistogram() << std::endl;
-
-      std::cout << "Threshold At Mean Intensity? ";
-      std::cout << filterWithReferenceImage->GetThresholdAtMeanIntensity() << std::endl;
     }
     {
       // Exercise and test with ThresholdAtMeanIntensityOn
-      filterWithReferenceImage->ThresholdAtMeanIntensityOn();
+      constexpr bool thresholdAtMeanIntensity{ true };
+      ITK_TEST_SET_GET_BOOLEAN(filterWithReferenceImage, ThresholdAtMeanIntensity, thresholdAtMeanIntensity);
+
       filterWithReferenceImage->Update();
-      filterWithReferenceImage->Print(std::cout);
 
       // Walk the output and compare with reference
       Iterator outIter(filterWithReferenceImage->GetOutput(), region);
@@ -261,24 +275,25 @@ itkHistogramMatchingImageFilterTest()
   std::cout << "===================================================================================" << std::endl;
   {
     // Test SourceHistogram same size (50) as ReferenceHistogram
-    typename FilterType::Pointer filterWithSameSizeHistogram = FilterType::New();
+    auto filterWithSameSizeHistogram = FilterType::New();
 
     filterWithSameSizeHistogram->SetReferenceHistogram(refHistogram);
+    ITK_TEST_SET_GET_VALUE(refHistogram, filterWithSameSizeHistogram->GetReferenceHistogram());
+
     filterWithSameSizeHistogram->GenerateReferenceHistogramFromImageOff();
     filterWithSameSizeHistogram->SetSourceImage(source);
     filterWithSameSizeHistogram->SetNumberOfHistogramLevels(50);
     filterWithSameSizeHistogram->SetNumberOfMatchPoints(8);
     filterWithSameSizeHistogram->ThresholdAtMeanIntensityOn();
 
-    ShowProgressObject                                    progressWatchHistogramReference(filterWithSameSizeHistogram);
-    itk::SimpleMemberCommand<ShowProgressObject>::Pointer commandHistogramReference;
-    commandHistogramReference = itk::SimpleMemberCommand<ShowProgressObject>::New();
+    ShowProgressObject progressWatchHistogramReference(filterWithSameSizeHistogram);
+    const itk::SimpleMemberCommand<ShowProgressObject>::Pointer commandHistogramReference =
+      itk::SimpleMemberCommand<ShowProgressObject>::New();
     commandHistogramReference->SetCallbackFunction(&progressWatchHistogramReference, &ShowProgressObject::ShowProgress);
     filterWithSameSizeHistogram->AddObserver(itk::ProgressEvent(), commandHistogramReference);
 
     filterWithSameSizeHistogram->ThresholdAtMeanIntensityOn();
     filterWithSameSizeHistogram->Update();
-    filterWithSameSizeHistogram->Print(std::cout);
 
     // Walk the output and compare with reference
     Iterator outIter(filterWithSameSizeHistogram->GetOutput(), region);
@@ -288,7 +303,7 @@ itkHistogramMatchingImageFilterTest()
   }
   // Test SourceHistogram smaller than (31) ReferenceHistogram
   {
-    typename FilterType::Pointer filterWithSmallerHistogram = FilterType::New();
+    auto filterWithSmallerHistogram = FilterType::New();
 
     filterWithSmallerHistogram->SetReferenceHistogram(refHistogram);
     filterWithSmallerHistogram->SetGenerateReferenceHistogramFromImage(false);
@@ -297,15 +312,14 @@ itkHistogramMatchingImageFilterTest()
     filterWithSmallerHistogram->SetNumberOfMatchPoints(8);
     filterWithSmallerHistogram->ThresholdAtMeanIntensityOn();
 
-    ShowProgressObject                                    progressWatchHistogramReference(filterWithSmallerHistogram);
-    itk::SimpleMemberCommand<ShowProgressObject>::Pointer commandHistogramReference;
-    commandHistogramReference = itk::SimpleMemberCommand<ShowProgressObject>::New();
+    ShowProgressObject progressWatchHistogramReference(filterWithSmallerHistogram);
+    const itk::SimpleMemberCommand<ShowProgressObject>::Pointer commandHistogramReference =
+      itk::SimpleMemberCommand<ShowProgressObject>::New();
     commandHistogramReference->SetCallbackFunction(&progressWatchHistogramReference, &ShowProgressObject::ShowProgress);
     filterWithSmallerHistogram->AddObserver(itk::ProgressEvent(), commandHistogramReference);
 
     filterWithSmallerHistogram->ThresholdAtMeanIntensityOn();
     filterWithSmallerHistogram->Update();
-    filterWithSmallerHistogram->Print(std::cout);
 
     // Walk the output and compare with reference
     Iterator outIter(filterWithSmallerHistogram->GetOutput(), region);
@@ -316,7 +330,7 @@ itkHistogramMatchingImageFilterTest()
 
   // Test SourceHistogram larger than (93) ReferenceHistogram
   {
-    typename FilterType::Pointer filterWithLargerHistogram = FilterType::New();
+    auto filterWithLargerHistogram = FilterType::New();
 
     filterWithLargerHistogram->SetReferenceHistogram(refHistogram);
     filterWithLargerHistogram->SetGenerateReferenceHistogramFromImage(false);
@@ -325,15 +339,14 @@ itkHistogramMatchingImageFilterTest()
     filterWithLargerHistogram->SetNumberOfMatchPoints(8);
     filterWithLargerHistogram->ThresholdAtMeanIntensityOn();
 
-    ShowProgressObject                                    progressWatchHistogramReference(filterWithLargerHistogram);
-    itk::SimpleMemberCommand<ShowProgressObject>::Pointer commandHistogramReference;
-    commandHistogramReference = itk::SimpleMemberCommand<ShowProgressObject>::New();
+    ShowProgressObject progressWatchHistogramReference(filterWithLargerHistogram);
+    const itk::SimpleMemberCommand<ShowProgressObject>::Pointer commandHistogramReference =
+      itk::SimpleMemberCommand<ShowProgressObject>::New();
     commandHistogramReference->SetCallbackFunction(&progressWatchHistogramReference, &ShowProgressObject::ShowProgress);
     filterWithLargerHistogram->AddObserver(itk::ProgressEvent(), commandHistogramReference);
 
     filterWithLargerHistogram->ThresholdAtMeanIntensityOn();
     filterWithLargerHistogram->Update();
-    filterWithLargerHistogram->Print(std::cout);
 
     // Walk the output and compare with reference
     Iterator outIter(filterWithLargerHistogram->GetOutput(), region);
@@ -344,7 +357,7 @@ itkHistogramMatchingImageFilterTest()
 
   // Incorrect input setting failures for ReferenceHistogram
   {
-    typename FilterType::Pointer mismatchReferenceChoice = FilterType::New();
+    auto mismatchReferenceChoice = FilterType::New();
     try
     {
       mismatchReferenceChoice->SetReferenceHistogram(refHistogram);
@@ -356,16 +369,16 @@ itkHistogramMatchingImageFilterTest()
       passed = false; // We should never get here, and exception should have been thrown
       std::cout
         << "ERROR: Reached code that should have aborted due to thrown exception of missing ReferenceHistogram\n"
-        << __FILE__ << ":" << __LINE__ << std::endl;
+        << __FILE__ << ':' << __LINE__ << std::endl;
     }
-    catch (itk::ExceptionObject &)
+    catch (const itk::ExceptionObject &)
     {
       std::cout << "Test caught known exception for SetReferenceHistogram correctly, NO FAILURE!" << std::endl;
     }
   }
   // Incorrect input setting failures for ReferenceImage
   {
-    typename FilterType::Pointer mismatchReferenceChoice = FilterType::New();
+    auto mismatchReferenceChoice = FilterType::New();
     try
     {
       mismatchReferenceChoice->SetReferenceImage(reference);
@@ -376,9 +389,9 @@ itkHistogramMatchingImageFilterTest()
       mismatchReferenceChoice->Update();
       passed = false; // We should never get here, and exception should have been thrown
       std::cout << "ERROR: Reached code that should have aborted due to thrown exception of missing ReferenceImage\n"
-                << __FILE__ << ":" << __LINE__ << std::endl;
+                << __FILE__ << ':' << __LINE__ << std::endl;
     }
-    catch (itk::ExceptionObject &)
+    catch (const itk::ExceptionObject &)
     {
       std::cout << "Test caught known exception for SetReferenceImage correctly, NO FAILURE!" << std::endl;
     }

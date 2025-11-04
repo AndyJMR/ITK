@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This modules contains tests targeting the behavior of
-multiple modules of the toolkit when they act together.")
+set(
+  DOCUMENTATION
+  "This modules contains tests targeting the behavior of
+multiple modules of the toolkit when they act together."
+)
 
-itk_module(ITKIntegratedTest
+itk_module(
+  ITKIntegratedTest
   TEST_DEPENDS
     ITKAnisotropicSmoothing
     ITKAntiAlias
@@ -79,6 +83,5 @@ itk_module(ITKIntegratedTest
     ITKVTK
     ITKWatersheds
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

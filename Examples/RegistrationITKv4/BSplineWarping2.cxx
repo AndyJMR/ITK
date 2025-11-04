@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,8 @@
 
 //  Software Guide : BeginLatex
 //
-//  This example illustrates how to deform a 3D image using a BSplineTransform.
+//  This example illustrates how to deform a 3D image using a
+//  BSplineTransform.
 //
 //  \index{BSplineTransform}
 //
@@ -105,14 +106,14 @@ main(int argc, char * argv[])
   // Software Guide : EndCodeSnippet
 
 
-  FixedReaderType::Pointer fixedReader = FixedReaderType::New();
+  auto fixedReader = FixedReaderType::New();
   fixedReader->SetFileName(argv[2]);
 
   try
   {
     fixedReader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown " << std::endl;
     std::cerr << excp << std::endl;
@@ -127,29 +128,32 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  MovingReaderType::Pointer movingReader = MovingReaderType::New();
-  MovingWriterType::Pointer movingWriter = MovingWriterType::New();
+  auto movingReader = MovingReaderType::New();
+  auto movingWriter = MovingWriterType::New();
 
   movingReader->SetFileName(argv[3]);
   movingWriter->SetFileName(argv[4]);
   // Software Guide : EndCodeSnippet
 
-  FixedImageType::ConstPointer fixedImage = fixedReader->GetOutput();
+  const FixedImageType::ConstPointer fixedImage = fixedReader->GetOutput();
 
 
-  using FilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using FilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  FilterType::Pointer resampler = FilterType::New();
+  auto resampler = FilterType::New();
 
-  using InterpolatorType = itk::LinearInterpolateImageFunction<MovingImageType, double>;
+  using InterpolatorType =
+    itk::LinearInterpolateImageFunction<MovingImageType, double>;
 
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   resampler->SetInterpolator(interpolator);
 
-  FixedImageType::SpacingType   fixedSpacing = fixedImage->GetSpacing();
-  FixedImageType::PointType     fixedOrigin = fixedImage->GetOrigin();
-  FixedImageType::DirectionType fixedDirection = fixedImage->GetDirection();
+  FixedImageType::SpacingType         fixedSpacing = fixedImage->GetSpacing();
+  const FixedImageType::PointType     fixedOrigin = fixedImage->GetOrigin();
+  const FixedImageType::DirectionType fixedDirection =
+    fixedImage->GetDirection();
 
   //  Software Guide : BeginLatex
   //
@@ -163,8 +167,9 @@ main(int argc, char * argv[])
   resampler->SetOutputOrigin(fixedOrigin);
   resampler->SetOutputDirection(fixedDirection);
 
-  FixedImageType::RegionType fixedRegion = fixedImage->GetBufferedRegion();
-  FixedImageType::SizeType   fixedSize = fixedRegion.GetSize();
+  const FixedImageType::RegionType fixedRegion =
+    fixedImage->GetBufferedRegion();
+  FixedImageType::SizeType fixedSize = fixedRegion.GetSize();
   resampler->SetSize(fixedSize);
   resampler->SetOutputStartIndex(fixedRegion.GetIndex());
   // Software Guide : EndCodeSnippet
@@ -188,14 +193,14 @@ main(int argc, char * argv[])
 
 
   // Software Guide : BeginCodeSnippet
-  const unsigned int     SpaceDimension = ImageDimension;
+  constexpr unsigned int SpaceDimension = ImageDimension;
   constexpr unsigned int SplineOrder = 3;
   using CoordinateRepType = double;
 
   using TransformType =
     itk::BSplineTransform<CoordinateRepType, SpaceDimension, SplineOrder>;
 
-  TransformType::Pointer bsplineTransform = TransformType::New();
+  auto bsplineTransform = TransformType::New();
   //  Software Guide : EndCodeSnippet
 
 
@@ -205,7 +210,7 @@ main(int argc, char * argv[])
   TransformType::PhysicalDimensionsType fixedPhysicalDimensions;
   TransformType::MeshSizeType           meshSize;
 
-  for (unsigned int i = 0; i < SpaceDimension; i++)
+  for (unsigned int i = 0; i < SpaceDimension; ++i)
   {
     fixedPhysicalDimensions[i] =
       fixedSpacing[i] * static_cast<double>(fixedSize[i] - 1);
@@ -213,13 +218,15 @@ main(int argc, char * argv[])
   meshSize.Fill(numberOfGridNodes - SplineOrder);
 
   bsplineTransform->SetTransformDomainOrigin(fixedOrigin);
-  bsplineTransform->SetTransformDomainPhysicalDimensions(fixedPhysicalDimensions);
+  bsplineTransform->SetTransformDomainPhysicalDimensions(
+    fixedPhysicalDimensions);
   bsplineTransform->SetTransformDomainMeshSize(meshSize);
   bsplineTransform->SetTransformDomainDirection(fixedDirection);
 
 
   using ParametersType = TransformType::ParametersType;
-  const unsigned int numberOfParameters = bsplineTransform->GetNumberOfParameters();
+  const unsigned int numberOfParameters =
+    bsplineTransform->GetNumberOfParameters();
 
   const unsigned int numberOfNodes = numberOfParameters / SpaceDimension;
 
@@ -228,21 +235,23 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  The B-spline grid should now be fed with coefficients at each node. Since
-  //  this is a two-dimensional grid, each node should receive two coefficients.
-  //  Each coefficient pair is representing a displacement vector at this node.
-  //  The coefficients can be passed to the B-spline in the form of an array where
-  //  the first set of elements are the first component of the displacements for
-  //  all the nodes, and the second set of elemets is formed by the second
-  //  component of the displacements for all the nodes.
+  //  The B-spline grid should now be fed with coefficients at each node.
+  //  Since this is a two-dimensional grid, each node should receive two
+  //  coefficients. Each coefficient pair is representing a displacement
+  //  vector at this node. The coefficients can be passed to the B-spline in
+  //  the form of an array where the first set of elements are the first
+  //  component of the displacements for all the nodes, and the second set of
+  //  elements is formed by the second component of the displacements for all
+  //  the nodes.
   //
-  //  In this example we read such displacements from a file, but for convenience
-  //  we have written this file using the pairs of $(x,y)$ displacement for every
-  //  node. The elements read from the file should therefore be reorganized when
-  //  assigned to the elements of the array. We do this by storing all the odd
-  //  elements from the file in the first block of the array, and all the even
-  //  elements from the file in the second block of the array. Finally the array
-  //  is passed to the B-spline transform using the \code{SetParameters()}.
+  //  In this example we read such displacements from a file, but for
+  //  convenience we have written this file using the pairs of $(x,y)$
+  //  displacement for every node. The elements read from the file should
+  //  therefore be reorganized when assigned to the elements of the array. We
+  //  do this by storing all the odd elements from the file in the first block
+  //  of the array, and all the even elements from the file in the second
+  //  block of the array. Finally the array is passed to the B-spline
+  //  transform using the \code{SetParameters()}.
   //
   //  Software Guide : EndLatex
 
@@ -252,7 +261,7 @@ main(int argc, char * argv[])
 
   infile.open(argv[1]);
 
-  for (unsigned int n = 0; n < numberOfNodes; n++)
+  for (unsigned int n = 0; n < numberOfNodes; ++n)
   {
     infile >> parameters[n];                     // X coordinate
     infile >> parameters[n + numberOfNodes];     // Y coordinate
@@ -273,7 +282,7 @@ main(int argc, char * argv[])
   bsplineTransform->SetParameters(parameters);
   //  Software Guide : EndCodeSnippet
 
-  CommandProgressUpdate::Pointer observer = CommandProgressUpdate::New();
+  auto observer = CommandProgressUpdate::New();
 
   resampler->AddObserver(itk::ProgressEvent(), observer);
 
@@ -294,7 +303,7 @@ main(int argc, char * argv[])
   {
     movingWriter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown " << std::endl;
     std::cerr << excp << std::endl;
@@ -305,7 +314,7 @@ main(int argc, char * argv[])
   using VectorType = itk::Vector<float, ImageDimension>;
   using DisplacementFieldType = itk::Image<VectorType, ImageDimension>;
 
-  DisplacementFieldType::Pointer field = DisplacementFieldType::New();
+  auto field = DisplacementFieldType::New();
   field->SetRegions(fixedRegion);
   field->SetOrigin(fixedOrigin);
   field->SetSpacing(fixedSpacing);
@@ -334,7 +343,7 @@ main(int argc, char * argv[])
   }
 
   using FieldWriterType = itk::ImageFileWriter<DisplacementFieldType>;
-  FieldWriterType::Pointer fieldWriter = FieldWriterType::New();
+  auto fieldWriter = FieldWriterType::New();
 
   fieldWriter->SetInput(field);
 
@@ -345,7 +354,7 @@ main(int argc, char * argv[])
     {
       fieldWriter->Update();
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cerr << "Exception thrown " << std::endl;
       std::cerr << excp << std::endl;
@@ -359,12 +368,12 @@ main(int argc, char * argv[])
     try
     {
       using TransformWriterType = itk::TransformFileWriter;
-      TransformWriterType::Pointer transformWriter = TransformWriterType::New();
+      auto transformWriter = TransformWriterType::New();
       transformWriter->AddTransform(bsplineTransform);
       transformWriter->SetFileName(argv[6]);
       transformWriter->Update();
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cerr << "Exception thrown " << std::endl;
       std::cerr << excp << std::endl;

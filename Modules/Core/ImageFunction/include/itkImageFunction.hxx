@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,29 +18,24 @@
 #ifndef itkImageFunction_hxx
 #define itkImageFunction_hxx
 
-#include "itkImageFunction.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
-template <typename TInputImage, typename TOutput, typename TCoordRep>
-ImageFunction<TInputImage, TOutput, TCoordRep>::ImageFunction()
+
+template <typename TInputImage, typename TOutput, typename TCoordinate>
+ImageFunction<TInputImage, TOutput, TCoordinate>::ImageFunction()
+  : m_Image(nullptr)
 {
-  m_Image = nullptr;
   m_StartIndex.Fill(0);
   m_EndIndex.Fill(0);
   m_StartContinuousIndex.Fill(0.0f);
   m_EndContinuousIndex.Fill(0.0f);
 }
 
-/**
- * Standard "PrintSelf" method
- */
-template <typename TInputImage, typename TOutput, typename TCoordRep>
+
+template <typename TInputImage, typename TOutput, typename TCoordinate>
 void
-ImageFunction<TInputImage, TOutput, TCoordRep>::PrintSelf(std::ostream & os, Indent indent) const
+ImageFunction<TInputImage, TOutput, TCoordinate>::PrintSelf(std::ostream & os, Indent indent) const
 {
   this->Superclass::PrintSelf(os, indent);
   os << indent << "InputImage: " << m_Image.GetPointer() << std::endl;
@@ -50,12 +45,9 @@ ImageFunction<TInputImage, TOutput, TCoordRep>::PrintSelf(std::ostream & os, Ind
   os << indent << "EndContinuousIndex: " << m_EndContinuousIndex << std::endl;
 }
 
-/**
- * Initialize by setting the input image
- */
-template <typename TInputImage, typename TOutput, typename TCoordRep>
+template <typename TInputImage, typename TOutput, typename TCoordinate>
 void
-ImageFunction<TInputImage, TOutput, TCoordRep>::SetInputImage(const InputImageType * ptr)
+ImageFunction<TInputImage, TOutput, TCoordinate>::SetInputImage(const InputImageType * ptr)
 {
   // set the input image
   m_Image = ptr;
@@ -65,11 +57,11 @@ ImageFunction<TInputImage, TOutput, TCoordRep>::SetInputImage(const InputImageTy
     typename InputImageType::SizeType size = ptr->GetBufferedRegion().GetSize();
     m_StartIndex = ptr->GetBufferedRegion().GetIndex();
 
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       m_EndIndex[j] = m_StartIndex[j] + static_cast<IndexValueType>(size[j]) - 1;
-      m_StartContinuousIndex[j] = static_cast<CoordRepType>(m_StartIndex[j] - 0.5);
-      m_EndContinuousIndex[j] = static_cast<CoordRepType>(m_EndIndex[j] + 0.5);
+      m_StartContinuousIndex[j] = static_cast<CoordinateType>(m_StartIndex[j] - 0.5);
+      m_EndContinuousIndex[j] = static_cast<CoordinateType>(m_EndIndex[j] + 0.5);
     }
   }
 }

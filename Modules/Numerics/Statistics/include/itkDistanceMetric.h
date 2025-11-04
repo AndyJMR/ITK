@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,11 +21,10 @@
 #include "itkFunctionBase.h"
 #include "itkMeasurementVectorTraits.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-/** \class DistanceMetric
+/**
+ * \class DistanceMetric
  * \brief this class declares common interfaces
  * for distance functions.
  *
@@ -57,12 +56,13 @@ public:
   using MeasurementVectorType = TVector;
 
   /** declare Measurement vector component type */
+
   /** Type used to represent the number of components oft he
     MeasurementVectorType */
   using MeasurementVectorSizeType = unsigned int;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(DistanceMetric, FunctionBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(DistanceMetric);
 
   using OriginType = Array<double>;
 
@@ -86,7 +86,7 @@ public:
    * KdTreeKMeans estimators. When the estimator is refactored,
    * this method should be removed. Distance between two measurement
    * vectors can be computed by setting one of them as an origin of
-   * the distane and using the Evaluate method with a single argument */
+   * the distance and using the Evaluate method with a single argument */
   virtual double
   Evaluate(const MeasurementVectorType & x1, const MeasurementVectorType & x2) const = 0;
 
@@ -95,34 +95,28 @@ public:
   SetMeasurementVectorSize(MeasurementVectorSizeType s)
   {
     // Test whether the vector type is resizable or not
-    MeasurementVectorType m;
-
-    if (MeasurementVectorTraits::IsResizable(m))
+    if (MeasurementVectorTraits::IsResizable<MeasurementVectorType>({}))
     {
       // then this is a resizable vector type
       //
-      // if the new size is the same as the previou size, just return
+      // if the new size is the same as the previous size, just return
       if (s == this->m_MeasurementVectorSize)
       {
         return;
       }
-      else
-      {
-        this->m_MeasurementVectorSize = s;
-        this->Modified();
-      }
+
+      this->m_MeasurementVectorSize = s;
+      this->Modified();
     }
     else
     {
       // If this is a non-resizable vector type
-      MeasurementVectorType     m3;
-      MeasurementVectorSizeType defaultLength = NumericTraits<MeasurementVectorType>::GetLength(m3);
+      const MeasurementVectorSizeType defaultLength = NumericTraits<MeasurementVectorType>::GetLength({});
       // and the new length is different from the default one, then throw an
       // exception
       if (defaultLength != s)
       {
-        itkExceptionMacro("Attempting to change the measurement \
-                           vector size of a non-resizable vector type");
+        itkExceptionStringMacro("Attempting to change the measurement vector size of a non-resizable vector type");
       }
     }
   }
@@ -137,13 +131,12 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  OriginType m_Origin;
+  OriginType m_Origin{};
 
   /** Number of components in the MeasurementVectorType */
-  MeasurementVectorSizeType m_MeasurementVectorSize;
+  MeasurementVectorSizeType m_MeasurementVectorSize{};
 }; // end of class
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkDistanceMetric.hxx"

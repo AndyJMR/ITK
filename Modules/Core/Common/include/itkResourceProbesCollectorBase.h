@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -47,11 +47,11 @@ public:
   /** Start a probe with a particular name. If the time probe does not
    * exist, it will be created */
   virtual void
-  Start(const char * name);
+  Start(const char * id);
 
   /** Stop a time probe identified with a name */
   virtual void
-  Stop(const char * name);
+  Stop(const char * id);
 
   /** Report the summary of results from all probes */
   virtual void
@@ -97,11 +97,11 @@ public:
   /** Returns a named Probe. If the name does not exists an exception
    * is thrown. */
   const TProbe &
-  GetProbe(const char * name) const;
+  GetProbe(const char * id) const;
 
 
 protected:
-  MapType m_Probes;
+  MapType m_Probes{};
 };
 } // end namespace itk
 

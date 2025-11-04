@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -45,7 +45,7 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
   itkNewMacro(Self);
-  itkTypeMacro(GradientDescentOptimizerv4TestMetric, ObjectToObjectMetricBase);
+  itkOverrideGetNameOfClassMacro(GradientDescentOptimizerv4TestMetric);
 
   enum
   {
@@ -64,13 +64,13 @@ public:
   }
 
   void
-  Initialize() throw(itk::ExceptionObject) override
+  Initialize() override
   {}
 
   void
   GetDerivative(DerivativeType & derivative) const override
   {
-    MeasureType value;
+    MeasureType value = NAN;
     GetValueAndDerivative(value, derivative);
   }
 
@@ -78,13 +78,15 @@ public:
   GetValueAndDerivative(MeasureType & value, DerivativeType & derivative) const override
   {
     if (derivative.Size() != 2)
+    {
       derivative.SetSize(2);
+    }
 
-    double x = m_Parameters[0];
-    double y = m_Parameters[1];
+    const double x = m_Parameters[0];
+    const double y = m_Parameters[1];
 
     std::cout << "GetValueAndDerivative( ";
-    std::cout << x << " ";
+    std::cout << x << ' ';
     std::cout << y << ") = ";
 
     value = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
@@ -160,7 +162,7 @@ GradientDescentOptimizerv4RunTest(itk::GradientDescentOptimizerv4::Pointer &    
     itkOptimizer->StartOptimization();
     std::cout << "currentPosition after optimization: " << itkOptimizer->GetCurrentPosition() << std::endl;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception thrown ! " << std::endl;
     std::cout << "An error occurred during Optimization" << std::endl;
@@ -172,12 +174,14 @@ GradientDescentOptimizerv4RunTest(itk::GradientDescentOptimizerv4::Pointer &    
   using ParametersType = GradientDescentOptimizerv4TestMetric::ParametersType;
   ParametersType finalPosition = itkOptimizer->GetMetric()->GetParameters();
   std::cout << "Solution        = (";
-  std::cout << finalPosition[0] << ",";
-  std::cout << finalPosition[1] << ")" << std::endl;
+  std::cout << finalPosition[0] << ',';
+  std::cout << finalPosition[1] << ')' << std::endl;
+
+  std::cout << "ConvergenceValue: " << itkOptimizer->GetConvergenceValue() << std::endl;
 
   // check results to see if it is within range
-  ParametersType::ValueType eps = 0.03;
-  for (unsigned int j = 0; j < 2; j++)
+  constexpr ParametersType::ValueType eps{ 0.03 };
+  for (unsigned int j = 0; j < 2; ++j)
   {
     if (itk::Math::abs(finalPosition[j] - trueParameters[j]) > eps)
     {
@@ -202,11 +206,15 @@ itkGradientDescentOptimizerv4Test(int, char *[])
 
   using ScalesType = OptimizerType::ScalesType;
 
-  // Declaration of a itkOptimizer
-  OptimizerType::Pointer itkOptimizer = OptimizerType::New();
+  // Declaration of an itkOptimizer
+  auto itkOptimizer = OptimizerType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    itkOptimizer, GradientDescentOptimizerv4Template, GradientDescentOptimizerBasev4Template);
+
 
   // Declaration of the Metric
-  GradientDescentOptimizerv4TestMetric::Pointer metric = GradientDescentOptimizerv4TestMetric::New();
+  auto metric = GradientDescentOptimizerv4TestMetric::New();
 
   itkOptimizer->SetMetric(metric);
 
@@ -221,8 +229,26 @@ itkGradientDescentOptimizerv4Test(int, char *[])
   initialPosition[1] = -100;
   metric->SetParameters(initialPosition);
 
-  itkOptimizer->SetLearningRate(0.1);
-  itkOptimizer->SetNumberOfIterations(50);
+  constexpr double learningRate{ 0.1 };
+  itkOptimizer->SetLearningRate(learningRate);
+  ITK_TEST_SET_GET_VALUE(learningRate, itkOptimizer->GetLearningRate());
+
+  constexpr itk::SizeValueType numberOfIterations{ 50 };
+  itkOptimizer->SetNumberOfIterations(numberOfIterations);
+  ITK_TEST_SET_GET_VALUE(numberOfIterations, itkOptimizer->GetNumberOfIterations());
+
+  constexpr double maximumStepSizeInPhysicalUnits{ 0.0 };
+  itkOptimizer->SetMaximumStepSizeInPhysicalUnits(maximumStepSizeInPhysicalUnits);
+  ITK_TEST_SET_GET_VALUE(maximumStepSizeInPhysicalUnits, itkOptimizer->GetMaximumStepSizeInPhysicalUnits());
+
+  constexpr bool doEstimateLearningRateAtEachIteration{ false };
+  ITK_TEST_SET_GET_BOOLEAN(itkOptimizer, DoEstimateLearningRateAtEachIteration, doEstimateLearningRateAtEachIteration);
+
+  constexpr bool doEstimateLearningRateOnce{ true };
+  ITK_TEST_SET_GET_BOOLEAN(itkOptimizer, DoEstimateLearningRateOnce, doEstimateLearningRateOnce);
+
+  constexpr bool returnBestParametersAndValue{ false };
+  ITK_TEST_SET_GET_BOOLEAN(itkOptimizer, ReturnBestParametersAndValue, returnBestParametersAndValue);
 
   // Truth
   ParametersType trueParameters(2);
@@ -236,7 +262,7 @@ itkGradientDescentOptimizerv4Test(int, char *[])
     result = EXIT_FAILURE;
   }
 
-  // test with non-idenity scales
+  // test with non-identity scales
   std::cout << "Test optimization with non-identity scales:" << std::endl;
   ScalesType scales(metric->GetNumberOfLocalParameters());
   scales.Fill(0.5);
@@ -293,23 +319,10 @@ itkGradientDescentOptimizerv4Test(int, char *[])
     result = EXIT_FAILURE;
   }
 
-  // Exercise various member functions.
-  std::cout << "LearningRate: " << itkOptimizer->GetLearningRate();
-  std::cout << std::endl;
-  std::cout << "NumberOfIterations: " << itkOptimizer->GetNumberOfIterations();
-  std::cout << std::endl;
   // For test of learning rate and scales estimation options
   // in an actual registration, see
   // itkAutoScaledGradientDescentRegistrationTest.
-  itkOptimizer->SetDoEstimateLearningRateOnce(false);
-  std::cout << "GetDoEstimateLearningRateOnce: " << itkOptimizer->GetDoEstimateLearningRateOnce() << std::endl;
-  itkOptimizer->SetDoEstimateLearningRateAtEachIteration(true);
-  std::cout << "GetDoEstimateLearningRateAtEachIteration: " << itkOptimizer->GetDoEstimateLearningRateAtEachIteration()
-            << std::endl;
-  itkOptimizer->SetDoEstimateScales(false);
-  std::cout << "GetDoEstimateScales: " << itkOptimizer->GetDoEstimateScales() << std::endl;
 
-  itkOptimizer->Print(std::cout);
   std::cout << "Stop description   = " << itkOptimizer->GetStopConditionDescription() << std::endl;
 
   // Verify that the optimizer doesn't run if the
@@ -333,13 +346,13 @@ itkGradientDescentOptimizerv4Test(int, char *[])
   }
 
   std::cout << "\nTest the Exception if the optimizer is not set properly:" << std::endl;
-  OptimizerType::Pointer badOptimizer = OptimizerType::New();
-  bool                   caught = false;
+  auto badOptimizer = OptimizerType::New();
+  bool caught = false;
   try
   {
     badOptimizer->GetCurrentPosition();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Caught expected exception!";
     std::cout << e << std::endl;

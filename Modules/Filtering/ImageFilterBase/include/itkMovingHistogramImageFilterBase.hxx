@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkMovingHistogramImageFilterBase_hxx
 #define itkMovingHistogramImageFilterBase_hxx
 
-#include "itkMovingHistogramImageFilterBase.h"
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkOffset.h"
 #include "itkProgressReporter.h"
@@ -30,8 +29,8 @@ namespace itk
 {
 template <typename TInputImage, typename TOutputImage, typename TKernel>
 MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::MovingHistogramImageFilterBase()
+
 {
-  m_PixelsPerTranslation = 0;
   // call again SetKernel in that class, to have the offsets computed for
   // the default kernel. An AnalyzeKernel() method as in the binary
   // morphology class may be a better way to go.
@@ -49,19 +48,17 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::SetKernel(co
   // transform the structuring element in an image for an easier
   // access to the data
   using BoolImageType = Image<bool, TInputImage::ImageDimension>;
-  typename BoolImageType::Pointer tmpSEImage = BoolImageType::New();
+  auto tmpSEImage = BoolImageType::New();
   tmpSEImage->SetRegions(kernel.GetSize());
   tmpSEImage->Allocate();
-  RegionType                                  tmpSEImageRegion = tmpSEImage->GetRequestedRegion();
-  ImageRegionIteratorWithIndex<BoolImageType> kernelImageIt;
-  kernelImageIt = ImageRegionIteratorWithIndex<BoolImageType>(tmpSEImage, tmpSEImageRegion);
-  kernelImageIt.GoToBegin();
-  KernelIteratorType kernel_it = kernel.Begin();
-  OffsetListType     kernelOffsets;
+  const RegionType                            tmpSEImageRegion = tmpSEImage->GetRequestedRegion();
+  ImageRegionIteratorWithIndex<BoolImageType> kernelImageIt(tmpSEImage, tmpSEImageRegion);
+  KernelIteratorType                          kernel_it = kernel.Begin();
+  OffsetListType                              kernelOffsets;
 
   // create a center index to compute the offset
   IndexType centerIndex;
-  for (unsigned axis = 0; axis < ImageDimension; axis++)
+  for (unsigned int axis = 0; axis < ImageDimension; ++axis)
   {
     centerIndex[axis] = kernel.GetSize()[axis] / 2;
   }
@@ -81,7 +78,7 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::SetKernel(co
     {
       kernelImageIt.Set(true);
       kernelOffsets.push_front(kernelImageIt.GetIndex() - centerIndex);
-      count++;
+      ++count;
     }
     else
     {
@@ -94,7 +91,7 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::SetKernel(co
   // verify that the kernel contain at least one point
   if (count == 0)
   {
-    itkExceptionMacro(<< "The kernel must contain at least one point.");
+    itkExceptionStringMacro("The kernel must contain at least one point.");
   }
 
   // no attribute should be modified before here to avoid setting the filter in
@@ -110,24 +107,22 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::SetKernel(co
   // store the kernel offset list
   m_KernelOffsets = kernelOffsets;
 
-  FixedArray<SizeValueType, ImageDimension> axisCount;
-  axisCount.Fill(0);
+  FixedArray<SizeValueType, ImageDimension> axisCount{};
 
-  for (unsigned axis = 0; axis < ImageDimension; axis++)
+  for (unsigned int axis = 0; axis < ImageDimension; ++axis)
   {
-    OffsetType refOffset;
-    refOffset.Fill(0);
+    OffsetType refOffset{};
     for (int direction = -1; direction <= 1; direction += 2)
     {
       refOffset[axis] = direction;
       for (kernelImageIt.GoToBegin(); !kernelImageIt.IsAtEnd(); ++kernelImageIt)
       {
-        IndexType idx = kernelImageIt.GetIndex();
+        const IndexType idx = kernelImageIt.GetIndex();
 
         if (kernelImageIt.Get())
         {
           // search for added pixel during a translation
-          IndexType nextIdx = idx + refOffset;
+          const IndexType nextIdx = idx + refOffset;
           if (tmpSEImageRegion.IsInside(nextIdx))
           {
             if (!tmpSEImage->GetPixel(nextIdx))
@@ -142,7 +137,7 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::SetKernel(co
             axisCount[axis]++;
           }
           // search for removed pixel during a translation
-          IndexType prevIdx = idx - refOffset;
+          const IndexType prevIdx = idx - refOffset;
           if (tmpSEImageRegion.IsInside(prevIdx))
           {
             if (!tmpSEImage->GetPixel(prevIdx))
@@ -164,13 +159,12 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::SetKernel(co
   // search for the best axis
   using MapCountType = typename std::set<DirectionCost>;
   MapCountType invertedCount;
-  unsigned int i;
-  for (i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     invertedCount.insert(DirectionCost(i, axisCount[i]));
   }
 
-  i = 0;
+  unsigned int i = 0;
   for (auto it = invertedCount.begin(); it != invertedCount.end(); it++, i++)
   {
     m_Axes[i] = it->m_Dimension;
@@ -199,7 +193,7 @@ MovingHistogramImageFilterBase<TInputImage, TOutputImage, TKernel>::GetDirAndOff
   // 1 non zero (positive) entry in LineOffset.
   // When moving between planes there will be some negative ones too.
   LineOffset = Changes = LineStart - PrevLineStart;
-  for (unsigned int y = 0; y < ImageDimension; y++)
+  for (unsigned int y = 0; y < ImageDimension; ++y)
   {
     if (LineOffset[y] > 0)
     {

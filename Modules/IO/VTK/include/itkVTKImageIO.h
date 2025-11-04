@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,12 +35,13 @@
 
 namespace itk
 {
-/** \class VTKImageIO
+/**
+ * \class VTKImageIO
  *
  *  \brief ImageIO class for reading VTK images
  *
- * This implementation was taken fron the Insight Joural:
- * https://hdl.handle.net/10380/3171
+ * This implementation was taken from the Insight Journal:
+ * https://doi.org/10.54294/ufs19w
  *
  * \ingroup IOFilters
  *
@@ -49,7 +50,7 @@ namespace itk
 class ITKIOVTK_EXPORT VTKImageIO : public StreamingImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(VTKImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(VTKImageIO);
 
   /** Standard class type aliases. */
   using Self = VTKImageIO;
@@ -60,8 +61,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(VTKImageIO, StreamingImageIOBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(VTKImageIO);
 
   // see super class for documentation
   //
@@ -138,19 +139,16 @@ protected:
 
   /** Convenient method to read a buffer as ASCII text. */
   void
-  ReadBufferAsASCII(std::istream & os, void * buffer, IOComponentType ctype, SizeType numberOfBytesToBeRead) override;
+  ReadBufferAsASCII(std::istream & is, void * buffer, IOComponentEnum ctype, SizeType numComp) override;
 
   /** Convenient method to write a buffer as ASCII text. */
   void
-  WriteBufferAsASCII(std::ostream &  os,
-                     const void *    buffer,
-                     IOComponentType ctype,
-                     SizeType        numberOfBytesToWrite) override;
+  WriteBufferAsASCII(std::ostream & os, const void * buffer, IOComponentEnum ctype, SizeType numComp) override;
 
   /** We have a special method to read symmetric second rank tensors because
    * the VTK file format expands the symmetry and only supports 3D tensors. */
   virtual void
-  ReadSymmetricTensorBufferAsBinary(std::istream & os, void * buffer, StreamingImageIOBase::SizeType num);
+  ReadSymmetricTensorBufferAsBinary(std::istream & is, void * buffer, StreamingImageIOBase::SizeType num);
 
   /** We have a special method to write symmetric second rank tensors because
    * the VTK file format expands the symmetry and only supports 3D tensors. */
@@ -159,8 +157,9 @@ protected:
 
 private:
   void
-              SetPixelTypeFromString(const std::string & pixelType);
-  std::string GetComponentTypeAsString(IOComponentType);
+  SetPixelTypeFromString(const std::string & pixelType);
+
+  static std::string GetComponentTypeAsString(IOComponentEnum);
 
   /** Return the number of pixels in the IOregion. */
   SizeType
@@ -175,7 +174,7 @@ private:
   SizeType
   GetIORegionSizeInComponents() const;
 
-  SizeType m_HeaderSize;
+  SizeType m_HeaderSize{};
 };
 } // end namespace itk
 

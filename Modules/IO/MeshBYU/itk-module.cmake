@@ -1,6 +1,10 @@
-set(DOCUMENTATION "This module contains classes for reading and writing
-Meshes in the BYU file format.")
-itk_module(ITKIOMeshBYU
+set(
+  DOCUMENTATION
+  "This module contains classes for reading and writing
+Meshes in the BYU file format."
+)
+itk_module(
+  ITKIOMeshBYU
   ENABLE_SHARED
   DEPENDS
     ITKCommon
@@ -12,6 +16,5 @@ itk_module(ITKIOMeshBYU
     ITKQuadEdgeMesh
   FACTORY_NAMES
     MeshIO::BYU
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

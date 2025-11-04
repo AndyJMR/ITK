@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,12 +18,9 @@
 #ifndef itkSampleToHistogramFilter_hxx
 #define itkSampleToHistogramFilter_hxx
 
-#include "itkSampleToHistogramFilter.h"
 #include "itkStatisticsAlgorithm.h"
 
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 template <typename TSample, typename THistogram>
 SampleToHistogramFilter<TSample, THistogram>::SampleToHistogramFilter()
@@ -47,8 +44,8 @@ SampleToHistogramFilter<TSample, THistogram>::SetInput(const SampleType * sample
 }
 
 template <typename TSample, typename THistogram>
-const typename SampleToHistogramFilter<TSample, THistogram>::SampleType *
-SampleToHistogramFilter<TSample, THistogram>::GetInput() const
+auto
+SampleToHistogramFilter<TSample, THistogram>::GetInput() const -> const SampleType *
 {
   const auto * input = static_cast<const SampleType *>(this->ProcessObject::GetInput(0));
 
@@ -56,8 +53,8 @@ SampleToHistogramFilter<TSample, THistogram>::GetInput() const
 }
 
 template <typename TSample, typename THistogram>
-const typename SampleToHistogramFilter<TSample, THistogram>::HistogramType *
-SampleToHistogramFilter<TSample, THistogram>::GetOutput() const
+auto
+SampleToHistogramFilter<TSample, THistogram>::GetOutput() const -> const HistogramType *
 {
   const auto * output = static_cast<const HistogramType *>(this->ProcessObject::GetOutput(0));
 
@@ -76,7 +73,7 @@ SampleToHistogramFilter<TSample, THistogram>::GraftOutput(DataObject * graft)
 
 template <typename TSample, typename THistogram>
 typename SampleToHistogramFilter<TSample, THistogram>::DataObjectPointer
-  SampleToHistogramFilter<TSample, THistogram>::MakeOutput(DataObjectPointerArraySizeType)
+SampleToHistogramFilter<TSample, THistogram>::MakeOutput(DataObjectPointerArraySizeType)
 {
   return HistogramType::New().GetPointer();
 }
@@ -126,7 +123,7 @@ SampleToHistogramFilter<TSample, THistogram>::GenerateData()
 
   HistogramSizeType histogramSize = histogramSizeObject->Get();
 
-  HistogramMeasurementType marginalScale = marginalScaleObject->Get();
+  const HistogramMeasurementType marginalScale = marginalScaleObject->Get();
 
   auto * outputHistogram = static_cast<HistogramType *>(this->ProcessObject::GetOutput(0));
 
@@ -167,7 +164,7 @@ SampleToHistogramFilter<TSample, THistogram>::GenerateData()
     {
       Algorithm::FindSampleBound(inputSample, inputSample->Begin(), inputSample->End(), lower, upper);
 
-      for (unsigned int i = 0; i < measurementVectorSize; i++)
+      for (unsigned int i = 0; i < measurementVectorSize; ++i)
       {
         if (!NumericTraits<HistogramMeasurementType>::is_integer)
         {
@@ -223,7 +220,7 @@ SampleToHistogramFilter<TSample, THistogram>::GenerateData()
     }
     else
     {
-      for (unsigned int i = 0; i < measurementVectorSize; i++)
+      for (unsigned int i = 0; i < measurementVectorSize; ++i)
       {
         h_lower[i] = static_cast<HistogramMeasurementType>(lower[i]);
         h_upper[i] = static_cast<HistogramMeasurementType>(upper[i]);
@@ -250,20 +247,17 @@ SampleToHistogramFilter<TSample, THistogram>::GenerateData()
   // the upper and lower bound from the FindSampleBound function
   outputHistogram->Initialize(histogramSize, h_lower, h_upper);
 
-  typename SampleType::ConstIterator iter = inputSample->Begin();
-  typename SampleType::ConstIterator last = inputSample->End();
+  typename SampleType::ConstIterator       iter = inputSample->Begin();
+  const typename SampleType::ConstIterator last = inputSample->End();
 
-  typename SampleType::MeasurementVectorType lvector;
 
   typename HistogramType::IndexType             index(measurementVectorSize);
   typename HistogramType::MeasurementVectorType hvector(measurementVectorSize);
 
-  unsigned int i;
-
   while (iter != last)
   {
-    lvector = iter.GetMeasurementVector();
-    for (i = 0; i < inputSample->GetMeasurementVectorSize(); i++)
+    typename SampleType::MeasurementVectorType lvector = iter.GetMeasurementVector();
+    for (unsigned int i = 0; i < inputSample->GetMeasurementVectorSize(); ++i)
     {
       hvector[i] = SafeAssign(lvector[i]);
     }
@@ -282,7 +276,6 @@ SampleToHistogramFilter<TSample, THistogram>::GenerateData()
     ++iter;
   }
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

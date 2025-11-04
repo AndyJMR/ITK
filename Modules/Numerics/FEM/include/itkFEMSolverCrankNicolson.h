@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,9 +33,7 @@
 #include <vnl/vnl_sparse_matrix_linear_system.h>
 #include <cmath>
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
  * \class SolverCrankNicolson
@@ -56,7 +54,7 @@ namespace fem
  * choice of time step, dt.  This class inherits and uses most of the Solver class
  * functionality.
  *
- * Updated: The calls to to AssembleKandM (or AssembleK) and
+ * Updated: The calls to AssembleKandM (or AssembleK) and
  * AssembleFforTimeStep (or AssembleF) are now handled internally
  * by calling Update().
  *
@@ -71,7 +69,7 @@ template <unsigned int TDimension = 3>
 class ITK_TEMPLATE_EXPORT SolverCrankNicolson : public Solver<TDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SolverCrankNicolson);
+  ITK_DISALLOW_COPY_AND_MOVE(SolverCrankNicolson);
 
   using Self = SolverCrankNicolson;
   using Superclass = Solver<TDimension>;
@@ -81,8 +79,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods) */
-  itkTypeMacro(SolverCrankNicolson, Solver<TDimension>);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SolverCrankNicolson);
 
   using Float = Element::Float;
 
@@ -139,7 +137,7 @@ public:
   itkGetMacro(Rho, Float);
 
   /** Returns the time step used for dynamic problems. */
-  Float
+  [[nodiscard]] Float
   GetTimeStep() const override
   {
     return m_TimeStep;
@@ -186,7 +184,7 @@ public:
   inline Float
   GSSign(Float a, Float b)
   {
-    return b > 0.0 ? std::fabs(a) : -1. * std::fabs(a);
+    return b > 0.0 ? itk::Math::abs(a) : -1. * itk::Math::abs(a);
   }
   inline Float
   GSMax(Float a, Float b)
@@ -220,7 +218,7 @@ protected:
    * Time step and other parameters are also initialized.
    */
   SolverCrankNicolson();
-  ~SolverCrankNicolson() override {}
+  ~SolverCrankNicolson() override = default;
 
   /** Method invoked by the pipeline in order to trigger the computation of
    * the registration. */
@@ -257,27 +255,26 @@ protected:
   void
   AssembleFforTimeStep(int dim = 0);
 
-  Float m_TimeStep;
-  Float m_Rho;
-  Float m_Alpha;
-  Float m_CurrentMaxSolution;
+  Float m_TimeStep{};
+  Float m_Rho{};
+  Float m_Alpha{};
+  Float m_CurrentMaxSolution{};
 
-  bool         m_UseMassMatrix;
-  unsigned int m_Iterations;
+  bool         m_UseMassMatrix{};
+  unsigned int m_Iterations{};
 
-  unsigned int m_ForceTIndex;
-  unsigned int m_ForceTotalIndex;
-  unsigned int m_ForceTMinus1Index;
-  unsigned int m_SolutionTIndex;
-  unsigned int m_SolutionTMinus1Index;
-  unsigned int m_SolutionVectorTMinus1Index;
-  unsigned int m_TotalSolutionIndex;
-  unsigned int m_DifferenceMatrixIndex;
-  unsigned int m_SumMatrixIndex;
-  unsigned int m_DiffMatrixBySolutionTMinus1Index;
+  unsigned int m_ForceTIndex{};
+  unsigned int m_ForceTotalIndex{};
+  unsigned int m_ForceTMinus1Index{};
+  unsigned int m_SolutionTIndex{};
+  unsigned int m_SolutionTMinus1Index{};
+  unsigned int m_SolutionVectorTMinus1Index{};
+  unsigned int m_TotalSolutionIndex{};
+  unsigned int m_DifferenceMatrixIndex{};
+  unsigned int m_SumMatrixIndex{};
+  unsigned int m_DiffMatrixBySolutionTMinus1Index{};
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkFEMSolverCrankNicolson.hxx"

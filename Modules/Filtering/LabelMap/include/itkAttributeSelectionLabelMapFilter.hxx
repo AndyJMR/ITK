@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkAttributeSelectionLabelMapFilter_hxx
 #define itkAttributeSelectionLabelMapFilter_hxx
 
-#include "itkAttributeSelectionLabelMapFilter.h"
 #include "itkProgressReporter.h"
 
 
@@ -27,9 +26,9 @@ namespace itk
 
 template <typename TImage, typename TAttributeAccessor>
 AttributeSelectionLabelMapFilter<TImage, TAttributeAccessor>::AttributeSelectionLabelMapFilter()
+
 {
   m_AttributeSet.clear();
-  m_Exclude = false;
   this->SetNumberOfRequiredOutputs(2);
   this->SetNthOutput(1, static_cast<TImage *>(this->MakeOutput(1).GetPointer()));
 }
@@ -48,16 +47,16 @@ AttributeSelectionLabelMapFilter<TImage, TAttributeAccessor>::GenerateData()
   // set the background value for the second output - this is not done in the superclasses
   output2->SetBackgroundValue(output->GetBackgroundValue());
 
-  AttributeAccessorType accessor;
-
   ProgressReporter progress(this, 0, output->GetNumberOfLabelObjects());
 
   typename ImageType::Iterator it(output);
   while (!it.IsAtEnd())
   {
-    typename LabelObjectType::LabelType label = it.GetLabel();
-    LabelObjectType *                   labelObject = it.GetLabelObject();
-    bool                                notInSet = m_AttributeSet.find(accessor(labelObject)) == m_AttributeSet.end();
+    const typename LabelObjectType::LabelType label = it.GetLabel();
+    LabelObjectType *                         labelObject = it.GetLabelObject();
+
+    AttributeAccessorType accessor; // NOLINT(misc-const-correctness)
+    const bool            notInSet = m_AttributeSet.find(accessor(labelObject)) == m_AttributeSet.end();
     if (m_Exclude != notInSet) // no xor in c++, use != instead
     {
       // must increment the iterator before removing the object to avoid invalidating the iterator

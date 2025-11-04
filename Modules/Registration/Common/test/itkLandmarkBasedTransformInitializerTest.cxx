@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,18 +28,13 @@ typename itk::Image<unsigned char, Dimension>::Pointer
 CreateTestImage()
 {
   using FixedImageType = itk::Image<unsigned char, Dimension>;
-  typename FixedImageType::Pointer image = FixedImageType::New();
+  auto image = FixedImageType::New();
 
-  typename FixedImageType::RegionType fRegion;
-  typename FixedImageType::SizeType   fSize;
-  typename FixedImageType::IndexType  fIndex;
-  fSize.Fill(30); // size 30 x 30 x 30
-  fIndex.Fill(0);
-  fRegion.SetSize(fSize);
-  fRegion.SetIndex(fIndex);
-  image->SetLargestPossibleRegion(fRegion);
-  image->SetBufferedRegion(fRegion);
-  image->SetRequestedRegion(fRegion);
+  typename FixedImageType::SizeType fSize;
+  fSize.Fill(30);
+  constexpr typename FixedImageType::IndexType fIndex{};
+  typename FixedImageType::RegionType          fRegion = { fIndex, fSize };
+  image->SetRegions(fRegion);
   image->Allocate();
   return image;
 }
@@ -50,14 +45,15 @@ CreateTestImage()
 template <typename TTransformInitializer>
 void
 Init3DPoints(typename TTransformInitializer::LandmarkPointContainer & fixedLandmarks,
-             typename TTransformInitializer::LandmarkPointContainer & movingLandmarks)
+             typename TTransformInitializer::LandmarkPointContainer & movingLandmarks,
+             int                                                      scaleFactor)
 {
   const double nPI = 4.0 * std::atan(1.0);
 
   typename TTransformInitializer::LandmarkPointType point;
   typename TTransformInitializer::LandmarkPointType tmp;
 
-  double angle = 10 * nPI / 180.0;
+  const double angle = 10 * nPI / 180.0;
 
   typename TTransformInitializer::LandmarkPointType translation;
   translation[0] = 6;
@@ -73,6 +69,11 @@ Init3DPoints(typename TTransformInitializer::LandmarkPointContainer & fixedLandm
   point[2] = 0 + offset[2];
   fixedLandmarks.push_back(point);
 
+  // Apply the scaling factor to the moving points
+  point[0] = point[0] * scaleFactor;
+  point[1] = point[1] * scaleFactor;
+  point[2] = point[2] * scaleFactor;
+
   tmp = point;
 
   point[0] = std::cos(angle) * point[0] - std::sin(angle) * point[1] + translation[0];
@@ -84,6 +85,11 @@ Init3DPoints(typename TTransformInitializer::LandmarkPointContainer & fixedLandm
   point[1] = -2 + offset[1];
   point[2] = 0 + offset[2];
   fixedLandmarks.push_back(point);
+
+  // Apply the scaling factor to the moving points
+  point[0] = point[0] * scaleFactor;
+  point[1] = point[1] * scaleFactor;
+  point[2] = point[2] * scaleFactor;
 
   tmp = point;
 
@@ -97,6 +103,11 @@ Init3DPoints(typename TTransformInitializer::LandmarkPointContainer & fixedLandm
   point[2] = 0 + offset[2];
   fixedLandmarks.push_back(point);
 
+  // Apply the scaling factor to the moving points
+  point[0] = point[0] * scaleFactor;
+  point[1] = point[1] * scaleFactor;
+  point[2] = point[2] * scaleFactor;
+
   tmp = point;
 
   point[0] = std::cos(angle) * point[0] - std::sin(angle) * point[1] + translation[0];
@@ -108,6 +119,11 @@ Init3DPoints(typename TTransformInitializer::LandmarkPointContainer & fixedLandm
   point[1] = -2 + offset[1];
   point[2] = 0 + offset[2];
   fixedLandmarks.push_back(point);
+
+  // Apply the scaling factor to the moving points
+  point[0] = point[0] * scaleFactor;
+  point[1] = point[1] * scaleFactor;
+  point[2] = point[2] * scaleFactor;
 
   tmp = point;
 
@@ -123,9 +139,10 @@ bool
 ExecuteAndExamine(typename TransformInitializerType::Pointer                initializer,
                   typename TransformInitializerType::LandmarkPointContainer fixedLandmarks,
                   typename TransformInitializerType::LandmarkPointContainer movingLandmarks,
-                  unsigned                                                  failLimit = 0)
+                  unsigned int                                              failLimit = 0)
 {
-  typename TransformInitializerType::TransformType::Pointer transform = TransformInitializerType::TransformType::New();
+  const typename TransformInitializerType::TransformType::Pointer transform =
+    TransformInitializerType::TransformType::New();
   initializer->SetTransform(transform);
   initializer->InitializeTransform();
 
@@ -136,17 +153,17 @@ ExecuteAndExamine(typename TransformInitializerType::Pointer                init
   // LandmarkBasedTransformInitializer, they should coincide exactly with the moving
   // landmarks. Note that we specified 4 landmarks, although three non-collinear
   // landmarks is sufficient to guarantee a solution.
-  typename TransformInitializerType::PointsContainerConstIterator fitr = fixedLandmarks.begin();
-  typename TransformInitializerType::PointsContainerConstIterator mitr = movingLandmarks.begin();
+  auto fitr = fixedLandmarks.begin();
+  auto mitr = movingLandmarks.begin();
 
   using OutputVectorType = typename TransformInitializerType::OutputVectorType;
-  OutputVectorType                         error;
-  typename OutputVectorType::RealValueType tolerance = 0.1;
-  unsigned int                             failed = 0;
+  OutputVectorType                               error;
+  const typename OutputVectorType::RealValueType tolerance = 0.1;
+  unsigned int                                   failed = 0;
 
   while (mitr != movingLandmarks.end())
   {
-    typename TransformInitializerType::LandmarkPointType transformedPoint = transform->TransformPoint(*fitr);
+    const typename TransformInitializerType::LandmarkPointType transformedPoint = transform->TransformPoint(*fitr);
     std::cout << " Fixed Landmark: " << *fitr << " Moving landmark " << *mitr
               << " Transformed fixed Landmark : " << transformedPoint;
 
@@ -169,10 +186,9 @@ ExecuteAndExamine(typename TransformInitializerType::Pointer                init
     std::cout << "[FAILED]" << std::endl;
     return false;
   }
-  else
-  {
-    std::cout << " Landmark alignment using " << transform->GetNameOfClass() << " [PASSED]" << std::endl;
-  }
+
+  std::cout << " Landmark alignment using " << transform->GetNameOfClass() << " [PASSED]" << std::endl;
+
   return true;
 }
 
@@ -180,23 +196,23 @@ ExecuteAndExamine(typename TransformInitializerType::Pointer                init
 // Returns false if test failed, true if it succeeded
 template <typename TransformType>
 bool
-test1()
+test1(int scaleFactor)
 {
-  typename TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   std::cout << "Testing Landmark alignment with " << transform->GetNameOfClass() << std::endl;
 
   using PixelType = unsigned char;
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
   using FixedImageType = itk::Image<PixelType, Dimension>;
   using MovingImageType = itk::Image<PixelType, Dimension>;
 
   using TransformInitializerType =
     itk::LandmarkBasedTransformInitializer<TransformType, FixedImageType, MovingImageType>;
-  typename TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+  auto initializer = TransformInitializerType::New();
 
   typename TransformInitializerType::LandmarkPointContainer fixedLandmarks;
   typename TransformInitializerType::LandmarkPointContainer movingLandmarks;
-  Init3DPoints<TransformInitializerType>(fixedLandmarks, movingLandmarks);
+  Init3DPoints<TransformInitializerType>(fixedLandmarks, movingLandmarks, scaleFactor);
 
   // No landmarks are set, it should throw
   ITK_TRY_EXPECT_EXCEPTION(initializer->InitializeTransform());
@@ -214,27 +230,29 @@ int
 itkLandmarkBasedTransformInitializerTest(int, char *[])
 {
   bool success = true;
-  success &= test1<itk::VersorRigid3DTransform<double>>();
+  // For VersorRigid3DTransform scaleFactor is 1
+  success &= test1<itk::VersorRigid3DTransform<double>>(1);
   // Rigid3DTransform isn't supported by the landmark based initializer
-  // success &= test1<itk::Rigid3DTransform< double > >();
+  // Testing Similarity3DTransform when points scaled by factor 5
+  success &= test1<itk::Similarity3DTransform<double>>(5);
 
   using PixelType = unsigned char;
 
   {
     // Test landmark alignment using Rigid 2D transform in 2 dimensions
     std::cout << "Testing Landmark alignment with Rigid2DTransform" << std::endl;
-    constexpr unsigned int Dimension = 2;
+    constexpr unsigned int Dimension{ 2 };
     using FixedImageType = itk::Image<PixelType, Dimension>;
     using MovingImageType = itk::Image<PixelType, Dimension>;
 
-    FixedImageType::Pointer  fixedImage = CreateTestImage<Dimension>();
-    MovingImageType::Pointer movingImage = CreateTestImage<Dimension>();
+    const FixedImageType::Pointer  fixedImage = CreateTestImage<Dimension>();
+    const MovingImageType::Pointer movingImage = CreateTestImage<Dimension>();
 
     // Set the transform type
     using TransformType = itk::Rigid2DTransform<double>;
     using TransformInitializerType =
       itk::LandmarkBasedTransformInitializer<TransformType, FixedImageType, MovingImageType>;
-    TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+    auto initializer = TransformInitializerType::New();
 
     ITK_EXERCISE_BASIC_OBJECT_METHODS(initializer, LandmarkBasedTransformInitializer, Object);
 
@@ -250,7 +268,7 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
     // translated by the 'translation'. Offset can be used to move the fixed
     // landmarks around.
     const double nPI = 4.0 * std::atan(1.0);
-    double       angle = 10 * nPI / 180.0;
+    const double angle = 10 * nPI / 180.0;
 
     TransformInitializerType::LandmarkPointType translation;
     translation[0] = 6;
@@ -309,15 +327,15 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
   }
 
   {
-    constexpr unsigned int Dimension = 3;
+    constexpr unsigned int Dimension{ 3 };
     using ImageType = itk::Image<PixelType, Dimension>;
-    ImageType::Pointer fixedImage = CreateTestImage<Dimension>();
-    ImageType::Pointer movingImage = CreateTestImage<Dimension>();
+    const ImageType::Pointer fixedImage = CreateTestImage<Dimension>();
+    const ImageType::Pointer movingImage = CreateTestImage<Dimension>();
 
     using TransformType = itk::AffineTransform<double, Dimension>;
-    TransformType::Pointer transform = TransformType::New();
+    auto transform = TransformType::New();
     using TransformInitializerType = itk::LandmarkBasedTransformInitializer<TransformType, ImageType, ImageType>;
-    TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+    auto initializer = TransformInitializerType::New();
 
     ITK_EXERCISE_BASIC_OBJECT_METHODS(initializer, LandmarkBasedTransformInitializer, Object);
 
@@ -326,8 +344,8 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
     // Test that an exception is thrown if there aren't enough points
     ITK_TRY_EXPECT_EXCEPTION(initializer->InitializeTransform());
 
-    const unsigned int numLandmarks(8);
-    double             fixedLandMarkInit[numLandmarks][3] = {
+    constexpr unsigned int numLandmarks{ 8 };
+    constexpr double       fixedLandMarkInit[numLandmarks][3] = {
       { -1.33671, -279.739, 176.001 },
       { 28.0989, -346.692, 183.367 },
       { -1.36713, -257.43, 155.36 },
@@ -337,7 +355,7 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
       { 200, 200, 200 },  // dummy
       { -300, 100, 1000 } // dummy
     };
-    double movingLandmarkInit[numLandmarks][3] = {
+    constexpr double movingLandmarkInit[numLandmarks][3] = {
       { -1.65605 + 0.011, -30.0661, 20.1656 },
       { 28.1409, -93.1172 + 0.015, -5.34366 },
       { -1.55885, -0.499696 - 0.04, 12.7584 },
@@ -348,20 +366,23 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
       { -300, 100, 1000 } // dummy
 
     };
-    double weights[numLandmarks] = { 10, 1, 10, 1, 1, 1, 0.001, 0.001 };
+    constexpr double weights[numLandmarks]{ 10, 1, 10, 1, 1, 1, 0.001, 0.001 };
 
     { // First Test with working Landmarks
       // These landmark should match properly
-      constexpr unsigned int                           numWorkingLandmark = 6;
+      constexpr unsigned int                           numWorkingLandmark{ 6 };
       TransformInitializerType::LandmarkPointContainer fixedLandmarks;
+      fixedLandmarks.reserve(numWorkingLandmark);
       TransformInitializerType::LandmarkPointContainer movingLandmarks;
-      TransformInitializerType::LandmarkWeightType     landmarkWeights;
+      movingLandmarks.reserve(numWorkingLandmark);
+      TransformInitializerType::LandmarkWeightType landmarkWeights;
+      landmarkWeights.reserve(numWorkingLandmark);
 
-      for (unsigned i = 0; i < numWorkingLandmark; ++i)
+      for (unsigned int i = 0; i < numWorkingLandmark; ++i)
       {
-        TransformInitializerType::LandmarkPointType fixedPoint, movingPoint;
-
-        for (unsigned j = 0; j < 3; ++j)
+        TransformInitializerType::LandmarkPointType fixedPoint;
+        TransformInitializerType::LandmarkPointType movingPoint;
+        for (unsigned int j = 0; j < 3; ++j)
         {
           fixedPoint[j] = fixedLandMarkInit[i][j];
           movingPoint[j] = movingLandmarkInit[i][j];
@@ -381,16 +402,19 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
 
     { // Test with dummy points
       // dummy points should not matched based on given weights
-      constexpr unsigned int                           numDummyLandmark = 8;
+      constexpr unsigned int                           numDummyLandmark{ 8 };
       TransformInitializerType::LandmarkPointContainer fixedLandmarks;
+      fixedLandmarks.reserve(numDummyLandmark);
       TransformInitializerType::LandmarkPointContainer movingLandmarks;
-      TransformInitializerType::LandmarkWeightType     landmarkWeights;
+      movingLandmarks.reserve(numDummyLandmark);
+      TransformInitializerType::LandmarkWeightType landmarkWeights;
+      landmarkWeights.reserve(numDummyLandmark);
 
-      for (unsigned i = 0; i < numDummyLandmark; ++i)
+      for (unsigned int i = 0; i < numDummyLandmark; ++i)
       {
-        TransformInitializerType::LandmarkPointType fixedPoint, movingPoint;
-
-        for (unsigned j = 0; j < 3; ++j)
+        TransformInitializerType::LandmarkPointType fixedPoint;
+        TransformInitializerType::LandmarkPointType movingPoint;
+        for (unsigned int j = 0; j < 3; ++j)
         {
           fixedPoint[j] = fixedLandMarkInit[i][j];
           movingPoint[j] = movingLandmarkInit[i][j];
@@ -411,39 +435,36 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
 
   {
     std::cout << "\nTesting Landmark alignment with BSplineTransform..." << std::endl;
-    constexpr unsigned int Dimension = 3;
+    constexpr unsigned int Dimension{ 3 };
     using FixedImageType = itk::Image<PixelType, Dimension>;
     using MovingImageType = itk::Image<PixelType, Dimension>;
 
-    FixedImageType::Pointer  fixedImage = CreateTestImage<Dimension>();
-    MovingImageType::Pointer movingImage = CreateTestImage<Dimension>();
+    const FixedImageType::Pointer  fixedImage = CreateTestImage<Dimension>();
+    const MovingImageType::Pointer movingImage = CreateTestImage<Dimension>();
 
-    FixedImageType::PointType origin;
-    origin[0] = -5;
-    origin[1] = -5;
-    origin[2] = -5;
+    auto origin = itk::MakeFilled<FixedImageType::PointType>(-5);
     fixedImage->SetOrigin(origin);
 
     // Set the transform type
-    constexpr unsigned int SplineOrder = 3;
+    constexpr unsigned int SplineOrder{ 3 };
     using TransformType = itk::BSplineTransform<double, FixedImageType::ImageDimension, SplineOrder>;
-    TransformType::Pointer transform = TransformType::New();
+    auto transform = TransformType::New();
 
     using TransformInitializerType =
       itk::LandmarkBasedTransformInitializer<TransformType, FixedImageType, MovingImageType>;
-    TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+    auto initializer = TransformInitializerType::New();
 
     ITK_EXERCISE_BASIC_OBJECT_METHODS(initializer, LandmarkBasedTransformInitializer, Object);
 
     TransformInitializerType::LandmarkPointContainer fixedLandmarks;
     TransformInitializerType::LandmarkPointContainer movingLandmarks;
-    Init3DPoints<TransformInitializerType>(fixedLandmarks, movingLandmarks);
+    Init3DPoints<TransformInitializerType>(fixedLandmarks, movingLandmarks, 1);
 
-    constexpr unsigned int numLandmarks = 4;
-    double                 weights[numLandmarks] = { 1, 3, 0.01, 0.5 };
+    constexpr unsigned int numLandmarks{ 4 };
+    constexpr double       weights[numLandmarks]{ 1, 3, 0.01, 0.5 };
 
     TransformInitializerType::LandmarkWeightType landmarkWeights;
-    for (double weight : weights)
+    for (const double weight : weights)
     {
       landmarkWeights.push_back(weight);
     }
@@ -468,7 +489,7 @@ itkLandmarkBasedTransformInitializerTest(int, char *[])
 
     using TransformInitializerType = itk::LandmarkBasedTransformInitializer<TransformType>;
 
-    TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+    auto initializer = TransformInitializerType::New();
 
     ITK_EXERCISE_BASIC_OBJECT_METHODS(initializer, LandmarkBasedTransformInitializer, Object);
   }

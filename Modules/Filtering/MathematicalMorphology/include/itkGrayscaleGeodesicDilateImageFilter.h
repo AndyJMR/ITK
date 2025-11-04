@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@
 namespace itk
 {
 /** \class GrayscaleGeodesicDilateImageFilter
- * \brief geodesic gray scale dilation of an image
+ * \brief Geodesic grayscale dilation of an image.
  *
  * Geodesic dilation operates on a "marker" image and a "mask"
  * image. The marker image is dilated using an elementary structuring
@@ -42,14 +42,12 @@ namespace itk
  * The marker image must be less than or equal to the mask image
  * (on a pixel by pixel basis).
  *
- * Geodesic morphology is described in Chapter 6 of Pierre Soille's
- * book "Morphological Image Analysis: Principles and Applications",
- * Second Edition, Springer, 2003.
+ * Geodesic morphology is described in \cite soille2004.
  *
  * A noniterative version of this algorithm can be found in the
  * ReconstructionByDilationImageFilter. This noniterative solution is
  * much faster than the implementation provided here.  All ITK filters
- * that previously used GrayscaleGeodesicDiliateImageFilter as part of
+ * that previously used GrayscaleGeodesicDilateImageFilter as part of
  * their implementation have been converted to use the
  * ReconstructionByDilationImageFilter. The
  * GrayscaleGeodesicDilateImageFilter is maintained for backward
@@ -64,7 +62,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT GrayscaleGeodesicDilateImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GrayscaleGeodesicDilateImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(GrayscaleGeodesicDilateImageFilter);
 
   /** Standard class type aliases. */
   using Self = GrayscaleGeodesicDilateImageFilter;
@@ -97,8 +95,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(GrayscaleGeodesicDilateImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GrayscaleGeodesicDilateImageFilter);
 
   /** Set/Get the marker image. The marker image must be pixelwise
    * less than or equal to the mask image. The marker image the
@@ -121,10 +119,11 @@ public:
   /** Set/Get whether the filter should run one iteration or until
    * convergence. When run to convergence, this filter is equivalent
    * to "reconstruction by dilation". Default is off. */
+  /** @ITKStartGrouping */
   itkSetMacro(RunOneIteration, bool);
   itkGetConstMacro(RunOneIteration, bool);
   itkBooleanMacro(RunOneIteration);
-
+  /** @ITKEndGrouping */
   /** Get the number of iterations used to produce the current
    * output. */
   itkGetConstMacro(NumberOfIterationsUsed, unsigned long);
@@ -135,17 +134,14 @@ public:
    * FullyConnectedOff.  For objects that are 1 pixel wide, use
    * FullyConnectedOn.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(FullyConnected, bool);
   itkGetConstReferenceMacro(FullyConnected, bool);
   itkBooleanMacro(FullyConnected);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<MarkerImageDimension, OutputImageDimension>));
   itkConceptMacro(InputComparableCheck, (Concept::Comparable<MarkerImagePixelType>));
   itkConceptMacro(InputConvertibleToOutputCheck, (Concept::Convertible<MarkerImagePixelType, OutputImagePixelType>));
-  // End concept checking
-#endif
 
 protected:
   GrayscaleGeodesicDilateImageFilter();
@@ -187,9 +183,9 @@ protected:
 
 
 private:
-  bool          m_RunOneIteration;
-  unsigned long m_NumberOfIterationsUsed;
-  bool          m_FullyConnected;
+  bool          m_RunOneIteration{};
+  unsigned long m_NumberOfIterationsUsed{};
+  bool          m_FullyConnected{};
 }; // end of class
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,19 +34,13 @@ namespace itk
  * The marker image must be less than or equal to the mask image
  * (on a pixel by pixel basis).
  *
- * Geodesic morphology is described in Chapter 6.2 of Pierre Soille's
- * book "Morphological Image Analysis: Principles and Applications",
- * Second Edition, Springer, 2003.
+ * Geodesic morphology is described in \cite soille2004.
  *
  * Algorithm implemented in this filter is based on algorithm described
- * by Kevin Robinson and  Paul F. Whelan in "Efficient Morphological
- * Reconstruction: A Downhill Filter", Pattern Recognition Letters, Volume
- * 25, Issue 15, November 2004, Pages 1759-1767.
+ * in \cite robinson2004.
  *
  * The algorithm, a description of the transform and some applications
- * can be found in "Morphological Grayscale Reconstruction in Image Analysis:
- * Applications and Efficient Algorithms", Luc Vincent, IEEE Transactions on
- * image processing, Vol. 2, April 1993.
+ * can be found in \cite vincent1993.
  *
  * \author Richard Beare. Department of Medicine, Monash University,
  * Melbourne, Australia.
@@ -64,7 +58,7 @@ class ReconstructionByErosionImageFilter
   : public ReconstructionImageFilter<TInputImage, TOutputImage, std::less<typename TOutputImage::PixelType>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ReconstructionByErosionImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ReconstructionByErosionImageFilter);
 
   using Self = ReconstructionByErosionImageFilter;
   using Superclass = ReconstructionImageFilter<TInputImage, TOutputImage, std::less<typename TOutputImage::PixelType>>;
@@ -97,8 +91,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(ReconstructionByErosionImageFilter, ReconstructionImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ReconstructionByErosionImageFilter);
 
 protected:
   ReconstructionByErosionImageFilter() { this->m_MarkerValue = NumericTraits<typename TOutputImage::PixelType>::max(); }

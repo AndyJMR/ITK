@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,36 +34,35 @@
 
 template <typename TFilter>
 typename TFilter::RealArrayType
-ParseKernelBandwithSigma(char * kernelBandwithSigmaIn, unsigned int numIndependentComponents)
+ParseKernelBandwidthSigma(char * kernelBandwidthSigmaIn, unsigned int numIndependentComponents)
 {
-  typename TFilter::RealArrayType kernelBandwithSigmaOut;
-  kernelBandwithSigmaOut.SetSize(numIndependentComponents);
+  typename TFilter::RealArrayType kernelBandwidthSigmaOut;
+  kernelBandwidthSigmaOut.SetSize(numIndependentComponents);
 
   // Get the individual components
-  char *                                     endPtr;
-  unsigned int                               i = 0;
-  typename TFilter::RealArrayType::ValueType value;
-  while (*kernelBandwithSigmaIn && i < numIndependentComponents)
+  unsigned int i = 0;
+  while (*kernelBandwidthSigmaIn && i < numIndependentComponents)
   {
-    value = strtod(kernelBandwithSigmaIn, &endPtr);
-    if (kernelBandwithSigmaIn == endPtr)
+    char *                                     endPtr;
+    typename TFilter::RealArrayType::ValueType value = strtod(kernelBandwidthSigmaIn, &endPtr);
+    if (kernelBandwidthSigmaIn == endPtr)
     {
-      (*kernelBandwithSigmaIn)++;
+      (*kernelBandwidthSigmaIn)++;
     }
     else if (endPtr == nullptr || *endPtr == 0)
     {
-      kernelBandwithSigmaOut[i] = value;
+      kernelBandwidthSigmaOut[i] = value;
       break;
     }
     else
     {
-      kernelBandwithSigmaOut[i] = value;
-      kernelBandwithSigmaIn = endPtr + 1;
+      kernelBandwidthSigmaOut[i] = value;
+      kernelBandwidthSigmaIn = endPtr + 1;
     }
     ++i;
   }
 
-  return kernelBandwithSigmaOut;
+  return kernelBandwidthSigmaOut;
 }
 
 template <typename ImageT>
@@ -72,7 +71,9 @@ doDenoising(const std::string & inputFileName,
             const std::string & outputFileName,
             const unsigned int  numIterations,
             const int           numThreads,
-            char *              kernelBandwithSigma,
+            char *              kernelBandwidthSigma,
+            bool                alwaysTreatComponentsAsEuclidean,
+            bool                manualReinitialization,
             const int           numToSample,
             bool                computeConditionalDerivatives,
             const double        kernelBandwidthMultiplicationFactor,
@@ -91,55 +92,55 @@ doDenoising(const std::string & inputFileName,
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
   // Read the noisy image to be denoised
-  typename ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(inputFileName);
 
   ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
 
 
   // Create filter and initialize
-  typename FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  typename FilterType::InputImageType::Pointer inputImage = reader->GetOutput();
+  const typename FilterType::InputImageType::Pointer inputImage = reader->GetOutput();
   filter->SetInput(inputImage);
 
   // Set whether conditional derivatives should be used estimating sigma
   ITK_TEST_SET_GET_BOOLEAN(filter, ComputeConditionalDerivatives, computeConditionalDerivatives);
 
   // Patch radius is same for all dimensions of the image
-  constexpr unsigned int patchRadius = 4;
+  constexpr unsigned int patchRadius{ 4 };
   filter->SetPatchRadius(patchRadius);
   ITK_TEST_SET_GET_VALUE(patchRadius, filter->GetPatchRadius());
 
   // Instead of directly setting the weights, could also specify type
-  bool useSmoothDiscPatchWeights = true;
+  constexpr bool useSmoothDiscPatchWeights{ true };
   ITK_TEST_SET_GET_BOOLEAN(filter, UseSmoothDiscPatchWeights, useSmoothDiscPatchWeights);
-  bool useFastTensorComputations = true;
+  constexpr bool useFastTensorComputations{ true };
   ITK_TEST_SET_GET_BOOLEAN(filter, UseFastTensorComputations, useFastTensorComputations);
 
   // Noise model to use
-  typename FilterType::NoiseModelType noiseModel;
+  typename FilterType::NoiseModelEnum noiseModel;
   if (noiseModelStr == "GAUSSIAN")
   {
-    noiseModel = FilterType::GAUSSIAN;
+    noiseModel = FilterType::NoiseModelEnum::GAUSSIAN;
   }
   else if (noiseModelStr == "RICIAN")
   {
-    noiseModel = FilterType::RICIAN;
+    noiseModel = FilterType::NoiseModelEnum::RICIAN;
   }
   else if (noiseModelStr == "POISSON")
   {
-    noiseModel = FilterType::POISSON;
+    noiseModel = FilterType::NoiseModelEnum::POISSON;
   }
   else
   {
-    noiseModel = FilterType::NOMODEL;
+    noiseModel = FilterType::NoiseModelEnum::NOMODEL;
   }
   filter->SetNoiseModel(noiseModel);
   ITK_TEST_SET_GET_VALUE(noiseModel, filter->GetNoiseModel());
 
   // Stepsize or weight for smoothing term
-  double smoothingWeight = 1.0;
+  constexpr double smoothingWeight{ 1.0 };
   filter->SetSmoothingWeight(smoothingWeight);
   ITK_TEST_SET_GET_VALUE(smoothingWeight, filter->GetSmoothingWeight());
 
@@ -151,11 +152,15 @@ doDenoising(const std::string & inputFileName,
   filter->SetNumberOfIterations(numIterations);
   ITK_TEST_SET_GET_VALUE(numIterations, filter->GetNumberOfIterations());
 
+  ITK_TEST_SET_GET_BOOLEAN(filter, AlwaysTreatComponentsAsEuclidean, alwaysTreatComponentsAsEuclidean);
+
+  ITK_TEST_SET_GET_BOOLEAN(filter, ManualReinitialization, manualReinitialization);
+
   // Number of threads to use in parallel
   filter->SetNumberOfWorkUnits(numThreads);
 
   // Sampling the image to find similar patches
-  typename SamplerType::Pointer sampler = SamplerType::New();
+  auto sampler = SamplerType::New();
 
   // Variance (in physical units) for semi-local Gaussian sampling
   sampler->SetVariance(400);
@@ -172,16 +177,16 @@ doDenoising(const std::string & inputFileName,
   ITK_TEST_SET_GET_VALUE(sampler, filter->GetSampler());
 
   // Automatic estimation of the kernel bandwidth
-  bool kernelBandwidthEstimation = true;
+  constexpr bool kernelBandwidthEstimation{ true };
   ITK_TEST_SET_GET_BOOLEAN(filter, KernelBandwidthEstimation, kernelBandwidthEstimation);
 
   // Update bandwidth every 'n' iterations
-  unsigned int kernelBandwidthUpdateFrequency = 3;
+  constexpr unsigned int kernelBandwidthUpdateFrequency{ 3 };
   filter->SetKernelBandwidthUpdateFrequency(kernelBandwidthUpdateFrequency);
   ITK_TEST_SET_GET_VALUE(kernelBandwidthUpdateFrequency, filter->GetKernelBandwidthUpdateFrequency());
 
   // Use 20% of the pixels for the sigma update calculation
-  double kernelBandwidthFractionPixelsForEstimation = 0.20;
+  constexpr double kernelBandwidthFractionPixelsForEstimation{ 0.20 };
   filter->SetKernelBandwidthFractionPixelsForEstimation(kernelBandwidthFractionPixelsForEstimation);
   ITK_TEST_SET_GET_VALUE(kernelBandwidthFractionPixelsForEstimation,
                          filter->GetKernelBandwidthFractionPixelsForEstimation());
@@ -197,19 +202,22 @@ doDenoising(const std::string & inputFileName,
   // noise models.
   // Temporarily modify the value of an arbitrary pixel of the input image to
   // get a nonpositive value.
-  if (filter->GetNoiseModel() == FilterType::RICIAN || filter->GetNoiseModel() == FilterType::POISSON)
+  if (filter->GetNoiseModel() == FilterType::NoiseModelEnum::RICIAN ||
+      filter->GetNoiseModel() == FilterType::NoiseModelEnum::POISSON)
   {
-    typename ImageT::IndexType::IndexValueType indexValue = 0;
-    typename ImageT::IndexType                 pixelIndex;
-    pixelIndex.Fill(indexValue);
+    const typename ImageT::IndexType::IndexValueType indexValue = 0;
+    auto                                             pixelIndex = ImageT::IndexType::Filled(indexValue);
 
-    typename ImageT::PixelType originalPixelValue = inputImage->GetPixel(pixelIndex);
+    const typename ImageT::PixelType originalPixelValue = inputImage->GetPixel(pixelIndex);
 
-    typename ImageT::PixelType nonpositivePixelValue = itk::NumericTraits<typename ImageT::PixelType>::NonpositiveMin();
+    const typename ImageT::PixelType nonpositivePixelValue =
+      itk::NumericTraits<typename ImageT::PixelType>::NonpositiveMin();
     inputImage->SetPixel(pixelIndex, nonpositivePixelValue);
 
 
     ITK_TRY_EXPECT_EXCEPTION(filter->Update());
+
+    std::cout << "NumIndependentComponents: " << filter->GetNumIndependentComponents() << std::endl;
 
     // Restore the original pixel value
     inputImage->SetPixel(pixelIndex, originalPixelValue);
@@ -226,7 +234,7 @@ doDenoising(const std::string & inputFileName,
 
   // Regression test
   typename FilterType::RealArrayType expectedKernelBandwidthSigma =
-    ParseKernelBandwithSigma<FilterType>(kernelBandwithSigma, filter->GetNumIndependentComponents());
+    ParseKernelBandwidthSigma<FilterType>(kernelBandwidthSigma, filter->GetNumIndependentComponents());
   typename FilterType::RealArrayType resultKernelBandwidthSigma = filter->GetKernelBandwidthSigma();
   if (expectedKernelBandwidthSigma.Size() != resultKernelBandwidthSigma.Size())
   {
@@ -253,14 +261,14 @@ doDenoising(const std::string & inputFileName,
     while (expectedKernelBandwidthSigmaIt != expectedKernelBandwidthSigma.end() &&
            resultKernelBandwidthSigmaIt != resultKernelBandwidthSigma.end())
     {
-      typename FilterType::RealArrayType::ValueType expectedValue = *expectedKernelBandwidthSigmaIt;
-      typename FilterType::RealArrayType::ValueType resultValue = *resultKernelBandwidthSigmaIt;
-      double                                        tolerance = 1e-2 * expectedValue;
+      const typename FilterType::RealArrayType::ValueType expectedValue = *expectedKernelBandwidthSigmaIt;
+      const typename FilterType::RealArrayType::ValueType resultValue = *resultKernelBandwidthSigmaIt;
+      const double                                        tolerance = 1e-2 * expectedValue;
       if (!itk::Math::FloatAlmostEqual(expectedValue, resultValue, 10, tolerance))
       {
-        std::cout.precision(unsigned(itk::Math::abs(std::log10(tolerance))));
+        std::cout.precision(static_cast<unsigned int>(itk::Math::abs(std::log10(tolerance))));
         std::cout << "Error in GetKernelBandwidthSigma() "
-                  << "at index: [" << i << "]" << std::endl;
+                  << "at index: [" << i << ']' << std::endl;
         std::cout << "Expected value: " << expectedValue << ", but got: " << resultValue << std::endl;
         std::cout << "Test failed!" << std::endl;
         return EXIT_FAILURE;
@@ -272,7 +280,7 @@ doDenoising(const std::string & inputFileName,
   }
 
   // Write the denoised image to file
-  typename WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(outputFileName);
   writer->SetInput(filter->GetOutput());
 
@@ -286,12 +294,14 @@ doDenoising(const std::string & inputFileName,
 int
 itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
 {
-  if (argc < 6)
+  if (argc < 8)
   {
     std::cerr << "Missing command line arguments" << std::endl;
     std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " inputImageFileName outputImageFileName"
               << " numDimensions numComponents"
-              << " kernelBandwithSigma"
+              << " kernelBandwidthSigma"
+              << " alwaysTreatComponentsAsEuclidean"
+              << " manualReinitialization"
               << " [numIterations] [numThreads]"
               << " [numPatchesToSample]"
               << " [computeConditionalDerivatives]"
@@ -307,7 +317,7 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
   using ImageType = itk::Image<PixelType, 3>;
   using FilterType = itk::PatchBasedDenoisingImageFilter<ImageType, ImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, PatchBasedDenoisingImageFilter, PatchBasedDenoisingBaseImageFilter);
 
@@ -319,45 +329,48 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
 
   const unsigned int numComponents = std::stoi(argv[4]);
 
-  char * kernelBandwithSigma = argv[5];
+  char * kernelBandwidthSigma = argv[5];
+
+  const bool alwaysTreatComponentsAsEuclidean = std::stoi(argv[6]);
+  const bool manualReinitialization = std::stoi(argv[7]);
 
   unsigned int numIterations = 1;
-  if (argc > 6)
+  if (argc > 8)
   {
-    numIterations = std::stoi(argv[6]);
+    numIterations = std::stoi(argv[8]);
   }
 
   unsigned int numThreads = 1;
-  if (argc > 7)
+  if (argc > 9)
   {
-    numThreads = std::stoi(argv[7]);
+    numThreads = std::stoi(argv[9]);
   }
 
   unsigned int numToSample = 1000;
-  if (argc > 8)
+  if (argc > 10)
   {
-    numToSample = std::stoi(argv[8]);
+    numToSample = std::stoi(argv[10]);
   }
 
   bool computeConditionalDerivatives = false;
-  if (argc > 9)
+  if (argc > 11)
   {
-    computeConditionalDerivatives = static_cast<bool>(std::stoi(argv[9]));
+    computeConditionalDerivatives = static_cast<bool>(std::stoi(argv[11]));
   }
 
   double kernelBandwidthMultFactor = 1.0;
-  if (argc > 10)
+  if (argc > 12)
   {
-    kernelBandwidthMultFactor = std::stod(argv[10]);
+    kernelBandwidthMultFactor = std::stod(argv[12]);
   }
 
   const std::vector<std::string> modelChoices{ "GAUSSIAN", "RICIAN", "POISSON", "NOMODEL" };
   std::string                    noiseModel = modelChoices[0];
 
   double noiseModelFidelityWeight = 0.0;
-  if (argc > 11)
+  if (argc > 13)
   {
-    noiseModel = argv[11];
+    noiseModel = argv[13];
     bool validChoice = false;
     for (const auto & modelChoice : modelChoices)
     {
@@ -372,13 +385,13 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
       std::cerr << noiseModel << " is not a valid noise model choice. Please choose one of: ";
       for (const auto & modelChoice : modelChoices)
       {
-        std::cerr << modelChoice << " " << std::endl;
+        std::cerr << modelChoice << ' ' << std::endl;
       }
       return EXIT_FAILURE;
     }
-    if (argc > 12)
+    if (argc > 14)
     {
-      noiseModelFidelityWeight = std::stod(argv[12]);
+      noiseModelFidelityWeight = std::stod(argv[14]);
     }
     else
     {
@@ -410,13 +423,47 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
   using SixComponent2DImage = itk::Image<SixComponentType, 2>;
   using SixComponent3DImage = itk::Image<SixComponentType, 3>;
 
+  // Test streaming enumeration for PatchBasedDenoisingBaseImageFilterEnums::NoiseModel elements
+  const std::set<itk::PatchBasedDenoisingBaseImageFilterEnums::NoiseModel> allNoiseModel{
+    itk::PatchBasedDenoisingBaseImageFilterEnums::NoiseModel::NOMODEL,
+    itk::PatchBasedDenoisingBaseImageFilterEnums::NoiseModel::GAUSSIAN,
+    itk::PatchBasedDenoisingBaseImageFilterEnums::NoiseModel::RICIAN,
+    itk::PatchBasedDenoisingBaseImageFilterEnums::NoiseModel::POISSON
+  };
+  for (const auto & ee : allNoiseModel)
+  {
+    std::cout << "STREAMED ENUM VALUE PatchBasedDenoisingBaseImageFilterEnums::NoiseModel: " << ee << std::endl;
+  }
+
+  // Test streaming enumeration for PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace elements
+  const std::set<itk::PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace> allComponentSpace{
+    itk::PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace::EUCLIDEAN,
+    itk::PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace::RIEMANNIAN
+  };
+  for (const auto & ee : allComponentSpace)
+  {
+    std::cout << "STREAMED ENUM VALUE PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace: " << ee << std::endl;
+  }
+
+  // Test streaming enumeration for PatchBasedDenoisingBaseImageFilterEnums::FilterState elements
+  const std::set<itk::PatchBasedDenoisingBaseImageFilterEnums::FilterState> allFilterState{
+    itk::PatchBasedDenoisingBaseImageFilterEnums::FilterState::UNINITIALIZED,
+    itk::PatchBasedDenoisingBaseImageFilterEnums::FilterState::INITIALIZED
+  };
+  for (const auto & ee : allFilterState)
+  {
+    std::cout << "STREAMED ENUM VALUE PatchBasedDenoisingBaseImageFilterEnums::FilterStateEnum: " << ee << std::endl;
+  }
+
   if (numComponents == 1 && numDimensions == 2)
   {
     return doDenoising<OneComponent2DImage>(inFileName,
                                             outFileName,
                                             numIterations,
                                             numThreads,
-                                            kernelBandwithSigma,
+                                            kernelBandwidthSigma,
+                                            alwaysTreatComponentsAsEuclidean,
+                                            manualReinitialization,
                                             numToSample,
                                             computeConditionalDerivatives,
                                             kernelBandwidthMultFactor,
@@ -427,19 +474,23 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
     {
      return doDenoising< TwoComponent2DImage >( inFileName, outFileName,
                                               numIterations, numThreads,
-                                              kernelBandwithSigma,
+                                              kernelBandwidthSigma,
+                                              alwaysTreatComponentsAsEuclidean,
+                                              manualReinitialization,
                                               numToSample,
                                               computeConditionalDerivatives,
                                               kernelBandwidthMultFactor,
                                               noiseModel, noiseModelFidelityWeight );
     }*/
-  else if (numComponents == 3 && numDimensions == 2)
+  if (numComponents == 3 && numDimensions == 2)
   {
     return doDenoising<ThreeComponent2DImage>(inFileName,
                                               outFileName,
                                               numIterations,
                                               numThreads,
-                                              kernelBandwithSigma,
+                                              kernelBandwidthSigma,
+                                              alwaysTreatComponentsAsEuclidean,
+                                              manualReinitialization,
                                               numToSample,
                                               computeConditionalDerivatives,
                                               kernelBandwidthMultFactor,
@@ -452,7 +503,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
                                              outFileName,
                                              numIterations,
                                              numThreads,
-                                             kernelBandwithSigma,
+                                             kernelBandwidthSigma,
+                                             alwaysTreatComponentsAsEuclidean,
+                                             manualReinitialization,
                                              numToSample,
                                              computeConditionalDerivatives,
                                              kernelBandwidthMultFactor,
@@ -465,7 +518,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
                                             outFileName,
                                             numIterations,
                                             numThreads,
-                                            kernelBandwithSigma,
+                                            kernelBandwidthSigma,
+                                            alwaysTreatComponentsAsEuclidean,
+                                            manualReinitialization,
                                             numToSample,
                                             computeConditionalDerivatives,
                                             kernelBandwidthMultFactor,
@@ -478,7 +533,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
                                             outFileName,
                                             numIterations,
                                             numThreads,
-                                            kernelBandwithSigma,
+                                            kernelBandwidthSigma,
+                                            alwaysTreatComponentsAsEuclidean,
+                                            manualReinitialization,
                                             numToSample,
                                             computeConditionalDerivatives,
                                             kernelBandwidthMultFactor,
@@ -489,7 +546,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
     {
     return doDenoising< TwoComponent3DImage >( inFileName, outFileName,
                                              numIterations, numThreads,
-                                             kernelBandwithSigma,
+                                             kernelBandwidthSigma,
+                                             alwaysTreatComponentsAsEuclidean,
+                                             manualReinitialization,
                                              numToSample,
                                              computeConditionalDerivatives,
                                              kernelBandwidthMultFactor,
@@ -501,7 +560,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
                                               outFileName,
                                               numIterations,
                                               numThreads,
-                                              kernelBandwithSigma,
+                                              kernelBandwidthSigma,
+                                              alwaysTreatComponentsAsEuclidean,
+                                              manualReinitialization,
                                               numToSample,
                                               computeConditionalDerivatives,
                                               kernelBandwidthMultFactor,
@@ -514,7 +575,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
                                              outFileName,
                                              numIterations,
                                              numThreads,
-                                             kernelBandwithSigma,
+                                             kernelBandwidthSigma,
+                                             alwaysTreatComponentsAsEuclidean,
+                                             manualReinitialization,
                                              numToSample,
                                              computeConditionalDerivatives,
                                              kernelBandwidthMultFactor,
@@ -527,7 +590,9 @@ itkPatchBasedDenoisingImageFilterTest(int argc, char * argv[])
                                             outFileName,
                                             numIterations,
                                             numThreads,
-                                            kernelBandwithSigma,
+                                            kernelBandwidthSigma,
+                                            alwaysTreatComponentsAsEuclidean,
+                                            manualReinitialization,
                                             numToSample,
                                             computeConditionalDerivatives,
                                             kernelBandwidthMultFactor,

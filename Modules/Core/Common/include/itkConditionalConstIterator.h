@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -66,19 +66,13 @@ public:
   using PixelType = typename TImage::PixelType;
 
   /** Compute whether the index of interest should be included in the flood */
-  virtual bool
+  [[nodiscard]] virtual bool
   IsPixelIncluded(const IndexType & index) const = 0;
 
   /** operator= is provided to make sure the handle to the image is properly
    * reference counted. */
   Self &
-  operator=(const Self & it)
-  {
-    m_IsAtEnd = it.m_IsAtEnd; // copy the end flag
-    m_Image = it.m_Image;     // copy the smart pointer
-    m_Region = it.m_Region;   // copy the region
-    return *this;
-  }
+  operator=(const Self & it) = default;
 
   /** Get the dimension (size) of the index. */
   static unsigned int
@@ -92,11 +86,11 @@ public:
   GetIndex() = 0;
 
   /** Get the pixel value at the current iterator location. */
-  virtual const PixelType
+  [[nodiscard]] virtual const PixelType
   Get() const = 0;
 
   /** Is the iterator at the end of the region? */
-  virtual bool
+  [[nodiscard]] virtual bool
   IsAtEnd() const = 0;
 
   /** Walk forward one index. */
@@ -112,10 +106,10 @@ public:
 protected: // made protected so other iterators can access
   /** Smart pointer to the source image. */
   // SmartPointer<const ImageType> m_Image;
-  typename ImageType::ConstWeakPointer m_Image;
+  typename ImageType::ConstWeakPointer m_Image{};
 
   /** Region type to iterate over. */
-  RegionType m_Region;
+  RegionType m_Region{};
 
   /** Is the iterator at the end of its walk? */
   bool m_IsAtEnd{ false };

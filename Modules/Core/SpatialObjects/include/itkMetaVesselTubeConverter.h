@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,35 +25,36 @@
 namespace itk
 {
 
-/** \class MetaVesselTubeConverter
+/**
+ * \class MetaVesselTubeConverter
  *  \brief Converts between MetaObject<->SpatialObject
  *  \sa MetaConverterBase
  *  \ingroup ITKSpatialObjects
  */
-template <unsigned int NDimensions = 3>
-class ITK_TEMPLATE_EXPORT MetaVesselTubeConverter : public MetaConverterBase<NDimensions>
+template <unsigned int VDimension = 3>
+class ITK_TEMPLATE_EXPORT MetaVesselTubeConverter : public MetaConverterBase<VDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MetaVesselTubeConverter);
+  ITK_DISALLOW_COPY_AND_MOVE(MetaVesselTubeConverter);
 
   /** Standard class type aliases */
   using Self = MetaVesselTubeConverter;
-  using Superclass = MetaConverterBase<NDimensions>;
+  using Superclass = MetaConverterBase<VDimension>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MetaVesselTubeConverter, MetaConverterBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MetaVesselTubeConverter);
 
-  using SpatialObjectType = typename Superclass::SpatialObjectType;
+  using typename Superclass::SpatialObjectType;
   using SpatialObjectPointer = typename SpatialObjectType::Pointer;
-  using MetaObjectType = typename Superclass::MetaObjectType;
+  using typename Superclass::MetaObjectType;
 
   /** Specific class types for conversion */
-  using VesselTubeSpatialObjectType = TubeSpatialObject<NDimensions>;
+  using VesselTubeSpatialObjectType = TubeSpatialObject<VDimension>;
   using VesselTubeSpatialObjectPointer = typename VesselTubeSpatialObjectType::Pointer;
   using VesselTubeSpatialObjectConstPointer = typename VesselTubeSpatialObjectType::ConstPointer;
   using VesselTubeMetaObjectType = MetaVesselTube;
@@ -64,7 +65,7 @@ public:
 
   /** Convert the SpatialObject to MetaObject */
   MetaObjectType *
-  SpatialObjectToMetaObject(const SpatialObjectType * spatialObject) override;
+  SpatialObjectToMetaObject(const SpatialObjectType * so) override;
 
 protected:
   /** Create the specific MetaObject for this class */

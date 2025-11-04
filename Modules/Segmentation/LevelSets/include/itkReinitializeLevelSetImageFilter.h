@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,9 +43,7 @@ namespace itk
  * For the output, the reinitialize level set is only valid for a distance
  * of OutputNarrowBandwidth / 2 of either side of the level set of interest.
  *
- * Implementation of this class is based on Chapter 11 of
- * "Level Set Methods and Fast Marching Methods", J.A. Sethian,
- * Cambridge Press, Second edition, 1999.
+ * Implementation of this class is based on \cite sethian1999b.
  *
  * \ingroup LevelSetSegmentation
  *
@@ -55,7 +53,7 @@ template <typename TLevelSet>
 class ITK_TEMPLATE_EXPORT ReinitializeLevelSetImageFilter : public ImageToImageFilter<TLevelSet, TLevelSet>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ReinitializeLevelSetImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ReinitializeLevelSetImageFilter);
 
   /** Standard class type aliases. */
   using Self = ReinitializeLevelSetImageFilter;
@@ -66,8 +64,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ReinitializeLevelSetImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ReinitializeLevelSetImageFilter);
 
   /** LevelSetType type alias support */
   using LevelSetType = LevelSetTypeDefault<TLevelSet>;
@@ -84,22 +82,30 @@ public:
 
   /** Set/Get the value of the level set to be located. The default value is
    *  0. */
+  /** @ITKStartGrouping */
   itkSetMacro(LevelSetValue, double);
   itkGetConstMacro(LevelSetValue, double);
+  /** @ITKEndGrouping */
 
   /** Set/Get the narrowbanding flag. By default, narrowbanding is switched
    * off. */
+  /** @ITKStartGrouping */
   itkSetMacro(NarrowBanding, bool);
   itkGetConstMacro(NarrowBanding, bool);
   itkBooleanMacro(NarrowBanding);
+  /** @ITKEndGrouping */
 
   /** Set/Get the input narrow bandwidth. The default value is 12. */
+  /** @ITKStartGrouping */
   itkSetClampMacro(InputNarrowBandwidth, double, 0.0, NumericTraits<double>::max());
   itkGetConstMacro(InputNarrowBandwidth, double);
+  /** @ITKEndGrouping */
 
   /** Set/Get the output narrow bandwidth. The default value is 12. */
+  /** @ITKStartGrouping */
   itkSetClampMacro(OutputNarrowBandwidth, double, 0.0, NumericTraits<double>::max());
   itkGetConstMacro(OutputNarrowBandwidth, double);
+  /** @ITKEndGrouping */
 
   /** Set the bandwidth for both the input and output narrowband,
    * By default, both the input and output are set to 12. */
@@ -110,7 +116,8 @@ public:
     this->SetOutputNarrowBandwidth(value);
   }
 
-  /** Set/Get the input narrowband. */
+  /** Set/Get the input narrowband container. */
+  /** @ITKStartGrouping */
   void
   SetInputNarrowBand(NodeContainer * ptr);
 
@@ -119,6 +126,7 @@ public:
   {
     return m_InputNarrowBand;
   }
+  /** @ITKEndGrouping */
 
   /** Get the output narrowband. */
   NodeContainerPointer
@@ -127,12 +135,8 @@ public:
     return m_OutputNarrowBand;
   }
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(LevelSetDoubleAdditiveOperatorsCheck, (Concept::AdditiveOperators<PixelType, double>));
   itkConceptMacro(LevelSetOStreamWritableCheck, (Concept::OStreamWritable<PixelType>));
-  // End concept checking
-#endif
 
 protected:
   ReinitializeLevelSetImageFilter();
@@ -170,17 +174,17 @@ protected:
   }
 
 private:
-  double m_LevelSetValue;
+  double m_LevelSetValue{};
 
-  typename LocatorType::Pointer m_Locator;
+  typename LocatorType::Pointer m_Locator{};
 
-  typename FastMarchingImageFilterType::Pointer m_Marcher;
+  typename FastMarchingImageFilterType::Pointer m_Marcher{};
 
-  bool                 m_NarrowBanding;
-  double               m_InputNarrowBandwidth;
-  double               m_OutputNarrowBandwidth;
-  NodeContainerPointer m_InputNarrowBand;
-  NodeContainerPointer m_OutputNarrowBand;
+  bool                 m_NarrowBanding{};
+  double               m_InputNarrowBandwidth{};
+  double               m_OutputNarrowBandwidth{};
+  NodeContainerPointer m_InputNarrowBand{};
+  NodeContainerPointer m_OutputNarrowBand{};
 };
 } // namespace itk
 

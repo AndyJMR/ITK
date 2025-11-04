@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,15 +25,26 @@
 
 namespace itk
 {
-
-/** \class GrowthStrategyType
+/** \class ObjectStoreEnums
+ *
+ * \brief enums for ObjectStore
+ *
  * \ingroup ITKCommon
- * Type of memory allocation strategy */
-enum class StrategyForGrowthType : uint8_t
+ */
+class ObjectStoreEnums
 {
-  LINEAR_GROWTH = 0,
-  EXPONENTIAL_GROWTH = 1
+public:
+  /**
+   * \ingroup ITKCommon
+   * Type of memory allocation strategy */
+  enum class GrowthStrategy : uint8_t
+  {
+    LINEAR_GROWTH = 0,
+    EXPONENTIAL_GROWTH = 1
+  };
 };
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const ObjectStoreEnums::GrowthStrategy value);
 
 /** \class ObjectStore
  * \brief A specialized memory management object for allocating and destroying
@@ -73,7 +84,7 @@ template <typename TObjectType>
 class ITK_TEMPLATE_EXPORT ObjectStore : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ObjectStore);
+  ITK_DISALLOW_COPY_AND_MOVE(ObjectStore);
 
   /** Standard type alias. */
   using Self = ObjectStore;
@@ -84,8 +95,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ObjectStore, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ObjectStore);
 
   /** Type of the objects in storage. */
   using ObjectType = TObjectType;
@@ -93,13 +104,13 @@ public:
   /** Type of list for storing pointers to free memory. */
   using FreeListType = std::vector<ObjectType *>;
 
-  /** Type of memory allocation strategy */
-  typedef enum
-  {
-    LINEAR_GROWTH = 0,
-    EXPONENTIAL_GROWTH = 1
-  } GrowthStrategyType;
-
+  using GrowthStrategyEnum = ObjectStoreEnums::GrowthStrategy;
+#if !defined(ITK_LEGACY_REMOVE)
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr GrowthStrategyEnum LINEAR_GROWTH = GrowthStrategyEnum::LINEAR_GROWTH;
+  static constexpr GrowthStrategyEnum EXPONENTIAL_GROWTH = GrowthStrategyEnum::EXPONENTIAL_GROWTH;
+#endif
   /** Borrow a pointer to an object from the memory store. */
   ObjectType *
   Borrow();
@@ -130,29 +141,31 @@ public:
   Clear();
 
   /** Set/Get the linear growth size */
+  /** @ITKStartGrouping */
   itkSetMacro(LinearGrowthSize, SizeValueType);
   itkGetConstMacro(LinearGrowthSize, SizeValueType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the growth strategy. */
-  itkSetMacro(GrowthStrategy, GrowthStrategyType);
-  itkGetConstMacro(GrowthStrategy, GrowthStrategyType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(GrowthStrategy, GrowthStrategyEnum);
+  itkGetConstMacro(GrowthStrategy, GrowthStrategyEnum);
+  /** @ITKEndGrouping */
   /** Set growth strategy to exponential */
   void
   SetGrowthStrategyToExponential()
   {
-    this->SetGrowthStrategy(EXPONENTIAL_GROWTH);
+    this->SetGrowthStrategy(GrowthStrategyEnum::EXPONENTIAL_GROWTH);
   }
 
   /** Set growth strategy to linear */
   void
   SetGrowthStrategyToLinear()
   {
-    this->SetGrowthStrategy(LINEAR_GROWTH);
+    this->SetGrowthStrategy(GrowthStrategyEnum::LINEAR_GROWTH);
   }
 
 protected:
-  ObjectStore();
+  ObjectStore() = default;
   ~ObjectStore() override;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -163,15 +176,12 @@ protected:
 
   struct MemoryBlock
   {
-    MemoryBlock()
-      : Begin(0)
-    {}
+    MemoryBlock() = default;
 
     MemoryBlock(SizeValueType n)
-      : Size(n)
-    {
-      Begin = new ObjectType[n];
-    }
+      : Begin(new ObjectType[n])
+      , Size(n)
+    {}
 
     ~MemoryBlock() = default; // Purposely does *not* free memory
 
@@ -181,22 +191,23 @@ protected:
       delete[] Begin;
     }
 
-    ObjectType *  Begin;
+    ObjectType *  Begin{};
     SizeValueType Size{ 0 };
   };
 
 private:
-  GrowthStrategyType m_GrowthStrategy;
+  GrowthStrategyEnum m_GrowthStrategy{ GrowthStrategyEnum::EXPONENTIAL_GROWTH };
 
-  SizeValueType m_Size;
-  SizeValueType m_LinearGrowthSize;
+  SizeValueType m_Size{};
+  SizeValueType m_LinearGrowthSize{ 1024 };
 
   /** Pointers to objects available for borrowing. */
-  FreeListType m_FreeList;
+  FreeListType m_FreeList{};
 
   /** A list of MemoryBlocks that have been allocated. */
-  std::vector<MemoryBlock> m_Store;
+  std::vector<MemoryBlock> m_Store{};
 };
+
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

@@ -1,8 +1,12 @@
-set(DOCUMENTATION "This module contains filters that compute differential
+set(
+  DOCUMENTATION
+  "This module contains filters that compute differential
 operations in images. In particular, image gradients, gradient magnitude and
-difference of Gaussians.")
+difference of Gaussians."
+)
 
-itk_module(ITKImageGradient
+itk_module(
+  ITKImageGradient
   DEPENDS
     ITKSmoothing
     ITKImageIntensity
@@ -10,6 +14,5 @@ itk_module(ITKImageGradient
     ITKImageAdaptors
   TEST_DEPENDS
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

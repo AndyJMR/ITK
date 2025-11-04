@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,16 +20,14 @@
 
 #include "itkLineCell.h"
 #include "itkQuadrilateralCellTopology.h"
+#include "itkMakeFilled.h"
+
+#include <array>
 
 namespace itk
 {
 /** \class QuadrilateralCell
  *  \brief Represents a quadrilateral for a Mesh.
- *
- * \tparam TPixelType The type associated with a point, cell, or boundary
- * for use in storing its data.
- *
- * \tparam TCellTraits Type information of mesh containing cell.
  *
  * \ingroup MeshObjects
  * \ingroup ITKCommon
@@ -41,14 +39,15 @@ class ITK_TEMPLATE_EXPORT QuadrilateralCell
   , private QuadrilateralCellTopology
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(QuadrilateralCell);
+  ITK_DISALLOW_COPY_AND_MOVE(QuadrilateralCell);
 
   /** Standard class type aliases. */
+  /** @ITKStartGrouping */
   itkCellCommonTypedefs(QuadrilateralCell);
   itkCellInheritedTypedefs(TCellInterface);
-
-  /** Standard part of every itk Object. */
-  itkTypeMacro(QuadrilateralCell, CellInterface);
+  /** @ITKEndGrouping */
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(QuadrilateralCell);
 
   /** The type of boundary for this triangle's vertices. */
   using VertexType = VertexCell<TCellInterface>;
@@ -66,18 +65,19 @@ public:
   static constexpr unsigned int NumberOfDerivatives = 8;
 
   /** Implement the standard CellInterface. */
-  CellGeometry
+  /** @ITKStartGrouping */
+  [[nodiscard]] CellGeometryEnum
   GetType() const override
   {
-    return Superclass::QUADRILATERAL_CELL;
+    return CellGeometryEnum::QUADRILATERAL_CELL;
   }
   void
   MakeCopy(CellAutoPointer &) const override;
-
-  unsigned int
+  /** @ITKEndGrouping */
+  [[nodiscard]] unsigned int
   GetDimension() const override;
 
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfPoints() const override;
 
   CellFeatureCount
@@ -119,45 +119,36 @@ public:
 
   /** Evaluate the position inside the cell */
   bool
-  EvaluatePosition(CoordRepType *    position,
+  EvaluatePosition(CoordinateType *  x,
                    PointsContainer * points,
-                   CoordRepType *    closestPoint,
-                   CoordRepType[CellDimension],
+                   CoordinateType *  closestPoint,
+                   CoordinateType[CellDimension],
                    double *                  dist2,
                    InterpolationWeightType * weight) override;
 
   /** Visitor interface */
-  itkCellVisitMacro(Superclass::QUADRILATERAL_CELL);
+  itkCellVisitMacro(CellGeometryEnum::QUADRILATERAL_CELL);
 
   /** Constructor and destructor */
-  QuadrilateralCell()
-  {
-    for (PointIdentifier i = 0; i < Self::NumberOfPoints; i++)
-    {
-      m_PointIds[i] = NumericTraits<PointIdentifier>::max();
-    }
-  }
-
-#if defined(__GNUC__) && (__GNUC__ > 5)
+  /** @ITKStartGrouping */
+  QuadrilateralCell() = default;
   ~QuadrilateralCell() override = default;
-#else
-  ~QuadrilateralCell() override{};
-#endif
-
+  /** @ITKEndGrouping */
 protected:
   /** Store the number of points needed for a quadrilateral. */
-  PointIdentifier m_PointIds[NumberOfPoints];
+  std::array<PointIdentifier, NumberOfPoints> m_PointIds{ MakeFilled<std::array<PointIdentifier, NumberOfPoints>>(
+    NumericTraits<PointIdentifier>::max()) };
 
   void
-  InterpolationDerivs(const CoordRepType pointCoords[CellDimension], CoordRepType derivs[NumberOfDerivatives]);
+  InterpolationDerivs(const CoordinateType pointCoords[CellDimension], CoordinateType derivs[NumberOfDerivatives]);
   void
-  InterpolationFunctions(const CoordRepType      pointCoords[CellDimension],
+  InterpolationFunctions(const CoordinateType    pointCoords[CellDimension],
                          InterpolationWeightType weights[NumberOfPoints]);
   void
   EvaluateLocation(int &                     itkNotUsed(subId),
                    const PointsContainer *   points,
-                   const CoordRepType        pointCoords[PointDimension],
-                   CoordRepType              x[PointDimension],
+                   const CoordinateType      pointCoords[PointDimension],
+                   CoordinateType            x[PointDimension],
                    InterpolationWeightType * weights);
 };
 } // end namespace itk

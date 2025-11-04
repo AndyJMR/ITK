@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,10 @@
 #ifndef itkMaskNeighborhoodOperatorImageFilter_hxx
 #define itkMaskNeighborhoodOperatorImageFilter_hxx
 
-#include "itkMaskNeighborhoodOperatorImageFilter.h"
 #include "itkNeighborhoodAlgorithm.h"
 #include "itkImageRegionIterator.h"
 #include "itkConstNeighborhoodIterator.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 
 namespace itk
 {
@@ -33,6 +32,7 @@ MaskNeighborhoodOperatorImageFilter<TInputImage, TMaskImage, TOutputImage, TOper
 {
   this->ProcessObject::SetNthInput(1, const_cast<TMaskImage *>(mask));
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TInputImage, typename TMaskImage, typename TOutputImage, typename TOperatorValueType>
@@ -52,8 +52,8 @@ MaskNeighborhoodOperatorImageFilter<TInputImage, TMaskImage, TOutputImage, TOper
 
   // Superclass handled the input image, now we just need to handle
   // the mask image is any.
-  InputImagePointer inputPtr = const_cast<TInputImage *>(this->GetInput());
-  MaskImagePointer  maskPtr = const_cast<TMaskImage *>(this->GetMaskImage());
+  const InputImagePointer inputPtr = const_cast<TInputImage *>(this->GetInput());
+  const MaskImagePointer  maskPtr = const_cast<TMaskImage *>(this->GetMaskImage());
 
   if (!inputPtr || !maskPtr)
   {
@@ -62,8 +62,7 @@ MaskNeighborhoodOperatorImageFilter<TInputImage, TMaskImage, TOutputImage, TOper
 
   // get a copy of the input requested region which was set up by the
   // superclass (NeighborhoodOperatorImageFilter)
-  typename TInputImage::RegionType inputRequestedRegion;
-  inputRequestedRegion = inputPtr->GetRequestedRegion();
+  const typename TInputImage::RegionType inputRequestedRegion = inputPtr->GetRequestedRegion();
 
   // set the mask requested region to match the input requested region
   if (maskPtr->GetLargestPossibleRegion().IsInside(inputRequestedRegion))
@@ -104,7 +103,7 @@ MaskNeighborhoodOperatorImageFilter<TInputImage, TMaskImage, TOutputImage, TOper
   }
 
   // Define the inner product algorithm
-  NeighborhoodInnerProduct<InputImageType, OperatorValueType> smartInnerProduct;
+  const NeighborhoodInnerProduct<InputImageType, OperatorValueType> smartInnerProduct;
   // Break the input into a series of regions.  The first region is free
   // of boundary conditions, the rest with boundary conditions. Note,
   // we pass in the input image and the OUTPUT requested region. We are
@@ -113,29 +112,28 @@ MaskNeighborhoodOperatorImageFilter<TInputImage, TMaskImage, TOutputImage, TOper
   using BFC = NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<InputImageType>;
 
   using FaceListType = typename BFC::FaceListType;
-  BFC          faceCalculator;
-  FaceListType faceList;
+  BFC                faceCalculator;
+  const FaceListType faceList = faceCalculator(input, outputRegionForThread, this->GetOperator().GetRadius());
 
-  faceList = faceCalculator(input, outputRegionForThread, this->GetOperator().GetRadius());
+  TotalProgressReporter progress(this, output->GetRequestedRegion().GetNumberOfPixels());
 
   // Get the operator
-  OutputNeighborhoodType noperator = this->GetOperator();
+  const OutputNeighborhoodType noperator = this->GetOperator();
 
   // Process non-boundary region and each of the boundary faces.
   // These are N-d regions which border the edge of the buffer.
   ConstNeighborhoodIterator<InputImageType> bit;
-  typename FaceListType::iterator           fit;
   ImageRegionIterator<OutputImageType>      it;
   ImageRegionConstIterator<MaskImageType>   mit;
 
-  for (fit = faceList.begin(); fit != faceList.end(); ++fit)
+  for (const auto & face : faceList)
   {
-    bit = ConstNeighborhoodIterator<InputImageType>(noperator.GetRadius(), input, *fit);
+    bit = ConstNeighborhoodIterator<InputImageType>(noperator.GetRadius(), input, face);
     bit.OverrideBoundaryCondition(this->GetBoundaryCondition());
     bit.GoToBegin();
 
-    it = ImageRegionIterator<OutputImageType>(output, *fit);
-    mit = ImageRegionConstIterator<MaskImageType>(mask, *fit);
+    it = ImageRegionIterator<OutputImageType>(output, face);
+    mit = ImageRegionConstIterator<MaskImageType>(mask, face);
     while (!bit.IsAtEnd())
     {
       if (mit.Get())
@@ -151,6 +149,7 @@ MaskNeighborhoodOperatorImageFilter<TInputImage, TMaskImage, TOutputImage, TOper
       ++bit;
       ++it;
       ++mit;
+      progress.CompletedPixel();
     }
   }
 }

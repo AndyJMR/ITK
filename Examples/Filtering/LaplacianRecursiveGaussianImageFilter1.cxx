@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -64,9 +64,10 @@ main(int argc, char * argv[])
   if (argc < 4)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0]
-              << "  inputImageFile  outputImageFile  sigma [RescaledOutputImageFile] "
-              << std::endl;
+    std::cerr
+      << argv[0]
+      << "  inputImageFile  outputImageFile  sigma [RescaledOutputImageFile] "
+      << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -108,22 +109,23 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::RecursiveGaussianImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::RecursiveGaussianImageFilter<InputImageType, OutputImageType>;
   // Software Guide : EndCodeSnippet
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
 
   //  Software Guide : BeginLatex
   //
   //  This filter applies the approximation of the convolution along a single
-  //  dimension. It is therefore necessary to concatenate several of these filters
-  //  to produce smoothing in all directions.  In this example, we create a pair
-  //  of filters since we are processing a $2D$ image.  The filters are
-  //  created by invoking the \code{New()} method and assigning the result to
-  //  a \doxygen{SmartPointer}.
+  //  dimension. It is therefore necessary to concatenate several of these
+  //  filters to produce smoothing in all directions.  In this example, we
+  //  create a pair of filters since we are processing a $2D$ image.  The
+  //  filters are created by invoking the \code{New()} method and assigning
+  //  the result to a \doxygen{SmartPointer}.
   //
   //  We need two filters for computing the X component of the Laplacian and
   //  two other filters for computing the Y component.
@@ -134,18 +136,19 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  FilterType::Pointer filterX1 = FilterType::New();
-  FilterType::Pointer filterY1 = FilterType::New();
+  auto filterX1 = FilterType::New();
+  auto filterY1 = FilterType::New();
 
-  FilterType::Pointer filterX2 = FilterType::New();
-  FilterType::Pointer filterY2 = FilterType::New();
+  auto filterX2 = FilterType::New();
+  auto filterY2 = FilterType::New();
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
   //
   //  Since each one of the newly created filters has the potential to perform
   //  filtering along any dimension, we have to restrict each one to a
-  //  particular direction. This is done with the \code{SetDirection()} method.
+  //  particular direction. This is done with the \code{SetDirection()}
+  //  method.
   //
   //  \index{RecursiveGaussianImageFilter!SetDirection()}
   //
@@ -167,9 +170,9 @@ main(int argc, char * argv[])
   //  derivatives. We select one of these options by using the
   //  \code{SetOrder()} method. Note that the argument is an \code{enum} whose
   //  values can be \code{ZeroOrder}, \code{FirstOrder} and
-  //  \code{SecondOrder}. For example, to compute the $x$ partial derivative we
-  //  should select \code{FirstOrder} for $x$ and \code{ZeroOrder} for
-  //  $y$. Here we want only to smooth in $x$ and $y$, so we select
+  //  \code{SecondOrder}. For example, to compute the $x$ partial derivative
+  //  we should select \code{FirstOrder} for $x$ and \code{ZeroOrder} for $y$.
+  //  Here we want only to smooth in $x$ and $y$, so we select
   //  \code{ZeroOrder} in both directions.
   //
   //  \index{RecursiveGaussianImageFilter!SetOrder()}
@@ -177,11 +180,11 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  filterX1->SetOrder(itk::EnumGaussianOrderType::ZeroOrder);
-  filterY1->SetOrder(itk::EnumGaussianOrderType::SecondOrder);
+  filterX1->SetOrder(itk::GaussianOrderEnum::ZeroOrder);
+  filterY1->SetOrder(itk::GaussianOrderEnum::SecondOrder);
 
-  filterX2->SetOrder(itk::EnumGaussianOrderType::SecondOrder);
-  filterY2->SetOrder(itk::EnumGaussianOrderType::ZeroOrder);
+  filterX2->SetOrder(itk::GaussianOrderEnum::SecondOrder);
+  filterY2->SetOrder(itk::GaussianOrderEnum::ZeroOrder);
   // Software Guide : EndCodeSnippet
 
 
@@ -205,19 +208,20 @@ main(int argc, char * argv[])
   //          \frac{ 1 }{ \sigma^2  \sqrt{ 2 \pi } }
   //  \end{equation}
   //
-  //  The \doxygen{RecursiveGaussianImageFilter} has a boolean flag that allows
-  //  users to select between these two normalization options. Selection is
-  //  done with the method \code{SetNormalizeAcrossScale()}. Enable this flag
-  //  when analyzing an image across scale-space.  In the current example, this
-  //  setting has no impact because we are actually renormalizing the output to
-  //  the dynamic range of the reader, so we simply disable the flag.
+  //  The \doxygen{RecursiveGaussianImageFilter} has a boolean flag that
+  //  allows users to select between these two normalization options.
+  //  Selection is done with the method \code{SetNormalizeAcrossScale()}.
+  //  Enable this flag when analyzing an image across scale-space.  In the
+  //  current example, this setting has no impact because we are actually
+  //  renormalizing the output to the dynamic range of the reader, so we
+  //  simply disable the flag.
   //
   //  \index{RecursiveGaussianImageFilter!SetNormalizeAcrossScale()}
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  const bool normalizeAcrossScale = false;
+  constexpr bool normalizeAcrossScale = false;
   filterX1->SetNormalizeAcrossScale(normalizeAcrossScale);
   filterY1->SetNormalizeAcrossScale(normalizeAcrossScale);
   filterX2->SetNormalizeAcrossScale(normalizeAcrossScale);
@@ -228,14 +232,14 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  The input image can be obtained from the output of another
-  //  filter. Here, an image reader is used as the source. The image is passed to
-  //  the $x$ filter and then to the $y$ filter. The reason for keeping these
-  //  two filters separate is that it is usual in scale-space applications to
-  //  compute not only the smoothing but also combinations of derivatives at
-  //  different orders and smoothing. Some factorization is possible when
-  //  separate filters are used to generate the intermediate results. Here
-  //  this capability is less interesting, though, since we only want to smooth
-  //  the image in all directions.
+  //  filter. Here, an image reader is used as the source. The image is passed
+  //  to the $x$ filter and then to the $y$ filter. The reason for keeping
+  //  these two filters separate is that it is usual in scale-space
+  //  applications to compute not only the smoothing but also combinations of
+  //  derivatives at different orders and smoothing. Some factorization is
+  //  possible when separate filters are used to generate the intermediate
+  //  results. Here this capability is less interesting, though, since we only
+  //  want to smooth the image in all directions.
   //
   //  Software Guide : EndLatex
 
@@ -273,8 +277,8 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Finally the two components of the Laplacian should be added together. The
-  //  \doxygen{AddImageFilter} is used for this purpose.
+  //  Finally the two components of the Laplacian should be added together.
+  //  The \doxygen{AddImageFilter} is used for this purpose.
   //
   //  \index{itk::AddImageFilter!Instantiation}
   //
@@ -284,7 +288,7 @@ main(int argc, char * argv[])
   using AddFilterType =
     itk::AddImageFilter<OutputImageType, OutputImageType, OutputImageType>;
 
-  AddFilterType::Pointer addFilter = AddFilterType::New();
+  auto addFilter = AddFilterType::New();
 
   addFilter->SetInput1(filterY1->GetOutput());
   addFilter->SetInput2(filterX2->GetOutput());
@@ -303,7 +307,7 @@ main(int argc, char * argv[])
   {
     addFilter->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
@@ -326,7 +330,7 @@ main(int argc, char * argv[])
 
   using WriterType = itk::ImageFileWriter<WriteImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetInput(addFilter->GetOutput());
 
@@ -342,9 +346,9 @@ main(int argc, char * argv[])
   // \center
   // \includegraphics[width=0.44\textwidth]{LaplacianRecursiveGaussianImageFilterOutput3}
   // \includegraphics[width=0.44\textwidth]{LaplacianRecursiveGaussianImageFilterOutput5}
-  // \itkcaption[Output of the LaplacianRecursiveGaussianImageFilter.]{Effect of the
-  // LaplacianRecursiveGaussianImageFilter on a slice from a MRI proton density image
-  // of the brain.}
+  // \itkcaption[Output of the LaplacianRecursiveGaussianImageFilter.]{Effect
+  // of the LaplacianRecursiveGaussianImageFilter on a slice from a MRI proton
+  // density image of the brain.}
   // \label{fig:LaplacianRecursiveGaussianImageFilterInputOutput}
   // \end{figure}
   //
@@ -361,12 +365,12 @@ main(int argc, char * argv[])
     using RescaleFilterType =
       itk::RescaleIntensityImageFilter<OutputImageType, CharImageType>;
 
-    RescaleFilterType::Pointer rescale = RescaleFilterType::New();
+    auto rescale = RescaleFilterType::New();
     rescale->SetInput(addFilter->GetOutput());
     rescale->SetOutputMinimum(0);
     rescale->SetOutputMaximum(255);
     using CharWriterType = itk::ImageFileWriter<CharImageType>;
-    CharWriterType::Pointer charWriter = CharWriterType::New();
+    auto charWriter = CharWriterType::New();
     charWriter->SetFileName(argv[4]);
     charWriter->SetInput(rescale->GetOutput());
     charWriter->Update();

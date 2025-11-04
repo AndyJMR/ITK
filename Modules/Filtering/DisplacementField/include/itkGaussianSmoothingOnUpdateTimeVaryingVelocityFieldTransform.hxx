@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkGaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform_hxx
 #define itkGaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform_hxx
 
-#include "itkGaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform.h"
 
 #include "itkImageAlgorithm.h"
 #include "itkImageDuplicator.h"
@@ -31,8 +30,8 @@
 namespace itk
 {
 
-template <typename TParametersValueType, unsigned int NDimensions>
-GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, NDimensions>::
+template <typename TParametersValueType, unsigned int VDimension>
+GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, VDimension>::
   GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform()
   : m_GaussianSpatialSmoothingVarianceForTheUpdateField(3.0)
   , m_GaussianSpatialSmoothingVarianceForTheTotalField(0.5)
@@ -40,17 +39,18 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
   , m_GaussianTemporalSmoothingVarianceForTheTotalField(0.0)
 {}
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, NDimensions>::
-  UpdateTransformParameters(const DerivativeType & update, ScalarType factor)
+GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, VDimension>::UpdateTransformParameters(
+  const DerivativeType & update,
+  ScalarType             factor)
 {
-  TimeVaryingVelocityFieldPointer velocityField = this->GetModifiableVelocityField();
+  const TimeVaryingVelocityFieldPointer velocityField = this->GetModifiableVelocityField();
 
   const typename VelocityFieldType::RegionType & bufferedRegion = velocityField->GetBufferedRegion();
   const SizeValueType                            numberOfPixels = bufferedRegion.GetNumberOfPixels();
 
-  using ImporterType = ImportImageFilter<DisplacementVectorType, NDimensions + 1>;
+  using ImporterType = ImportImageFilter<DisplacementVectorType, VDimension + 1>;
   const bool importFilterWillReleaseMemory = false;
 
   //
@@ -70,18 +70,18 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
     auto * updateFieldPointer =
       reinterpret_cast<DisplacementVectorType *>(const_cast<DerivativeType &>(update).data_block());
 
-    typename ImporterType::Pointer importer = ImporterType::New();
+    auto importer = ImporterType::New();
     importer->SetImportPointer(updateFieldPointer, numberOfPixels, importFilterWillReleaseMemory);
     importer->SetRegion(velocityField->GetBufferedRegion());
     importer->SetOrigin(velocityField->GetOrigin());
     importer->SetSpacing(velocityField->GetSpacing());
     importer->SetDirection(velocityField->GetDirection());
 
-    TimeVaryingVelocityFieldPointer updateField = importer->GetOutput();
+    const TimeVaryingVelocityFieldPointer updateField = importer->GetOutput();
     updateField->Update();
     updateField->DisconnectPipeline();
 
-    TimeVaryingVelocityFieldPointer updateSmoothField =
+    const TimeVaryingVelocityFieldPointer updateSmoothField =
       this->GaussianSmoothTimeVaryingVelocityField(updateField,
                                                    this->m_GaussianSpatialSmoothingVarianceForTheUpdateField,
                                                    this->m_GaussianTemporalSmoothingVarianceForTheUpdateField);
@@ -110,18 +110,18 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
   {
     itkDebugMacro("Smooothing the total field.");
 
-    typename ImporterType::Pointer importer = ImporterType::New();
+    auto importer = ImporterType::New();
     importer->SetImportPointer(velocityField->GetBufferPointer(), numberOfPixels, importFilterWillReleaseMemory);
     importer->SetRegion(velocityField->GetBufferedRegion());
     importer->SetOrigin(velocityField->GetOrigin());
     importer->SetSpacing(velocityField->GetSpacing());
     importer->SetDirection(velocityField->GetDirection());
 
-    TimeVaryingVelocityFieldPointer totalField = importer->GetOutput();
+    const TimeVaryingVelocityFieldPointer totalField = importer->GetOutput();
     totalField->Update();
     totalField->DisconnectPipeline();
 
-    TimeVaryingVelocityFieldPointer totalSmoothField =
+    const TimeVaryingVelocityFieldPointer totalSmoothField =
       this->GaussianSmoothTimeVaryingVelocityField(totalField,
                                                    this->m_GaussianSpatialSmoothingVarianceForTheTotalField,
                                                    this->m_GaussianTemporalSmoothingVarianceForTheTotalField);
@@ -133,10 +133,10 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
   this->IntegrateVelocityField();
 }
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 typename GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
-                                                                    NDimensions>::TimeVaryingVelocityFieldPointer
-GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, NDimensions>::
+                                                                    VDimension>::TimeVaryingVelocityFieldPointer
+GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, VDimension>::
   GaussianSmoothTimeVaryingVelocityField(VelocityFieldType * field,
                                          ScalarType          spatialVariance,
                                          ScalarType          temporalVariance)
@@ -147,20 +147,20 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
   }
 
   using DuplicatorType = ImageDuplicator<VelocityFieldType>;
-  typename DuplicatorType::Pointer duplicator = DuplicatorType::New();
+  auto duplicator = DuplicatorType::New();
   duplicator->SetInputImage(field);
   duplicator->Update();
 
   TimeVaryingVelocityFieldPointer smoothField = duplicator->GetOutput();
 
   using SmootherType = VectorNeighborhoodOperatorImageFilter<VelocityFieldType, VelocityFieldType>;
-  typename SmootherType::Pointer smoother = SmootherType::New();
+  auto smoother = SmootherType::New();
 
-  for (unsigned int d = 0; d < TimeVaryingVelocityFieldDimension; d++)
+  for (unsigned int d = 0; d < TimeVaryingVelocityFieldDimension; ++d)
   {
-    using GaussianType = GaussianOperator<DisplacementVectorValueType, NDimensions + 1>;
+    using GaussianType = GaussianOperator<DisplacementVectorValueType, VDimension + 1>;
     GaussianType gaussian;
-    if (d < NDimensions)
+    if (d < VDimension)
     {
       gaussian.SetVariance(spatialVariance);
     }
@@ -187,14 +187,14 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
 
   // make sure boundary does not move
 
-  const DisplacementVectorType zeroVector(0.0);
+  constexpr DisplacementVectorType zeroVector{};
 
   ScalarType weight1 = 1.0;
   if (spatialVariance < 0.5)
   {
     weight1 = 1.0 - 1.0 * (spatialVariance / 0.5);
   }
-  ScalarType weight2 = 1.0 - weight1;
+  const ScalarType weight2 = 1.0 - weight1;
 
   using TimeVaryingVelocityFieldSizeType = typename VelocityFieldType::SizeType;
   using TimeVaryingVelocityFieldIndexType = typename VelocityFieldType::IndexType;
@@ -210,7 +210,7 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
     TimeVaryingVelocityFieldIndexType index = fieldIt.GetIndex();
 
     bool isOnBoundary = false;
-    for (unsigned int d = 0; d < NDimensions; d++)
+    for (unsigned int d = 0; d < VDimension; ++d)
     {
       if (index[d] == startIndex[d] || index[d] == static_cast<IndexValueType>(size[d]) - startIndex[d] - 1)
       {
@@ -231,9 +231,9 @@ GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType,
   return field;
 }
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, NDimensions>::PrintSelf(
+GaussianSmoothingOnUpdateTimeVaryingVelocityFieldTransform<TParametersValueType, VDimension>::PrintSelf(
   std::ostream & os,
   Indent         indent) const
 {

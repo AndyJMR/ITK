@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,50 +18,55 @@
 
 #include "itkMeasurementVectorTraits.h"
 
-#define itkSetGetLengthVerificationMacro(measure, type, len1, len2)                                                    \
-  itk::NumericTraits<type>::SetLength((measure), len1);                                                                \
-  if (itk::NumericTraits<type>::GetLength((measure)) != len2)                                                          \
-  {                                                                                                                    \
-    std::cerr << "Set/GetLength() failed in measure " << std::endl;                                                    \
-  }
+#define itkSetGetLengthVerificationMacro(measure, type, len1, len2) \
+  itk::NumericTraits<type>::SetLength((measure), len1);             \
+  if (itk::NumericTraits<type>::GetLength((measure)) != len2)       \
+  {                                                                 \
+    std::cerr << "Set/GetLength() failed in measure " << std::endl; \
+  }                                                                 \
+  ITK_MACROEND_NOOP_STATEMENT
 
-#define itkSetLengthExceptionMacro(measure, type, len)                                                                 \
-  try                                                                                                                  \
-  {                                                                                                                    \
-    itk::NumericTraits<type>::SetLength((measure), len);                                                               \
-    std::cerr << "Failed to get expected exception for SetLength() ";                                                  \
-    std::cerr << std::endl;                                                                                            \
-    return EXIT_FAILURE;                                                                                               \
-  }                                                                                                                    \
-  catch (itk::ExceptionObject &)                                                                                       \
-  {}
+#define itkSetLengthExceptionMacro(measure, type, len)                \
+  try                                                                 \
+  {                                                                   \
+    itk::NumericTraits<type>::SetLength((measure), len);              \
+    std::cerr << "Failed to get expected exception for SetLength() "; \
+    std::cerr << std::endl;                                           \
+    return EXIT_FAILURE;                                              \
+  }                                                                   \
+  catch (const itk::ExceptionObject &)                                \
+  {}                                                                  \
+  ITK_MACROEND_NOOP_STATEMENT
 
-#define itkAssertLengthExceptionMacro(m1, m2)                                                                          \
-  try                                                                                                                  \
-  {                                                                                                                    \
-    itk::Statistics::MeasurementVectorTraits::Assert((m1), (m2));                                                      \
-    std::cerr << "Failed to get expected exception for Assert() ";                                                     \
-    std::cerr << std::endl;                                                                                            \
-    return EXIT_FAILURE;                                                                                               \
-  }                                                                                                                    \
-  catch (itk::ExceptionObject &)                                                                                       \
-  {}
+#define itkAssertLengthExceptionMacro(m1, m2)                      \
+  try                                                              \
+  {                                                                \
+    itk::Statistics::MeasurementVectorTraits::Assert((m1), (m2));  \
+    std::cerr << "Failed to get expected exception for Assert() "; \
+    std::cerr << std::endl;                                        \
+    return EXIT_FAILURE;                                           \
+  }                                                                \
+  catch (const itk::ExceptionObject &)                             \
+  {}                                                               \
+  ITK_MACROEND_NOOP_STATEMENT
 
-#define itkAssertLengthSameValueReturn(m1, type1, m2)                                                                  \
-  if (itk::Statistics::MeasurementVectorTraits::Assert((m1), (m2)) != itk::NumericTraits<type1>::GetLength((m1)))      \
-  {                                                                                                                    \
-    std::cerr << "Failed to get expected VLenght for Assert() ";                                                       \
-    std::cerr << std::endl;                                                                                            \
-    return EXIT_FAILURE;                                                                                               \
-  }
+#define itkAssertLengthSameValueReturn(m1, type1, m2)                                                             \
+  if (itk::Statistics::MeasurementVectorTraits::Assert((m1), (m2)) != itk::NumericTraits<type1>::GetLength((m1))) \
+  {                                                                                                               \
+    std::cerr << "Failed to get expected VLength for Assert() ";                                                  \
+    std::cerr << std::endl;                                                                                       \
+    return EXIT_FAILURE;                                                                                          \
+  }                                                                                                               \
+  ITK_MACROEND_NOOP_STATEMENT
 
-#define itkAssertSameLengthTest(m1, m2)                                                                                \
-  if (itk::Statistics::MeasurementVectorTraits::Assert((m1), (m2)) != 0)                                               \
-  {                                                                                                                    \
-    std::cerr << "Failed to recognize same length in Assert() ";                                                       \
-    std::cerr << std::endl;                                                                                            \
-    return EXIT_FAILURE;                                                                                               \
-  }
+#define itkAssertSameLengthTest(m1, m2)                                  \
+  if (itk::Statistics::MeasurementVectorTraits::Assert((m1), (m2)) != 0) \
+  {                                                                      \
+    std::cerr << "Failed to recognize same length in Assert() ";         \
+    std::cerr << std::endl;                                              \
+    return EXIT_FAILURE;                                                 \
+  }                                                                      \
+  ITK_MACROEND_NOOP_STATEMENT
 
 
 int
@@ -69,7 +74,7 @@ itkMeasurementVectorTraitsTest(int, char *[])
 {
   std::cout << "MeasurementVectorTraits Test" << std::endl;
 
-  constexpr unsigned int length1 = 7;
+  constexpr unsigned int length1{ 7 };
 
   using MeasurementVectorType1 = itk::FixedArray<float, length1>;
   using MeasurementVectorType2 = itk::Array<float>;
@@ -77,7 +82,7 @@ itkMeasurementVectorTraitsTest(int, char *[])
   using MeasurementVectorType4 = std::vector<float>;
   using MeasurementVectorType5 = itk::NumericTraits<float>::MeasurementVectorType;
 
-  constexpr unsigned int length2 = 9;
+  constexpr unsigned int length2{ 9 };
 
   using MeasurementVectorType1b = itk::FixedArray<float, length2>;
   using MeasurementVectorType2b = itk::Array<float>;
@@ -163,7 +168,7 @@ itkMeasurementVectorTraitsTest(int, char *[])
   itkAssertLengthExceptionMacro(measure1, measure3b);
   itkAssertLengthExceptionMacro(measure1, measure4b);
 
-  constexpr unsigned int zeroLength = 0;
+  constexpr unsigned int zeroLength{ 0 };
 
   itkAssertLengthSameValueReturn(measure1b, MeasurementVectorType1b, zeroLength);
   itkAssertLengthSameValueReturn(measure2b, MeasurementVectorType2b, zeroLength);

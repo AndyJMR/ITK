@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,21 +18,20 @@
 #ifndef itkQuadEdgeMeshBoundaryEdgesMeshFunction_hxx
 #define itkQuadEdgeMeshBoundaryEdgesMeshFunction_hxx
 
-#include "itkQuadEdgeMeshBoundaryEdgesMeshFunction.h"
 #include "itkQuadEdgeMesh.h" // Just to mark the dependence towards this class.
 
 namespace itk
 {
 template <typename TMesh>
-typename QuadEdgeMeshBoundaryEdgesMeshFunction<TMesh>::OutputType
-QuadEdgeMeshBoundaryEdgesMeshFunction<TMesh>::Evaluate(const InputType & mesh) const
+auto
+QuadEdgeMeshBoundaryEdgesMeshFunction<TMesh>::Evaluate(const InputType & mesh) const -> OutputType
 {
   // Push on a list all the non internal edges:
   using CellsContainerConstIterator = typename MeshType::CellsContainerConstIterator;
   std::set<QEPrimal *> boundaryList;
 
-  CellsContainerConstIterator cellIterator = mesh.GetEdgeCells()->Begin();
-  CellsContainerConstIterator cellEnd = mesh.GetEdgeCells()->End();
+  CellsContainerConstIterator       cellIterator = mesh.GetEdgeCells()->Begin();
+  const CellsContainerConstIterator cellEnd = mesh.GetEdgeCells()->End();
 
   while (cellIterator != cellEnd)
   {
@@ -51,7 +50,7 @@ QuadEdgeMeshBoundaryEdgesMeshFunction<TMesh>::Evaluate(const InputType & mesh) c
   while (!boundaryList.empty())
   {
     // Pop the first edge of list and make sure it has no face
-    // on it's left [because we want to follow the boundary with
+    // on its left [because we want to follow the boundary with
     // GeometricalQuadEdge::Lnext()]:
     auto       b = boundaryList.begin();
     QEPrimal * bdryEdge = *b;
@@ -64,17 +63,17 @@ QuadEdgeMeshBoundaryEdgesMeshFunction<TMesh>::Evaluate(const InputType & mesh) c
     {
       itkWarningMacro("Entry edge has not face adjacency.");
       delete ResultList;
-      return ((OutputType) nullptr);
+      return (OutputType) nullptr;
     }
 
-    // Store this edge as representative of it's Lnext() ring i.e.
+    // Store this edge as representative of its Lnext() ring i.e.
     // representative of the boundary:
     ResultList->push_back(bdryEdge);
 
     // Follow, with Lnext(), the boundary while removing edges
     // from boundary list:
-    typename QEPrimal::IteratorGeom bIt = bdryEdge->BeginGeomLnext();
-    typename QEPrimal::IteratorGeom bEnd = bdryEdge->EndGeomLnext();
+    typename QEPrimal::IteratorGeom       bIt = bdryEdge->BeginGeomLnext();
+    const typename QEPrimal::IteratorGeom bEnd = bdryEdge->EndGeomLnext();
 
     while (bIt != bEnd)
     {

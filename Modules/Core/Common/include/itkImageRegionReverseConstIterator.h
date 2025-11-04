@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -107,60 +107,56 @@ public:
   using Self = ImageRegionReverseConstIterator;
   using Superclass = ImageReverseConstIterator<TImage>;
 
-  /** Index type alias support While this was already typdef'ed in the superclass
+  /** Index type alias support While this was already typedef'ed in the superclass
    * it needs to be redone here for this subclass to compile properly with gcc. */
-  using IndexType = typename Superclass::IndexType;
+  using typename Superclass::IndexType;
 
-  /** Size type alias support While this was already typdef'ed in the superclass
+  /** Size type alias support While this was already typedef'ed in the superclass
    * it needs to be redone here for this subclass to compile properly with gcc. */
-  using SizeType = typename Superclass::SizeType;
+  using typename Superclass::SizeType;
 
-  /** Offset type alias support While this was already typdef'ed in the superclass
+  /** Offset type alias support While this was already typedef'ed in the superclass
    * it needs to be redone here for this subclass to compile properly with gcc. */
-  using OffsetType = typename Superclass::OffsetType;
+  using typename Superclass::OffsetType;
 
   /** Region type alias support */
-  using RegionType = typename Superclass::RegionType;
+  using typename Superclass::RegionType;
 
-  /** Image type alias support While this was already typdef'ed in the superclass
+  /** Image type alias support While this was already typedef'ed in the superclass
    * it needs to be redone here for this subclass to compile properly with gcc. */
-  using ImageType = typename Superclass::ImageType;
+  using typename Superclass::ImageType;
 
   /** PixelContainer type alias support Used to refer to the container for
-   * the pixel data. While this was already typdef'ed in the superclass
+   * the pixel data. While this was already typedef'ed in the superclass
    * it needs to be redone here for this subclass to compile properly with gcc. */
-  using PixelContainer = typename Superclass::PixelContainer;
+  using typename Superclass::PixelContainer;
   using PixelContainerPointer = typename PixelContainer::Pointer;
 
   /** Internal Pixel Type */
-  using InternalPixelType = typename Superclass::InternalPixelType;
+  using typename Superclass::InternalPixelType;
 
   /** External Pixel Type */
-  using PixelType = typename Superclass::PixelType;
+  using typename Superclass::PixelType;
 
   /**  Accessor type that convert data between internal and external
    *  representations. */
-  using AccessorType = typename Superclass::AccessorType;
+  using typename Superclass::AccessorType;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImageRegionReverseConstIterator, ImageReverseConstIterator);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImageRegionReverseConstIterator);
 
   /** Default constructor. Needed since we provide a cast constructor. */
   ImageRegionReverseConstIterator()
     : Superclass()
-  {
-    m_SpanBeginOffset = 0;
-    m_SpanEndOffset = 0;
-  }
+  {}
 
-  /** Constructor establishes an iterator to walk a particular image and a
-   * particular region of that image. */
+  /** Constructor establishes an iterator to walk a particular image and a particular region of that image. Initializes
+   * the iterator at the begin of the region. */
   ImageRegionReverseConstIterator(const ImageType * ptr, const RegionType & region)
     : Superclass(ptr, region)
-  {
-    m_SpanBeginOffset = this->m_BeginOffset;
-    m_SpanEndOffset = this->m_BeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]);
-  }
+    , m_SpanBeginOffset(this->m_BeginOffset)
+    , m_SpanEndOffset(this->m_BeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]))
+  {}
 
   /** Constructor that can be used to cast from an ImageIterator to an
    * ImageRegionReverseConstIterator. Many routines return an ImageIterator
@@ -171,36 +167,36 @@ public:
    * ImageIterator to a ImageRegionReverseConstIterator. */
   ImageRegionReverseConstIterator(const ImageConstIterator<TImage> & it)
     : Superclass(it)
+    , m_SpanEndOffset(m_SpanBeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]))
   {
     IndexType ind = this->GetIndex();
 
     m_SpanBeginOffset = this->m_Offset + static_cast<OffsetValueType>(this->m_Region.GetSize()[0]) -
                         (ind[0] - this->m_Region.GetIndex()[0]);
-    m_SpanEndOffset = m_SpanBeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]);
   }
 
   /** Constructor that takes in a reverse image iterator.  This can be used
    * to cast between the various types of reverse image iterators. */
   ImageRegionReverseConstIterator(const ImageReverseConstIterator<TImage> & it)
     : Superclass(it)
+    , m_SpanEndOffset(m_SpanBeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]))
   {
     IndexType ind = this->GetIndex();
 
     m_SpanBeginOffset = this->m_Offset + static_cast<OffsetValueType>(this->m_Region.GetSize()[0]) -
                         (ind[0] - this->m_Region.GetIndex()[0]);
-    m_SpanEndOffset = m_SpanBeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]);
   }
 
   /** Constructor that takes in an image region iterator.  This can be used
    * to cast between the various types of reverse image iterators. */
   ImageRegionReverseConstIterator(const ImageRegionIterator<TImage> & it)
     : Superclass(it)
+    , m_SpanEndOffset(m_SpanBeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]))
   {
     IndexType ind = this->GetIndex();
 
     m_SpanBeginOffset = this->m_Offset + static_cast<OffsetValueType>(this->m_Region.GetSize()[0]) -
                         (ind[0] - this->m_Region.GetIndex()[0]);
-    m_SpanEndOffset = m_SpanBeginOffset - static_cast<OffsetValueType>(this->m_Region.GetSize()[0]);
   }
 
   /** Move an iterator to the beginning of the region. "Begin" for a reverse
@@ -265,21 +261,19 @@ public:
       const typename ImageConstIterator<TImage>::IndexType & startIndex = this->m_Region.GetIndex();
       const typename ImageConstIterator<TImage>::SizeType &  size = this->m_Region.GetSize();
 
-      // Deccrement along a row, then wrap at the beginning of the region row.
-      bool         done;
-      unsigned int dim;
+      // Decrement along a row, then wrap at the beginning of the region row.
 
       // Check to see if we are past the first pixel in the region
       // Note that --ind[0] moves to the previous pixel along the row.
-      done = (--ind[0] == startIndex[0] - 1);
-      for (unsigned int i = 1; done && i < this->ImageIteratorDimension; i++)
+      bool done = (--ind[0] == startIndex[0] - 1);
+      for (unsigned int i = 1; done && i < this->ImageIteratorDimension; ++i)
       {
         done = (ind[i] == startIndex[i]);
       }
 
       // if the iterator is outside the region (but not past region begin) then
       // we need to wrap around the region
-      dim = 0;
+      unsigned int dim = 0;
       if (!done)
       {
         while ((dim < this->ImageIteratorDimension - 1) && (ind[dim] < startIndex[dim]))
@@ -322,20 +316,17 @@ public:
       const typename ImageIterator<TImage>::SizeType &  size = this->m_Region.GetSize();
 
       // Increment along a row, then wrap at the end of the region row.
-      bool         done;
-      unsigned int dim;
-
       // Check to see if we are past the last pixel in the region
       // Note that ++ind[0] moves to the next pixel along the row.
-      done = (++ind[0] == startIndex[0] + static_cast<OffsetValueType>(size[0]));
-      for (unsigned int i = 1; done && i < this->ImageIteratorDimension; i++)
+      bool done = (++ind[0] == startIndex[0] + static_cast<OffsetValueType>(size[0]));
+      for (unsigned int i = 1; done && i < this->ImageIteratorDimension; ++i)
       {
         done = (ind[i] == startIndex[i] + static_cast<OffsetValueType>(size[i]) - 1);
       }
 
       // if the iterator is outside the region (but not past region end) then
       // we need to wrap around the region
-      dim = 0;
+      unsigned int dim = 0;
       if (!done)
       {
         while ((dim < this->ImageIteratorDimension - 1) &&
@@ -353,8 +344,8 @@ public:
   }
 
 protected:
-  SizeValueType m_SpanBeginOffset; // offset to last pixel in the row
-  SizeValueType m_SpanEndOffset;   // offset to one pixel before the row
+  SizeValueType m_SpanBeginOffset{}; // offset to last pixel in the row
+  SizeValueType m_SpanEndOffset{};   // offset to one pixel before the row
 };
 } // end namespace itk
 

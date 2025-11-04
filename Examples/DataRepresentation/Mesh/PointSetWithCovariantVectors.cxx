@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,9 +18,9 @@
 
 //  Software Guide : BeginLatex
 //
-//  It is common to represent geometric objects by using points on their surfaces
-//  and normals associated with those points.  This structure can be easily
-//  instantiated with the \doxygen{PointSet} class.
+//  It is common to represent geometric objects by using points on their
+//  surfaces and normals associated with those points.  This structure can be
+//  easily instantiated with the \doxygen{PointSet} class.
 //
 //  The natural class for representing normals to surfaces and
 //  gradients of functions is the \doxygen{CovariantVector}. A
@@ -59,8 +59,8 @@ main(int, char *[])
   //  The CovariantVector class is templated over the type used to
   //  represent the spatial coordinates and over the space dimension.  Since
   //  the PixelType is independent of the PointType, we are free to select any
-  //  dimension for the covariant vectors to be used as pixel type. However, we
-  //  want to illustrate here the spirit of a deformable model. It is then
+  //  dimension for the covariant vectors to be used as pixel type. However,
+  //  we want to illustrate here the spirit of a deformable model. It is then
   //  required for the vectors representing gradients to be of the same
   //  dimension as the points in space.
   //
@@ -83,7 +83,7 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using PointSetType = itk::PointSet<PixelType, Dimension>;
-  PointSetType::Pointer pointSet = PointSetType::New();
+  auto pointSet = PointSetType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -105,7 +105,7 @@ main(int, char *[])
   unsigned int     pointId = 0;
   constexpr double radius = 300.0;
 
-  for (unsigned int i = 0; i < 360; i++)
+  for (unsigned int i = 0; i < 360; ++i)
   {
     const double angle = i * std::atan(1.0) / 45.0;
     point[0] = radius * std::sin(angle);
@@ -139,8 +139,8 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using PointDataIterator = PointSetType::PointDataContainer::ConstIterator;
-  PointDataIterator pixelIterator = pointSet->GetPointData()->Begin();
-  PointDataIterator pixelEnd = pointSet->GetPointData()->End();
+  PointDataIterator       pixelIterator = pointSet->GetPointData()->Begin();
+  const PointDataIterator pixelEnd = pointSet->GetPointData()->End();
 
   using PointIterator = PointSetType::PointsContainer::Iterator;
   PointIterator pointIterator = pointSet->GetPoints()->Begin();
@@ -150,7 +150,7 @@ main(int, char *[])
   {
     point = pointIterator.Value();
     gradient = pixelIterator.Value();
-    for (unsigned int i = 0; i < Dimension; i++)
+    for (unsigned int i = 0; i < Dimension; ++i)
     {
       point[i] += gradient[i];
     }
@@ -170,9 +170,9 @@ main(int, char *[])
   //  illegal addition manually between the components of the gradient and
   //  the coordinates of the points.
   //
-  //  Note that the absence of some basic operators on the ITK geometry classes
-  //  is completely intentional with the aim of preventing the  incorrect use
-  //  of the mathematical concepts they represent.
+  //  Note that the absence of some basic operators on the ITK geometry
+  //  classes is completely intentional with the aim of preventing the
+  //  incorrect use of the mathematical concepts they represent.
   //
   //  \index{itk::CovariantVector}
   //

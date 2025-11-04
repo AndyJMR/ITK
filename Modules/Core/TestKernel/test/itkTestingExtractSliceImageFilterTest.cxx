@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,7 @@
  *=========================================================================*/
 
 #include <iostream>
+#include "itkTestingHashImageFilter.h"
 #include "itkImage.h"
 #include "itkTestingExtractSliceImageFilter.h"
 #include "itkTestingMacros.h"
@@ -26,17 +27,17 @@ itkTestingExtractSliceImageFilterTest(int, char *[])
 {
 
   using PixelType = unsigned char;
-  constexpr unsigned int InputDimension = 3;
-  constexpr unsigned int OutputDimension = 2;
+  constexpr unsigned int InputDimension{ 3 };
+  constexpr unsigned int OutputDimension{ 2 };
 
   using InputImageType = itk::Image<PixelType, InputDimension>;
   using OutputImageType = itk::Image<PixelType, OutputDimension>;
 
   using FilterType = itk::Testing::ExtractSliceImageFilter<InputImageType, OutputImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  InputImageType::Pointer inputImage = InputImageType::New();
+  auto inputImage = InputImageType::New();
 
   InputImageType::SizeType size;
   size[0] = 20;
@@ -47,7 +48,7 @@ itkTestingExtractSliceImageFilterTest(int, char *[])
   region.SetSize(size);
 
   inputImage->SetRegions(region);
-  inputImage->Allocate(true); // initialize buffer to zero
+  inputImage->AllocateInitialized();
 
   InputImageType::DirectionType direction;
   direction[0][0] = 1.0;
@@ -88,40 +89,47 @@ itkTestingExtractSliceImageFilterTest(int, char *[])
   ITK_TEST_SET_GET_VALUE(extractRegion, filter->GetExtractionRegion());
 
   FilterType::DIRECTIONCOLLAPSESTRATEGY strategy =
-    itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN;
+    itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN;
 
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_EXCEPTION(filter->Update());
 
-  ITK_TRY_EXPECT_EXCEPTION(filter->SetDirectionCollapseToStrategy(
-    itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN));
+  ITK_TRY_EXPECT_EXCEPTION(
+    filter->SetDirectionCollapseToStrategy(itk::Testing::ExtractSliceImageFilterEnums::
+                                             TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN));
 
   filter->SetDirectionCollapseToIdentity();
-  strategy = itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY;
+  strategy = itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+    DIRECTIONCOLLAPSETOIDENTITY;
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
   filter->SetDirectionCollapseToGuess();
-  strategy = itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS;
+  strategy =
+    itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS;
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
   filter->SetDirectionCollapseToSubmatrix();
-  strategy = itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX;
+  strategy = itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+    DIRECTIONCOLLAPSETOSUBMATRIX;
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
-  strategy = itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY;
+  strategy = itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+    DIRECTIONCOLLAPSETOIDENTITY;
   filter->SetDirectionCollapseToStrategy(strategy);
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
-  strategy = itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS;
+  strategy =
+    itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS;
   filter->SetDirectionCollapseToStrategy(strategy);
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
-  strategy = itk::Testing::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX;
+  strategy = itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+    DIRECTIONCOLLAPSETOSUBMATRIX;
   filter->SetDirectionCollapseToStrategy(strategy);
   ITK_TEST_SET_GET_VALUE(strategy, filter->GetDirectionCollapseToStrategy());
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
@@ -130,10 +138,36 @@ itkTestingExtractSliceImageFilterTest(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;
+  }
+
+  // Test streaming enumeration for HashImageFilterEnums::HashFunction elements
+  const std::set<itk::Testing::HashImageFilterEnums::HashFunction> allHashFunction{
+    itk::Testing::HashImageFilterEnums::HashFunction::MD5
+  };
+  for (const auto & ee : allHashFunction)
+  {
+    std::cout << "STREAMED ENUM VALUE HashImageFilterEnums::HashFunction: " << ee << std::endl;
+  }
+
+  // Test streaming enumeration for ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy elements
+  const std::set<itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy>
+    allTestExtractSliceImageFilterCollapseStrategy{
+      itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+        DIRECTIONCOLLAPSETOUNKOWN,
+      itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+        DIRECTIONCOLLAPSETOIDENTITY,
+      itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::
+        DIRECTIONCOLLAPSETOSUBMATRIX,
+      itk::Testing::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS
+    };
+  for (const auto & ee : allTestExtractSliceImageFilterCollapseStrategy)
+  {
+    std::cout << "STREAMED ENUM VALUE ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy: " << ee
+              << std::endl;
   }
 
   // Exercise PrintSelf()

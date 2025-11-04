@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,15 +26,15 @@ int
 itkIterativeInverseDisplacementFieldImageFilterTest(int argc, char * argv[])
 {
 
-  if (argc < 2)
+  if (argc < 4)
   {
     std::cerr << "Missing Parameters " << std::endl;
     std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
-    std::cerr << " outputImage" << std::endl;
+    std::cerr << " outputImage numberOfIterations stopValue" << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using VectorComponentType = float;
 
   using VectorType = itk::Vector<VectorComponentType, Dimension>;
@@ -43,35 +43,34 @@ itkIterativeInverseDisplacementFieldImageFilterTest(int argc, char * argv[])
 
   using FilterType = itk::IterativeInverseDisplacementFieldImageFilter<DisplacementFieldType, DisplacementFieldType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  itk::SimpleFilterWatcher watcher(filter);
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, IterativeInverseDisplacementFieldImageFilter, ImageToImageFilter);
+
+
+  const itk::SimpleFilterWatcher watcher(filter);
+
+  auto numberOfIterations = static_cast<unsigned int>(std::stoi(argv[2]));
+  filter->SetNumberOfIterations(numberOfIterations);
+  ITK_TEST_SET_GET_VALUE(numberOfIterations, filter->GetNumberOfIterations());
+
+  auto stopValue = std::stod(argv[3]);
+  filter->SetStopValue(stopValue);
+  ITK_TEST_SET_GET_VALUE(stopValue, filter->GetStopValue());
+
 
   // Creating an input displacement field
-  DisplacementFieldType::Pointer field = DisplacementFieldType::New();
+  auto field = DisplacementFieldType::New();
 
-  DisplacementFieldType::SpacingType spacing;
-  spacing.Fill(1.0);
-
-  DisplacementFieldType::PointType origin;
-  origin.Fill(0.0);
-
-  DisplacementFieldType::RegionType region;
-  DisplacementFieldType::SizeType   size;
-  DisplacementFieldType::IndexType  start;
-
+  DisplacementFieldType::SizeType size;
   size[0] = 128;
   size[1] = 128;
 
+  DisplacementFieldType::IndexType start;
   start[0] = 0;
   start[1] = 0;
 
-  region.SetSize(size);
-  region.SetIndex(start);
-
-
-  field->SetOrigin(origin);
-  field->SetSpacing(spacing);
+  const DisplacementFieldType::RegionType region{ start, size };
   field->SetRegions(region);
   field->Allocate();
 
@@ -109,7 +108,7 @@ itkIterativeInverseDisplacementFieldImageFilterTest(int argc, char * argv[])
   {
     filter->UpdateLargestPossibleRegion();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown " << std::endl;
     std::cerr << excp << std::endl;
@@ -119,7 +118,7 @@ itkIterativeInverseDisplacementFieldImageFilterTest(int argc, char * argv[])
   // Write an image for regression testing
   using WriterType = itk::ImageFileWriter<DisplacementFieldType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetInput(filter->GetOutput());
   writer->SetFileName(argv[1]);
@@ -128,7 +127,7 @@ itkIterativeInverseDisplacementFieldImageFilterTest(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown by writer" << std::endl;
     std::cerr << excp << std::endl;

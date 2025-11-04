@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,8 @@ namespace itk
 {
 namespace Accessor
 {
-/** \class ComplexToRealPixelAccessor
+/**
+ * \class ComplexToRealPixelAccessor
  * \brief Give access to the Real part of a std::complex<> value.
  *
  * ComplexToRealPixelAccessor is templated over an internal type and an
@@ -63,7 +64,8 @@ public:
 };
 } // end namespace Accessor
 
-/** \class ComplexToRealImageAdaptor
+/**
+ * \class ComplexToRealImageAdaptor
  * \brief Presents a complex image as being composed of real() part of
  *        its pixels.
  *
@@ -78,7 +80,7 @@ class ComplexToRealImageAdaptor
   : public ImageAdaptor<TImage, Accessor::ComplexToRealPixelAccessor<typename TImage::PixelType, TOutputPixelType>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ComplexToRealImageAdaptor);
+  ITK_DISALLOW_COPY_AND_MOVE(ComplexToRealImageAdaptor);
 
   /** Standard class type aliases. */
   using Self = ComplexToRealImageAdaptor;
@@ -91,8 +93,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ComplexToRealImageAdaptor, ImageAdaptor);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ComplexToRealImageAdaptor);
 
 protected:
   ComplexToRealImageAdaptor() = default;

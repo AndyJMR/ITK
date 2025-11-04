@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,36 +18,35 @@
 #ifndef itkQuadEdgeMeshEulerOperatorSplitVertexFunction_hxx
 #define itkQuadEdgeMeshEulerOperatorSplitVertexFunction_hxx
 
-#include "itkQuadEdgeMeshEulerOperatorSplitVertexFunction.h"
 
 namespace itk
 {
 template <typename TMesh, typename TQEType>
-typename QuadEdgeMeshEulerOperatorSplitVertexFunction<TMesh, TQEType>::OutputType
-QuadEdgeMeshEulerOperatorSplitVertexFunction<TMesh, TQEType>::Evaluate(QEType * h, QEType * g)
+auto
+QuadEdgeMeshEulerOperatorSplitVertexFunction<TMesh, TQEType>::Evaluate(QEType * h, QEType * g) -> OutputType
 {
   if (!this->m_Mesh)
   {
     itkDebugMacro("No mesh present.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if ((h == (QEType *)nullptr) || (g == (QEType *)nullptr))
   {
     itkDebugMacro("One or more argument(s) is(are) null.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if (h == g)
   {
     itkDebugMacro("The two half-edges are the same. No antenna allowed.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if (h->GetDestination() != g->GetDestination())
   {
     itkDebugMacro("The two half-edges must be incident to the same vertex.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   // delete the faces
@@ -65,7 +64,7 @@ QuadEdgeMeshEulerOperatorSplitVertexFunction<TMesh, TQEType>::Evaluate(QEType * 
   this->m_Mesh->AddFace(g->GetSym());
   this->m_Mesh->Modified();
 
-  return (ReturnedEdge);
+  return ReturnedEdge;
 }
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,57 +19,43 @@
 #define itkMatchCardinalityImageToImageMetric_hxx
 
 #include "itkMath.h"
-#include "itkMatchCardinalityImageToImageMetric.h"
 #include "itkImageRegionConstIteratorWithIndex.h"
+#include "itkPrintHelper.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedImage, typename TMovingImage>
 MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::MatchCardinalityImageToImageMetric()
 {
-  itkDebugMacro("Constructor");
-
   this->SetComputeGradient(false); // don't use the default gradients
-  m_MeasureMatches = true;         // default to measure percentage of pixel
-                                   // matches
-
-  m_Threader = MultiThreaderBase::New();
 }
 
-/*
- * Get the match Measure
- */
 template <typename TFixedImage, typename TMovingImage>
-typename MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::MeasureType
+auto
 MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::GetValue(
-  const TransformParametersType & parameters) const
+  const TransformParametersType & parameters) const -> MeasureType
 {
   return const_cast<Self *>(this)->GetNonconstValue(parameters);
 }
 
-/**
- * Get the match Measure (non const version. spawns threads).
- */
 template <typename TFixedImage, typename TMovingImage>
-typename MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::MeasureType
+auto
 MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::GetNonconstValue(
-  const TransformParametersType & parameters)
+  const TransformParametersType & parameters) -> MeasureType
 {
   itkDebugMacro("GetValue( " << parameters << " ) ");
 
-  FixedImageConstPointer fixedImage = this->m_FixedImage;
+  const FixedImageConstPointer fixedImage = this->m_FixedImage;
   if (!fixedImage)
   {
-    itkExceptionMacro(<< "Fixed image has not been assigned");
+    itkExceptionStringMacro("Fixed image has not been assigned");
   }
 
   // Initialize some variables before spawning threads
   //
   //
-  MeasureType measure = NumericTraits<MeasureType>::ZeroValue();
+  MeasureType measure{};
   this->m_NumberOfPixelsCounted = 0;
 
   m_ThreadMatches.clear();
@@ -77,14 +63,14 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::GetNonconstValue(
   m_ThreadMatches.resize(this->GetNumberOfWorkUnits());
   m_ThreadCounts.resize(this->GetNumberOfWorkUnits());
 
-  typename std::vector<MeasureType>::iterator mIt;
-  std::vector<SizeValueType>::iterator        cIt;
-  for (mIt = m_ThreadMatches.begin(), cIt = m_ThreadCounts.begin(); mIt != m_ThreadMatches.end(); ++mIt, ++cIt)
   {
-    *mIt = NumericTraits<MeasureType>::ZeroValue();
-    *cIt = 0;
+    auto mIt = m_ThreadMatches.begin();
+    for (auto cIt = m_ThreadCounts.begin(); mIt != m_ThreadMatches.end(); ++mIt, ++cIt)
+    {
+      *mIt = MeasureType{};
+      *cIt = 0;
+    }
   }
-
   // store the parameters in the transform so all threads can access them
   this->SetTransformParameters(parameters);
 
@@ -95,25 +81,22 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::GetNonconstValue(
   str.Metric = this;
 
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->ThreaderCallback, &str);
-
-  // multithread the execution
-  //
-  //
-  this->GetMultiThreader()->SingleMethodExecute();
+  this->GetMultiThreader()->SetSingleMethodAndExecute(this->ThreaderCallback, &str);
 
   // Collect the contribution to the metric for each thread
   //
   //
-  for (mIt = m_ThreadMatches.begin(), cIt = m_ThreadCounts.begin(); mIt != m_ThreadMatches.end(); ++mIt, ++cIt)
   {
-    measure += *mIt;
-    this->m_NumberOfPixelsCounted += *cIt;
+    auto mIt = m_ThreadMatches.begin();
+    for (auto cIt = m_ThreadCounts.begin(); mIt != m_ThreadMatches.end(); ++mIt, ++cIt)
+    {
+      measure += *mIt;
+      this->m_NumberOfPixelsCounted += *cIt;
+    }
   }
-
   if (!this->m_NumberOfPixelsCounted)
   {
-    itkExceptionMacro(<< "All the points mapped to outside of the moving image");
+    itkExceptionStringMacro("All the points mapped to outside of the moving image");
   }
   else
   {
@@ -129,23 +112,21 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::ThreadedGetValue(
   const FixedImageRegionType & regionForThread,
   ThreadIdType                 threadId)
 {
-  FixedImageConstPointer fixedImage = this->GetFixedImage();
+  const FixedImageConstPointer fixedImage = this->GetFixedImage();
 
   if (!fixedImage)
   {
-    itkExceptionMacro(<< "Fixed image has not been assigned");
+    itkExceptionStringMacro("Fixed image has not been assigned");
   }
 
   using FixedIteratorType = ImageRegionConstIteratorWithIndex<FixedImageType>;
-  typename FixedImageType::IndexType index;
-  FixedIteratorType                  ti(fixedImage, regionForThread);
+  FixedIteratorType ti(fixedImage, regionForThread);
 
-  MeasureType   threadMeasure = NumericTraits<MeasureType>::ZeroValue();
+  MeasureType   threadMeasure{};
   SizeValueType threadNumberOfPixelsCounted = 0;
-
   while (!ti.IsAtEnd())
   {
-    index = ti.GetIndex();
+    const typename FixedImageType::IndexType index = ti.GetIndex();
 
     typename Superclass::InputPointType inputPoint;
     fixedImage->TransformIndexToPhysicalPoint(index, inputPoint);
@@ -156,7 +137,7 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::ThreadedGetValue(
       continue;
     }
 
-    typename Superclass::OutputPointType transformedPoint = this->GetTransform()->TransformPoint(inputPoint);
+    const typename Superclass::OutputPointType transformedPoint = this->GetTransform()->TransformPoint(inputPoint);
 
     if (this->GetMovingImageMask() && !this->GetMovingImageMask()->IsInsideInWorldSpace(transformedPoint))
     {
@@ -168,10 +149,9 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::ThreadedGetValue(
     {
       const RealType movingValue = this->GetInterpolator()->Evaluate(transformedPoint);
       const RealType fixedValue = ti.Get();
-      RealType       diff;
+      ++threadNumberOfPixelsCounted;
 
-      threadNumberOfPixelsCounted++;
-
+      RealType diff;
       if (m_MeasureMatches)
       {
         diff = Math::AlmostEquals(movingValue, fixedValue); // count matches
@@ -190,7 +170,6 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::ThreadedGetValue(
   m_ThreadCounts[threadId] = threadNumberOfPixelsCounted;
 }
 
-//----------------------------------------------------------------------------
 template <typename TFixedImage, typename TMovingImage>
 ThreadIdType
 MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::SplitFixedRegion(ThreadIdType           i,
@@ -200,17 +179,13 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::SplitFixedRegion(
   // Get the output pointer
   const typename FixedImageRegionType::SizeType & fixedRegionSize = this->GetFixedImageRegion().GetSize();
 
-  int                                      splitAxis;
-  typename FixedImageRegionType::IndexType splitIndex;
-  typename FixedImageRegionType::SizeType  splitSize;
-
   // Initialize the splitRegion to the output requested region
   splitRegion = this->GetFixedImageRegion();
-  splitIndex = splitRegion.GetIndex();
-  splitSize = splitRegion.GetSize();
+  typename FixedImageRegionType::IndexType splitIndex = splitRegion.GetIndex();
+  typename FixedImageRegionType::SizeType  splitSize = splitRegion.GetSize();
 
   // split on the outermost dimension available
-  splitAxis = this->GetFixedImage()->GetImageDimension() - 1;
+  int splitAxis = this->GetFixedImage()->GetImageDimension() - 1;
   while (fixedRegionSize[splitAxis] == 1)
   {
     --splitAxis;
@@ -222,9 +197,9 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::SplitFixedRegion(
   }
 
   // determine the actual number of pieces that will be generated
-  typename FixedImageRegionType::SizeType::SizeValueType range = fixedRegionSize[splitAxis];
-  auto                                                   valuesPerThread = Math::Ceil<int>(range / (double)num);
-  ThreadIdType maxThreadIdUsed = Math::Ceil<int>(range / (double)valuesPerThread) - 1;
+  const typename FixedImageRegionType::SizeType::SizeValueType range = fixedRegionSize[splitAxis];
+  auto               valuesPerThread = Math::Ceil<int>(range / static_cast<double>(num));
+  const ThreadIdType maxThreadIdUsed = Math::Ceil<int>(range / static_cast<double>(valuesPerThread)) - 1;
 
   // Split the region
   if (i < maxThreadIdUsed)
@@ -240,41 +215,34 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::SplitFixedRegion(
   }
 
   // set the split region ivars
-  splitRegion.SetIndex(splitIndex);
-  splitRegion.SetSize(splitSize);
+  splitRegion = { splitIndex, splitSize };
 
   itkDebugMacro("  Split Piece: " << splitRegion);
 
   return maxThreadIdUsed + 1;
 }
 
-// Callback routine used by the threading library. This routine just calls
-// the ThreadedGenerateData method after setting the correct region for this
-// thread.
 template <typename TFixedImage, typename TMovingImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::ThreaderCallback(void * arg)
 {
-  ThreadStruct * str;
-  ThreadIdType   total, threadId, threadCount;
+  const ThreadIdType workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const ThreadIdType workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
-
-  str = (ThreadStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  auto * str = (ThreadStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // execute the actual method with appropriate computation region
   // first find out how many pieces extent can be split into.
   FixedImageRegionType splitRegion;
-  total = str->Metric->SplitFixedRegion(threadId, threadCount, splitRegion);
+  const ThreadIdType   total = str->Metric->SplitFixedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
-    str->Metric->ThreadedGetValue(splitRegion, threadId);
+    str->Metric->ThreadedGetValue(splitRegion, workUnitID);
   }
   // else
   //   {
-  //   otherwise don't use this thread. Sometimes the threads dont
+  //   otherwise don't use this thread. Sometimes the threads don't
   //   break up very well and it is just as efficient to leave a
   //   few threads idle.
   //   }
@@ -282,15 +250,20 @@ MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::ThreaderCallback(
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
 }
 
-/**
- * PrintSelf
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 MatchCardinalityImageToImageMetric<TFixedImage, TMovingImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
-  os << indent << "MeasureMatches: " << (m_MeasureMatches ? "On" : "Off") << std::endl;
+
+  itkPrintSelfBooleanMacro(MeasureMatches);
+
+  os << indent << "ThreadMatches: " << m_ThreadMatches << std::endl;
+  os << indent << "ThreadCounts: " << m_ThreadCounts << std::endl;
+
+  itkPrintSelfObjectMacro(Threader);
 }
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -88,17 +88,17 @@ public:
     {
       return;
     }
-    std::cout << "Current optimizer iteration: " << optimizer->GetCurrentIteration() << "\n";
-    std::cout << "Current optimizer value:     " << optimizer->GetCurrentMetricValue() << "\n";
+    std::cout << "Current optimizer iteration: " << optimizer->GetCurrentIteration() << '\n';
+    std::cout << "Current optimizer value:     " << optimizer->GetCurrentMetricValue() << '\n';
 
-    std::string        ext = itksys::SystemTools::GetFilenameExtension(this->m_OutputFileNameBase);
-    std::string        name = itksys::SystemTools::GetFilenameWithoutExtension(this->m_OutputFileNameBase);
-    std::string        path = itksys::SystemTools::GetFilenamePath(this->m_OutputFileNameBase);
+    const std::string  ext = itksys::SystemTools::GetFilenameExtension(this->m_OutputFileNameBase);
+    const std::string  name = itksys::SystemTools::GetFilenameWithoutExtension(this->m_OutputFileNameBase);
+    const std::string  path = itksys::SystemTools::GetFilenamePath(this->m_OutputFileNameBase);
     std::ostringstream ostrm;
     ostrm << name << "_jointpdf_" << this->m_Count << ext;
     std::cout << "Writing joint pdf to:        " << ostrm.str() << std::endl;
     ostrm.str("");
-    ostrm << path << "/" << name << "_jointpdf_" << this->m_Count << ext;
+    ostrm << path << '/' << name << "_jointpdf_" << this->m_Count << ext;
     this->m_Writer->SetFileName(ostrm.str());
 
     using JointPDFType = typename MIMetricType::JointPDFType;
@@ -122,10 +122,8 @@ public:
 protected:
   JointPDFStatus()
     : m_MIMetric(nullptr)
-
-  {
-    this->m_Writer = WriterType::New();
-  }
+    , m_Writer(WriterType::New())
+  {}
 
 private:
   const MIMetricType * m_MIMetric;
@@ -156,6 +154,7 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   std::cout << argc << std::endl;
   unsigned int numberOfIterations = 10;
   unsigned int numberOfDisplacementIterations = 10;
+  bool         useScalesEstimator = true;
   if (argc >= 5)
   {
     numberOfIterations = std::stoi(argv[4]);
@@ -164,10 +163,14 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   {
     numberOfDisplacementIterations = std::stoi(argv[5]);
   }
+  if (argc >= 7)
+  {
+    useScalesEstimator = std::stoi(argv[6]);
+  }
   std::cout << " iterations " << numberOfIterations << " displacementIterations " << numberOfDisplacementIterations
             << std::endl;
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using PixelType = double; // I assume png is unsigned short
 
   using FixedImageType = itk::Image<PixelType, Dimension>;
@@ -176,39 +179,39 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
 
   // get the images
   fixedImageReader->Update();
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
   movingImageReader->Update();
-  MovingImageType::Pointer movingImage = movingImageReader->GetOutput();
+  const MovingImageType::Pointer movingImage = movingImageReader->GetOutput();
 
   /** define a resample filter that will ultimately be used to deform the image */
   using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
 
   /** create a composite transform holder for other transforms  */
   using CompositeType = itk::CompositeTransform<double, Dimension>;
 
-  CompositeType::Pointer compositeTransform = CompositeType::New();
+  auto compositeTransform = CompositeType::New();
 
   // create an affine transform
   using AffineTransformType = itk::AffineTransform<double, Dimension>;
-  AffineTransformType::Pointer affineTransform = AffineTransformType::New();
+  auto affineTransform = AffineTransformType::New();
   affineTransform->SetIdentity();
   std::cout << " affineTransform params prior to optimization " << affineTransform->GetParameters() << std::endl;
 
   using DisplacementTransformType = itk::GaussianSmoothingOnUpdateDisplacementFieldTransform<double, Dimension>;
-  DisplacementTransformType::Pointer displacementTransform = DisplacementTransformType::New();
+  auto displacementTransform = DisplacementTransformType::New();
 
   using DisplacementFieldType = DisplacementTransformType::DisplacementFieldType;
-  DisplacementFieldType::Pointer field = DisplacementFieldType::New();
+  auto field = DisplacementFieldType::New();
 
   // set the field to be the same as the fixed image region, which will
   // act by default as the virtual domain in this example.
@@ -218,8 +221,7 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   std::cout << "fixedImage->GetLargestPossibleRegion(): " << fixedImage->GetLargestPossibleRegion() << std::endl;
   field->Allocate();
   // Fill it with 0's
-  DisplacementTransformType::OutputVectorType zeroVector;
-  zeroVector.Fill(0);
+  constexpr DisplacementTransformType::OutputVectorType zeroVector{};
   field->FillBuffer(zeroVector);
   // Assign to transform
   displacementTransform->SetDisplacementField(field);
@@ -228,18 +230,19 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
 
   // identity transform for fixed image
   using IdentityTransformType = itk::IdentityTransform<double, Dimension>;
-  IdentityTransformType::Pointer identityTransform = IdentityTransformType::New();
+  auto identityTransform = IdentityTransformType::New();
   identityTransform->SetIdentity();
 
   // The metric
   using MetricType = itk::JointHistogramMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType>;
   using PointSetType = MetricType::FixedSampledPointSetType;
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
   metric->SetNumberOfHistogramBins(20);
 
   using PointType = PointSetType::PointType;
-  PointSetType::Pointer                             pset(PointSetType::New());
-  unsigned long                                     ind = 0, ct = 0;
+  const PointSetType::Pointer                       pset(PointSetType::New());
+  unsigned long                                     ind = 0;
+  unsigned long                                     ct = 0;
   itk::ImageRegionIteratorWithIndex<FixedImageType> It(fixedImage, fixedImage->GetLargestPossibleRegion());
   for (It.GoToBegin(); !It.IsAtEnd(); ++It)
   {
@@ -272,21 +275,21 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   metric->SetMovingImage(movingImage);
   metric->SetFixedTransform(identityTransform);
   metric->SetMovingTransform(affineTransform);
-  const bool gaussian = false;
+  constexpr bool gaussian{ false };
   metric->SetUseMovingImageGradientFilter(gaussian);
   metric->SetUseFixedImageGradientFilter(gaussian);
   metric->Initialize();
 
   using RegistrationParameterScalesFromShiftType = itk::RegistrationParameterScalesFromPhysicalShift<MetricType>;
-  RegistrationParameterScalesFromShiftType::Pointer shiftScaleEstimator =
+  const RegistrationParameterScalesFromShiftType::Pointer shiftScaleEstimator =
     RegistrationParameterScalesFromShiftType::New();
   shiftScaleEstimator->SetMetric(metric);
 
   std::cout << "First do an affine registration " << std::endl;
   using OptimizerType = itk::GradientDescentOptimizerv4;
-  OptimizerType::Pointer optimizer = OptimizerType::New();
+  auto optimizer = OptimizerType::New();
   using JointPDFStatusType = JointPDFStatus<OptimizerType, MetricType>;
-  JointPDFStatusType::Pointer jointPDFStatus = JointPDFStatusType::New();
+  auto jointPDFStatus = JointPDFStatusType::New();
   jointPDFStatus->SetOutputFileNameBase(argv[3]);
   jointPDFStatus->SetMIMetric(metric);
   // optimizer->AddObserver( itk::IterationEvent(), jointPDFStatus );
@@ -295,7 +298,7 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   optimizer->SetScalesEstimator(shiftScaleEstimator);
   optimizer->StartOptimization();
 
-  std::cout << "Number of threads: metric: " << metric->GetNumberOfWorkUnitsUsed()
+  std::cout << "Number of work units: metric: " << metric->GetNumberOfWorkUnitsUsed()
             << " optimizer: " << optimizer->GetNumberOfWorkUnits() << std::endl;
   std::cout << "GetNumberOfSkippedFixedSampledPoints: " << metric->GetNumberOfSkippedFixedSampledPoints() << std::endl;
 
@@ -313,7 +316,7 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   RegistrationParameterScalesFromShiftType::ScalesType displacementScales(
     displacementTransform->GetNumberOfLocalParameters());
   displacementScales.Fill(1);
-  if (false)
+  if (!useScalesEstimator)
   {
     optimizer->SetScales(displacementScales);
   }
@@ -327,7 +330,7 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   {
     optimizer->StartOptimization();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception thrown ! " << std::endl;
     std::cout << "An error occurred during deformation Optimization:" << std::endl;
@@ -354,12 +357,12 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
 
   // write out the displacement field
   using DisplacementWriterType = itk::ImageFileWriter<DisplacementFieldType>;
-  DisplacementWriterType::Pointer displacementwriter = DisplacementWriterType::New();
-  std::string                     outfilename(argv[3]);
-  std::string                     ext = itksys::SystemTools::GetFilenameExtension(outfilename);
-  std::string                     name = itksys::SystemTools::GetFilenameWithoutExtension(outfilename);
-  std::string                     path = itksys::SystemTools::GetFilenamePath(outfilename);
-  std::string                     defout = path + std::string("/") + name + std::string("_def") + ext;
+  auto              displacementwriter = DisplacementWriterType::New();
+  const std::string outfilename(argv[3]);
+  const std::string ext = itksys::SystemTools::GetFilenameExtension(outfilename);
+  const std::string name = itksys::SystemTools::GetFilenameWithoutExtension(outfilename);
+  const std::string path = itksys::SystemTools::GetFilenamePath(outfilename);
+  const std::string defout = path + std::string("/") + name + std::string("_def") + ext;
   displacementwriter->SetFileName(defout.c_str());
   displacementwriter->SetInput(displacementTransform->GetDisplacementField());
   displacementwriter->Update();
@@ -369,8 +372,8 @@ itkJointHistogramMutualInformationImageToImageRegistrationTest(int argc, char * 
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
   using CastFilterType = itk::CastImageFilter<MovingImageType, OutputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
   writer->SetFileName(argv[3]);
   caster->SetInput(resample->GetOutput());
   writer->SetInput(caster->GetOutput());

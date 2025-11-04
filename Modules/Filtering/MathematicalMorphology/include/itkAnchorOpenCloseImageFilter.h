@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -51,7 +51,7 @@ template <typename TImage, typename TKernel, typename TCompare1, typename TCompa
 class ITK_TEMPLATE_EXPORT AnchorOpenCloseImageFilter : public KernelImageFilter<TImage, TImage, TKernel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(AnchorOpenCloseImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(AnchorOpenCloseImageFilter);
 
   /** Standard class type aliases. */
   using Self = AnchorOpenCloseImageFilter;
@@ -77,8 +77,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(AnchorOpenCloseImageFilter, KernelImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(AnchorOpenCloseImageFilter);
 
 protected:
   AnchorOpenCloseImageFilter();
@@ -91,8 +91,8 @@ protected:
   DynamicThreadedGenerateData(const InputImageRegionType & outputRegionForThread) override;
 
 
-  InputImagePixelType m_Boundary1;
-  InputImagePixelType m_Boundary2;
+  InputImagePixelType m_Boundary1{};
+  InputImagePixelType m_Boundary2{};
 
 private:
   using BresType = BresenhamLine<Self::InputImageDimension>;

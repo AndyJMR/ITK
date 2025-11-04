@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains classes that provide an
-interface between ITK and VTK.")
+set(
+  DOCUMENTATION
+  "This module contains classes that provide an
+interface between ITK and VTK."
+)
 
-itk_module(ITKVtkGlue
+itk_module(
+  ITKVtkGlue
   ENABLE_SHARED
   DEPENDS
     ITKCommon
@@ -15,8 +19,8 @@ itk_module(ITKVtkGlue
     ITKLabelMap
     ITKImageFusion
   EXCLUDE_FROM_DEFAULT
-  DESCRIPTION
-    "${DOCUMENTATION}")
+  DESCRIPTION "${DOCUMENTATION}"
+)
 
 # extra test dependency on Smoothing is introduced by itkVtkMedianImagefilterTest.
 # extra test dependency on ImageCompose is introduced by QuickViewTest.

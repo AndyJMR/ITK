@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,27 +34,27 @@
 namespace
 {
 
-template <typename TCoordRepType, unsigned int NDimensions>
-class NonlinearAffineTransform : public itk::AffineTransform<TCoordRepType, NDimensions>
+template <typename TCoordinateType, unsigned int VDimension>
+class NonlinearAffineTransform : public itk::AffineTransform<TCoordinateType, VDimension>
 {
 public:
   /** Standard class type aliases.   */
   using Self = NonlinearAffineTransform;
-  using Superclass = itk::AffineTransform<TCoordRepType, NDimensions>;
+  using Superclass = itk::AffineTransform<TCoordinateType, VDimension>;
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
   /** New macro for creation of through a smart pointer. */
   itkSimpleNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(NonlinearAffineTransform, AffineTransform);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(NonlinearAffineTransform);
 
   /** Override this so not linear. See test below. */
-  typename itk::TransformBaseTemplate<TCoordRepType>::TransformCategoryType
+  typename itk::TransformBaseTemplate<TCoordinateType>::TransformCategoryEnum
   GetTransformCategory() const override
   {
-    return itk::TransformBaseTemplate<TCoordRepType>::TransformCategoryType::UnknownTransformCategory;
+    return itk::TransformBaseTemplate<TCoordinateType>::TransformCategoryEnum::UnknownTransformCategory;
   }
 };
 } // namespace
@@ -64,37 +64,35 @@ itkResampleImageTest2Streaming(int argc, char * argv[])
 {
   if (argc < 7)
   {
-    std::cerr << "Missing arguments ! " << std::endl;
-    std::cerr << "Usage : " << std::endl;
-    std::cerr << argv[0] << "inputImage referenceImage "
-              << "resampledImageLinear resampledImageNonLinear "
-              << "resampledImageLinearNearestExtrapolate"
-              << "resampledImageNonLinearNearestExtrapolate";
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << "inputImage referenceImage resampledImageLinear resampledImageNonLinear "
+                 "resampledImageLinearNearestExtrapolate resampledImageNonLinearNearestExtrapolate";
     std::cerr << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int NDimensions = 2;
+  constexpr unsigned int VDimension{ 2 };
 
   using PixelType = unsigned char;
-  using ImageType = itk::Image<PixelType, NDimensions>;
-  using CoordRepType = double;
+  using ImageType = itk::Image<PixelType, VDimension>;
+  using CoordinateType = double;
 
-  using AffineTransformType = itk::AffineTransform<CoordRepType, NDimensions>;
-  using NonlinearAffineTransformType = NonlinearAffineTransform<CoordRepType, NDimensions>;
-  using InterpolatorType = itk::LinearInterpolateImageFunction<ImageType, CoordRepType>;
-  using ExtrapolatorType = itk::NearestNeighborExtrapolateImageFunction<ImageType, CoordRepType>;
+  using AffineTransformType = itk::AffineTransform<CoordinateType, VDimension>;
+  using NonlinearAffineTransformType = NonlinearAffineTransform<CoordinateType, VDimension>;
+  using InterpolatorType = itk::LinearInterpolateImageFunction<ImageType, CoordinateType>;
+  using ExtrapolatorType = itk::NearestNeighborExtrapolateImageFunction<ImageType, CoordinateType>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  ReaderType::Pointer reader1 = ReaderType::New();
-  ReaderType::Pointer reader2 = ReaderType::New();
+  auto reader1 = ReaderType::New();
+  auto reader2 = ReaderType::New();
 
-  WriterType::Pointer writer1 = WriterType::New();
-  WriterType::Pointer writer2 = WriterType::New();
-  WriterType::Pointer writer3 = WriterType::New();
-  WriterType::Pointer writer4 = WriterType::New();
+  auto writer1 = WriterType::New();
+  auto writer2 = WriterType::New();
+  auto writer3 = WriterType::New();
+  auto writer4 = WriterType::New();
 
   reader1->SetFileName(argv[1]);
   reader2->SetFileName(argv[2]);
@@ -105,21 +103,21 @@ itkResampleImageTest2Streaming(int argc, char * argv[])
   writer4->SetFileName(argv[6]);
 
   // Create an affine transformation
-  AffineTransformType::Pointer affineTransform = AffineTransformType::New();
+  auto affineTransform = AffineTransformType::New();
   affineTransform->Scale(2.0);
 
   // Create a linear interpolation image function
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   // Create a nearest neighbor extrapolate image function
-  ExtrapolatorType::Pointer extrapolator = ExtrapolatorType::New();
+  auto extrapolator = ExtrapolatorType::New();
 
   // Create and configure a resampling filter
   using ResampleFilterType = itk::ResampleImageFilter<ImageType, ImageType>;
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   using MonitorFilterType = itk::PipelineMonitorImageFilter<ImageType>;
-  MonitorFilterType::Pointer monitor = MonitorFilterType::New();
+  auto monitor = MonitorFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(resample, ResampleImageFilter, ImageToImageFilter);
 
@@ -171,7 +169,7 @@ itkResampleImageTest2Streaming(int argc, char * argv[])
   // instead of LinearThreadedGenerateData. This will test that
   // we get the same results for both methods.
   std::cout << "Test with NonlinearAffineTransform." << std::endl;
-  NonlinearAffineTransformType::Pointer nonlinearAffineTransform = NonlinearAffineTransformType::New();
+  auto nonlinearAffineTransform = NonlinearAffineTransformType::New();
 
   nonlinearAffineTransform->Scale(2.0);
   resample->SetTransform(nonlinearAffineTransform);
@@ -180,8 +178,7 @@ itkResampleImageTest2Streaming(int argc, char * argv[])
   writer2->SetNumberOfStreamDivisions(8);
   ITK_TRY_EXPECT_NO_EXCEPTION(writer2->Update());
 
-  std::cout << "We demanded splitting into 8 pieces for streaming, \
-but faked non-linearity should disable streaming."
+  std::cout << "We demanded splitting into 8 pieces for streaming, but faked non-linearity should disable streaming."
             << std::endl;
   if (monitor->VerifyInputFilterExecutedStreaming(8))
   {

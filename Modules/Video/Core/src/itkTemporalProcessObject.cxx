@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,7 @@ namespace itk
 //
 // Constructor
 //
-TemporalProcessObject::TemporalProcessObject() {}
+TemporalProcessObject::TemporalProcessObject() = default;
 
 //
 // PrintSelf
@@ -57,26 +57,26 @@ TemporalProcessObject::EnlargeOutputRequestedRegion(DataObject * output)
   }
   else
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::EnlargeOutputRequestedRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::EnlargeOutputRequestedRegion() "
                       << "cannot cast " << typeid(output).name() << " to " << typeid(TemporalDataObject *).name());
   }
 }
 
 //
 // EnlargeOutputRequestedTemporalRegion
-// TODO: Hanle RealTime
+// TODO: Handle RealTime
 //
 void
 TemporalProcessObject::EnlargeOutputRequestedTemporalRegion(TemporalDataObject * output)
 {
   // Get information on output request and current output buffer
-  TemporalRegion outReqTempRegion = output->GetRequestedTemporalRegion();
-  TemporalRegion outBufTempRegion = output->GetBufferedTemporalRegion();
-  SizeValueType  outReqStart = outReqTempRegion.GetFrameStart();
-  SizeValueType  outReqDuration = outReqTempRegion.GetFrameDuration();
-  SizeValueType  outReqEnd = outReqDuration + outReqStart;
-  SizeValueType  outBufStart = outBufTempRegion.GetFrameStart();
-  SizeValueType  outBufEnd = outBufTempRegion.GetFrameDuration() + outBufStart;
+  TemporalRegion       outReqTempRegion = output->GetRequestedTemporalRegion();
+  const TemporalRegion outBufTempRegion = output->GetBufferedTemporalRegion();
+  const SizeValueType  outReqStart = outReqTempRegion.GetFrameStart();
+  SizeValueType        outReqDuration = outReqTempRegion.GetFrameDuration();
+  const SizeValueType  outReqEnd = outReqDuration + outReqStart;
+  const SizeValueType  outBufStart = outBufTempRegion.GetFrameStart();
+  const SizeValueType  outBufEnd = outBufTempRegion.GetFrameDuration() + outBufStart;
 
   // If the requested output region is contained in the buffered temporal
   // region, just return
@@ -88,7 +88,7 @@ TemporalProcessObject::EnlargeOutputRequestedTemporalRegion(TemporalDataObject *
   // Make sure the requested output temporal region duration is a multiple of
   // the unit number of output frames
 
-  SizeValueType remainder = outReqDuration % m_UnitOutputNumberOfFrames;
+  const SizeValueType remainder = outReqDuration % m_UnitOutputNumberOfFrames;
   if (remainder > 0)
   {
     outReqDuration += (m_UnitOutputNumberOfFrames - remainder);
@@ -112,7 +112,7 @@ TemporalProcessObject::GenerateOutputRequestedRegion(DataObject * output)
   }
   else
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateOutputRequestedRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateOutputRequestedRegion() "
                       << "cannot cast " << typeid(output).name() << " to " << typeid(TemporalDataObject *).name());
   }
 }
@@ -124,7 +124,7 @@ void
 TemporalProcessObject::GenerateOutputRequestedTemporalRegion(TemporalDataObject * output)
 {
   // Get the current output requested region
-  TemporalRegion outputRequest = output->GetRequestedTemporalRegion();
+  const TemporalRegion outputRequest = output->GetRequestedTemporalRegion();
 
 
   // If the largest possible temporal region has infinite duration, we should
@@ -138,8 +138,7 @@ TemporalProcessObject::GenerateOutputRequestedTemporalRegion(TemporalDataObject 
     output->SetRequestedTemporalRegion(requestedRegion);
 
     // Warn the user about this corner case
-    itkWarningMacro("Largest possible temporal region is infinte. Setting "
-                    "requested temporal region's duration to 1");
+    itkWarningMacro("Largest possible temporal region is infinite. Setting requested temporal region's duration to 1");
   }
 
   // If the current region is set to no duration, use the largest possible
@@ -168,13 +167,13 @@ TemporalProcessObject::GenerateInputRequestedRegion()
 
   if (tOutput == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateInputRequestedRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateInputRequestedRegion() "
                       << "cannot cast " << typeid(this->GetOutput(0)).name() << " to "
                       << typeid(TemporalDataObject *).name());
   }
   else if (tInput == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateInputRequestedRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateInputRequestedRegion() "
                       << "cannot cast " << typeid(this->GetInput(0)).name() << " to "
                       << typeid(TemporalDataObject *).name());
   }
@@ -186,7 +185,7 @@ TemporalProcessObject::GenerateInputRequestedRegion()
 
 //
 // GenerateInputRequestedTemporalRegion
-// TODO: Hanle RealTime
+// TODO: Handle RealTime
 //
 void
 TemporalProcessObject::GenerateInputRequestedTemporalRegion()
@@ -197,40 +196,40 @@ TemporalProcessObject::GenerateInputRequestedTemporalRegion()
   auto * output = dynamic_cast<TemporalDataObject *>(this->GetOutput(0));
   if (output == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateInputRequestedTemporalRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateInputRequestedTemporalRegion() "
                       << "cannot cast " << typeid(this->GetOutput(0)).name() << " to "
                       << typeid(TemporalDataObject *).name());
   }
   if (input == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateInputRequestedTemporalRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateInputRequestedTemporalRegion() "
                       << "cannot cast " << typeid(this->GetInput(0)).name() << " to "
                       << typeid(TemporalDataObject *).name());
   }
 
-  TemporalRegion outReqTempRegion = output->GetRequestedTemporalRegion();
+  const TemporalRegion outReqTempRegion = output->GetRequestedTemporalRegion();
 
   // This should always be a whole number because of EnlargeOutputRequestedTemporalRegion
   // but do it safely in case the subclass overrides it
-  auto numInputRequests =
-    Math::Ceil<SizeValueType>((double)outReqTempRegion.GetFrameDuration() / (double)m_UnitOutputNumberOfFrames);
+  auto numInputRequests = Math::Ceil<SizeValueType>(static_cast<double>(outReqTempRegion.GetFrameDuration()) /
+                                                    static_cast<double>(m_UnitOutputNumberOfFrames));
 
   // The number of input requests indicates the number of times the process
   // will have to request a temporal region of size m_UnitInputNumberOfFrames.
   // Each request besides the last will require m_FrameSkipPerOutput new frames
   // to be loaded.
-  SizeValueType inputDuration = m_FrameSkipPerOutput * (numInputRequests - 1) + m_UnitInputNumberOfFrames;
+  const SizeValueType inputDuration = m_FrameSkipPerOutput * (numInputRequests - 1) + m_UnitInputNumberOfFrames;
 
   // Compute the start of the input requested temporal region based on
   // m_InputStencilCurrentFrameIndex and FrameSkipPerOutput
-  OffsetValueType inputStart =
+  const OffsetValueType inputStart =
     outReqTempRegion.GetFrameStart() * m_FrameSkipPerOutput - m_InputStencilCurrentFrameIndex;
 
   // Make sure we're not requesting a negative frame (this may be replaced by
   // boundary conditions at some point)
   if (inputStart < 0)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateInputRequestedTemporalRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateInputRequestedTemporalRegion() "
                       << "cannot request a region with a starting frame of " << inputStart);
   }
 
@@ -257,7 +256,7 @@ TemporalProcessObject::GenerateDefaultLargestPossibleTemporalRegion()
 
 //
 // UpdateOutputInformation
-// TODO: Hanle RealTime
+// TODO: Handle RealTime
 //
 void
 TemporalProcessObject::UpdateOutputInformation()
@@ -269,7 +268,7 @@ TemporalProcessObject::UpdateOutputInformation()
   auto * output = dynamic_cast<TemporalDataObject *>(this->GetOutput(0));
   if (output == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateOutputRequestedTemporalRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateOutputRequestedTemporalRegion() "
                       << "cannot cast " << typeid(output).name() << " to " << typeid(TemporalDataObject *).name());
   }
 
@@ -284,14 +283,16 @@ TemporalProcessObject::UpdateOutputInformation()
   {
     inputLargestRegion = input->GetLargestPossibleTemporalRegion();
   }
-  OffsetValueType scannableDuration = inputLargestRegion.GetFrameDuration() - m_UnitInputNumberOfFrames + 1;
-  SizeValueType   outputDuration =
+  const OffsetValueType scannableDuration = inputLargestRegion.GetFrameDuration() - m_UnitInputNumberOfFrames + 1;
+  const SizeValueType   outputDuration =
     m_UnitOutputNumberOfFrames *
-    Math::Round<SizeValueType>((double)(scannableDuration - 1) / (double)(m_FrameSkipPerOutput) + 1);
+    Math::Round<SizeValueType>(static_cast<double>(scannableDuration - 1) / static_cast<double>(m_FrameSkipPerOutput) +
+                               1);
 
   // Compute the start of the output region
-  OffsetValueType outputStart =
-    Math::Ceil<OffsetValueType>((double)inputLargestRegion.GetFrameStart() / (double)m_FrameSkipPerOutput) +
+  const OffsetValueType outputStart =
+    Math::Ceil<OffsetValueType>(static_cast<double>(inputLargestRegion.GetFrameStart()) /
+                                static_cast<double>(m_FrameSkipPerOutput)) +
     m_InputStencilCurrentFrameIndex;
 
   // Set up output largest possible region
@@ -315,7 +316,7 @@ TemporalProcessObject::UpdateOutputData(DataObject * itkNotUsed(output))
   // that it does not propagate the call to its inputs before calling
   // GenerateData. This is done because the temporal streaming system that is
   // active by default will re-set the requested temporal region on the input
-  // multiple times in order to stream the data without requireing all data to
+  // multiple times in order to stream the data without requiring all data to
   // be loaded at once.
 
   // Prevent chasing the tail
@@ -346,17 +347,17 @@ TemporalProcessObject::UpdateOutputData(DataObject * itkNotUsed(output))
     const DataObjectPointerArraySizeType ninputs = this->GetNumberOfValidRequiredInputs();
     if (ninputs < this->GetNumberOfRequiredInputs())
     {
-      itkExceptionMacro(<< "At least " << this->GetNumberOfRequiredInputs() << " inputs are required but only "
-                        << ninputs << " are specified.");
+      itkExceptionMacro("At least " << this->GetNumberOfRequiredInputs() << " inputs are required but only " << ninputs
+                                    << " are specified.");
     }
     this->GenerateData();
   }
-  catch (ProcessAborted & excp)
+  catch (const ProcessAborted &)
   {
     this->InvokeEvent(AbortEvent());
     this->ResetPipeline();
     this->RestoreInputReleaseDataFlags();
-    throw excp;
+    throw;
   }
   catch (...)
   {
@@ -372,8 +373,7 @@ TemporalProcessObject::UpdateOutputData(DataObject * itkNotUsed(output))
   }
 
   // Now, mark the data up to date
-  DataObjectPointerArraySizeType idx;
-  for (idx = 0; idx < this->GetNumberOfOutputs(); ++idx)
+  for (DataObjectPointerArraySizeType idx = 0; idx < this->GetNumberOfOutputs(); ++idx)
   {
     if (this->GetOutput(idx))
     {
@@ -387,7 +387,7 @@ TemporalProcessObject::UpdateOutputData(DataObject * itkNotUsed(output))
   // Release any inputs if marked for release
   this->ReleaseInputs();
 
-  // Mark that we are no OffsetValueTypeer updating the data in this filter
+  // Mark that we are no OffsetValueType-er updating the data in this filter
   m_Updating = false;
 }
 
@@ -407,13 +407,13 @@ TemporalProcessObject::GenerateData()
   auto * output = dynamic_cast<TemporalDataObject *>(this->GetOutput(0));
   if (output == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateData() "
-                      << "cannot cast " << typeid(output).name() << " to " << typeid(TemporalDataObject *).name());
+    itkExceptionMacro("itk::TemporalProcessObject::GenerateData() cannot cast " << typeid(output).name() << " to "
+                                                                                << typeid(TemporalDataObject *).name());
   }
   SizeValueType outputStartFrame = output->GetUnbufferedRequestedTemporalRegion().GetFrameStart();
 
   // Save the full requested and buffered output regions
-  TemporalRegion fullOutputRequest = output->GetRequestedTemporalRegion();
+  const TemporalRegion fullOutputRequest = output->GetRequestedTemporalRegion();
 
   // Process each of the temporal sub-regions in sequence
   for (const auto & inputTemporalRegionRequest : this->SplitRequestedTemporalRegion())
@@ -425,7 +425,7 @@ TemporalProcessObject::GenerateData()
       auto * input = dynamic_cast<TemporalDataObject *>(this->GetInput(0));
       if (input == nullptr)
       {
-        itkExceptionMacro(<< "itk::TemporalProcessObject::GenerateData() "
+        itkExceptionMacro("itk::TemporalProcessObject::GenerateData() "
                           << "cannot cast " << typeid(input).name() << " to " << typeid(TemporalDataObject *).name());
       }
       input->SetRequestedTemporalRegion(inputTemporalRegionRequest);
@@ -444,7 +444,7 @@ TemporalProcessObject::GenerateData()
     // Call TemporalStreamingGenerateData to process the chunk of data
     this->TemporalStreamingGenerateData();
 
-    // Update the bufferd region information
+    // Update the buffered region information
     TemporalRegion outputBufferedRegion = output->GetBufferedTemporalRegion();
     SizeValueType  bufferedStart = outputBufferedRegion.GetFrameStart();
     SizeValueType  bufferedDuration = outputBufferedRegion.GetFrameDuration();
@@ -455,8 +455,8 @@ TemporalProcessObject::GenerateData()
       bufferedStart = outputStartFrame;
     }
 
-    OffsetValueType spareFrames = output->GetNumberOfBuffers() - (OffsetValueType)bufferedDuration;
-    if (spareFrames >= (OffsetValueType)m_UnitOutputNumberOfFrames)
+    const OffsetValueType spareFrames = output->GetNumberOfBuffers() - static_cast<OffsetValueType>(bufferedDuration);
+    if (spareFrames >= static_cast<OffsetValueType>(m_UnitOutputNumberOfFrames))
     {
       bufferedDuration += m_UnitOutputNumberOfFrames;
     }
@@ -492,8 +492,8 @@ TemporalProcessObject::GenerateData()
 void
 TemporalProcessObject::TemporalStreamingGenerateData()
 {
-  itkExceptionMacro(<< "itk::Error: " << this->GetNameOfClass() << "(" << this
-                    << "): Subclass should override this method!!!");
+  itkExceptionMacro("itk::Error: " << this->GetNameOfClass() << '(' << this
+                                   << "): Subclass should override this method!!!");
 }
 
 
@@ -509,7 +509,7 @@ TemporalProcessObject::SplitRequestedTemporalRegion()
   auto * outputObject = dynamic_cast<TemporalDataObject *>(this->GetOutput(0));
   if (outputObject == nullptr)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::SplitRequestedTemporalRegion() "
+    itkExceptionMacro("itk::TemporalProcessObject::SplitRequestedTemporalRegion() "
                       << "cannot cast " << typeid(outputObject).name() << " to "
                       << typeid(TemporalDataObject *).name());
   }
@@ -518,11 +518,11 @@ TemporalProcessObject::SplitRequestedTemporalRegion()
   // requested temporal region and its buffered temporal region. This
   // difference is defined as any time that is covered by the requested region
   // but not by the buffered region
-  TemporalRegion unbufferedRegion = outputObject->GetUnbufferedRequestedTemporalRegion();
+  const TemporalRegion unbufferedRegion = outputObject->GetUnbufferedRequestedTemporalRegion();
 
   // Calculate the number of input requests that will be needed
-  auto numRequests =
-    Math::Ceil<SizeValueType>((double)(unbufferedRegion.GetFrameDuration() / (double)(m_UnitOutputNumberOfFrames)));
+  auto numRequests = Math::Ceil<SizeValueType>(
+    static_cast<double>(unbufferedRegion.GetFrameDuration() / static_cast<double>(m_UnitOutputNumberOfFrames)));
 
   // Set up the requested input temporal region set (TODO: NOT PROPERLY HANDLING REAL TIME!!!!!!!!)
   std::vector<TemporalRegion> inputTemporalRegionRequests;
@@ -547,8 +547,8 @@ TemporalProcessObject::SplitRequestedTemporalRegion()
   // Make sure we're not trying to get a negative frame
   if (regionStartFrame < 0)
   {
-    itkExceptionMacro(<< "itk::TemporalProcessObject::SplitRequestedTemporalRegion() "
-                      << "cannot start at frame number " << regionStartFrame);
+    itkExceptionMacro("itk::TemporalProcessObject::SplitRequestedTemporalRegion() cannot start at frame number "
+                      << regionStartFrame);
   }
 
   for (SizeValueType i = 0; i < numRequests; ++i)

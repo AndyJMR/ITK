@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,23 +20,26 @@
 #include "itkFEMSolver.h"
 #include "itkFEMSpatialObjectWriter.h"
 #include "itkFEMElement2DC0LinearQuadrilateralStress.h"
+#include "itkTestingMacros.h"
 
 int
 itkFEMElement2DC0LinearQuadrilateralStressTest(int argc, char * argv[])
 {
-  if (argc < 1)
+  if (argc != 2)
   {
-    std::cerr << "Missing Spatial Object Filename" << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " outputFileName" << std::endl;
     return EXIT_FAILURE;
   }
+
   itk::FEMFactoryBase::RegisterDefaultTypes();
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using Solver2DType = itk::fem::Solver<Dimension>;
-  Solver2DType::Pointer solver = Solver2DType::New();
+  auto solver = Solver2DType::New();
 
   using FEMObjectType = itk::fem::FEMObject<Dimension>;
-  FEMObjectType::Pointer femObject = FEMObjectType::New();
+  auto femObject = FEMObjectType::New();
 
   using NodeType = itk::fem::Element::Node;
   NodeType::Pointer n1;
@@ -75,8 +78,8 @@ itkFEMElement2DC0LinearQuadrilateralStressTest(int argc, char * argv[])
   m->SetGlobalNumber(0);           /* Global number of the material */
   m->SetYoungsModulus(30000000.0); /* Young modulus */
   m->SetPoissonsRatio(0.3);
-  m->SetCrossSectionalArea(.0); /* Crossection area */
-  m->SetMomentOfInertia(1.0);   /* Momemt of inertia */
+  m->SetCrossSectionalArea(.0); /* Cross section area */
+  m->SetMomentOfInertia(1.0);   /* Moment of inertia */
   femObject->AddNextMaterial(m);
 
   itk::fem::Element2DC0LinearQuadrilateralStress::Pointer e1;
@@ -153,15 +156,15 @@ itkFEMElement2DC0LinearQuadrilateralStressTest(int argc, char * argv[])
   // to write the deformed mesh
   // Testing the fe mesh validity
   using FEMObjectSpatialObjectType = itk::FEMObjectSpatialObject<Dimension>;
-  FEMObjectSpatialObjectType::Pointer femSODef = FEMObjectSpatialObjectType::New();
+  auto femSODef = FEMObjectSpatialObjectType::New();
   femSODef->SetFEMObject(solver->GetOutput());
 
   using FEMSpatialObjectWriterType = itk::FEMSpatialObjectWriter<Dimension>;
   using FEMSpatialObjectWriterPointer = FEMSpatialObjectWriterType::Pointer;
-  FEMSpatialObjectWriterPointer SpatialWriter = FEMSpatialObjectWriterType::New();
-  SpatialWriter->SetInput(femSODef);
-  SpatialWriter->SetFileName(argv[1]);
-  SpatialWriter->Update();
+  FEMSpatialObjectWriterPointer spatialWriter = FEMSpatialObjectWriterType::New();
+  spatialWriter->SetInput(femSODef);
+  spatialWriter->SetFileName(argv[1]);
+  spatialWriter->Update();
 
   std::cout << "Test PASSED!" << std::endl;
   return EXIT_SUCCESS;

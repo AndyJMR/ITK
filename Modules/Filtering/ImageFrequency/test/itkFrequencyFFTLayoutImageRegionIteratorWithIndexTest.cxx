@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,7 +21,7 @@
 
 #include <iostream>
 #include <complex>
-#include <itkMath.h>
+#include "itkMath.h"
 
 template <typename TImage>
 class itkFrequencyFFTLayoutImageRegionIteratorWithIndexTester
@@ -34,34 +34,27 @@ public:
   using IteratorType = itk::FrequencyFFTLayoutImageRegionIteratorWithIndex<ImageType>;
 
   explicit itkFrequencyFFTLayoutImageRegionIteratorWithIndexTester(size_t inputImageSize)
+    : m_Image(ImageType::New())
+    , m_ImageIsOdd(inputImageSize % 2 == 1 ? true : false)
   {
-    m_Image = ImageType::New();
+    auto size = ImageType::SizeType::Filled(inputImageSize);
 
-    typename ImageType::SizeType size;
-    size.Fill(inputImageSize);
+    typename ImageType::IndexType start{};
 
-    typename ImageType::IndexType start;
-    start.Fill(0);
-
-    typename ImageType::RegionType region;
-    region.SetSize(size);
-    region.SetIndex(start);
+    const typename ImageType::RegionType region{ start, size };
 
     m_Image->SetRegions(region);
 
     // Setup the half, positive frequencies region.
     size.Fill(inputImageSize / 2);
     start.Fill(1);
-    m_PositiveHalfRegion.SetSize(size);
-    m_PositiveHalfRegion.SetIndex(start);
+    m_PositiveHalfRegion = { start, size };
 
-    m_ImageIsOdd = inputImageSize % 2 == 1 ? 1 : 0;
     // Setup the half, negative frequencies region.
-    unsigned int isImageSizeOdd = m_ImageIsOdd ? 1 : 0;
+    const unsigned int isImageSizeOdd = m_ImageIsOdd ? 1 : 0;
     size.Fill(inputImageSize / 2);
     start.Fill(inputImageSize / 2 + isImageSizeOdd);
-    m_NegativeHalfRegion.SetSize(size);
-    m_NegativeHalfRegion.SetIndex(start);
+    m_NegativeHalfRegion = { start, size };
     //
     // With default frequency_spacing = 1 ( = sampling frequency)
     // Nyquist_first = fs * (N/2) / N where N is the size of that dim.
@@ -69,7 +62,7 @@ public:
     // If Odd, Nyquist Freq  = fs/2 is not represented, but there is still
     // a largest frequency at half index with value = fs/2 * (N-1)/N
     //
-    for (unsigned int dim = 0; dim < ImageType::ImageDimension; dim++)
+    for (unsigned int dim = 0; dim < ImageType::ImageDimension; ++dim)
     {
       m_LargestFrequency[dim] = 0.5; // = fs/2 with default spacing = 1.0
       if (m_ImageIsOdd)
@@ -121,12 +114,12 @@ public:
     reverseIt.GoToReverseBegin();
     while (!it.IsAtEnd())
     {
-      for (unsigned int dim = 0; dim < ImageType::ImageDimension; dim++)
+      for (unsigned int dim = 0; dim < ImageType::ImageDimension; ++dim)
       {
         if (itk::Math::NotAlmostEquals(it.GetFrequency()[dim], itk::Math::abs(reverseIt.GetFrequency()[dim])))
         {
           std::cout << "Failed testing Hermitian property at index:" << it.GetIndex() << " freq: " << it.GetFrequency()
-                    << "\n"
+                    << '\n'
                     << " reverseIt: " << reverseIt.GetIndex() << " freq: " << reverseIt.GetFrequency() << std::endl;
           return false;
         }
@@ -148,13 +141,13 @@ public:
 
     it.GoToBegin();
     IndexType halfIndexPlusOne;
-    for (unsigned int dim = 0; dim < ImageType::ImageDimension; dim++)
+    for (unsigned int dim = 0; dim < ImageType::ImageDimension; ++dim)
     {
       halfIndexPlusOne[dim] = it.GetLargestPositiveFrequencyIndex()[dim] + 1;
     }
     IndexType firstNegativeIndex = m_ImageIsOdd ? halfIndexPlusOne : it.GetLargestPositiveFrequencyIndex();
     IndexType smallestNegativeFreqIndex;
-    for (unsigned int dim = 0; dim < ImageType::ImageDimension; dim++)
+    for (unsigned int dim = 0; dim < ImageType::ImageDimension; ++dim)
     {
       smallestNegativeFreqIndex[dim] = m_ImageIsOdd ? -firstNegativeIndex[dim] + 1 : firstNegativeIndex[dim];
     }
@@ -163,7 +156,7 @@ public:
       if (it.GetIndex() == firstNegativeIndex)
       {
         // abs value should be equal to largest freq for odd images
-        if (m_ImageIsOdd == true && m_LargestFrequency != it.GetFrequency() && -m_LargestFrequency != it.GetFrequency())
+        if (m_ImageIsOdd && m_LargestFrequency != it.GetFrequency() && -m_LargestFrequency != it.GetFrequency())
         {
           std::cout << " Frequency value is wrong." << it.GetFrequency() << " should be: " << m_LargestFrequency
                     << std::endl;
@@ -188,22 +181,21 @@ public:
     IteratorType it(m_Image, m_Image->GetLargestPossibleRegion());
 
     typename ImageType::IndexType truthHalfIndex;
-    for (unsigned int dim = 0; dim < ImageType::ImageDimension; dim++)
+    for (unsigned int dim = 0; dim < ImageType::ImageDimension; ++dim)
     {
       truthHalfIndex[dim] =
         m_Image->GetLargestPossibleRegion().GetIndex()[dim] + m_Image->GetLargestPossibleRegion().GetSize()[dim] / 2;
       if (it.GetLargestPositiveFrequencyIndex()[dim] != truthHalfIndex[dim])
       {
         std::cerr << "Test failed! " << std::endl;
-        std::cerr << "Error in GetLargestPositiveFrequencyIndex()[" << dim << "]" << std::endl;
+        std::cerr << "Error in GetLargestPositiveFrequencyIndex()[" << dim << ']' << std::endl;
         std::cerr << "Expected: " << truthHalfIndex << ", but got " << it.GetLargestPositiveFrequencyIndex()
                   << std::endl;
         return false;
       }
     }
 
-    IndexType zero_freq_index;
-    zero_freq_index.Fill(0);
+    constexpr IndexType zero_freq_index{};
     it.GoToBegin();
 
     if (it.GetIndex() == m_Image->GetLargestPossibleRegion().GetIndex() && it.GetFrequencyBin() != zero_freq_index)
@@ -215,16 +207,16 @@ public:
 
     while (!it.IsAtEnd())
     {
-      IndexType index = it.GetIndex();
+      const IndexType index = it.GetIndex();
       // Check to see if the index is within allowed bounds
-      bool isInside = m_Image->GetLargestPossibleRegion().IsInside(index);
+      const bool isInside = m_Image->GetLargestPossibleRegion().IsInside(index);
       if (!isInside)
       {
         std::cerr << "Test failed! " << std::endl;
         std::cerr << "Index is not inside region!: " << index << std::endl;
         return false;
       }
-      // Check repeatibility
+      // Check repeatability
       if (index != it.GetIndex())
       {
         std::cerr << "Test failed! " << std::endl;
@@ -260,14 +252,14 @@ itkFrequencyFFTLayoutImageRegionIteratorWithIndexTest(int, char *[])
 {
   bool testPassed = true; // let's be optimistic
 
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   using CharPixelType = char;
-  using FloatPixelType = char;
+  using FloatPixelType = float;
 
   // Even input image size test
   {
-    size_t inputImageSize(8);
+    constexpr size_t inputImageSize{ 8 };
     std::cout << "Testing with EVEN Image< std::complex<float>, 3 > with size: " << inputImageSize << std::endl;
     itkFrequencyFFTLayoutImageRegionIteratorWithIndexTester<itk::Image<std::complex<FloatPixelType>, Dimension>> Tester(
       inputImageSize);
@@ -279,7 +271,7 @@ itkFrequencyFFTLayoutImageRegionIteratorWithIndexTest(int, char *[])
 
   // Even input image size test
   {
-    size_t inputImageSize(10);
+    constexpr size_t inputImageSize{ 10 };
     std::cout << "Testing with EVEN Image< char, 3 > with size: " << inputImageSize << std::endl;
     itkFrequencyFFTLayoutImageRegionIteratorWithIndexTester<itk::Image<CharPixelType, Dimension>> Tester(
       inputImageSize);
@@ -291,7 +283,7 @@ itkFrequencyFFTLayoutImageRegionIteratorWithIndexTest(int, char *[])
 
   // Odd input image size test
   {
-    size_t inputImageSize(9);
+    constexpr size_t inputImageSize{ 9 };
     std::cout << "Testing with ODD Image< char, 3 > with size: " << inputImageSize << std::endl;
     itkFrequencyFFTLayoutImageRegionIteratorWithIndexTester<itk::Image<CharPixelType, Dimension>> Tester(
       inputImageSize);

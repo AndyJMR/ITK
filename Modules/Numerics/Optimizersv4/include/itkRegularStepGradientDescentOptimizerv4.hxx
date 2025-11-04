@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkRegularStepGradientDescentOptimizerv4_hxx
 #define itkRegularStepGradientDescentOptimizerv4_hxx
 
-#include "itkRegularStepGradientDescentOptimizerv4.h"
 
 namespace itk
 {
@@ -64,8 +63,7 @@ RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::StartOptim
   // validity check for the value of GradientMagnitudeTolerance
   if (m_GradientMagnitudeTolerance < 0.0)
   {
-    itkExceptionMacro(<< "Gradient magnitude tolerance must be "
-                         "greater or equal 0.0. Current value is "
+    itkExceptionMacro("Gradient magnitude tolerance must be greater or equal 0.0. Current value is "
                       << m_GradientMagnitudeTolerance);
   }
 
@@ -84,18 +82,19 @@ RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::AdvanceOne
   // Make sure the scales have been set properly
   if (this->m_Scales.size() != this->m_Gradient.Size())
   {
-    itkExceptionMacro(<< "The size of Scales is " << this->m_Scales.size()
-                      << ", but the NumberOfParameters for the CostFunction is " << this->m_Gradient.Size() << ".");
+    itkExceptionMacro("The size of Scales is " << this->m_Scales.size()
+                                               << ", but the NumberOfParameters for the CostFunction is "
+                                               << this->m_Gradient.Size() << '.');
   }
 
   if (this->m_RelaxationFactor < 0.0)
   {
-    itkExceptionMacro(<< "Relaxation factor must be positive. Current value is " << this->m_RelaxationFactor);
+    itkExceptionMacro("Relaxation factor must be positive. Current value is " << this->m_RelaxationFactor);
   }
 
   if (this->m_RelaxationFactor >= 1.0)
   {
-    itkExceptionMacro(<< "Relaxation factor must be less than 1.0. Current value is " << this->m_RelaxationFactor);
+    itkExceptionMacro("Relaxation factor must be less than 1.0. Current value is " << this->m_RelaxationFactor);
   }
 
   //
@@ -115,7 +114,7 @@ RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::AdvanceOne
 
   if (gradientMagnitude < this->m_GradientMagnitudeTolerance)
   {
-    this->m_StopCondition = Superclass::GRADIENT_MAGNITUDE_TOLEARANCE;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::GRADIENT_MAGNITUDE_TOLEARANCE;
     this->m_StopConditionDescription << "Gradient magnitude tolerance met after " << this->m_CurrentIteration
                                      << " iterations. Gradient magnitude (" << gradientMagnitude
                                      << ") is less than gradient magnitude tolerance ("
@@ -143,7 +142,7 @@ RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::AdvanceOne
 
   if (stepLength < this->m_MinimumStepLength)
   {
-    this->m_StopCondition = Superclass::STEP_TOO_SMALL;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::STEP_TOO_SMALL;
     this->m_StopConditionDescription << "Step too small after " << this->m_CurrentIteration
                                      << " iterations. Current step (" << stepLength << ") is less than minimum step ("
                                      << this->m_MinimumStepLength << ").";
@@ -160,14 +159,14 @@ RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::AdvanceOne
     // Pass gradient to transform and let it do its own updating
     this->m_Metric->UpdateTransformParameters(this->m_Gradient, factor);
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
-    this->m_StopCondition = Superclass::UPDATE_PARAMETERS_ERROR;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::UPDATE_PARAMETERS_ERROR;
     this->m_StopConditionDescription << "UpdateTransformParameters error";
     this->StopOptimization();
 
     // Pass exception to caller
-    throw err;
+    throw;
   }
 
   this->InvokeEvent(IterationEvent());
@@ -177,7 +176,7 @@ template <typename TInternalComputationValueType>
 double
 RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::GetCurrentStepLength() const
 {
-  return (this->m_CurrentLearningRateRelaxation * this->m_LearningRate);
+  return this->m_CurrentLearningRateRelaxation * this->m_LearningRate;
 }
 
 template <typename TInternalComputationValueType>
@@ -208,12 +207,12 @@ RegularStepGradientDescentOptimizerv4<TInternalComputationValueType>::ModifyGrad
   // Loop over the range. It is inclusive.
   for (IndexValueType j = subrange[0]; j <= subrange[1]; ++j)
   {
-    // Scale is checked during StartOptmization for values <=
+    // Scale is checked during StartOptimization for values <=
     // machine epsilon.
     // Take the modulo of the index to handle gradients from transforms
     // with local support. The gradient array stores the gradient of local
     // parameters at each local index with linear packing.
-    IndexValueType index = j % scales.Size();
+    const IndexValueType index = j % scales.Size();
     this->m_Gradient[j] = this->m_Gradient[j] * factor[index];
     this->m_PreviousGradient[j] = this->m_PreviousGradient[j] * factor[index];
   }

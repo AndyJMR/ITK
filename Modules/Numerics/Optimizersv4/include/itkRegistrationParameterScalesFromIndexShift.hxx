@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkRegistrationParameterScalesFromIndexShift_hxx
 #define itkRegistrationParameterScalesFromIndexShift_hxx
 
-#include "itkRegistrationParameterScalesFromIndexShift.h"
 
 namespace itk
 {
@@ -61,7 +60,7 @@ RegistrationParameterScalesFromIndexShift<TMetric>::ComputeSampleShiftsInternal(
   sampleShifts.SetSize(numSamples);
 
   // Compute the indices mapped by the old transform
-  for (SizeValueType c = 0; c < numSamples; c++)
+  for (SizeValueType c = 0; c < numSamples; ++c)
   {
     point = this->m_SamplePoints[c];
     this->template TransformPointToContinuousIndex<TransformOutputType>(point, oldMappedVoxels[c]);
@@ -71,7 +70,7 @@ RegistrationParameterScalesFromIndexShift<TMetric>::ComputeSampleShiftsInternal(
   this->UpdateTransformParameters(deltaParameters);
 
   // compute the indices mapped by the new transform
-  for (SizeValueType c = 0; c < numSamples; c++)
+  for (SizeValueType c = 0; c < numSamples; ++c)
   {
     point = this->m_SamplePoints[c];
     this->template TransformPointToContinuousIndex<TransformOutputType>(point, newMappedVoxel);
@@ -91,17 +90,21 @@ void
 RegistrationParameterScalesFromIndexShift<TMetric>::TransformPointToContinuousIndex(const VirtualPointType & point,
                                                                                     TContinuousIndexType & mappedIndex)
 {
+  using ContinuousIndexValueType = typename TContinuousIndexType::ValueType;
+
   if (this->GetTransformForward())
   {
-    MovingPointType mappedPoint;
-    mappedPoint = this->m_Metric->GetMovingTransform()->TransformPoint(point);
-    this->m_Metric->GetMovingImage()->TransformPhysicalPointToContinuousIndex(mappedPoint, mappedIndex);
+    const MovingPointType mappedPoint = this->m_Metric->GetMovingTransform()->TransformPoint(point);
+    mappedIndex =
+      this->m_Metric->GetMovingImage()->template TransformPhysicalPointToContinuousIndex<ContinuousIndexValueType>(
+        mappedPoint);
   }
   else
   {
-    FixedPointType mappedPoint;
-    mappedPoint = this->m_Metric->GetFixedTransform()->TransformPoint(point);
-    this->m_Metric->GetFixedImage()->TransformPhysicalPointToContinuousIndex(mappedPoint, mappedIndex);
+    const FixedPointType mappedPoint = this->m_Metric->GetFixedTransform()->TransformPoint(point);
+    mappedIndex =
+      this->m_Metric->GetFixedImage()->template TransformPhysicalPointToContinuousIndex<ContinuousIndexValueType>(
+        mappedPoint);
   }
 }
 

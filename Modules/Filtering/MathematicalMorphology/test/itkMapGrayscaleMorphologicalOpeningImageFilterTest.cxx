@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,46 +23,47 @@
 #include "itkTextOutput.h"
 #include "itkSimpleFilterWatcher.h"
 #include "itkFlatStructuringElement.h"
+#include "itkTestingMacros.h"
 
 int
-itkMapGrayscaleMorphologicalOpeningImageFilterTest(int ac, char * av[])
+itkMapGrayscaleMorphologicalOpeningImageFilterTest(int argc, char * argv[])
 {
   // Comment the following if you want to use the itk text output window
   itk::OutputWindow::SetInstance(itk::TextOutput::New());
 
-  if (ac < 7)
+  if (argc < 7)
   {
-    std::cerr << "Usage: " << av[0] << " InputImage BASIC HISTO ANCHOR VHGW SafeBorder" << std::endl;
-    return -1;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " InputImage BASIC HISTO ANCHOR VHGW SafeBorder"
+              << std::endl;
+    return EXIT_FAILURE;
   }
 
-  unsigned int const dim = 2;
+  constexpr unsigned int dim{ 2 };
   using ImageType = itk::Image<unsigned short, dim>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
-  reader->SetFileName(av[1]);
+  auto reader = ReaderType::New();
+  reader->SetFileName(argv[1]);
 
   // Create a filter
   using SRType = itk::FlatStructuringElement<dim>;
   using FilterType = itk::GrayscaleMorphologicalOpeningImageFilter<ImageType, ImageType, SRType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   filter->SetInput(reader->GetOutput());
 
-  itk::SimpleFilterWatcher watcher(filter, "filter");
+  const itk::SimpleFilterWatcher watcher(filter, "filter");
 
   using RadiusType = FilterType::RadiusType;
 
   // test default values
-  RadiusType r1;
-  r1.Fill(1);
+  auto r1 = itk::MakeFilled<RadiusType>(1);
   if (filter->GetRadius() != r1)
   {
     std::cerr << "Wrong default Radius: " << filter->GetRadius() << std::endl;
     return EXIT_FAILURE;
   }
 
-  if (filter->GetAlgorithm() != FilterType::HISTO)
+  if (filter->GetAlgorithm() != FilterType::AlgorithmEnum::HISTO)
   {
     std::cerr << "Wrong default algorithm." << std::endl;
     return EXIT_FAILURE;
@@ -77,29 +78,29 @@ itkMapGrayscaleMorphologicalOpeningImageFilterTest(int ac, char * av[])
   try
   {
     filter->SetRadius(20);
-    filter->SetSafeBorder(std::stoi(av[6]));
+    filter->SetSafeBorder(std::stoi(argv[6]));
 
     using WriterType = itk::ImageFileWriter<ImageType>;
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetInput(filter->GetOutput());
 
-    filter->SetAlgorithm(FilterType::BASIC);
-    writer->SetFileName(av[2]);
+    filter->SetAlgorithm(FilterType::AlgorithmEnum::BASIC);
+    writer->SetFileName(argv[2]);
     writer->Update();
 
-    filter->SetAlgorithm(FilterType::HISTO);
-    writer->SetFileName(av[3]);
+    filter->SetAlgorithm(FilterType::AlgorithmEnum::HISTO);
+    writer->SetFileName(argv[3]);
     writer->Update();
 
-    filter->SetAlgorithm(FilterType::ANCHOR);
-    writer->SetFileName(av[4]);
+    filter->SetAlgorithm(FilterType::AlgorithmEnum::ANCHOR);
+    writer->SetFileName(argv[4]);
     writer->Update();
 
-    filter->SetAlgorithm(FilterType::VHGW);
-    writer->SetFileName(av[5]);
+    filter->SetAlgorithm(FilterType::AlgorithmEnum::VHGW);
+    writer->SetFileName(argv[5]);
     writer->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Exception detected: " << e.GetDescription();
     return EXIT_FAILURE;
@@ -107,9 +108,9 @@ itkMapGrayscaleMorphologicalOpeningImageFilterTest(int ac, char * av[])
 
   // Generate test image
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(filter->GetOutput());
-  writer->SetFileName(av[2]);
+  writer->SetFileName(argv[2]);
   writer->Update();
 
   return EXIT_SUCCESS;

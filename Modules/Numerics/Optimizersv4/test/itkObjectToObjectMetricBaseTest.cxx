@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,12 +34,12 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
-  using MeasureType = typename Superclass::MeasureType;
-  using DerivativeType = typename Superclass::DerivativeType;
-  using ParametersType = typename Superclass::ParametersType;
-  using ParametersValueType = typename Superclass::ParametersValueType;
+  using typename Superclass::MeasureType;
+  using typename Superclass::DerivativeType;
+  using typename Superclass::ParametersType;
+  using typename Superclass::ParametersValueType;
 
-  itkTypeMacro(ObjectToObjectMetricTestMetric, ObjectToObjectMetricBase);
+  itkOverrideGetNameOfClassMacro(ObjectToObjectMetricTestMetric);
 
   itkNewMacro(Self);
 
@@ -97,7 +97,7 @@ public:
   {}
 
   void
-  Initialize() throw(itk::ExceptionObject) override
+  Initialize() noexcept override
   {}
 
   void
@@ -119,7 +119,7 @@ itkObjectToObjectMetricBaseTest(int, char *[])
   using ImageType = itk::Image<unsigned char, 3>;
   using ObjectMetricType = ObjectToObjectMetricTestMetric<ImageType, ImageType>;
 
-  ObjectMetricType::Pointer objectMetric = ObjectMetricType::New();
+  auto objectMetric = ObjectMetricType::New();
 
   objectMetric->Print(std::cout);
 
@@ -136,5 +136,28 @@ itkObjectToObjectMetricBaseTest(int, char *[])
 
   ITK_TEST_EXPECT_EQUAL(objectMetric->GetCurrentValue(), 1.0);
 
+  // Test streaming enumeration for ObjectToObjectMetricBaseTemplateEnums::GradientSource elements
+  const std::set<itk::ObjectToObjectMetricBaseTemplateEnums::GradientSource> allGradientSource{
+    itk::ObjectToObjectMetricBaseTemplateEnums::GradientSource::GRADIENT_SOURCE_FIXED,
+    itk::ObjectToObjectMetricBaseTemplateEnums::GradientSource::GRADIENT_SOURCE_MOVING,
+    itk::ObjectToObjectMetricBaseTemplateEnums::GradientSource::GRADIENT_SOURCE_BOTH
+  };
+  for (const auto & ee : allGradientSource)
+  {
+    std::cout << "STREAMED ENUM VALUE ObjectToObjectMetricBaseTemplateEnums::GradientSource: " << ee << std::endl;
+  }
+
+  // Test streaming enumeration for ObjectToObjectMetricBaseTemplateEnums::MetricCategory elements
+  const std::set<itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory> allMetricCategory{
+    itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory::UNKNOWN_METRIC,
+    itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory::OBJECT_METRIC,
+    itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC,
+    itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC,
+    itk::ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC
+  };
+  for (const auto & ee : allMetricCategory)
+  {
+    std::cout << "STREAMED ENUM VALUE ObjectToObjectMetricBaseTemplateEnums::MetricCategory: " << ee << std::endl;
+  }
   return EXIT_SUCCESS;
 }

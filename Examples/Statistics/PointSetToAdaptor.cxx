@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,14 +23,14 @@
 //
 // \index{itk::Sample!PointSetToListSampleAdaptor}
 //
-// \subdoxygen{Statistics}{PointSetToListSampleAdaptor} class requires the type
-// of input \doxygen{PointSet} object. The \doxygen{PointSet} class is an
+// \subdoxygen{Statistics}{PointSetToListSampleAdaptor} class requires the
+// type of input \doxygen{PointSet} object. The \doxygen{PointSet} class is an
 // associative data container. Each point in a \code{PointSet} object can have
 // its associated data value (optional). For the statistics subsystem, current
-// implementation of \code{PointSetToListSampleAdaptor} takes only the point part
-// into consideration. In other words, the measurement vectors from a
-// \code{PointSetToListSampleAdaptor} object are points from the \code{PointSet}
-// object that is plugged-into the adaptor object.
+// implementation of \code{PointSetToListSampleAdaptor} takes only the point
+// part into consideration. In other words, the measurement vectors from a
+// \code{PointSetToListSampleAdaptor} object are points from the
+// \code{PointSet} object that is plugged-into the adaptor object.
 //
 // To use, an \doxygen{PointSetToListSampleAdaptor} object, we include the
 // header file for the class.
@@ -58,8 +58,8 @@ main()
 {
   // Software Guide : BeginLatex
   //
-  // We assume you already know how to create an \doxygen{PointSet} object. The
-  // following code snippet will create a 2D image of float pixels filled
+  // We assume you already know how to create an \doxygen{PointSet} object.
+  // The following code snippet will create a 2D image of float pixels filled
   // with random values.
   //
   // Software Guide :EndLatex
@@ -67,8 +67,7 @@ main()
   // Software Guide : BeginCodeSnippet
   using FloatPointSet2DType = itk::PointSet<float, 2>;
 
-  itk::RandomPointSetSource<FloatPointSet2DType>::Pointer random;
-  random = itk::RandomPointSetSource<FloatPointSet2DType>::New();
+  auto random = itk::RandomPointSetSource<FloatPointSet2DType>::New();
   random->SetMin(0.0);
   random->SetMax(1000.0);
 
@@ -96,10 +95,10 @@ main()
   // Software Guide : BeginCodeSnippet
   using MeasurementVectorType = itk::FixedArray<float, 1>;
   using ArrayPointSetType = itk::PointSet<MeasurementVectorType, 2>;
-  using CasterType =
-    itk::ScalarToArrayCastPointSetFilter<FloatPointSet2DType, ArrayPointSetType>;
+  using CasterType = itk::ScalarToArrayCastPointSetFilter<FloatPointSet2DType,
+                                                          ArrayPointSetType>;
 
-  CasterType::Pointer caster = CasterType::New();
+  auto caster = CasterType::New();
   caster->SetInput(random->GetOutput());
   caster->Update();
   // Software Guide : EndCodeSnippet
@@ -114,8 +113,9 @@ main()
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using SampleType = itk::Statistics::PointSetToListSampleAdaptor<ArrayPointSetType>;
-  SampleType::Pointer sample = SampleType::New();
+  using SampleType =
+    itk::Statistics::PointSetToListSampleAdaptor<ArrayPointSetType>;
+  auto sample = SampleType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex

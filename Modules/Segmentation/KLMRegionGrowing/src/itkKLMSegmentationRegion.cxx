@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,15 +19,12 @@
 
 namespace itk
 {
-KLMSegmentationRegion ::KLMSegmentationRegion()
-{
-  m_MeanRegionIntensity = 0;
-}
+KLMSegmentationRegion::KLMSegmentationRegion() { m_MeanRegionIntensity = 0; }
 
-KLMSegmentationRegion ::~KLMSegmentationRegion() = default;
+KLMSegmentationRegion::~KLMSegmentationRegion() = default;
 
 void
-KLMSegmentationRegion ::PrintSelf(std::ostream & os, Indent indent) const
+KLMSegmentationRegion::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "Mean region intensity   : " << m_MeanRegionIntensity << std::endl;
@@ -35,9 +32,9 @@ KLMSegmentationRegion ::PrintSelf(std::ostream & os, Indent indent) const
 } // end PrintSelf
 
 void
-KLMSegmentationRegion ::SetRegionParameters(MeanRegionIntensityType meanRegionIntensity,
-                                            double                  regionArea,
-                                            RegionLabelType         label)
+KLMSegmentationRegion::SetRegionParameters(MeanRegionIntensityType meanRegionIntensity,
+                                           double                  regionArea,
+                                           RegionLabelType         label)
 {
   // Set the area, mean, and label associated with the region
   this->SetRegionArea(regionArea);
@@ -46,22 +43,22 @@ KLMSegmentationRegion ::SetRegionParameters(MeanRegionIntensityType meanRegionIn
 } // end SetRegionParameters
 
 void
-KLMSegmentationRegion ::CombineRegionParameters(const Self * region)
+KLMSegmentationRegion::CombineRegionParameters(const Self * region)
 {
   // Reset the area and mean associated with the merged region
 
-  MeanRegionIntensityType region1Mean = this->GetMeanRegionIntensity();
-  MeanRegionIntensityType region2Mean = region->GetMeanRegionIntensity();
+  const MeanRegionIntensityType region1Mean = this->GetMeanRegionIntensity();
+  const MeanRegionIntensityType region2Mean = region->GetMeanRegionIntensity();
 
-  double region1Area = this->GetRegionArea();
-  double region2Area = region->GetRegionArea();
+  const double region1Area = this->GetRegionArea();
+  const double region2Area = region->GetRegionArea();
 
-  double                  mergedRegionArea = region1Area + region2Area;
+  const double            mergedRegionArea = region1Area + region2Area;
   MeanRegionIntensityType mergedRegionMean = region1Mean * region1Area + region2Mean * region2Area;
 
   if (mergedRegionArea <= 0)
   {
-    itkExceptionMacro(<< "Invalid region area");
+    itkExceptionStringMacro("Invalid region area");
   }
   mergedRegionMean /= mergedRegionArea;
   this->SetRegionArea(mergedRegionArea);
@@ -69,28 +66,28 @@ KLMSegmentationRegion ::CombineRegionParameters(const Self * region)
 } // end CombineRegionParameters
 
 double
-KLMSegmentationRegion ::EnergyFunctional(const Self * region)
+KLMSegmentationRegion::EnergyFunctional(const Self * region)
 {
-  MeanRegionIntensityType region1_2MeanDiff = this->m_MeanRegionIntensity - region->m_MeanRegionIntensity;
+  const MeanRegionIntensityType region1_2MeanDiff = this->m_MeanRegionIntensity - region->m_MeanRegionIntensity;
 
   // Assuming equal weights to all the channels
   // FIXME: For different channel weights modify this part of the code.
-  double cost = region1_2MeanDiff.squared_magnitude();
+  const double cost = region1_2MeanDiff.squared_magnitude();
 
-  double region1Area = this->GetRegionArea();
-  double region2Area = region->GetRegionArea();
+  const double region1Area = this->GetRegionArea();
+  const double region2Area = region->GetRegionArea();
 
-  double scaleArea = (region1Area * region2Area) / (region1Area + region2Area);
+  const double scaleArea = (region1Area * region2Area) / (region1Area + region2Area);
 
   return scaleArea * cost;
 }
 
 void
-KLMSegmentationRegion ::DeleteRegionBorder(KLMSegmentationBorder * pBorderCandidate)
+KLMSegmentationRegion::DeleteRegionBorder(KLMSegmentationBorder * pBorderCandidate)
 {
   if (pBorderCandidate == nullptr)
   {
-    itkExceptionMacro(<< "Null pointer to segmentation region border");
+    itkExceptionStringMacro("Null pointer to segmentation region border");
   }
 
   auto regionBorderVectorIt = m_RegionBorderVector.begin();
@@ -111,40 +108,40 @@ KLMSegmentationRegion ::DeleteRegionBorder(KLMSegmentationBorder * pBorderCandid
 
   if (!foundBorderCandidate)
   {
-    itkExceptionMacro(<< "Border candidate not in region borders list");
+    itkExceptionStringMacro("Border candidate not in region borders list");
   }
 } // end DeleteRegionBorder()
 
 void
-KLMSegmentationRegion ::PushBackRegionBorder(KLMSegmentationBorder * pBorderCandidate)
+KLMSegmentationRegion::PushBackRegionBorder(KLMSegmentationBorder * pBorderCandidate)
 {
   if (pBorderCandidate == nullptr)
   {
-    itkExceptionMacro(<< "Null pointer to segmentation region border");
+    itkExceptionStringMacro("Null pointer to segmentation region border");
   }
   m_RegionBorderVector.push_back(pBorderCandidate);
 }
 
 void
-KLMSegmentationRegion ::PushFrontRegionBorder(KLMSegmentationBorder * pBorderCandidate)
+KLMSegmentationRegion::PushFrontRegionBorder(KLMSegmentationBorder * pBorderCandidate)
 {
   if (pBorderCandidate == nullptr)
   {
-    itkExceptionMacro(<< "Null pointer to segmentation region border");
+    itkExceptionStringMacro("Null pointer to segmentation region border");
   }
   m_RegionBorderVector.insert(m_RegionBorderVector.begin(), pBorderCandidate);
 }
 
 void
-KLMSegmentationRegion ::InsertRegionBorder(KLMSegmentationBorder * pBorderCandidate)
+KLMSegmentationRegion::InsertRegionBorder(KLMSegmentationBorder * pBorderCandidate)
 {
   // Ensure that the border candidate is not a null pointer
   if (pBorderCandidate == nullptr)
   {
-    itkExceptionMacro(<< "Null pointer to segmentation region border");
+    itkExceptionStringMacro("Null pointer to segmentation region border");
   }
 
-  // The m_RegionBorderVec is a ordered vector of pointers to the borders.
+  // The m_RegionBorderVec is an ordered vector of pointers to the borders.
   // Ordering is based on regions labels.
 
   // The region border vector is empty, there is only one region border
@@ -187,16 +184,16 @@ KLMSegmentationRegion ::InsertRegionBorder(KLMSegmentationBorder * pBorderCandid
 } // end InsertRegionBorder
 
 void
-KLMSegmentationRegion ::InsertRegionBorder(RegionBorderVectorIterator RegionBorderVectorIt,
-                                           KLMSegmentationBorder *    pBorderCandidate)
+KLMSegmentationRegion::InsertRegionBorder(RegionBorderVectorIterator RegionBorderVectorIt,
+                                          KLMSegmentationBorder *    pBorderCandidate)
 {
   // Ensure that the border candidate is not a null pointer
   if (pBorderCandidate == nullptr)
   {
-    itkExceptionMacro(<< "Null pointer to segmentation region border");
+    itkExceptionStringMacro("Null pointer to segmentation region border");
   }
 
-  // The m_RegionBorderVec is a ordered vector of pointers to the
+  // The m_RegionBorderVec is an ordered vector of pointers to the
   // borders. Insert a valid region border into the region border vector
   // assuming calling function has correctly identified the new
   // element position.
@@ -204,7 +201,7 @@ KLMSegmentationRegion ::InsertRegionBorder(RegionBorderVectorIterator RegionBord
 } // end InsertRegionBorder
 
 void
-KLMSegmentationRegion ::ResetRegionLabelAndUpdateBorders(Self * region)
+KLMSegmentationRegion::ResetRegionLabelAndUpdateBorders(Self * region)
 {
   // Assign new equivalence label to the old region
   this->SetRegionLabel(region->GetRegionLabel());
@@ -225,7 +222,7 @@ KLMSegmentationRegion ::ResetRegionLabelAndUpdateBorders(Self * region)
     // Ensure that region 1 label is less than  region 2 label
     if ((*oldRegionBordersIt)->GetRegion1()->GetRegionLabel() == (*oldRegionBordersIt)->GetRegion2()->GetRegionLabel())
     {
-      itkExceptionMacro(<< "Invalid region border list");
+      itkExceptionStringMacro("Invalid region border list");
     }
 
     // Correct order
@@ -268,7 +265,7 @@ KLMSegmentationRegion ::ResetRegionLabelAndUpdateBorders(Self * region)
 
     else
     {
-      itkExceptionMacro(<< "Invalid region border list");
+      itkExceptionStringMacro("Invalid region border list");
     } // end else
 
     // Go to the next region border pointed by the iterator
@@ -277,7 +274,7 @@ KLMSegmentationRegion ::ResetRegionLabelAndUpdateBorders(Self * region)
 } // end ResetRegionLabelAndUpdateBorders
 
 void
-KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
+KLMSegmentationRegion::SpliceRegionBorders(Self * region)
 {
   // Do the actual union of the borders
 
@@ -289,8 +286,8 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
 
   // Initialize the region iterators
 
-  RegionBorderVectorConstIterator thisRegionBordersIt = thisRegionBorder.begin();
-  RegionBorderVectorConstIterator endOfThisRegionBorders = thisRegionBorder.end();
+  auto       thisRegionBordersIt = thisRegionBorder.begin();
+  const auto endOfThisRegionBorders = thisRegionBorder.end();
 
   auto thatRegionBordersIt = region->GetRegionBorderConstItBegin();
   auto endOfThatRegionBorders = region->GetRegionBorderConstItEnd();
@@ -302,9 +299,9 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
     // Ensure that there are no common borders in the new region
     if (((*thisRegionBordersIt)->GetRegion1() == (*thisRegionBordersIt)->GetRegion2()) ||
         ((*thatRegionBordersIt)->GetRegion1() == (*thatRegionBordersIt)->GetRegion2()) ||
-        ((*thisRegionBordersIt) == (*thatRegionBordersIt)))
+        (*thisRegionBordersIt == *thatRegionBordersIt))
     {
-      itkExceptionMacro(<< "Invalid region border list");
+      itkExceptionStringMacro("Invalid region border list");
     }
 
     // The two borders point to the same regions: DUPLICATE case.
@@ -315,7 +312,7 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
         ((*thisRegionBordersIt)->GetRegion2() == (*thatRegionBordersIt)->GetRegion2()))
     {
       // Add the lengths of the borders
-      double newLength = (*thatRegionBordersIt)->GetBorderLength() + (*thisRegionBordersIt)->GetBorderLength();
+      const double newLength = (*thatRegionBordersIt)->GetBorderLength() + (*thisRegionBordersIt)->GetBorderLength();
 
       (*thisRegionBordersIt)->SetBorderLength(newLength);
 
@@ -324,7 +321,7 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
       // The border's region1 is the neighbor
       if ((*thatRegionBordersIt)->GetRegion2() == this)
       {
-        (*thatRegionBordersIt)->GetRegion1()->DeleteRegionBorder((*thatRegionBordersIt));
+        (*thatRegionBordersIt)->GetRegion1()->DeleteRegionBorder(*thatRegionBordersIt);
       } // end if (the border's region1 is the neighbor )
 
       // The border's region2 is the neighbor
@@ -335,7 +332,7 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
 
       else
       {
-        itkExceptionMacro(<< "Invalid region border list");
+        itkExceptionStringMacro("Invalid region border list");
       } // end else
 
       // Nullify the duplicate border so it can be identified and removed.
@@ -343,8 +340,8 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
       (*thatRegionBordersIt)->SetRegion2(nullptr);
       (*thatRegionBordersIt)->SetLambda(-1.0);
 
-      thisRegionBordersIt++;
-      thatRegionBordersIt++;
+      ++thisRegionBordersIt;
+      ++thatRegionBordersIt;
     } // end if loop for case when two borders point to same region
 
     // This neighbor region label is less then that neighbor region label
@@ -358,7 +355,7 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
                (*thatRegionBordersIt)->GetRegion2()->GetRegionLabel())))
     {
       m_RegionBorderVector.push_back(*thisRegionBordersIt);
-      thisRegionBordersIt++;
+      ++thisRegionBordersIt;
     } // end else if
 
     // That neighbor region label is less then this neighbor region label
@@ -372,36 +369,36 @@ KLMSegmentationRegion ::SpliceRegionBorders(Self * region)
                (*thisRegionBordersIt)->GetRegion2()->GetRegionLabel())))
     {
       m_RegionBorderVector.push_back(*thatRegionBordersIt);
-      thatRegionBordersIt++;
+      ++thatRegionBordersIt;
     } // end else if
     else
     {
-      itkExceptionMacro(<< "Invalid region border");
+      itkExceptionStringMacro("Invalid region border");
     } // end else
-  }   // end of while
+  } // end of while
 
   // If any borders remain in thisRegionBordersIt, put them in the back
   while (thisRegionBordersIt != endOfThisRegionBorders)
   {
     m_RegionBorderVector.push_back(*thisRegionBordersIt);
-    thisRegionBordersIt++;
+    ++thisRegionBordersIt;
   }
 
   // If any borders remain in thatRegionBorders, put them to the back
   while (thatRegionBordersIt != endOfThatRegionBorders)
   {
     m_RegionBorderVector.push_back(*thatRegionBordersIt);
-    thatRegionBordersIt++;
+    ++thatRegionBordersIt;
   }
 } // end SpliceRegionBorders
 
 void
-KLMSegmentationRegion ::UpdateRegionBorderLambda()
+KLMSegmentationRegion::UpdateRegionBorderLambda()
 {
   // Check if the number of borders for this region is nullptr
   if (m_RegionBorderVector.empty())
   {
-    itkExceptionMacro(<< "The region border for computing Lambda is nullptr");
+    itkExceptionStringMacro("The region border for computing Lambda is nullptr");
   }
 
   // Set up the iterator to loop through the region border vector
@@ -417,69 +414,64 @@ KLMSegmentationRegion ::UpdateRegionBorderLambda()
 } // end UpdateRegionBorderLambda
 
 void
-KLMSegmentationRegion ::DeleteAllRegionBorders()
+KLMSegmentationRegion::DeleteAllRegionBorders()
 {
   m_RegionBorderVector.resize(0);
 } // end DeleteAllRegionBorders
 
 KLMSegmentationRegion::RegionBorderVectorIterator
-KLMSegmentationRegion ::GetRegionBorderItBegin()
+KLMSegmentationRegion::GetRegionBorderItBegin()
 {
   return m_RegionBorderVector.begin();
 } // end GetRegionBorderItBegin
 
 KLMSegmentationRegion::RegionBorderVectorConstIterator
-KLMSegmentationRegion ::GetRegionBorderConstItBegin()
+KLMSegmentationRegion::GetRegionBorderConstItBegin()
 {
   return m_RegionBorderVector.begin();
 } // end GetRegionBorderConstItBegin
 
 KLMSegmentationRegion::RegionBorderVectorIterator
-KLMSegmentationRegion ::GetRegionBorderItEnd()
+KLMSegmentationRegion::GetRegionBorderItEnd()
 {
   return m_RegionBorderVector.end();
 } // end GetRegionBorderItEnd
 
 KLMSegmentationRegion::RegionBorderVectorConstIterator
-KLMSegmentationRegion ::GetRegionBorderConstItEnd()
+KLMSegmentationRegion::GetRegionBorderConstItEnd()
 {
   return m_RegionBorderVector.end();
 } // end GetRegionBorderConstItEnd
 
 KLMSegmentationRegion::RegionBorderVectorSizeType
-KLMSegmentationRegion ::GetRegionBorderSize() const
+KLMSegmentationRegion::GetRegionBorderSize() const
 {
   return m_RegionBorderVector.size();
 } // end GetRegionBorderSize
 
 void
-KLMSegmentationRegion ::PrintRegionInfo()
+KLMSegmentationRegion::PrintRegionInfo()
 {
-  int region1label;
-  int region2label;
+  // If there are border pointers print the results
+  std::cout << "------------------------------" << std::endl
+            << "Location   : " << this << std::endl
+            << "Label      : " << (this->GetRegionLabel()) << std::endl
+            << "Area       : " << (this->GetRegionArea()) << std::endl
+            << "Mean       : " << (this->GetMeanRegionIntensity()) << std::endl
+            << "Num Borders: " << static_cast<int>(m_RegionBorderVector.size()) << std::endl
+            << "++++++++++++++++++++++++++++++" << std::endl;
 
   // If there are border pointers print the results
-  RegionBorderVectorIterator tempVectorIt;
-
-  std::cout << "------------------------------" << std::endl;
-  std::cout << "Location   : " << this << std::endl;
-  std::cout << "Label      : " << (this->GetRegionLabel()) << std::endl;
-  std::cout << "Area       : " << (this->GetRegionArea()) << std::endl;
-  std::cout << "Mean       : " << (this->GetMeanRegionIntensity()) << std::endl;
-  std::cout << "Num Borders: " << static_cast<int>(m_RegionBorderVector.size()) << std::endl;
-  std::cout << "++++++++++++++++++++++++++++++" << std::endl;
-
-  // If there are border pointers print the results
-  tempVectorIt = m_RegionBorderVector.begin();
-  for (unsigned int k = 0; k < m_RegionBorderVector.size(); k++)
+  auto tempVectorIt = m_RegionBorderVector.begin();
+  for (unsigned int k = 0; k < m_RegionBorderVector.size(); ++k)
   {
-    region1label = (*tempVectorIt)->GetRegion1()->GetRegionLabel();
-    region2label = (*tempVectorIt)->GetRegion2()->GetRegionLabel();
+    const int region1label = (*tempVectorIt)->GetRegion1()->GetRegionLabel();
+    const int region2label = (*tempVectorIt)->GetRegion2()->GetRegionLabel();
 
-    std::cout << "Border Ptr :" << (*tempVectorIt) << "( " << region1label << " - " << region2label << " )"
+    std::cout << "Border Ptr :" << *tempVectorIt << "( " << region1label << " - " << region2label << " )"
               << " Lambda = " << (*tempVectorIt)->GetLambda() << std::endl;
 
-    tempVectorIt++;
+    ++tempVectorIt;
   } // end for
 
   std::cout << "------------------------------" << std::endl;

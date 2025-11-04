@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,12 +18,14 @@
 #ifndef itkImageMaskSpatialObject_h
 #define itkImageMaskSpatialObject_h
 
+#include "itkNumericTraits.h"
 #include "itkImageSpatialObject.h"
 #include "itkImageSliceConstIteratorWithIndex.h"
 
 namespace itk
 {
-/** \class ImageMaskSpatialObject
+/**
+ * \class ImageMaskSpatialObject
  * \brief Implementation of an image mask as spatial object.
  *
  * This class derives from the ImageSpatialObject and overloads the
@@ -32,9 +34,10 @@ namespace itk
  * Image Registration Metrics.
  *
  * \note The bounding box of an image mask is defined in such a way that
- * any point whose nearest pixel has a non-zero value is inside the
- * bounding box. When all the pixels of an image are zero, the bounding box
- * of the image mask is empty, and its bounds are all zero.
+ * any point whose nearest pixel has a non-zero value (or matches the
+ * specified mask value) is inside the bounding box. When all the pixels of
+ * an image are zero, the bounding box of the image mask is empty, and
+ * its bounds are all zero.
  *
  * \sa ImageSpatialObject SpatialObject CompositeSpatialObject
  * \ingroup ITKSpatialObjects
@@ -44,37 +47,55 @@ template <unsigned int TDimension = 3, typename TPixel = unsigned char>
 class ITK_TEMPLATE_EXPORT ImageMaskSpatialObject : public ImageSpatialObject<TDimension, TPixel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImageMaskSpatialObject);
+  ITK_DISALLOW_COPY_AND_MOVE(ImageMaskSpatialObject);
 
   using Self = ImageMaskSpatialObject<TDimension, TPixel>;
   using Superclass = ImageSpatialObject<TDimension, TPixel>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  using ScalarType = typename Superclass::ScalarType;
-  using PixelType = typename Superclass::PixelType;
-  using ImageType = typename Superclass::ImageType;
-  using ImagePointer = typename Superclass::ImagePointer;
-  using IndexType = typename Superclass::IndexType;
-  using RegionType = typename Superclass::RegionType;
-  using SizeType = typename Superclass::SizeType;
-  using TransformType = typename Superclass::TransformType;
-  using PointType = typename Superclass::PointType;
-  using BoundingBoxType = typename Superclass::BoundingBoxType;
-  using InterpolatorType = typename Superclass::InterpolatorType;
+  using typename Superclass::ScalarType;
+  using typename Superclass::PixelType;
+  using typename Superclass::ImageType;
+  using typename Superclass::ImagePointer;
+  using typename Superclass::IndexType;
+  using typename Superclass::RegionType;
+  using typename Superclass::SizeType;
+  using typename Superclass::TransformType;
+  using typename Superclass::PointType;
+  using typename Superclass::BoundingBoxType;
+  using typename Superclass::InterpolatorType;
 
   using SliceIteratorType = itk::ImageSliceConstIteratorWithIndex<ImageType>;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImageMaskSpatialObject, ImageSpatialObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImageMaskSpatialObject);
 
-  /** Returns true if the point is inside, false otherwise. According to this function,
-   * a point is inside the image mask when the value of its nearest pixel is non-zero. */
+  /** Test whether a point is inside the object.
+   *
+   * A point is inside the image mask when the value of its nearest pixel is
+   * non-zero or matches the Mask_Value value.
+   *
+   * For computational speed purposes, it is faster if the method does not  check the name of the class and the
+   * current depth.
+   */
   bool
   IsInsideInObjectSpace(const PointType & point) const override;
+
+  /** Specify the value in the mask image that defines the object.
+   * You must also call SetUseMaskValue(true) to enable the use
+   * of the mask value, otherwise the value is ignored and any
+   * non-zero value in the mask is used to define the object. */
+  /** @ITKStartGrouping */
+  itkSetMacro(MaskValue, PixelType);
+  itkGetConstReferenceMacro(MaskValue, PixelType);
+  /** @ITKEndGrouping */
+  itkBooleanMacro(UseMaskValue);
+  itkSetMacro(UseMaskValue, bool);
+  itkGetConstReferenceMacro(UseMaskValue, bool);
 
   /* Avoid hiding the overload that supports depth and name arguments */
   using Superclass::IsInsideInObjectSpace;
@@ -96,7 +117,7 @@ public:
   /** Compute axis aligned bounding box from the image mask.
    * \note With ITK 5.0, this function is superseded by `ComputeMyBoundingBoxInIndexSpace()`
    */
-  itkLegacyMacro(RegionType GetAxisAlignedBoundingBoxRegion() const);
+  itkLegacyMacro(RegionType GetAxisAlignedBoundingBoxRegion() const;)
 
 #endif
 
@@ -110,11 +131,12 @@ protected:
   ImageMaskSpatialObject();
   ~ImageMaskSpatialObject() override = default;
 
-  void
-  PrintSelf(std::ostream & os, Indent indent) const override;
-
-  typename LightObject::Pointer
+  [[nodiscard]] typename LightObject::Pointer
   InternalClone() const override;
+
+private:
+  bool      m_UseMaskValue{ false };
+  PixelType m_MaskValue{ NumericTraits<PixelType>::OneValue() };
 };
 } // end of namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,8 @@
 
 namespace itk
 {
-/** \class BayesianClassifierInitializationImageFilter
+/**
+ * \class BayesianClassifierInitializationImageFilter
  *
  * \brief This filter is intended to be used as a helper class to
  * initialize the BayesianClassifierImageFilter.
@@ -77,7 +78,7 @@ class ITK_TEMPLATE_EXPORT BayesianClassifierInitializationImageFilter
   : public ImageToImageFilter<TInputImage, VectorImage<TProbabilityPrecisionType, TInputImage::ImageDimension>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BayesianClassifierInitializationImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(BayesianClassifierInitializationImageFilter);
 
   /** Standard class type aliases. */
   using Self = BayesianClassifierInitializationImageFilter;
@@ -85,7 +86,7 @@ public:
   using ProbabilityPrecisionType = TProbabilityPrecisionType;
 
   /** Dimension of the input image */
-  static constexpr unsigned int Dimension = InputImageType ::ImageDimension;
+  static constexpr unsigned int Dimension = InputImageType::ImageDimension;
 
   using OutputImageType = VectorImage<ProbabilityPrecisionType, Self::Dimension>;
   using Superclass = ImageToImageFilter<InputImageType, OutputImageType>;
@@ -95,8 +96,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BayesianClassifierInitializationImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BayesianClassifierInitializationImageFilter);
 
   /** Input image iterators */
   using InputImageIteratorType = ImageRegionConstIterator<InputImageType>;
@@ -129,26 +130,24 @@ public:
    * the filter will create ones for you. These default density functions
    * are Gaussian density functions centered around the K-means of the
    * input image.  */
+  /** @ITKStartGrouping */
   virtual void
-  SetMembershipFunctions(MembershipFunctionContainerType * densityFunctionContainer);
+  SetMembershipFunctions(MembershipFunctionContainerType * membershipFunction);
   itkGetModifiableObjectMacro(MembershipFunctionContainer, MembershipFunctionContainerType);
-
+  /** @ITKEndGrouping */
   /** Set/Get methods for the number of classes. The user must supply this. */
+  /** @ITKStartGrouping */
   itkSetMacro(NumberOfClasses, unsigned int);
   itkGetConstMacro(NumberOfClasses, unsigned int);
-
+  /** @ITKEndGrouping */
   void
   GenerateOutputInformation() override;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputMultiplyOperatorCheck, (Concept::MultiplyOperator<InputPixelType>));
   itkConceptMacro(DoubleConvertibleToProbabilityCheck, (Concept::Convertible<double, TProbabilityPrecisionType>));
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputPixelType>));
   itkConceptMacro(ProbabilityHasNumericTraitsCheck, (Concept::HasNumericTraits<TProbabilityPrecisionType>));
   itkConceptMacro(DoublePlusInputCheck, (Concept::AdditiveOperators<double, InputPixelType>));
-  // End concept checking
-#endif
 
 protected:
   BayesianClassifierInitializationImageFilter();
@@ -173,7 +172,7 @@ private:
   bool         m_UserSuppliesMembershipFunctions{ false };
   unsigned int m_NumberOfClasses{ 0 };
 
-  typename MembershipFunctionContainerType::Pointer m_MembershipFunctionContainer;
+  typename MembershipFunctionContainerType::Pointer m_MembershipFunctionContainer{};
 };
 } // end namespace itk
 

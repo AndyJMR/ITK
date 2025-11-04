@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,8 +41,8 @@
 //
 //  The whole process is illustrated in Figure
 //  \ref{fig:ResampleImageFilterTransformComposition1}. In order to correctly
-//  interpret the process of the ResampleImageFilter you should be aware of the
-//  origin and spacing settings of both the input and output images.
+//  interpret the process of the ResampleImageFilter you should be aware of
+//  the origin and spacing settings of both the input and output images.
 //
 //  \index{itk::ResampleImageFilter!Image internal transform}
 //
@@ -68,12 +68,7 @@ main(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  int exampleAction = 0;
-
-  if (argc >= 4)
-  {
-    exampleAction = std::stoi(argv[3]);
-  }
+  int exampleAction = std::stoi(argv[3]);
 
   constexpr unsigned int Dimension = 2;
   using InputPixelType = unsigned char;
@@ -86,22 +81,23 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<InputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
 
 
-  using FilterType = itk::ResampleImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::ResampleImageFilter<InputImageType, OutputImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   using TransformType = itk::AffineTransform<double, Dimension>;
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
   using InterpolatorType =
     itk::NearestNeighborInterpolateImageFunction<InputImageType, double>;
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
   filter->SetInterpolator(interpolator);
 
 
@@ -130,14 +126,15 @@ main(int argc, char * argv[])
   {
     // Software Guide : BeginCodeSnippet
     // pixel spacing in millimeters along X & Y
-    const double spacing[Dimension] = { 1.0, 1.0 };
+    constexpr double spacing[Dimension] = { 1.0, 1.0 };
     filter->SetOutputSpacing(spacing);
     // Software Guide : EndCodeSnippet
   }
 
   //  Software Guide : BeginLatex
   //
-  //  We will preserve the orientation of the input image by using the following call.
+  //  We will preserve the orientation of the input image by using the
+  //  following call.
   //
   //  \index{itk::ResampleImageFilter!SetOutputOrigin()}
   //
@@ -161,7 +158,7 @@ main(int argc, char * argv[])
   {
     // Software Guide : BeginCodeSnippet
     // space coordinate of origin
-    const double origin[Dimension] = { 30.0, 40.0 };
+    constexpr double origin[Dimension] = { 30.0, 40.0 };
     filter->SetOutputOrigin(origin);
     // Software Guide : EndCodeSnippet
   }
@@ -246,7 +243,7 @@ main(int argc, char * argv[])
   {
     // Software Guide : BeginCodeSnippet
     // space coordinate of origin
-    const double origin[Dimension] = { 60.0, 30.0 };
+    constexpr double origin[Dimension] = { 60.0, 30.0 };
     filter->SetOutputOrigin(origin);
     // Software Guide : EndCodeSnippet
   }
@@ -323,7 +320,7 @@ main(int argc, char * argv[])
   {
     // Software Guide : BeginCodeSnippet
     // space coordinate of origin
-    const double origin[Dimension] = { 0.0, 0.0 };
+    constexpr double origin[Dimension] = { 0.0, 0.0 };
     filter->SetOutputOrigin(origin);
     // Software Guide : EndCodeSnippet
   }
@@ -339,7 +336,7 @@ main(int argc, char * argv[])
   {
     // Software Guide : BeginCodeSnippet
     // pixel spacing in millimeters
-    const double spacing[Dimension] = { 2.0, 3.0 };
+    constexpr double spacing[Dimension] = { 2.0, 3.0 };
     filter->SetOutputSpacing(spacing);
     // Software Guide : EndCodeSnippet
   }
@@ -398,8 +395,8 @@ main(int argc, char * argv[])
   // \begin{figure}
   // \center
   // \includegraphics[width=\textwidth]{ResampleImageFilterTransformComposition4}
-  // \itkcaption[ResampleImageFilter and output image spacing]{Effect of selecting
-  // the spacing on the output image.}
+  // \itkcaption[ResampleImageFilter and output image spacing]{Effect of
+  // selecting the spacing on the output image.}
   // \label{fig:ResampleImageFilterTransformComposition4}
   // \end{figure}
   //
@@ -442,9 +439,9 @@ main(int argc, char * argv[])
   //  as viewed with a naive image viewer (left) and with a correct image
   //  viewer (right).
   //
-  //  The following code is used to transform this non-unit spacing input image
-  //  into another non-unit spacing image located at a non-zero origin. The
-  //  comparison between input and output in a common reference system is
+  //  The following code is used to transform this non-unit spacing input
+  //  image into another non-unit spacing image located at a non-zero origin.
+  //  The comparison between input and output in a common reference system is
   //  presented in figure \ref{fig:ResampleImageFilterTransformComposition5}.
   //
   //  Software Guide : EndLatex
@@ -460,7 +457,7 @@ main(int argc, char * argv[])
   {
     // Software Guide : BeginCodeSnippet
     // space coordinate of origin
-    const double origin[Dimension] = { 25.0, 35.0 };
+    constexpr double origin[Dimension] = { 25.0, 35.0 };
     filter->SetOutputOrigin(origin);
     // Software Guide : EndCodeSnippet
   }
@@ -489,7 +486,7 @@ main(int argc, char * argv[])
 
   {
     // Software Guide : BeginCodeSnippet
-    const double spacing[Dimension] = { 4.0, 4.5 };
+    constexpr double spacing[Dimension] = { 4.0, 4.5 };
     filter->SetOutputSpacing(spacing);
     // Software Guide : EndCodeSnippet
   }
@@ -527,8 +524,8 @@ main(int argc, char * argv[])
   //
   //  Note also that the discretization of the image is more visible on the
   //  output presented on the right side of Figure
-  //  \ref{fig:ResampleImageFilterTransformComposition5} due to the choice of a
-  //  low resolution---just $40 \times 45$ pixels.
+  //  \ref{fig:ResampleImageFilterTransformComposition5} due to the choice of
+  //  a low resolution---just $40 \times 45$ pixels.
   //
   //  Software Guide : EndLatex
 

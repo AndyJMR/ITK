@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,16 +28,15 @@
 #ifndef itkImageRegion_hxx
 #define itkImageRegion_hxx
 
-#include "itkImageRegion.h"
 
 namespace itk
 {
 template <unsigned int VImageDimension>
-typename ImageRegion<VImageDimension>::IndexType
-ImageRegion<VImageDimension>::GetUpperIndex() const
+auto
+ImageRegion<VImageDimension>::GetUpperIndex() const -> IndexType
 {
   IndexType idx;
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     idx[i] = m_Index[i] + m_Size[i] - 1;
   }
@@ -49,7 +48,7 @@ template <unsigned int VImageDimension>
 void
 ImageRegion<VImageDimension>::SetUpperIndex(const IndexType & idx)
 {
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     m_Size[i] = idx[i] - m_Index[i] + 1;
   }
@@ -62,7 +61,7 @@ ImageRegion<VImageDimension>::ComputeOffsetTable(OffsetTableType offsetTable) co
   OffsetValueType num = 1;
 
   offsetTable[0] = num;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     num *= m_Size[i];
     offsetTable[i + 1] = num;
@@ -70,28 +69,27 @@ ImageRegion<VImageDimension>::ComputeOffsetTable(OffsetTableType offsetTable) co
 }
 
 template <unsigned int VImageDimension>
-typename ImageRegion<VImageDimension>::SizeValueType
-ImageRegion<VImageDimension>::GetNumberOfPixels() const
+auto
+ImageRegion<VImageDimension>::GetNumberOfPixels() const -> SizeValueType
 {
-  SizeValueType numPixels = 1;
+  return m_Size.CalculateProductOfElements();
+}
 
-  for (unsigned int i = 0; i < VImageDimension; i++)
-  {
-    numPixels *= m_Size[i];
-  }
-
-  return numPixels;
+template <unsigned int VImageDimension>
+void
+ImageRegion<VImageDimension>::Print(std::ostream & os, Indent indent) const
+{
+  os << indent << this->GetNameOfClass() << " (" << this << ")\n";
+  this->PrintSelf(os, indent.GetNextIndent());
 }
 
 template <unsigned int VImageDimension>
 void
 ImageRegion<VImageDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
-  Superclass::PrintSelf(os, indent);
-
   os << indent << "Dimension: " << this->GetImageDimension() << std::endl;
-  os << indent << "Index: " << this->GetIndex() << std::endl;
-  os << indent << "Size: " << this->GetSize() << std::endl;
+  os << indent << "Index: " << m_Index << std::endl;
+  os << indent << "Size: " << m_Size << std::endl;
 }
 
 template <unsigned int VImageDimension>
@@ -112,7 +110,7 @@ template <unsigned int VImageDimension>
 void
 ImageRegion<VImageDimension>::PadByRadius(const SizeType & radius)
 {
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     m_Size[i] += 2 * radius[i];
     m_Index[i] -= static_cast<OffsetValueType>(radius[i]);
@@ -123,7 +121,7 @@ template <unsigned int VImageDimension>
 void
 ImageRegion<VImageDimension>::PadByRadius(const IndexValueArrayType radius)
 {
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     m_Size[i] += 2 * radius[i];
     m_Index[i] -= static_cast<OffsetValueType>(radius[i]);
@@ -149,7 +147,7 @@ bool
 ImageRegion<VImageDimension>::ShrinkByRadius(const SizeType & radius)
 {
   bool shrunkSuccessfully = true;
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     if (m_Size[i] <= 2 * radius[i])
     {
@@ -169,7 +167,7 @@ bool
 ImageRegion<VImageDimension>::ShrinkByRadius(const IndexValueArrayType radius)
 {
   bool shrunkSuccessfully = true;
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     if (static_cast<IndexValueType>(m_Size[i]) <= 2 * radius[i])
     {
@@ -188,79 +186,55 @@ template <unsigned int VImageDimension>
 bool
 ImageRegion<VImageDimension>::Crop(const Self & region)
 {
-  OffsetValueType crop;
-  unsigned int    i;
-  bool            cropPossible = true;
-
   // Can we crop?
-  for (i = 0; i < VImageDimension && cropPossible; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
-    // Is left edge of current region to the right of the right edge
-    // of the region to crop with? (if so, we cannot crop)
-    if (m_Index[i] >= region.GetIndex()[i] + static_cast<OffsetValueType>(region.GetSize()[i]))
+    // Is the left edge of current region to the right of the right edge of the region to crop with? Or is the right
+    // edge of the current region to the left of the left edge of the region to crop with? (if so, we cannot crop)
+    if (m_Index[i] >= region.m_Index[i] + static_cast<OffsetValueType>(region.m_Size[i]) ||
+        m_Index[i] + static_cast<OffsetValueType>(m_Size[i]) <= region.m_Index[i])
     {
-      cropPossible = false;
+      // if we cannot crop, return without changing anything
+      return false;
     }
-    // If right edge of the current region to the left of the left
-    // edge of the region to crop with? (if so, we cannot crop)
-    if (m_Index[i] + static_cast<OffsetValueType>(m_Size[i]) <= region.GetIndex()[i])
-    {
-      cropPossible = false;
-    }
-  }
-
-  // if we cannot crop, return without changing anythin
-  if (!cropPossible)
-  {
-    return cropPossible;
   }
 
   // we can crop, so crop
-  for (i = 0; i < VImageDimension; i++)
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     // first check the start index
-    if (m_Index[i] < region.GetIndex()[i])
+    if (m_Index[i] < region.m_Index[i])
     {
-      // how much do we need to adjust
-      crop = region.GetIndex()[i] - m_Index[i];
-
-      // adjust the start index and the size of the current region
-      m_Index[i] += crop;
-      m_Size[i] -= static_cast<SizeValueType>(crop);
+      // adjust the size and the start index of the current region
+      m_Size[i] -= static_cast<SizeValueType>(region.m_Index[i] - m_Index[i]);
+      m_Index[i] = region.m_Index[i];
     }
     // now check the final size
     if (m_Index[i] + static_cast<OffsetValueType>(m_Size[i]) >
-        region.GetIndex()[i] + static_cast<OffsetValueType>(region.GetSize()[i]))
+        region.m_Index[i] + static_cast<OffsetValueType>(region.m_Size[i]))
     {
-      // how much do we need to adjust
-      crop = m_Index[i] + static_cast<OffsetValueType>(m_Size[i]) - region.GetIndex()[i] -
-             static_cast<OffsetValueType>(region.GetSize()[i]);
-
       // adjust the size
-      m_Size[i] -= static_cast<SizeValueType>(crop);
+      m_Size[i] = region.m_Size[i] - static_cast<SizeValueType>(m_Index[i] - region.m_Index[i]);
     }
   }
 
-  return cropPossible;
+  return true;
 }
 
 template <unsigned int VImageDimension>
-typename ImageRegion<VImageDimension>::SliceRegion
-ImageRegion<VImageDimension>::Slice(const unsigned int dim) const
+auto
+ImageRegion<VImageDimension>::Slice(const unsigned int dim) const -> SliceRegion
 {
   if (dim >= VImageDimension)
   {
-    itkGenericExceptionMacro(<< "The dimension to remove: " << dim
-                             << " is greater than the dimension of the image: " << VImageDimension);
+    itkGenericExceptionMacro(
+      "The dimension to remove: " << dim << " is greater than the dimension of the image: " << VImageDimension);
   }
 
-  Index<SliceDimension> sliceIndex;
-  Size<SliceDimension>  sliceSize;
-
-  sliceIndex.Fill(0);
-  sliceSize.Fill(0);
-  unsigned int ii = 0;
-  for (unsigned int i = 0; i < VImageDimension; i++)
+  Index<SliceDimension> sliceIndex{};
+  Size<SliceDimension>  sliceSize{};
+  unsigned int          ii = 0;
+  for (unsigned int i = 0; i < VImageDimension; ++i)
   {
     if (i != dim)
     {

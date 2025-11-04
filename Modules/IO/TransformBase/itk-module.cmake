@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains the base classes for the input and output
-of itkTransform objects.")
+set(
+  DOCUMENTATION
+  "This module contains the base classes for the input and output
+of itkTransform objects."
+)
 
-itk_module(ITKIOTransformBase
+itk_module(
+  ITKIOTransformBase
   ENABLE_SHARED
   DEPENDS
     ITKCommon
@@ -11,6 +15,5 @@ itk_module(ITKIOTransformBase
     ITKDisplacementField
   TEST_DEPENDS
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

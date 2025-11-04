@@ -57,7 +57,7 @@ std::string UIDGenerator::EncodedHardwareAddress; // = System::GetHardwareAddres
 
 const char *UIDGenerator::GetRoot() { return Root.c_str(); }
 void UIDGenerator::SetRoot(const char * root) {
-  assert( IsValid( root ) );
+  gdcm_assert( IsValid( root ) );
   Root = root;
 }
 
@@ -114,17 +114,16 @@ const char* UIDGenerator::Generate()
   if( !r ) return nullptr;
   char randbytesbuf[64];
   size_t len = System::EncodeBytes(randbytesbuf, uuid, sizeof(uuid));
-  assert( len < 64 ); // programmer error
-  Unique += "."; // This dot is compulsary to separate root from suffix
+  gdcm_assert( len < 64 ); // programmer error
+  Unique += "."; // This dot is compulsory to separate root from suffix
   if( Unique.size() + len > 64 )
     {
     int idx = 0;
     bool found = false;
-    std::bitset<8> x;
     while( !found && idx < 16 ) /* 16 is insane ... oh well */
       {
       // too bad ! randbytesbuf is too long, let's try to truncate the high bits a little
-      x = uuid[idx];
+      std::bitset<8> x = uuid[idx];
       unsigned int i = 0;
       while( ( Unique.size() + len > 64 ) && i < 8 )
         {
@@ -135,7 +134,7 @@ const char* UIDGenerator::Generate()
         }
       if( ( Unique.size() + len > 64 ) && i == 8 )
         {
-        // too bad only reducing the 8 bits from uuid[idx] was not enought,
+        // too bad only reducing the 8 bits from uuid[idx] was not enough,
         // let's set to zero the following bits...
         idx++;
         }
@@ -156,7 +155,7 @@ const char* UIDGenerator::Generate()
   // can now safely use randbytesbuf as is, no need to truncate any more:
   Unique += randbytesbuf;
 
-  assert( IsValid( Unique.c_str() ) );
+  gdcm_assert( IsValid( Unique.c_str() ) );
 
   return Unique.c_str();
 }
@@ -227,14 +226,14 @@ bool UIDGenerator::IsValid(const char *uid_)
   std::string::size_type i = 0;
   for(; i < uid.size(); ++i)
     {
-    if( uid[i] == '.' ) // if test is true we are garantee that next char is valid (see previous check)
+    if( uid[i] == '.' ) // if test is true we are guarantee that next char is valid (see previous check)
       {
       // check that next character is neither '0' (except single number) not '.'
       if( uid[i+1] == '.' )
         {
         return false;
         }
-      else if( uid[i+1] == '0' ) // character is garantee to exist since '.' is not last char
+      else if( uid[i+1] == '0' ) // character is guarantee to exist since '.' is not last char
         {
         // Need to check first if we are not at the end of string
         if( i+2 != uid.size() && uid[i+2] != '.' )

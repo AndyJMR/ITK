@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,9 +38,7 @@ namespace itk
  * by dilation using a marker image that is the original image for all
  * unaffected pixels.
  *
- * Closing by reconstruction is described in Chapter 6.3.9 of Pierre
- * Soille's book "Morphological Image Analysis: Principles and
- * Applications", Second Edition, Springer, 2003.
+ * Closing by reconstruction is described in \cite soille2004.
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
@@ -52,7 +50,7 @@ template <typename TInputImage, typename TOutputImage, typename TKernel>
 class ITK_TEMPLATE_EXPORT ClosingByReconstructionImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ClosingByReconstructionImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ClosingByReconstructionImageFilter);
 
   /** Standard class type aliases. */
   using Self = ClosingByReconstructionImageFilter;
@@ -83,8 +81,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(ClosingByReconstructionImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ClosingByReconstructionImageFilter);
 
   /** Set kernel (structuring element). */
   itkSetMacro(Kernel, KernelType);
@@ -98,23 +96,21 @@ public:
    * FullyConnectedOff.  For objects that are 1 pixel wide, use
    * FullyConnectedOn.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(FullyConnected, bool);
   itkGetConstReferenceMacro(FullyConnected, bool);
   itkBooleanMacro(FullyConnected);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get whether the original intensities of the image retained for
    * those pixels unaffected by the opening by reconstruction. If Off,
    * the output pixel contrast will be reduced. */
+  /** @ITKStartGrouping */
   itkSetMacro(PreserveIntensities, bool);
   itkGetConstReferenceMacro(PreserveIntensities, bool);
   itkBooleanMacro(PreserveIntensities);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(InputConvertibleToOutputCheck, (Concept::Convertible<InputImagePixelType, OutputImagePixelType>));
-  // End concept checking
-#endif
 
 protected:
   ClosingByReconstructionImageFilter();
@@ -137,9 +133,9 @@ protected:
 
 private:
   /** kernel or structuring element to use. */
-  KernelType m_Kernel;
-  bool       m_FullyConnected;
-  bool       m_PreserveIntensities;
+  KernelType m_Kernel{};
+  bool       m_FullyConnected{};
+  bool       m_PreserveIntensities{};
 }; // end of class
 } // end namespace itk
 

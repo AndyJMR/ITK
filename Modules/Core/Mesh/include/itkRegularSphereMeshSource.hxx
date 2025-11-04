@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkRegularSphereMeshSource_hxx
 #define itkRegularSphereMeshSource_hxx
 
-#include "itkRegularSphereMeshSource.h"
 
 namespace itk
 {
@@ -27,16 +26,16 @@ namespace itk
  */
 template <typename TOutputMesh>
 RegularSphereMeshSource<TOutputMesh>::RegularSphereMeshSource()
+  : m_Resolution(2)
 {
   /**
    * Create the output
    */
-  typename TOutputMesh::Pointer output = TOutputMesh::New();
+  auto output = TOutputMesh::New();
   this->ProcessObject::SetNumberOfRequiredOutputs(1);
   this->ProcessObject::SetNthOutput(0, output.GetPointer());
   m_Center.Fill(0);
   m_Scale.Fill(1);
-  m_Resolution = 2;
 }
 
 /*
@@ -48,11 +47,11 @@ RegularSphereMeshSource<TOutputMesh>::GenerateData()
 {
   typename OutputMeshType::PointIdentifier tripoints[3] = { 0, 1, 2 };
 
-  typename OutputMeshType::Pointer outputMesh = this->GetOutput();
+  const typename OutputMeshType::Pointer outputMesh = this->GetOutput();
 
-  outputMesh->SetCellsAllocationMethod(MeshClassCellsAllocationMethodType::CellsAllocatedDynamicallyCellByCell);
+  outputMesh->SetCellsAllocationMethod(MeshEnums::MeshClassCellsAllocationMethod::CellsAllocatedDynamicallyCellByCell);
 
-  PointsContainerPointer myPoints = outputMesh->GetPoints();
+  const PointsContainerPointer myPoints = outputMesh->GetPoints();
 
   PointType      p1;
   IdentifierType idx = 0;
@@ -88,12 +87,12 @@ RegularSphereMeshSource<TOutputMesh>::GenerateData()
   outputMesh->SetPoint(idx++, p1);
 
   /* Six equidistant points lying on the unit sphere */
-  constexpr IdentifierType XPLUS = 0;
-  constexpr IdentifierType XMIN = 1;
-  constexpr IdentifierType YPLUS = 2;
-  constexpr IdentifierType YMIN = 3;
-  constexpr IdentifierType ZPLUS = 4;
-  constexpr IdentifierType ZMIN = 5;
+  constexpr IdentifierType XPLUS{ 0 };
+  constexpr IdentifierType XMIN{ 1 };
+  constexpr IdentifierType YPLUS{ 2 };
+  constexpr IdentifierType YMIN{ 3 };
+  constexpr IdentifierType ZPLUS{ 4 };
+  constexpr IdentifierType ZMIN{ 5 };
 
   tripoints[0] = YPLUS;
   tripoints[1] = ZPLUS;
@@ -139,33 +138,32 @@ RegularSphereMeshSource<TOutputMesh>::GenerateData()
   // followed by a repositioning of the point on the sphere
   // for each resolution.
   // it's an IN-PLACE process.
-  unsigned int i;
-  for (i = 0; i < m_Resolution; i++)
+  for (unsigned int i = 0; i < m_Resolution; ++i)
   {
-    typename OutputMeshType::CellsContainerPointer    myCells = outputMesh->GetCells();
-    typename OutputMeshType::CellsContainer::Iterator cells = myCells->Begin();
+    const typename OutputMeshType::CellsContainerPointer myCells = outputMesh->GetCells();
+    typename OutputMeshType::CellsContainer::Iterator    cells = myCells->Begin();
 
-    typename OutputMeshType::Pointer result = OutputMeshType::New();
-    PointType                        v[3];
-    PointType *                      v_pt[3];
+    auto        result = OutputMeshType::New();
+    PointType   v[3];
+    PointType * v_pt[3];
     v_pt[0] = &v[0];
     v_pt[1] = &v[1];
     v_pt[2] = &v[2];
-    IdentifierType cellIdx = 0;
-    IdentifierType pointIdxOffset = outputMesh->GetNumberOfPoints();
-    IdentifierType pointIdx = pointIdxOffset;
-    IdentifierType newIdx[3] = { 0, 1, 2 };
+    IdentifierType       cellIdx = 0;
+    const IdentifierType pointIdxOffset = outputMesh->GetNumberOfPoints();
+    IdentifierType       pointIdx = pointIdxOffset;
+    IdentifierType       newIdx[3] = { 0, 1, 2 };
 
     // container for the processed edges
     // when subdividing a triangle, the corresponding subdivided
     // edges are stocked here with the Id of the middle point.
-    PointMapType::Pointer handledEdges = PointMapType::New();
+    auto handledEdges = PointMapType::New();
 
     // for the points Id to be consecutive,
     // and for the Ids to exist only if the point has been copied
     // i.e. even if the container is a vector,
-    // we ned to copy the old points first.
-    for (IdentifierType j = 0; j < pointIdxOffset; j++)
+    // we need to copy the old points first.
+    for (IdentifierType j = 0; j < pointIdxOffset; ++j)
     {
       outputMesh->GetPoint(j, v_pt[0]);
       // this is needed when the PointType is a QuadEdgeMeshPoint
@@ -189,7 +187,7 @@ RegularSphereMeshSource<TOutputMesh>::GenerateData()
 
         // for each point of the input triangle, create a copy in the output
         // mesh
-        for (unsigned int ii = 0; ii < 3; ii++)
+        for (unsigned int ii = 0; ii < 3; ++ii)
         {
           // get the point's geometry from previous mesh
           outputMesh->GetPoint(tp[ii], v_pt[ii]);
@@ -276,25 +274,25 @@ RegularSphereMeshSource<TOutputMesh>::GenerateData()
         tripoints[1] = newIdx[0];
         tripoints[2] = newIdx[2];
         this->AddCell(result, tripoints, cellIdx);
-        cellIdx++;
+        ++cellIdx;
 
         tripoints[0] = newIdx[0];
         tripoints[1] = tp[1];
         tripoints[2] = newIdx[1];
         this->AddCell(result, tripoints, cellIdx);
-        cellIdx++;
+        ++cellIdx;
 
         tripoints[0] = newIdx[1];
         tripoints[1] = tp[2];
         tripoints[2] = newIdx[2];
         this->AddCell(result, tripoints, cellIdx);
-        cellIdx++;
+        ++cellIdx;
 
         tripoints[0] = newIdx[0];
         tripoints[1] = newIdx[1];
         tripoints[2] = newIdx[2];
         this->AddCell(result, tripoints, cellIdx);
-        cellIdx++;
+        ++cellIdx;
       }
 
       // for all cells
@@ -318,8 +316,8 @@ RegularSphereMeshSource<TOutputMesh>::GenerateData()
 }
 
 template <typename TOutputMesh>
-typename RegularSphereMeshSource<TOutputMesh>::PointType
-RegularSphereMeshSource<TOutputMesh>::Divide(const PointType & p1, const PointType & p2) const
+auto
+RegularSphereMeshSource<TOutputMesh>::Divide(const PointType & p1, const PointType & p2) const -> PointType
 {
   PointType p;
   PointType f;
@@ -344,7 +342,7 @@ RegularSphereMeshSource<TOutputMesh>::Divide(const PointType & p1, const PointTy
   result[1] = m_Center[1] + c[1];
   result[2] = m_Center[2] + c[2];
 
-  return (result);
+  return result;
 }
 
 template <typename TOutputMesh>

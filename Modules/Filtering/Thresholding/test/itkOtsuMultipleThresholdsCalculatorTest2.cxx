@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,11 +23,11 @@ itkOtsuMultipleThresholdsCalculatorTest2(int, char *[])
 {
   using MeasurementType = float;
   using HistogramType = itk::Statistics::Histogram<MeasurementType>;
-  HistogramType::Pointer histogram = HistogramType::New();
+  auto histogram = HistogramType::New();
 
-  bool               passed = true;
-  constexpr unsigned pixelCount = 4;
-  for (unsigned thresholdCount = 1; thresholdCount < pixelCount; ++thresholdCount)
+  bool                   passed = true;
+  constexpr unsigned int pixelCount{ 4 };
+  for (unsigned int thresholdCount = 1; thresholdCount < pixelCount; ++thresholdCount)
   {
     // initialize histogram
     HistogramType::SizeType              size;
@@ -49,13 +49,13 @@ itkOtsuMultipleThresholdsCalculatorTest2(int, char *[])
       for (HistogramType::Iterator iter = histogram->Begin(); iter != histogram->End(); ++iter)
       {
         iter.SetFrequency(1);
-        std::cout << " " << iter.GetMeasurementVector()[0];
+        std::cout << ' ' << iter.GetMeasurementVector()[0];
       }
       std::cout << std::endl;
     }
 
     using OtsuMultipleThresholdCalculatorType = itk::OtsuMultipleThresholdsCalculator<HistogramType>;
-    OtsuMultipleThresholdCalculatorType::Pointer otsuThresholdCalculator = OtsuMultipleThresholdCalculatorType::New();
+    auto otsuThresholdCalculator = OtsuMultipleThresholdCalculatorType::New();
 
     otsuThresholdCalculator->SetInputHistogram(histogram);
     otsuThresholdCalculator->SetNumberOfThresholds(thresholdCount);
@@ -72,7 +72,7 @@ itkOtsuMultipleThresholdsCalculatorTest2(int, char *[])
       otsuThresholdCalculator->Compute();
       thMid = otsuThresholdCalculator->GetOutput();
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cerr << excp << std::endl;
     }
@@ -80,11 +80,11 @@ itkOtsuMultipleThresholdsCalculatorTest2(int, char *[])
     std::cout << thresholdCount << " thresholds:";
     for (unsigned long j = 0; j < thresholdCount; ++j)
     {
-      std::cout << " " << thMid[j] << "(" << thMax[j] << ")";
+      std::cout << ' ' << thMid[j] << '(' << thMax[j] << ')';
       if (thMax[j] <= thMid[j])
       {
         passed = false;
-        std::cout << "*";
+        std::cout << '*';
       }
     }
     std::cout << std::endl;

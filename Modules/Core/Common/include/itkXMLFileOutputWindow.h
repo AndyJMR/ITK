@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,7 +49,7 @@ namespace itk
 class ITKCommon_EXPORT XMLFileOutputWindow : public FileOutputWindow
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(XMLFileOutputWindow);
+  ITK_DISALLOW_COPY_AND_MOVE(XMLFileOutputWindow);
 
   /** Standard class type aliases. */
   using Self = XMLFileOutputWindow;
@@ -60,8 +60,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(XMLFileOutputWindow, FileOutputWindow);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(XMLFileOutputWindow);
 
   /** Send a string to the XML file. */
   void
@@ -82,6 +82,12 @@ public:
   /** Send a debug string to the XML file. */
   void
   DisplayDebugText(const char *) override;
+
+  // Bring base class overloads into scope to avoid hiding
+  using Superclass::DisplayErrorText;
+  using Superclass::DisplayWarningText;
+  using Superclass::DisplayGenericOutputText;
+  using Superclass::DisplayDebugText;
 
   /**  Put the text into the log file without processing it. */
   virtual void

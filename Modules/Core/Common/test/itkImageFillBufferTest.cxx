@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,10 +32,10 @@ itkImageFillBufferTest(int argc, char * argv[])
   }
 
   using ImageType = itk::Image<unsigned char, 3>;
-  ImageType::Pointer image = ImageType::New();
+  auto image = ImageType::New();
 
   ImageType::SizeType size;
-  size[0] = (ImageType::SizeValueType)(std::stod(argv[1]) * 1024);
+  size[0] = static_cast<ImageType::SizeValueType>(std::stod(argv[1]) * 1024);
   size[1] = 1024;
   size[2] = 1024;
 
@@ -50,13 +50,13 @@ itkImageFillBufferTest(int argc, char * argv[])
   //    {
   //    image->SetRegions( size );
   //    }
-  //   catch(itk::ExceptionObject e)
+  //   catch(const itk::ExceptionObject & e)
   //     {
   //     std::cout << e << std::endl;
   //     std::cout << "Can't allocate memory - that's nice. Don't go further." << std::endl;
-  //     return (EXIT_SUCCESS);
+  //     return EXIT_SUCCESS;
   //     }
-  //   return (EXIT_FAILURE);
+  //   return EXIT_FAILURE;
   //   }
   // else
   //   {
@@ -78,8 +78,8 @@ itkImageFillBufferTest(int argc, char * argv[])
   if (image->GetPixel(idx) != 128)
   {
     std::cerr << "Value is not 128!" << std::endl;
-    return (EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
 
-  return (EXIT_SUCCESS);
+  return EXIT_SUCCESS;
 }

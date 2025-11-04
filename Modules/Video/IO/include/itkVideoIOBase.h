@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,29 @@
 
 namespace itk
 {
-/** \class VideoIOBase
+/** \class VideoIOBaseEnums
+ * \brief This contains all enum classes used from VideoIOBase class.
+ * \ingroup ITKVideoIO
+ */
+class VideoIOBaseEnums
+{
+public:
+  /**
+   * \class ReadFrom
+   * \ingroup ITKVideoIO
+   * Enum used to define weather to read from a file or a camera */
+  enum class ReadFrom : uint8_t
+  {
+    ReadFromFile,
+    ReadFromCamera
+  };
+};
+// Define how to print enumeration
+extern ITKVideoIO_EXPORT std::ostream &
+                         operator<<(std::ostream & out, const VideoIOBaseEnums::ReadFrom value);
+
+/**
+ * \class VideoIOBase
  * \brief Abstract superclass defines video IO interface.
  *
  * VideoIOBase is a class that reads and/or writes video data
@@ -48,13 +70,13 @@ namespace itk
 class ITKVideoIO_EXPORT VideoIOBase : public ImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(VideoIOBase);
+  ITK_DISALLOW_COPY_AND_MOVE(VideoIOBase);
 
   /** Standard class type aliases. */
   using Self = VideoIOBase;
   using Superclass = ImageIOBase;
   using Pointer = SmartPointer<Self>;
-  using SizeValueType = ::itk::SizeValueType;
+  using SizeValueType = itk::SizeValueType;
 
   /** Frame offset type alias */
   using TemporalOffsetType = double;
@@ -64,8 +86,8 @@ public:
   /** Video-specific type alias */
   using CameraIDType = SizeValueType;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(VideoIOBase, Superclass);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(VideoIOBase);
 
   /** Close the reader and writer and reset members */
   virtual void
@@ -73,19 +95,12 @@ public:
 
   /*-------- This part of the interface deals with reading data. ------ */
 
-  /** \class ReadType
-   * \ingroup ITKVideoIO
-   * Enum used to define weather to read from a file or a camera */
-  enum class ReadType : uint8_t
-  {
-    ReadFromFile,
-    ReadFromCamera
-  };
+  using ReadFromEnum = VideoIOBaseEnums::ReadFrom;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr ReadType ReadFromFile = ReadType::ReadFromFile;
-  static constexpr ReadType ReadFromCamera = ReadType::ReadFromCamera;
+  static constexpr ReadFromEnum ReadFromFile = ReadFromEnum::ReadFromFile;
+  static constexpr ReadFromEnum ReadFromCamera = ReadFromEnum::ReadFromCamera;
 #endif
 
   /** Set to reading from file */
@@ -97,10 +112,10 @@ public:
   SetReadFromCamera() = 0;
 
   /** Get the current read type */
-  ReadType
-  GetReadType()
+  ReadFromEnum
+  GetReadFrom()
   {
-    return this->m_ReadType;
+    return this->m_ReadFrom;
   }
 
   /** Return whether or not the VideoIO can read from a camera. The cameraID
@@ -114,6 +129,7 @@ public:
   SetNextFrameToRead(FrameOffsetType frameNumber) = 0;
 
   /** Virtual accessor functions to be implemented in each derived class */
+  /** @ITKStartGrouping */
   virtual TemporalOffsetType
   GetPositionInMSec() const = 0;
   virtual TemporalRatioType
@@ -126,7 +142,7 @@ public:
   GetCurrentFrame() const = 0;
   virtual FrameOffsetType
   GetLastIFrame() const = 0;
-
+  /** @ITKEndGrouping */
   /*-------- This part of the interfaces deals with writing data. ----- */
 
   /** Set Writer Parameters */
@@ -135,7 +151,7 @@ public:
                       const std::vector<SizeValueType> & dim,
                       const char *                       fourCC,
                       unsigned int                       nChannels,
-                      IOComponentType                    componentType) = 0;
+                      IOComponentEnum                    componentType) = 0;
 
 protected:
   VideoIOBase();
@@ -145,22 +161,17 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   /** Member Variables */
-  ReadType           m_ReadType{ ReadType::ReadFromFile };
+  ReadFromEnum       m_ReadFrom{ ReadFromEnum::ReadFromFile };
   TemporalRatioType  m_FramesPerSecond{ 0.0 };
-  FrameOffsetType    m_FrameTotal;
-  FrameOffsetType    m_CurrentFrame;
-  FrameOffsetType    m_IFrameInterval;
-  FrameOffsetType    m_LastIFrame;
+  FrameOffsetType    m_FrameTotal{};
+  FrameOffsetType    m_CurrentFrame{};
+  FrameOffsetType    m_IFrameInterval{};
+  FrameOffsetType    m_LastIFrame{};
   TemporalRatioType  m_Ratio{ 0.0 };
   TemporalOffsetType m_PositionInMSec{ 0.0 };
   bool               m_WriterOpen{ false };
   bool               m_ReaderOpen{ false };
 };
-
-// Define how to print enumeration
-extern ITKVideoIO_EXPORT std::ostream &
-                         operator<<(std::ostream & out, const VideoIOBase::ReadType value);
-
 } // end namespace itk
 
 #endif // itkVideoIOBase_h

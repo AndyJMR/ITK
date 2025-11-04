@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,7 +46,7 @@
 #include "itkRayCastInterpolateImageFunction.h"
 // Software Guide : EndCodeSnippet
 
-//#define WRITE_CUBE_IMAGE_TO_FILE
+// #define WRITE_CUBE_IMAGE_TO_FILE
 
 
 void
@@ -54,29 +54,35 @@ usage()
 {
   std::cerr << "\n";
   std::cerr << "Usage: DRR <options> [input]\n";
-  std::cerr
-    << "  calculates the Digitally Reconstructed Radiograph from a volume. \n\n";
+  std::cerr << "  calculates the Digitally Reconstructed Radiograph from a "
+               "volume. \n\n";
   std::cerr << " where <options> is one or more of the following:\n\n";
   std::cerr << "  <-h>                    Display (this) usage information\n";
   std::cerr << "  <-v>                    Verbose output [default: no]\n";
-  std::cerr << "  <-res float float>      Pixel spacing of the output image [default: "
+  std::cerr << "  <-res float float>      Pixel spacing of the output image "
+               "[default: "
                "1x1mm]  \n";
+  std::cerr << "  <-size int int>         Dimension of the output image "
+               "[default: 501x501]  \n";
   std::cerr
-    << "  <-size int int>         Dimension of the output image [default: 501x501]  \n";
-  std::cerr << "  <-sid float>            Distance of ray source (focal point) "
-               "[default: 400mm]\n";
-  std::cerr << "  <-t float float float>  Translation parameter of the camera \n";
-  std::cerr << "  <-rx float>             Rotation around x,y,z axis in degrees \n";
+    << "  <-sid float>            Distance of ray source (focal point) "
+       "[default: 400mm]\n";
+  std::cerr
+    << "  <-t float float float>  Translation parameter of the camera \n";
+  std::cerr
+    << "  <-rx float>             Rotation around x,y,z axis in degrees \n";
   std::cerr << "  <-ry float>\n";
   std::cerr << "  <-rz float>\n";
+  std::cerr << "  <-normal float float>   The 2D projection normal position "
+               "[default: 0x0mm]\n";
   std::cerr
-    << "  <-normal float float>   The 2D projection normal position [default: 0x0mm]\n";
-  std::cerr << "  <-cor float float float> The centre of rotation relative to centre "
-               "of volume\n";
+    << "  <-cor float float float> The centre of rotation relative to centre "
+       "of volume\n";
   std::cerr << "  <-threshold float>      Threshold [default: 0]\n";
   std::cerr << "  <-o file>               Output image filename\n\n";
   std::cerr << "                          by  thomas@hartkens.de\n";
-  std::cerr << "                          and john.hipwell@kcl.ac.uk (CISG London)\n\n";
+  std::cerr << "                          and john.hipwell@kcl.ac.uk (CISG "
+               "London)\n\n";
   exit(1);
 }
 
@@ -323,7 +329,7 @@ main(int argc, char * argv[])
   {
 
     using ReaderType = itk::ImageFileReader<InputImageType>;
-    ReaderType::Pointer reader = ReaderType::New();
+    auto reader = ReaderType::New();
     reader->SetFileName(input_name);
 
 
@@ -331,7 +337,7 @@ main(int argc, char * argv[])
     {
       reader->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cerr << "ERROR: ExceptionObject caught !" << std::endl;
       std::cerr << err << std::endl;
@@ -388,22 +394,23 @@ main(int argc, char * argv[])
 
       InputImageType::IndexType idx = iterate.GetIndex();
 
-      if ((idx[0] >= 6) && (idx[0] <= 54) && (idx[1] >= 6) && (idx[1] <= 54) &&
-          (idx[2] >= 6) && (idx[2] <= 54)
+      if ((idx[0] >= 6) && (idx[0] <= 54) && (idx[1] >= 6) &&
+          (idx[1] <= 54) && (idx[2] >= 6) && (idx[2] <= 54)
 
-          &&
-          ((((idx[0] <= 11) || (idx[0] >= 49)) && ((idx[1] <= 11) || (idx[1] >= 49)))
+          && ((((idx[0] <= 11) || (idx[0] >= 49)) &&
+               ((idx[1] <= 11) || (idx[1] >= 49)))
 
-           || (((idx[0] <= 11) || (idx[0] >= 49)) && ((idx[2] <= 11) || (idx[2] >= 49)))
+              || (((idx[0] <= 11) || (idx[0] >= 49)) &&
+                  ((idx[2] <= 11) || (idx[2] >= 49)))
 
-           ||
-           (((idx[1] <= 11) || (idx[1] >= 49)) && ((idx[2] <= 11) || (idx[2] >= 49)))))
+              || (((idx[1] <= 11) || (idx[1] >= 49)) &&
+                  ((idx[2] <= 11) || (idx[2] >= 49)))))
       {
         iterate.Set(10);
       }
 
-      else if ((idx[0] >= 18) && (idx[0] <= 42) && (idx[1] >= 18) && (idx[1] <= 42) &&
-               (idx[2] >= 18) && (idx[2] <= 42)
+      else if ((idx[0] >= 18) && (idx[0] <= 42) && (idx[1] >= 18) &&
+               (idx[1] <= 42) && (idx[2] >= 18) && (idx[2] <= 42)
 
                && ((((idx[0] <= 23) || (idx[0] >= 37)) &&
                     ((idx[1] <= 23) || (idx[1] >= 37)))
@@ -429,7 +436,7 @@ main(int argc, char * argv[])
 #ifdef WRITE_CUBE_IMAGE_TO_FILE
     const char * filename = "cube.gipl";
     using WriterType = itk::ImageFileWriter<InputImageType>;
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
 
     writer->SetFileName(filename);
     writer->SetInput(image);
@@ -439,7 +446,7 @@ main(int argc, char * argv[])
       std::cout << "Writing image: " << filename << std::endl;
       writer->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
 
       std::cerr << "ERROR: ExceptionObject caught !" << std::endl;
@@ -458,11 +465,11 @@ main(int argc, char * argv[])
     const InputImageType::SpacingType spacing = image->GetSpacing();
     std::cout << std::endl << "Input ";
 
-    InputImageType::RegionType region = image->GetBufferedRegion();
+    const InputImageType::RegionType region = image->GetBufferedRegion();
     region.Print(std::cout);
 
     std::cout << "  Resolution: [";
-    for (i = 0; i < Dimension; i++)
+    for (i = 0; i < Dimension; ++i)
     {
       std::cout << spacing[i];
       if (i < Dimension - 1)
@@ -472,7 +479,7 @@ main(int argc, char * argv[])
 
     const InputImageType::PointType origin = image->GetOrigin();
     std::cout << "  Origin: [";
-    for (i = 0; i < Dimension; i++)
+    for (i = 0; i < Dimension; ++i)
     {
       std::cout << origin[i];
       if (i < Dimension - 1)
@@ -494,7 +501,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using FilterType = itk::ResampleImageFilter<InputImageType, InputImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   filter->SetInput(image);
   filter->SetDefaultPixelValue(0);
@@ -511,7 +518,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using TransformType = itk::CenteredEuler3DTransform<double>;
 
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
   transform->SetComputeZYX(true);
 
@@ -533,8 +540,8 @@ main(int argc, char * argv[])
   using InputImageRegionType = InputImageType::RegionType;
   using InputImageSizeType = InputImageRegionType::SizeType;
 
-  InputImageRegionType imRegion = image->GetBufferedRegion();
-  InputImageSizeType   imSize = imRegion.GetSize();
+  const InputImageRegionType imRegion = image->GetBufferedRegion();
+  InputImageSizeType         imSize = imRegion.GetSize();
 
   imOrigin[0] += imRes[0] * static_cast<double>(imSize[0]) / 2.0;
   imOrigin[1] += imRes[1] * static_cast<double>(imSize[1]) / 2.0;
@@ -549,22 +556,22 @@ main(int argc, char * argv[])
 
   if (verbose)
   {
-    std::cout << "Image size: " << imSize[0] << ", " << imSize[1] << ", " << imSize[2]
-              << std::endl
-              << "   resolution: " << imRes[0] << ", " << imRes[1] << ", " << imRes[2]
-              << std::endl
+    std::cout << "Image size: " << imSize[0] << ", " << imSize[1] << ", "
+              << imSize[2] << std::endl
+              << "   resolution: " << imRes[0] << ", " << imRes[1] << ", "
+              << imRes[2] << std::endl
               << "   origin: " << imOrigin[0] << ", " << imOrigin[1] << ", "
               << imOrigin[2] << std::endl
-              << "   center: " << center[0] << ", " << center[1] << ", " << center[2]
-              << std::endl
+              << "   center: " << center[0] << ", " << center[1] << ", "
+              << center[2] << std::endl
               << "Transform: " << transform << std::endl;
   }
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // The \code{RayCastInterpolateImageFunction} is instantiated and passed the transform
-  // object. The \code{RayCastInterpolateImageFunction} uses this
+  // The \code{RayCastInterpolateImageFunction} is instantiated and passed the
+  // transform object. The \code{RayCastInterpolateImageFunction} uses this
   // transform to reposition the x-ray source such that the DRR image
   // and x-ray source move as one around the input volume. This coupling
   // mimics the rigid geometry of the x-ray gantry.
@@ -572,8 +579,9 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using InterpolatorType = itk::RayCastInterpolateImageFunction<InputImageType, double>;
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  using InterpolatorType =
+    itk::RayCastInterpolateImageFunction<InputImageType, double>;
+  auto interpolator = InterpolatorType::New();
   interpolator->SetTransform(transform);
   // Software Guide : EndCodeSnippet
 
@@ -611,13 +619,13 @@ main(int argc, char * argv[])
 
   if (verbose)
   {
-    std::cout << "Focal Point: " << focalpoint[0] << ", " << focalpoint[1] << ", "
-              << focalpoint[2] << std::endl;
+    std::cout << "Focal Point: " << focalpoint[0] << ", " << focalpoint[1]
+              << ", " << focalpoint[2] << std::endl;
   }
 
   // Software Guide : BeginLatex
   //
-  // Having initialised the interpolator we pass the object to the
+  // Having initialized the interpolator we pass the object to the
   // resample filter.
   //
   // Software Guide : EndLatex
@@ -659,11 +667,11 @@ main(int argc, char * argv[])
 
   if (verbose)
   {
-    std::cout << "Output image size: " << size[0] << ", " << size[1] << ", " << size[2]
-              << std::endl;
+    std::cout << "Output image size: " << size[0] << ", " << size[1] << ", "
+              << size[2] << std::endl;
 
-    std::cout << "Output image spacing: " << spacing[0] << ", " << spacing[1] << ", "
-              << spacing[2] << std::endl;
+    std::cout << "Output image spacing: " << spacing[0] << ", " << spacing[1]
+              << ", " << spacing[2] << std::endl;
   }
 
   // Software Guide : BeginLatex
@@ -680,8 +688,8 @@ main(int argc, char * argv[])
 
   double origin[Dimension];
 
-  origin[0] = imOrigin[0] + o2Dx - sx * ((double)dx - 1.) / 2.;
-  origin[1] = imOrigin[1] + o2Dy - sy * ((double)dy - 1.) / 2.;
+  origin[0] = imOrigin[0] + o2Dx - sx * (static_cast<double>(dx) - 1.) / 2.;
+  origin[1] = imOrigin[1] + o2Dy - sy * (static_cast<double>(dy) - 1.) / 2.;
   origin[2] = imOrigin[2] + sid / 2.;
 
   filter->SetOutputOrigin(origin);
@@ -689,8 +697,8 @@ main(int argc, char * argv[])
 
   if (verbose)
   {
-    std::cout << "Output image origin: " << origin[0] << ", " << origin[1] << ", "
-              << origin[2] << std::endl;
+    std::cout << "Output image origin: " << origin[0] << ", " << origin[1]
+              << ", " << origin[2] << std::endl;
   }
 
   // create writer
@@ -708,13 +716,13 @@ main(int argc, char * argv[])
     // Software Guide : BeginCodeSnippet
     using RescaleFilterType =
       itk::RescaleIntensityImageFilter<InputImageType, OutputImageType>;
-    RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+    auto rescaler = RescaleFilterType::New();
     rescaler->SetOutputMinimum(0);
     rescaler->SetOutputMaximum(255);
     rescaler->SetInput(filter->GetOutput());
 
     using WriterType = itk::ImageFileWriter<OutputImageType>;
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
 
     writer->SetFileName(output_name);
     writer->SetInput(rescaler->GetOutput());
@@ -724,7 +732,7 @@ main(int argc, char * argv[])
       std::cout << "Writing image: " << output_name << std::endl;
       writer->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cerr << "ERROR: ExceptionObject caught !" << std::endl;
       std::cerr << err << std::endl;

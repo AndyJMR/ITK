@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,60 +28,58 @@
 #ifndef itkDeformableSimplexMesh3DBalloonForceFilter_hxx
 #define itkDeformableSimplexMesh3DBalloonForceFilter_hxx
 
-#include "itkDeformableSimplexMesh3DBalloonForceFilter.h"
 #include "itkNumericTraits.h"
 
 #include <set>
 
 namespace itk
 {
-/* Constructor. */
+
 template <typename TInputMesh, typename TOutputMesh>
 DeformableSimplexMesh3DBalloonForceFilter<TInputMesh, TOutputMesh>::DeformableSimplexMesh3DBalloonForceFilter()
+  : m_Kappa(0.1)
+{}
 
-{
-  m_Kappa = 0.1;
-}
-
-/* PrintSelf. */
 template <typename TInputMesh, typename TOutputMesh>
 void
 DeformableSimplexMesh3DBalloonForceFilter<TInputMesh, TOutputMesh>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Kappa = " << m_Kappa << std::endl;
-} /* End PrintSelf. */
 
-/** Compute model Displacement according to image gradient forces */
+  os << indent << "Kappa: " << m_Kappa << std::endl;
+}
 template <typename TInputMesh, typename TOutputMesh>
 void
 DeformableSimplexMesh3DBalloonForceFilter<TInputMesh, TOutputMesh>::ComputeExternalForce(
   SimplexMeshGeometry *     data,
   const GradientImageType * gradientImage)
 {
-  PointType         vec_for, tmp_vec_1, tmp_vec_2, tmp_vec_3;
-  GradientIndexType coord, coord2, tmp_co_1, tmp_co_2, tmp_co_3;
-
+  GradientIndexType coord;
   coord[0] = static_cast<GradientIndexValueType>(data->pos[0]);
   coord[1] = static_cast<GradientIndexValueType>(data->pos[1]);
   coord[2] = static_cast<GradientIndexValueType>(data->pos[2]);
 
+  GradientIndexType coord2;
   coord2[0] = static_cast<GradientIndexValueType>(std::ceil(data->pos[0]));
   coord2[1] = static_cast<GradientIndexValueType>(std::ceil(data->pos[1]));
   coord2[2] = static_cast<GradientIndexValueType>(std::ceil(data->pos[2]));
 
+  GradientIndexType tmp_co_1;
   tmp_co_1[0] = coord2[0];
   tmp_co_1[1] = coord[1];
   tmp_co_1[2] = coord[2];
 
+  GradientIndexType tmp_co_2;
   tmp_co_2[0] = coord[0];
   tmp_co_2[1] = coord2[1];
   tmp_co_2[2] = coord[2];
 
+  GradientIndexType tmp_co_3;
   tmp_co_3[0] = coord[0];
   tmp_co_3[1] = coord[1];
   tmp_co_3[2] = coord2[2];
 
+  PointType vec_for;
   if ((coord[0] >= 0) && (coord[1] >= 0) && (coord[2] >= 0) && (coord2[0] < this->GetImageWidth()) &&
       (coord2[1] < this->GetImageHeight()) && (coord2[2] < this->GetImageDepth()))
   {
@@ -89,12 +87,17 @@ DeformableSimplexMesh3DBalloonForceFilter<TInputMesh, TOutputMesh>::ComputeExter
     vec_for[1] = gradientImage->GetPixel(coord)[1];
     vec_for[2] = gradientImage->GetPixel(coord)[2];
 
+    PointType tmp_vec_1;
     tmp_vec_1[0] = gradientImage->GetPixel(tmp_co_1)[0] - gradientImage->GetPixel(coord)[0];
     tmp_vec_1[1] = gradientImage->GetPixel(tmp_co_1)[1] - gradientImage->GetPixel(coord)[1];
     tmp_vec_1[2] = gradientImage->GetPixel(tmp_co_1)[2] - gradientImage->GetPixel(coord)[2];
+
+    PointType tmp_vec_2;
     tmp_vec_2[0] = gradientImage->GetPixel(tmp_co_2)[0] - gradientImage->GetPixel(coord)[0];
     tmp_vec_2[1] = gradientImage->GetPixel(tmp_co_2)[1] - gradientImage->GetPixel(coord)[1];
     tmp_vec_2[2] = gradientImage->GetPixel(tmp_co_2)[2] - gradientImage->GetPixel(coord)[2];
+
+    PointType tmp_vec_3;
     tmp_vec_3[0] = gradientImage->GetPixel(tmp_co_3)[0] - gradientImage->GetPixel(coord)[0];
     tmp_vec_3[1] = gradientImage->GetPixel(tmp_co_3)[1] - gradientImage->GetPixel(coord)[1];
     tmp_vec_3[2] = gradientImage->GetPixel(tmp_co_3)[2] - gradientImage->GetPixel(coord)[2];
@@ -111,7 +114,7 @@ DeformableSimplexMesh3DBalloonForceFilter<TInputMesh, TOutputMesh>::ComputeExter
     vec_for.Fill(0);
   }
 
-  double mag = dot_product(data->normal.GetVnlVector(), vec_for.GetVnlVector());
+  const double mag = dot_product(data->normal.GetVnlVector(), vec_for.GetVnlVector());
 
   vec_for[0] = this->GetBeta() * mag * (data->normal)[0]; /*num_for*/
   vec_for[1] = this->GetBeta() * mag * (data->normal)[1]; /*num_for*/
@@ -125,7 +128,7 @@ DeformableSimplexMesh3DBalloonForceFilter<TInputMesh, TOutputMesh>::ComputeExter
 
   // if (mag > 0.5)
   //{
-  //  for (int i=0; i<3; i++)
+  //  for (int i=0; i<3; ++i)
   //    vec_for[i] = (0.5 * vec_for[i])/mag;
   //}
   //

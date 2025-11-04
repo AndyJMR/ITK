@@ -1,6 +1,7 @@
 set(DOCUMENTATION "This module contains classes that read Bruker image files.")
 
-itk_module(ITKIOBruker
+itk_module(
+  ITKIOBruker
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -9,5 +10,5 @@ itk_module(ITKIOBruker
     ITKIOMeta
   FACTORY_NAMES
     ImageIO::Bruker2dseq
-  DESCRIPTION
-    "${DOCUMENTATION}")
+  DESCRIPTION "${DOCUMENTATION}"
+)

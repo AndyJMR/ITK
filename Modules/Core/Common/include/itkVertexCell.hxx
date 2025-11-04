@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,11 +17,12 @@
  *=========================================================================*/
 #ifndef itkVertexCell_hxx
 #define itkVertexCell_hxx
-#include "itkVertexCell.h"
+
+#include <algorithm> // For copy_n.
 
 namespace itk
 {
-/** Standard CellInterface: */
+
 template <typename TCellInterface>
 void
 VertexCell<TCellInterface>::MakeCopy(CellAutoPointer & cellPointer) const
@@ -30,8 +31,6 @@ VertexCell<TCellInterface>::MakeCopy(CellAutoPointer & cellPointer) const
   cellPointer->SetPointIds(this->GetPointIds());
 }
 
-/** Standard CellInterface:
- *  Get the topological dimension of this cell. */
 template <typename TCellInterface>
 unsigned int
 VertexCell<TCellInterface>::GetDimension() const
@@ -39,8 +38,6 @@ VertexCell<TCellInterface>::GetDimension() const
   return Self::CellDimension;
 }
 
-/** Standard CellInterface:
- *  Get the number of points required to define the cell. */
 template <typename TCellInterface>
 unsigned int
 VertexCell<TCellInterface>::GetNumberOfPoints() const
@@ -48,17 +45,13 @@ VertexCell<TCellInterface>::GetNumberOfPoints() const
   return Self::NumberOfPoints;
 }
 
-/** Standard CellInterface:
- *  A vertex has no boundary entities of any dimension. */
 template <typename TCellInterface>
-typename VertexCell<TCellInterface>::CellFeatureCount
-VertexCell<TCellInterface>::GetNumberOfBoundaryFeatures(int) const
+auto
+VertexCell<TCellInterface>::GetNumberOfBoundaryFeatures(int) const -> CellFeatureCount
 {
   return 0;
 }
 
-/** Standard CellInterface:
- *  A vertex has no boundary entities.  Just return null. */
 template <typename TCellInterface>
 bool
 VertexCell<TCellInterface>::GetBoundaryFeature(int, CellFeatureIdentifier, CellAutoPointer & cellAPtr)
@@ -67,27 +60,13 @@ VertexCell<TCellInterface>::GetBoundaryFeature(int, CellFeatureIdentifier, CellA
   return false;
 }
 
-/** Standard CellInterface:
- *  Set the point id list used by the cell.  It is assumed that the given
- *  iterator can be incremented and safely de-referenced enough times to
- *  get all the point ids needed by the cell. */
 template <typename TCellInterface>
 void
 VertexCell<TCellInterface>::SetPointIds(PointIdConstIterator first)
 {
-  PointIdConstIterator ii(first);
-
-  for (unsigned int i = 0; i < Self::NumberOfPoints; ++i)
-  {
-    m_PointIds[i] = *ii++;
-  }
+  std::copy_n(first, Self::NumberOfPoints, m_PointIds.begin());
 }
 
-/** Standard CellInterface:
- *  Set the point id list used by the cell.  It is assumed that the range
- *  of iterators [first, last) contains the correct number of points needed to
- *  define the cell.  The position *last is NOT referenced, so it can safely
- *  be one beyond the end of an array or other container. */
 template <typename TCellInterface>
 void
 VertexCell<TCellInterface>::SetPointIds(PointIdConstIterator first, PointIdConstIterator last)
@@ -101,8 +80,6 @@ VertexCell<TCellInterface>::SetPointIds(PointIdConstIterator first, PointIdConst
   }
 }
 
-/** Standard CellInterface:
- *  Set an individual point identifier in the cell. */
 template <typename TCellInterface>
 void
 VertexCell<TCellInterface>::SetPointId(int localId, PointIdentifier ptId)
@@ -110,47 +87,34 @@ VertexCell<TCellInterface>::SetPointId(int localId, PointIdentifier ptId)
   m_PointIds[localId] = ptId;
 }
 
-/** Standard CellInterface:
- *  Get a begin iterator to the list of point identifiers used by the
- *  cell. */
 template <typename TCellInterface>
-typename VertexCell<TCellInterface>::PointIdIterator
-VertexCell<TCellInterface>::PointIdsBegin()
+auto
+VertexCell<TCellInterface>::PointIdsBegin() -> PointIdIterator
 {
   return &m_PointIds[0];
 }
 
-/** Standard CellInterface:
- *  Get a const begin iterator to the list of point identifiers used
- *  by the cell. */
 template <typename TCellInterface>
-typename VertexCell<TCellInterface>::PointIdConstIterator
-VertexCell<TCellInterface>::PointIdsBegin() const
+auto
+VertexCell<TCellInterface>::PointIdsBegin() const -> PointIdConstIterator
 {
   return &m_PointIds[0];
 }
 
-/** Standard CellInterface:
- *  Get an end iterator to the list of point identifiers used by the cell. */
 template <typename TCellInterface>
-typename VertexCell<TCellInterface>::PointIdIterator
-VertexCell<TCellInterface>::PointIdsEnd()
+auto
+VertexCell<TCellInterface>::PointIdsEnd() -> PointIdIterator
 {
   return &m_PointIds[Self::NumberOfPoints - 1] + 1;
 }
 
-/** Standard CellInterface:
- *  Get a const end iterator to the list of point identifiers used
- *  by the cell. */
 template <typename TCellInterface>
-typename VertexCell<TCellInterface>::PointIdConstIterator
-VertexCell<TCellInterface>::PointIdsEnd() const
+auto
+VertexCell<TCellInterface>::PointIdsEnd() const -> PointIdConstIterator
 {
   return &m_PointIds[Self::NumberOfPoints - 1] + 1;
 }
 
-/** Vertex-specific:
- *  Set the identifier of the point defining the vertex. */
 template <typename TCellInterface>
 void
 VertexCell<TCellInterface>::SetPointId(PointIdentifier ptId)
@@ -158,22 +122,19 @@ VertexCell<TCellInterface>::SetPointId(PointIdentifier ptId)
   m_PointIds[0] = ptId;
 }
 
-/** Vertex-specific:
- *  Get the identifier of the point defining the vertex. */
 template <typename TCellInterface>
-typename VertexCell<TCellInterface>::PointIdentifier
-VertexCell<TCellInterface>::GetPointId()
+auto
+VertexCell<TCellInterface>::GetPointId() -> PointIdentifier
 {
   return m_PointIds[0];
 }
 
-/** Evaluate the position of a given point */
 template <typename TCellInterface>
 bool
-VertexCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
+VertexCell<TCellInterface>::EvaluatePosition(CoordinateType *          x,
                                              PointsContainer *         points,
-                                             CoordRepType *            closestPoint,
-                                             CoordRepType              pcoord[2],
+                                             CoordinateType *          closestPoint,
+                                             CoordinateType            pcoord[],
                                              double *                  minDist2,
                                              InterpolationWeightType * weights)
 {
@@ -181,7 +142,7 @@ VertexCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   if (closestPoint)
   {
-    for (unsigned int i = 0; i < PointDimension; i++)
+    for (unsigned int i = 0; i < PointDimension; ++i)
     {
       closestPoint[i] = X[i];
     }
@@ -189,7 +150,7 @@ VertexCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
 
   double dist2 = 0;
   {
-    for (unsigned int i = 0; i < PointDimension; i++)
+    for (unsigned int i = 0; i < PointDimension; ++i)
     {
       dist2 += (X[i] - x[i]) * (X[i] - x[i]);
     }
@@ -213,14 +174,12 @@ VertexCell<TCellInterface>::EvaluatePosition(CoordRepType *            x,
     }
     return true;
   }
-  else
+
+  if (pcoord)
   {
-    if (pcoord)
-    {
-      pcoord[0] = -10.0;
-    }
-    return false;
+    pcoord[0] = -10.0;
   }
+  return false;
 }
 } // end namespace itk
 

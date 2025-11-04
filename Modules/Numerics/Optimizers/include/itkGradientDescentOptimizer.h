@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,6 +24,26 @@
 #include <string>
 namespace itk
 {
+/** \class GradientDescentOptimizerEnums
+ * \brief Contains all enum classes in the GradientDescentOptimizer class.
+ * \ingroup ITKOptimizers
+ */
+class GradientDescentOptimizerEnums
+{
+public:
+  /** \class StopConditionGradientDescentOptimizer
+   * \ingroup ITKOptimizers
+   * Codes of stopping conditions */
+  enum class StopConditionGradientDescentOptimizer : uint8_t
+  {
+    MaximumNumberOfIterations,
+    MetricError
+  };
+};
+// Define how to print enumeration
+extern ITKOptimizers_EXPORT std::ostream &
+operator<<(std::ostream & out, const GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer value);
+
 /** \class GradientDescentOptimizer
  * \brief Implement a gradient descent optimizer
  *
@@ -52,7 +72,7 @@ namespace itk
 class ITKOptimizers_EXPORT GradientDescentOptimizer : public SingleValuedNonLinearOptimizer
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GradientDescentOptimizer);
+  ITK_DISALLOW_COPY_AND_MOVE(GradientDescentOptimizer);
 
   /** Standard class type aliases. */
   using Self = GradientDescentOptimizer;
@@ -63,26 +83,22 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GradientDescentOptimizer, SingleValuedNonLinearOptimizer);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GradientDescentOptimizer);
 
-  /** \class StopConditionType
-   *
-   * \ingroup ITKOptimizers
-   * Codes of stopping conditions */
-  enum class StopConditionType : uint8_t
-  {
-    MaximumNumberOfIterations,
-    MetricError
-  };
+  using StopConditionGradientDescentOptimizerEnum =
+    GradientDescentOptimizerEnums::StopConditionGradientDescentOptimizer;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr StopConditionType MaximumNumberOfIterations = StopConditionType::MaximumNumberOfIterations;
-  static constexpr StopConditionType MetricError = StopConditionType::MetricError;
+  static constexpr StopConditionGradientDescentOptimizerEnum MaximumNumberOfIterations =
+    StopConditionGradientDescentOptimizerEnum::MaximumNumberOfIterations;
+  static constexpr StopConditionGradientDescentOptimizerEnum MetricError =
+    StopConditionGradientDescentOptimizerEnum::MetricError;
 #endif
 
   /** Methods to configure the cost function. */
+  /** @ITKStartGrouping */
   itkGetConstReferenceMacro(Maximize, bool);
   itkSetMacro(Maximize, bool);
   itkBooleanMacro(Maximize);
@@ -106,7 +122,7 @@ public:
   {
     this->MaximizeOn();
   }
-
+  /** @ITKEndGrouping */
   /** Advance one step following the gradient direction. */
   virtual void
   AdvanceOneStep();
@@ -144,10 +160,11 @@ public:
   itkGetConstReferenceMacro(Value, double);
 
   /** Get Stop condition. */
-  itkGetConstReferenceMacro(StopCondition, StopConditionType);
-  const std::string
+  /** @ITKStartGrouping */
+  itkGetConstReferenceMacro(StopCondition, StopConditionGradientDescentOptimizerEnum);
+  std::string
   GetStopConditionDescription() const override;
-
+  /** @ITKEndGrouping */
   /** Get Gradient condition. */
   itkGetConstReferenceMacro(Gradient, DerivativeType);
 
@@ -158,24 +175,26 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   // made protected so subclass can access
-  DerivativeType m_Gradient;
+  DerivativeType m_Gradient{};
 
   bool m_Maximize{ false };
 
   double m_LearningRate{ 1.0 };
 
 private:
-  bool               m_Stop{ false };
-  double             m_Value{ 0.0 };
-  StopConditionType  m_StopCondition{ StopConditionType::MaximumNumberOfIterations };
+  bool                                      m_Stop{ false };
+  double                                    m_Value{ 0.0 };
+  StopConditionGradientDescentOptimizerEnum m_StopCondition{
+    StopConditionGradientDescentOptimizerEnum::MaximumNumberOfIterations
+  };
   SizeValueType      m_NumberOfIterations{ 100 };
   SizeValueType      m_CurrentIteration{ 0 };
-  std::ostringstream m_StopConditionDescription;
+  std::ostringstream m_StopConditionDescription{};
 };
 
 // Define how to print enumeration
 extern ITKOptimizers_EXPORT std::ostream &
-                            operator<<(std::ostream & out, const GradientDescentOptimizer::StopConditionType value);
+operator<<(std::ostream & out, const GradientDescentOptimizer::StopConditionGradientDescentOptimizerEnum value);
 
 } // end namespace itk
 

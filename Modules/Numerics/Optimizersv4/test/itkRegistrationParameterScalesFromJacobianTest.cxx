@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,17 +37,17 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
-  using MeasureType = typename Superclass::MeasureType;
-  using DerivativeType = typename Superclass::DerivativeType;
-  using ParametersType = typename Superclass::ParametersType;
-  using ParametersValueType = typename Superclass::ParametersValueType;
+  using typename Superclass::MeasureType;
+  using typename Superclass::DerivativeType;
+  using typename Superclass::ParametersType;
+  using typename Superclass::ParametersValueType;
 
-  itkTypeMacro(RegistrationParameterScalesFromJacobianTestMetric, ImageToImageMetricv4);
+  itkOverrideGetNameOfClassMacro(RegistrationParameterScalesFromJacobianTestMetric);
 
   itkNewMacro(Self);
 
   // Pure virtual functions that all Metrics must provide
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfParameters() const override
   {
     return 5;
@@ -66,7 +66,7 @@ public:
     derivative.Fill(0.0);
   }
 
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfLocalParameters() const override
   {
     return 0;
@@ -83,7 +83,7 @@ public:
   }
 
   void
-  Initialize() throw(itk::ExceptionObject) override
+  Initialize() override
   {}
 
   ParametersType m_Parameters;
@@ -115,7 +115,7 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
 {
 
   // Image begins
-  constexpr itk::SizeValueType ImageDimension = 2;
+  constexpr itk::SizeValueType ImageDimension{ 2 };
   using PixelType = double;
   using FloatType = double;
 
@@ -124,12 +124,11 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   using MovingImageType = itk::Image<PixelType, ImageDimension>;
   using VirtualImageType = itk::Image<PixelType, ImageDimension>;
 
-  FixedImageType::Pointer   fixedImage = FixedImageType::New();
-  MovingImageType::Pointer  movingImage = MovingImageType::New();
-  VirtualImageType::Pointer virtualImage = fixedImage;
+  auto                            fixedImage = FixedImageType::New();
+  auto                            movingImage = MovingImageType::New();
+  const VirtualImageType::Pointer virtualImage = fixedImage;
 
-  MovingImageType::SizeType size;
-  size.Fill(100);
+  auto size = MovingImageType::SizeType::Filled(100);
 
   movingImage->SetRegions(size);
   fixedImage->SetRegions(size);
@@ -137,17 +136,17 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
 
   // Transform begins
   using MovingTransformType = itk::AffineTransform<double, ImageDimension>;
-  MovingTransformType::Pointer movingTransform = MovingTransformType::New();
+  auto movingTransform = MovingTransformType::New();
   movingTransform->SetIdentity();
 
   using FixedTransformType = itk::TranslationTransform<double, ImageDimension>;
-  FixedTransformType::Pointer fixedTransform = FixedTransformType::New();
+  auto fixedTransform = FixedTransformType::New();
   fixedTransform->SetIdentity();
   // Transform done
 
   // Metric begins
   using MetricType = RegistrationParameterScalesFromJacobianTestMetric<FixedImageType, MovingImageType>;
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
 
   metric->SetVirtualDomainFromImage(virtualImage);
   metric->SetFixedImage(fixedImage);
@@ -159,7 +158,7 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
 
   // Scales for the affine transform from transform jacobians
   using RegistrationParameterScalesFromJacobianType = itk::RegistrationParameterScalesFromJacobian<MetricType>;
-  RegistrationParameterScalesFromJacobianType::Pointer jacobianScaleEstimator =
+  const RegistrationParameterScalesFromJacobianType::Pointer jacobianScaleEstimator =
     RegistrationParameterScalesFromJacobianType::New();
 
   jacobianScaleEstimator->SetMetric(metric);
@@ -178,24 +177,24 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   virtualImage->TransformIndexToPhysicalPoint(virtualImage->GetLargestPossibleRegion().GetUpperIndex(), upperPoint);
 
   itk::SizeValueType param = 0;
-  for (itk::SizeValueType row = 0; row < ImageDimension; row++)
+  for (itk::SizeValueType row = 0; row < ImageDimension; ++row)
   {
-    for (itk::SizeValueType col = 0; col < ImageDimension; col++)
+    for (itk::SizeValueType col = 0; col < ImageDimension; ++col)
     {
       // uses the corners for affine transform
       // = (0 + 0 + n*n + n*n)/4 = n*n/2
       theoreticalJacobianScales[param++] = upperPoint[col] * upperPoint[col] / 2.0;
     }
   }
-  for (itk::SizeValueType row = 0; row < ImageDimension; row++)
+  for (itk::SizeValueType row = 0; row < ImageDimension; ++row)
   {
     theoreticalJacobianScales[param++] = 1;
   }
 
   bool jacobianPass = true;
-  for (itk::SizeValueType p = 0; p < jacobianScales.GetSize(); p++)
+  for (itk::SizeValueType p = 0; p < jacobianScales.GetSize(); ++p)
   {
-    if (std::abs((jacobianScales[p] - theoreticalJacobianScales[p]) / theoreticalJacobianScales[p]) > 0.01)
+    if (itk::Math::abs((jacobianScales[p] - theoreticalJacobianScales[p]) / theoreticalJacobianScales[p]) > 0.01)
     {
       jacobianPass = false;
       break;
@@ -211,7 +210,7 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   }
 
   bool nonUniformForJacobian = false;
-  for (itk::SizeValueType p = 1; p < jacobianScales.GetSize(); p++)
+  for (itk::SizeValueType p = 1; p < jacobianScales.GetSize(); ++p)
   {
     if (itk::Math::NotExactlyEquals(jacobianScales[p], jacobianScales[0]))
     {
@@ -227,9 +226,9 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   // Testing the step scale for the affine transform
   MovingTransformType::ParametersType movingStep(movingTransform->GetNumberOfParameters());
   movingStep = movingTransform->GetParameters();
-  FloatType stepScale = jacobianScaleEstimator->EstimateStepScale(movingStep);
+  const FloatType stepScale = jacobianScaleEstimator->EstimateStepScale(movingStep);
   std::cout << "The step scale of Jacobian for the affine transform = " << stepScale << std::endl;
-  FloatType learningRate = 1.0 / stepScale;
+  const FloatType learningRate = 1.0 / stepScale;
   std::cout << "The learning rate of Jacobian for the affine transform = " << learningRate << std::endl;
 
   FloatType                   theoreticalStepScale = 0.0;
@@ -248,7 +247,7 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   theoreticalStepScale /= count;
 
   bool stepScalePass = false;
-  if (std::abs((stepScale - theoreticalStepScale) / theoreticalStepScale) < 0.01)
+  if (itk::Math::abs((stepScale - theoreticalStepScale) / theoreticalStepScale) < 0.01)
   {
     stepScalePass = true;
   }
@@ -266,10 +265,9 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   using FieldType = DisplacementTransformType::DisplacementFieldType;
   using VectorType = itk::Vector<double, ImageDimension>;
 
-  VectorType zero;
-  zero.Fill(0.0);
+  constexpr VectorType zero{};
 
-  FieldType::Pointer field = FieldType::New();
+  auto field = FieldType::New();
   field->SetRegions(virtualImage->GetLargestPossibleRegion());
   field->SetSpacing(virtualImage->GetSpacing());
   field->SetOrigin(virtualImage->GetOrigin());
@@ -277,7 +275,7 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   field->Allocate();
   field->FillBuffer(zero);
 
-  DisplacementTransformType::Pointer displacementTransform = DisplacementTransformType::New();
+  auto displacementTransform = DisplacementTransformType::New();
   displacementTransform->SetDisplacementField(field);
 
   metric->SetMovingTransform(displacementTransform);
@@ -292,9 +290,9 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   theoreticalLocalScales.Fill(1.0);
 
   bool displacementPass = true;
-  for (itk::SizeValueType p = 0; p < theoreticalLocalScales.GetSize(); p++)
+  for (itk::SizeValueType p = 0; p < theoreticalLocalScales.GetSize(); ++p)
   {
-    if (std::abs((localScales[p] - theoreticalLocalScales[p]) / theoreticalLocalScales[p]) > 0.01)
+    if (itk::Math::abs((localScales[p] - theoreticalLocalScales[p]) / theoreticalLocalScales[p]) > 0.01)
     {
       displacementPass = false;
       break;
@@ -313,15 +311,15 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
   // Testing the step scale for the displacement field transform
   DisplacementTransformType::ParametersType displacementStep(displacementTransform->GetNumberOfParameters());
   displacementStep.Fill(1.0);
-  FloatType localStepScale = jacobianScaleEstimator->EstimateStepScale(displacementStep);
+  const FloatType localStepScale = jacobianScaleEstimator->EstimateStepScale(displacementStep);
   std::cout << "The step scale of Jacobian for the displacement field transform = " << localStepScale << std::endl;
-  FloatType localLearningRate = 1.0 / localStepScale;
+  const FloatType localLearningRate = 1.0 / localStepScale;
   std::cout << "The learning rate of Jacobian for the displacement field transform = " << localLearningRate
             << std::endl;
 
-  bool      localStepScalePass = false;
-  FloatType theoreticalLocalStepScale = std::sqrt(2.0);
-  if (std::abs((localStepScale - theoreticalLocalStepScale) / theoreticalLocalStepScale) < 0.01)
+  bool            localStepScalePass = false;
+  const FloatType theoreticalLocalStepScale = std::sqrt(2.0);
+  if (itk::Math::abs((localStepScale - theoreticalLocalStepScale) / theoreticalLocalStepScale) < 0.01)
   {
     localStepScalePass = true;
   }
@@ -342,9 +340,7 @@ itkRegistrationParameterScalesFromJacobianTest(int, char *[])
     std::cout << "Test passed" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Test failed" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Test failed" << std::endl;
+  return EXIT_FAILURE;
 }

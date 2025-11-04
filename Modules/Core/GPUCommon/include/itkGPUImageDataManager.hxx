@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,17 +18,15 @@
 #ifndef itkGPUImageDataManager_hxx
 #define itkGPUImageDataManager_hxx
 
-#include "itkGPUImageDataManager.h"
 #include "itkOpenCLUtil.h"
-//#define VERBOSE
 
 namespace itk
 {
 template <typename ImageType>
 void
-GPUImageDataManager<ImageType>::SetImagePointer(typename ImageType::Pointer img)
+GPUImageDataManager<ImageType>::SetImagePointer(ImageType * img)
 {
-  m_Image = img.GetPointer();
+  m_Image = img;
 
   using RegionType = typename ImageType::RegionType;
   using IndexType = typename ImageType::IndexType;
@@ -38,7 +36,7 @@ GPUImageDataManager<ImageType>::SetImagePointer(typename ImageType::Pointer img)
   IndexType  index = region.GetIndex();
   SizeType   size = region.GetSize();
 
-  for (unsigned int d = 0; d < ImageDimension; d++)
+  for (unsigned int d = 0; d < ImageDimension; ++d)
   {
     m_BufferedRegionIndex[d] = index[d];
     m_BufferedRegionSize[d] = size[d];
@@ -65,7 +63,7 @@ GPUImageDataManager<ImageType>::MakeCPUBufferUpToDate()
 {
   if (m_Image.IsNotNull())
   {
-    m_Mutex.lock();
+    const std::lock_guard<std::mutex> lockGuard(m_Mutex);
 
     ModifiedTimeType gpu_time = this->GetMTime();
     TimeStamp        cpu_time_stamp = m_Image->GetTimeStamp();
@@ -80,7 +78,7 @@ GPUImageDataManager<ImageType>::MakeCPUBufferUpToDate()
     if ((m_IsCPUBufferDirty || (gpu_time > cpu_time)) && m_GPUBuffer != nullptr && m_CPUBuffer != nullptr)
     {
       cl_int errid;
-      itkDebugMacro(<< "GPU->CPU data copy");
+      itkDebugMacro("GPU->CPU data copy");
       errid = clEnqueueReadBuffer(m_ContextManager->GetCommandQueue(m_CommandQueueId),
                                   m_GPUBuffer,
                                   CL_TRUE,
@@ -98,8 +96,6 @@ GPUImageDataManager<ImageType>::MakeCPUBufferUpToDate()
       m_IsCPUBufferDirty = false;
       m_IsGPUBufferDirty = false;
     }
-
-    m_Mutex.unlock();
   }
 }
 
@@ -109,7 +105,7 @@ GPUImageDataManager<ImageType>::MakeGPUBufferUpToDate()
 {
   if (m_Image.IsNotNull())
   {
-    m_Mutex.lock();
+    const std::lock_guard<std::mutex> lockGuard(m_Mutex);
 
     ModifiedTimeType gpu_time = this->GetMTime();
     TimeStamp        cpu_time_stamp = m_Image->GetTimeStamp();
@@ -124,7 +120,7 @@ GPUImageDataManager<ImageType>::MakeGPUBufferUpToDate()
     if ((m_IsGPUBufferDirty || (gpu_time < cpu_time)) && m_CPUBuffer != nullptr && m_GPUBuffer != nullptr)
     {
       cl_int errid;
-      itkDebugMacro(<< "CPU->GPU data copy");
+      itkDebugMacro("CPU->GPU data copy");
       errid = clEnqueueWriteBuffer(m_ContextManager->GetCommandQueue(m_CommandQueueId),
                                    m_GPUBuffer,
                                    CL_TRUE,
@@ -141,8 +137,6 @@ GPUImageDataManager<ImageType>::MakeGPUBufferUpToDate()
       m_IsCPUBufferDirty = false;
       m_IsGPUBufferDirty = false;
     }
-
-    m_Mutex.unlock();
   }
 }
 

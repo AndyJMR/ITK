@@ -126,6 +126,8 @@ namespace gdcm
 {"1.2.840.10008.5.1.4.1.1.12.3" , ""}, // XRayAngiographicBiplaneImageStorage
 // private:
 { "1.3.12.2.1107.5.9.1" , "Siemens Non-image IOD Modules"}, // CSA Non-Image Storage
+{ "1.2.392.200036.9125.1.1.2" , "Fuji Private CR Image IOD Modules"}, // 
+{ "1.2.392.200036.9125.1.1.4" , "Fuji Private Mammo CR Image IOD Modules"}, // 
 
 { nullptr, nullptr }
 };
@@ -133,7 +135,7 @@ namespace gdcm
 unsigned int SOPClassUIDToIOD::GetNumberOfSOPClassToIOD()
 {
   static const unsigned int n = sizeof( SOPClassUIDToIODStrings ) / sizeof( *SOPClassUIDToIODStrings );
-  assert( n > 0 );
+  gdcm_assert( n > 0 );
   return n - 1;
 }
 
@@ -151,7 +153,7 @@ const char *SOPClassUIDToIOD::GetIOD(UIDs const & uid)
 //  int ret = 0;
 //  do {
 //    is.read(buf, sizeof(buf));
-//    size_t len = is.gcount();
+//    std::streamsize len = is.gcount();
 //    done = len < sizeof(buf);
 //    if (XML_Parse(parser, buf, len, done) == XML_STATUS_ERROR) {
 //      fprintf(stderr,
@@ -186,7 +188,7 @@ SOPClassUIDToIOD::SOPClassUIDToIODType& SOPClassUIDToIOD::GetSOPClassUIDToIOD(un
   if( i < SOPClassUIDToIOD::GetNumberOfSOPClassToIOD() )
     return SOPClassUIDToIODStrings[i];
   // else return the {0x0, 0x0} sentinel:
-  assert( *SOPClassUIDToIODStrings[ SOPClassUIDToIOD::GetNumberOfSOPClassToIOD() ] == 0 );
+  gdcm_assert( *SOPClassUIDToIODStrings[ SOPClassUIDToIOD::GetNumberOfSOPClassToIOD() ] == nullptr );
   return SOPClassUIDToIODStrings[ SOPClassUIDToIOD::GetNumberOfSOPClassToIOD() ];
 
 }
@@ -207,7 +209,7 @@ const char *SOPClassUIDToIOD::GetSOPClassUIDFromIOD(const char *iod)
     p = sopclassuidtoiods[i][1];
     }
   // \postcondition always valid (before sentinel)
-  assert( i <= GetNumberOfSOPClassToIOD() );
+  gdcm_assert( i <= GetNumberOfSOPClassToIOD() );
   return sopclassuidtoiods[i][0];
 }
 
@@ -227,7 +229,7 @@ const char *SOPClassUIDToIOD::GetIODFromSOPClassUID(const char *sopclassuid)
     p = sopclassuidtoiods[i][0];
     }
   // \postcondition always valid (before sentinel)
-  assert( i <= GetNumberOfSOPClassToIOD() );
+  gdcm_assert( i <= GetNumberOfSOPClassToIOD() );
   return sopclassuidtoiods[i][1];
 }
 

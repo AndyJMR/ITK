@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,8 +26,8 @@
 
 #include "opencv2/core/version.hpp"
 #if !defined(CV_VERSION_EPOCH)
-// OpenCV 3.x
-#  include "opencv2/core.hpp"
+// OpenCV 3+
+#  include "opencv2/imgproc.hpp"
 #  include "opencv2/imgproc/types_c.h"   // CV_RGB2BGR, CV_BGR2GRAY, ...
 #  include "opencv2/imgproc/imgproc_c.h" // cvCvtColor
 #else
@@ -39,7 +39,8 @@
 namespace itk
 {
 
-/** \class OpenCVImageBridge
+/**
+ * \class OpenCVImageBridge
  * \brief This class provides static methods to convert between OpenCV images
  * and itk::Image
  *
@@ -57,9 +58,8 @@ namespace itk
 class OpenCVImageBridge
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(OpenCVImageBridge);
+  ITK_DISALLOW_COPY_AND_MOVE(OpenCVImageBridge);
 
-  /** ITK stype type alias */
   using Self = OpenCVImageBridge;
 
   /** IplImage* -> itk::Image */
@@ -84,27 +84,35 @@ public:
 
 private:
   /** Steps involved in this method are:
-    1) Handle converting between colorspaces
+    1) Handle converting between color spaces
     2) Allocate the output image
     3) Create a copy of the current IplImage's buffer without any padding
     (slow but necessary)
     4) Copy the buffer and convert the pixels if necessary */
   template <typename TOutputImageType, typename TPixel>
   static void
-  ITKConvertIplImageBuffer(const IplImage * in, TOutputImageType * out, int iDepth)
+  ITKConvertIplImageBuffer(const IplImage * in, TOutputImageType * out, unsigned int iDepth)
   {
     // Typedefs
     using ImageType = TOutputImageType;
     using OutputPixelType = typename ImageType::PixelType;
-    using ConvertPixelTraits = DefaultConvertPixelTraits<OutputPixelType>;
 
     unsigned int inChannels = in->nChannels;
     unsigned int outChannels = itk::NumericTraits<OutputPixelType>::MeasurementVectorType::Dimension;
 
-    // We only change current if it no longer points at in, so this is safe
-    IplImage * current = const_cast<IplImage *>(in);
+    // Manage unsupported conversions.
+    if ((inChannels != outChannels || (inChannels == 3 && outChannels == 3)) &&
+        (iDepth == IPL_DEPTH_8S || iDepth == IPL_DEPTH_16S || iDepth == IPL_DEPTH_32S || iDepth == IPL_DEPTH_64F))
+    {
+      itkGenericExceptionMacro("OpenCV IplImage to ITK Image conversion - the necessary color conversion is not "
+                               "supported for the input OpenCV pixel type");
+    }
 
-    bool isVectorImage(strcmp(out->GetNameOfClass(), "VectorImage") == 0);
+    // Manage input/output types mismatch
+    checkMatchingTypes<TPixel, OutputPixelType>(outChannels);
+
+    // We only change current if it no longer points at in, so this is safe
+    auto * current = const_cast<IplImage *>(in);
 
     bool freeCurrent = false;
     if (inChannels == 3 && outChannels == 1)
@@ -130,37 +138,128 @@ private:
       itkGenericExceptionMacro("Conversion from " << inChannels << " channels to " << outChannels
                                                   << " channels is not supported");
     }
-    typename ImageType::RegionType            region;
-    typename ImageType::RegionType::SizeType  size;
-    typename ImageType::RegionType::IndexType start;
-    typename ImageType::SpacingType           spacing;
+
+    ITKConvertImageBuffer<TOutputImageType, TPixel>(
+      current->imageData, out, current->nChannels, current->width, current->height, current->widthStep);
+
+    if (freeCurrent)
+    {
+      cvReleaseImage(&current);
+    }
+  }
+
+  template <typename TOutputImageType, typename TPixel>
+  static void
+  ITKConvertMatImageBuffer(const cv::Mat & in, TOutputImageType * out)
+  {
+    using namespace cv;
+
+    // Typedefs
+    using ImageType = TOutputImageType;
+    using OutputPixelType = typename ImageType::PixelType;
+
+    unsigned int inChannels = in.channels();
+    unsigned int iDepth = in.depth();
+    unsigned int outChannels = itk::NumericTraits<OutputPixelType>::MeasurementVectorType::Dimension;
+
+    // Manage pixel/component types mismatch and impossible conversions.
+    if ((inChannels != outChannels || (inChannels == 3 && outChannels == 3)) &&
+        (iDepth == CV_8S || iDepth == CV_16S || iDepth == CV_32S || iDepth == CV_64F))
+    {
+      itkGenericExceptionMacro("OpenCV Mat to ITK Image conversion - the necessary color conversion is not supported "
+                               "for the input OpenCV pixel type");
+    }
+
+    // Manage input/output types mismatch
+    checkMatchingTypes<TPixel, OutputPixelType>(outChannels);
+
+    Mat current;
+
+    if (inChannels == 3 && outChannels == 1)
+    {
+      cvtColor(in, current, COLOR_BGR2GRAY);
+    }
+    else if (inChannels == 1 && outChannels == 3)
+    {
+      cvtColor(in, current, COLOR_GRAY2RGB);
+    }
+    else if (inChannels == 3 && outChannels == 3)
+    {
+      cvtColor(in, current, COLOR_BGR2RGB);
+    }
+    else if (inChannels != 1 || outChannels != 1)
+    {
+      itkGenericExceptionMacro("Conversion from " << inChannels << " channels to " << outChannels
+                                                  << " channels is not supported");
+    }
+    else
+    {
+      current = in;
+    }
+
+    ITKConvertImageBuffer<TOutputImageType, TPixel>(
+      reinterpret_cast<char *>(current.ptr()), out, current.channels(), current.cols, current.rows, current.step);
+  }
+
+  template <typename InputPixelType, typename OutputPixelType>
+  static void
+  checkMatchingTypes(unsigned int outChannels)
+  {
+    if (outChannels == 3)
+    {
+      if (typeid(RGBPixel<InputPixelType>) != typeid(OutputPixelType))
+      {
+        itkGenericExceptionMacro("OpenCV to ITK conversion channel component type mismatch");
+      }
+    }
+    else if (typeid(InputPixelType) != typeid(OutputPixelType))
+    {
+      itkGenericExceptionMacro("OpenCV to ITK conversion pixel type mismatch");
+    }
+  }
+
+  template <typename TOutputImageType, typename TPixel>
+  static void
+  ITKConvertImageBuffer(const char *       in,
+                        TOutputImageType * out,
+                        unsigned int       inChannels,
+                        int                imgWidth,
+                        int                imgHeight,
+                        int                widthStep)
+  {
+    using ImageType = TOutputImageType;
+    using OutputPixelType = typename ImageType::PixelType;
+    using ConvertPixelTraits = DefaultConvertPixelTraits<OutputPixelType>;
+
+    bool                                     isVectorImage(strcmp(out->GetNameOfClass(), "VectorImage") == 0);
+    typename ImageType::RegionType::SizeType size;
     size.Fill(1);
-    size[0] = current->width;
-    size[1] = current->height;
-    start.Fill(0);
-    spacing.Fill(1);
-    region.SetSize(size);
-    region.SetIndex(start);
+    size[0] = imgWidth;
+    size[1] = imgHeight;
+    typename ImageType::RegionType::IndexType start{};
+    typename ImageType::RegionType            region = { start, size };
     out->SetRegions(region);
+    typename ImageType::SpacingType spacing;
+    spacing.Fill(1);
     out->SetSpacing(spacing);
     out->Allocate();
-    size_t       lineLength = current->width * current->nChannels;
-    void *       unpaddedBuffer = reinterpret_cast<void *>(new TPixel[current->height * lineLength]);
+    size_t       lineLength = imgWidth * inChannels * sizeof(TPixel);
+    auto *       unpaddedBuffer = reinterpret_cast<void *>(new TPixel[imgHeight * lineLength]);
     unsigned int paddedBufPos = 0;
     unsigned int unpaddedBufPos = 0;
-    for (int i = 0; i < current->height; ++i)
+
+    for (int i = 0; i < imgHeight; ++i)
     {
-      memcpy(&(reinterpret_cast<TPixel *>(unpaddedBuffer)[unpaddedBufPos]),
-             reinterpret_cast<TPixel *>(current->imageData + paddedBufPos),
-             lineLength * sizeof(TPixel));
-      paddedBufPos += current->widthStep;
+      memcpy(&(reinterpret_cast<char *>(unpaddedBuffer)[unpaddedBufPos]), in + paddedBufPos, lineLength);
+      paddedBufPos += widthStep;
       unpaddedBufPos += lineLength;
     }
+
     if (isVectorImage)
     {
       ConvertPixelBuffer<TPixel, OutputPixelType, ConvertPixelTraits>::ConvertVectorImage(
         static_cast<TPixel *>(unpaddedBuffer),
-        current->nChannels,
+        inChannels,
         out->GetPixelContainer()->GetBufferPointer(),
         out->GetPixelContainer()->Size());
     }
@@ -168,15 +267,12 @@ private:
     {
       ConvertPixelBuffer<TPixel, OutputPixelType, ConvertPixelTraits>::Convert(
         static_cast<TPixel *>(unpaddedBuffer),
-        current->nChannels,
+        inChannels,
         out->GetPixelContainer()->GetBufferPointer(),
         out->GetPixelContainer()->Size());
     }
+
     delete[] reinterpret_cast<TPixel *>(unpaddedBuffer);
-    if (freeCurrent)
-    {
-      cvReleaseImage(&current);
-    }
   }
 
   template <typename TPixel, unsigned int VDimension>
@@ -199,16 +295,16 @@ private:
     {
       typename ImageType::IndexType pixelIndex = { { 0, 0 } };
 
-      for (int r = 0; r < out->height; r++)
+      for (int r = 0; r < out->height; ++r)
       {
-        ValueType * ptr = reinterpret_cast<ValueType *>(out->imageData + r * out->widthStep);
-        for (int c = 0; c < out->width; c++)
+        auto * ptr = reinterpret_cast<ValueType *>(out->imageData + r * out->widthStep);
+        for (int c = 0; c < out->width; ++c)
         {
           pixelIndex[0] = c;
           pixelIndex[1] = r;
           typename ImageType::PixelType pixel = in->GetPixel(pixelIndex);
 
-          for (unsigned int i = 0; i < 3; i++)
+          for (unsigned int i = 0; i < 3; ++i)
           {
             *ptr++ = pixel[i];
           }

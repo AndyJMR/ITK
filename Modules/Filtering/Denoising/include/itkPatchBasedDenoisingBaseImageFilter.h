@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,38 +32,57 @@
 
 namespace itk
 {
-/** \class NoiseType
+/** \class PatchBasedDenoisingBaseImageFilterEnums
+ * \brief Contains all enum classes used by the PatchBasedDenoisingBaseImageFilter class.
  * \ingroup ITKDenoising
- * Type definition for selecting the noise model. */
-enum class NoiseType : uint8_t
-{
-  NOMODEL = 0,
-  GAUSSIAN = 1,
-  RICIAN = 2,
-  POISSON = 3
-};
-
-/** TODO add comment about why no noise model can be used for RIEMANNIAN space
  */
-/** \class SpaceType
- * \ingroup ITKDenoising
- * Type definition to determine which space to do calculations in. */
-enum class SpaceType : uint8_t
+class PatchBasedDenoisingBaseImageFilterEnums
 {
-  EUCLIDEAN = 0,
-  RIEMANNIAN = 1
-};
+public:
+  /** \class NoiseModel
+   * \ingroup Filtering
+   * \ingroup ITKDenoising
+   * Type definition for selecting the noise model. */
+  enum class NoiseModel : uint8_t
+  {
+    NOMODEL = 0,
+    GAUSSIAN = 1,
+    RICIAN = 2,
+    POISSON = 3
+  };
 
-/** \class StateTypeOfFilter
- * \ingroup ITKDenoising
- * State that the filter is in, i.e. UNINITIALIZED or INITIALIZED. */
-enum class StateTypeOfFilter : uint8_t
-{
-  UNINITIALIZED = 0,
-  INITIALIZED = 1
-};
+  /** \class ComponentState
+   * \ingroup Filtering
+   * \ingroup ITKDenoising
+   * Type definition to determine which space to do calculations in.
+   * TODO add comment about why no noise model can be used for RIEMANNIAN space
+   */
+  enum class ComponentSpace : uint8_t
+  {
+    EUCLIDEAN = 0,
+    RIEMANNIAN = 1
+  };
 
-/** \class PatchBasedDenoisingBaseImageFilter
+  /** \class FilterState
+   * \ingroup Filtering
+   * \ingroup ITKDenoising
+   * State that the filter is in, i.e. UNINITIALIZED or INITIALIZED. */
+  enum class FilterState : uint8_t
+  {
+    UNINITIALIZED = 0,
+    INITIALIZED = 1
+  };
+};
+// Define how to print enumeration
+extern ITKDenoising_EXPORT std::ostream &
+operator<<(std::ostream & out, const PatchBasedDenoisingBaseImageFilterEnums::NoiseModel value);
+extern ITKDenoising_EXPORT std::ostream &
+operator<<(std::ostream & out, const PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace value);
+// Define how to print enumeration
+extern ITKDenoising_EXPORT std::ostream &
+operator<<(std::ostream & out, const PatchBasedDenoisingBaseImageFilterEnums::FilterState value);
+/**
+ * \class PatchBasedDenoisingBaseImageFilter
  * \brief Base class for patch-based denoising algorithms.
  *
  * Implementation of a denoising filter that uses iterative non-local, or semi-local, weighted
@@ -82,27 +101,13 @@ enum class StateTypeOfFilter : uint8_t
  * image, and the weights balancing the regularization and data fidelity when the noise model is
  * known.
  *
- * This class of methods stems from the following two independent and simultaneous publications:
- *
- * Suyash P. Awate, Ross T. Whitaker.
- * Higher-Order Image Statistics for Unsupervised, Information-Theoretic, Adaptive, Image Filtering.
- * IEEE Int. Conf. Computer Vision and Pattern Recognition (CVPR) 2005; (2):44-51.
- *
- * Antoni Buades, Bartomeu Coll, Jean-Michel Morel.
- * A Non-Local Algorithm for Image Denoising.
- * IEEE Int. Conf. Computer Vision and Pattern Recognition (CVPR) 2005; (2):60-65.
+ * This class of methods stems from the following two independent and
+ * simultaneous publications \cite awate2005 and \cite buades2005.
  *
  * While the former work considers the denoising algorithm as performing entropy reduction using
  * nonparametric density estimation, the latter work treats it as nonparametric regression. Details
- * underlying this class of methods appear in:
- *
- * Suyash P. Awate, Ross T. Whitaker.
- * Unsupervised, Information-Theoretic, Adaptive Image Filtering for Image Restoration.
- * IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI) 2006; 28(3):364-376.
- *
- * Antoni Buades, Bartomeu Coll, Jean-Michel Morel.
- * Nonlocal Image and Movie Denoising.
- * International Journal of Computer Vision (IJCV) 2008; 76(2):123-139.
+ * underlying this class of methods appear in \cite awate2006 and
+ * \cite buades2008.
  *
  * This class provides the base software framework for implementing patch-based denoising methods
  * for multi-dimensional and multi-channel (i.e. vector-valued pixels) images. This framework is
@@ -125,7 +130,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT PatchBasedDenoisingBaseImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PatchBasedDenoisingBaseImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(PatchBasedDenoisingBaseImageFilter);
 
   /** Standard class type aliases. */
   using Self = PatchBasedDenoisingBaseImageFilter;
@@ -133,8 +138,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PatchBasedDenoisingBaseImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PatchBasedDenoisingBaseImageFilter);
 
   /** Input and output image types. */
   using InputImageType = TInputImage;
@@ -151,41 +156,37 @@ public:
   using PixelType = OutputPixelType;
   using PixelValueType = typename NumericTraits<PixelType>::ValueType;
 
-  /** Type definition for selecting the noise model. */
-  typedef enum
-  {
-    NOMODEL = 0,
-    GAUSSIAN = 1,
-    RICIAN = 2,
-    POISSON = 3
-  } NoiseModelType;
+  using NoiseModelEnum = PatchBasedDenoisingBaseImageFilterEnums::NoiseModel;
+  using ComponentSpaceEnum = PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace;
+  using FilterStateEnum = PatchBasedDenoisingBaseImageFilterEnums::FilterState;
+#if !defined(ITK_LEGACY_REMOVE)
+  using NoiseModelType = PatchBasedDenoisingBaseImageFilterEnums::NoiseModel;
+  using ComponentSpaceType = PatchBasedDenoisingBaseImageFilterEnums::ComponentSpace;
+  using FilterStateType = PatchBasedDenoisingBaseImageFilterEnums::FilterState;
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr NoiseModelEnum NOMODEL = NoiseModelEnum::NOMODEL;
+  static constexpr NoiseModelEnum GAUSSIAN = NoiseModelEnum::GAUSSIAN;
+  static constexpr NoiseModelEnum RICIAN = NoiseModelEnum::RICIAN;
+  static constexpr NoiseModelEnum POISSON = NoiseModelEnum::POISSON;
 
-  /** Type definition to determine which space to do calculations in. */
-  /** TODO add comment about why no noise model can be used for RIEMANNIAN space
-   */
-  typedef enum
-  {
-    EUCLIDEAN = 0,
-    RIEMANNIAN = 1
-  } ComponentSpaceType;
+  static constexpr ComponentSpaceEnum EUCLIDEAN = ComponentSpaceEnum::EUCLIDEAN;
+  static constexpr ComponentSpaceEnum RIEMANNIAN = ComponentSpaceEnum::RIEMANNIAN;
 
-  /** State that the filter is in, i.e. UNINITIALIZED or INITIALIZED. */
-  typedef enum
-  {
-    UNINITIALIZED = 0,
-    INITIALIZED = 1
-  } FilterStateType;
+  static constexpr FilterStateEnum UNINITIALIZED = FilterStateEnum::UNINITIALIZED;
+  static constexpr FilterStateEnum INITIALIZED = FilterStateEnum::INITIALIZED;
+#endif
 
   /** This data structure type is used to store the weights (mask) for pixels in a patch in order to
    *  make the patch more isotropic and less rectangular.
    */
   using PatchWeightsType = Array<float>;
+
   /** This data structure type is used for efficiently accessing patch values
    *  from the image data structure.
    */
   using BoundaryConditionType = ZeroFluxNeumannBoundaryCondition<OutputImageType>;
   using ListAdaptorType =
-    typename ::itk::Statistics::ImageToNeighborhoodSampleAdaptor<OutputImageType, BoundaryConditionType>;
+    typename itk::Statistics::ImageToNeighborhoodSampleAdaptor<OutputImageType, BoundaryConditionType>;
   using PatchRadiusType = typename ListAdaptorType::NeighborhoodRadiusType;
   using InputImagePatchIterator = ConstNeighborhoodIterator<InputImageType, BoundaryConditionType>;
 
@@ -194,9 +195,10 @@ public:
    * Currently, only isotropic patches in physical space are allowed;
    * patches can be anisotropic in voxel space.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(PatchRadius, unsigned int);
   itkGetConstMacro(PatchRadius, unsigned int);
-
+  /** @ITKEndGrouping */
   PatchRadiusType
   GetPatchRadiusInVoxels() const;
 
@@ -213,56 +215,62 @@ public:
   void
   SetPatchWeights(const PatchWeightsType & weights);
 
-  PatchWeightsType
+  [[nodiscard]] PatchWeightsType
   GetPatchWeights() const;
 
   /** Set/Get the noise model type.
    * Defaults to NOMODEL.
    * To use the noise model during denoising, NoiseModelFidelityWeight must be positive.
    */
-  itkSetMacro(NoiseModel, NoiseModelType);
-  itkGetConstMacro(NoiseModel, NoiseModelType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(NoiseModel, NoiseModelEnum);
+  itkGetConstMacro(NoiseModel, NoiseModelEnum);
+  /** @ITKEndGrouping */
   /** Set/Get the weight on the smoothing term.
    *  This option is used when a noise model is specified.
    *  This weight controls the balance between the smoothing and the closeness to the noisy data.
-   *  Large stepsizes may cause instabilities.
+   *  Large step sizes may cause instabilities.
    */
+  /** @ITKStartGrouping */
   itkSetClampMacro(SmoothingWeight, double, 0.0, 1.0);
   itkGetConstMacro(SmoothingWeight, double);
-
+  /** @ITKEndGrouping */
   /** Set/Get the weight on the fidelity term (penalizes deviations from the noisy data).
    *  This option is used when a noise model is specified.
    *  This weight controls the balance between the smoothing and the closeness to the noisy data.
    *  Use a positive weight to prevent oversmoothing.
    */
+  /** @ITKStartGrouping */
   itkSetClampMacro(NoiseModelFidelityWeight, double, 0.0, 1.0);
   itkGetConstMacro(NoiseModelFidelityWeight, double);
-
+  /** @ITKEndGrouping */
   /** Set/Get flag indicating whether kernel-bandwidth should be estimated
    *  automatically from the image data.
    *  Defaults to false.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(KernelBandwidthEstimation, bool);
   itkBooleanMacro(KernelBandwidthEstimation);
   itkGetConstMacro(KernelBandwidthEstimation, bool);
-
+  /** @ITKEndGrouping */
   /** Set/Get the update frequency for the kernel bandwidth estimation.
    *  An optimal bandwidth will be re-estimated
    *  based on the denoised image after every 'n' iterations.
    *  Must be a positive integer.
    *  Defaults to 3, i.e. bandwidth updated after every 3 denoising iteration.
    */
+  /** @ITKStartGrouping */
   itkSetClampMacro(KernelBandwidthUpdateFrequency, unsigned int, 1, NumericTraits<unsigned int>::max());
   itkGetConstMacro(KernelBandwidthUpdateFrequency, unsigned int);
-
+  /** @ITKEndGrouping */
   /** Set/Get the number of denoising iterations to perform.
    *  Must be a positive integer.
    *  Defaults to 1.
    */
+  /** @ITKStartGrouping */
   itkSetClampMacro(NumberOfIterations, unsigned int, 1, NumericTraits<unsigned int>::max());
   itkGetConstReferenceMacro(NumberOfIterations, unsigned int);
-
+  /** @ITKEndGrouping */
   /** Get the number of elapsed iterations of the filter. */
   itkGetConstReferenceMacro(ElapsedIterations, unsigned int);
 
@@ -270,10 +278,11 @@ public:
    * as if they are in euclidean space regardless of pixel type.
    * Defaults to false.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(AlwaysTreatComponentsAsEuclidean, bool);
   itkBooleanMacro(AlwaysTreatComponentsAsEuclidean);
   itkGetConstMacro(AlwaysTreatComponentsAsEuclidean, bool);
-
+  /** @ITKEndGrouping */
   /** Set the state of the filter to INITIALIZED. */
   virtual void
   SetStateToInitialized();
@@ -283,19 +292,21 @@ public:
   SetStateToUninitialized();
 
   /** Set/Get the state of the filter. */
+  /** @ITKStartGrouping */
 #if !defined(ITK_WRAPPING_PARSER)
-  itkSetMacro(State, FilterStateType);
-  itkGetConstReferenceMacro(State, FilterStateType);
+  itkSetEnumMacro(State, FilterStateEnum);
+  itkGetConstReferenceMacro(State, FilterStateEnum);
 #endif
-
+  /** @ITKEndGrouping */
   /** Indicates whether the filter automatically resets to UNINITIALIZED state
    * after completing, or whether filter must be manually reset.
    * Require the filter to be manually reinitialized (by calling
    * SetStateToUninitialized(). */
+  /** @ITKStartGrouping */
   itkSetMacro(ManualReinitialization, bool);
   itkGetConstReferenceMacro(ManualReinitialization, bool);
   itkBooleanMacro(ManualReinitialization);
-
+  /** @ITKEndGrouping */
 protected:
   PatchBasedDenoisingBaseImageFilter();
   ~PatchBasedDenoisingBaseImageFilter() override = default;
@@ -360,44 +371,45 @@ protected:
   itkSetMacro(ElapsedIterations, unsigned int);
 
   /** Determine the component space based on pixel type */
-  ComponentSpaceType
+  ComponentSpaceEnum
   DetermineComponentSpace(const RGBPixel<PixelValueType> & itkNotUsed(p))
   {
-    return EUCLIDEAN;
+    return ComponentSpaceEnum::EUCLIDEAN;
   }
 
-  ComponentSpaceType
+  ComponentSpaceEnum
   DetermineComponentSpace(const RGBAPixel<PixelValueType> & itkNotUsed(p))
   {
-    return EUCLIDEAN;
+    return ComponentSpaceEnum::EUCLIDEAN;
   }
 
-  ComponentSpaceType
+  ComponentSpaceEnum
   DetermineComponentSpace(const DiffusionTensor3D<PixelValueType> & itkNotUsed(p))
   {
-    return RIEMANNIAN;
+    return ComponentSpaceEnum::RIEMANNIAN;
   }
 
   template <typename PixelT>
-  ComponentSpaceType
+  ComponentSpaceEnum
   DetermineComponentSpace(const PixelT & itkNotUsed(p))
   {
-    return EUCLIDEAN;
+    return ComponentSpaceEnum::EUCLIDEAN;
   }
 
   /** Set/Get the component space type. */
-  itkSetMacro(ComponentSpace, ComponentSpaceType);
-  itkGetConstMacro(ComponentSpace, ComponentSpaceType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(ComponentSpace, ComponentSpaceEnum);
+  itkGetConstMacro(ComponentSpace, ComponentSpaceEnum);
+  /** @ITKEndGrouping */
   // Cache input and output pointer to get rid of thousands of calls
   // to GetInput and GetOutput.
-  const InputImageType * m_InputImage;
-  OutputImageType *      m_OutputImage;
+  const InputImageType * m_InputImage{};
+  OutputImageType *      m_OutputImage{};
 
 private:
   /** Parameters that define patch size and patch weights (mask). */
   unsigned int     m_PatchRadius{ 4 };
-  PatchWeightsType m_PatchWeights;
+  PatchWeightsType m_PatchWeights{};
 
   /** Parameters that define the strategy for kernel-bandwidth estimation. */
   bool         m_KernelBandwidthEstimation{ false };
@@ -409,28 +421,19 @@ private:
   unsigned int m_ElapsedIterations{ 0 };
 
   /** Parameters defining the usage of a specific noise model, if desired. */
-  NoiseModelType m_NoiseModel;
+  NoiseModelEnum m_NoiseModel{ NoiseModelEnum::NOMODEL };
   double         m_SmoothingWeight{ 1.0 };
   double         m_NoiseModelFidelityWeight{ 0.0 };
 
   /** Parameter indicating whether components should be treated as if they are in
       Euclidean space regardless of pixel type. */
   bool               m_AlwaysTreatComponentsAsEuclidean{ false };
-  ComponentSpaceType m_ComponentSpace;
+  ComponentSpaceEnum m_ComponentSpace{ ComponentSpaceEnum::EUCLIDEAN };
 
   bool m_ManualReinitialization{ false };
 
-  FilterStateType m_State;
+  FilterStateEnum m_State{ FilterStateEnum::UNINITIALIZED };
 };
-
-// Define how to print enumerations
-extern ITKDenoising_EXPORT std::ostream &
-                           operator<<(std::ostream & out, const NoiseType value);
-extern ITKDenoising_EXPORT std::ostream &
-                           operator<<(std::ostream & out, const SpaceType value);
-extern ITKDenoising_EXPORT std::ostream &
-                           operator<<(std::ostream & out, const StateTypeOfFilter value);
-
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

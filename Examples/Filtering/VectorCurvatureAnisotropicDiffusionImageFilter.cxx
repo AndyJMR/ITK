@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,8 +24,8 @@
 //  \ref{sec:CurvatureAnisotropicDiffusionImageFilter}.
 //
 //  Typically in vector-valued diffusion, vector components are diffused
-//  independently of one another using a conductance term that is linked across
-//  the components.
+//  independently of one another using a conductance term that is linked
+//  across the components.
 //
 //  This filter is designed to process images of \doxygen{Vector} type.  The
 //  code relies on various type alias and overloaded operators defined in
@@ -89,7 +89,7 @@ main(int argc, char * argv[])
 
 
   using ReaderType = itk::ImageFileReader<InputImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
 
@@ -109,14 +109,15 @@ main(int argc, char * argv[])
   using FilterType =
     itk::VectorCurvatureAnisotropicDiffusionImageFilter<VectorImageType,
                                                         VectorImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
   using GradientFilterType =
-    itk::GradientRecursiveGaussianImageFilter<InputImageType, VectorImageType>;
+    itk::GradientRecursiveGaussianImageFilter<InputImageType,
+                                              VectorImageType>;
 
-  GradientFilterType::Pointer gradient = GradientFilterType::New();
+  auto gradient = GradientFilterType::New();
 
 
   //  Software Guide : BeginLatex
@@ -171,16 +172,17 @@ main(int argc, char * argv[])
 
 
   //
-  //  If the output of this filter has been connected to other filters down the
-  //  pipeline, updating any of the downstream filters would have triggered the
-  //  execution of this one. For example, a writer filter could have been used
-  //  after the curvature flow filter.
+  //  If the output of this filter has been connected to other filters down
+  //  the pipeline, updating any of the downstream filters would have
+  //  triggered the execution of this one. For example, a writer filter could
+  //  have been used after the curvature flow filter.
   //
   using OutputPixelType = float;
   using OutputImageType = itk::Image<OutputPixelType, 2>;
   using ComponentFilterType =
-    itk::VectorIndexSelectionCastImageFilter<VectorImageType, OutputImageType>;
-  ComponentFilterType::Pointer component = ComponentFilterType::New();
+    itk::VectorIndexSelectionCastImageFilter<VectorImageType,
+                                             OutputImageType>;
+  auto component = ComponentFilterType::New();
 
   // Select the component to extract.
   component->SetIndex(0);
@@ -189,12 +191,12 @@ main(int argc, char * argv[])
   using WriteImageType = itk::Image<WritePixelType, 2>;
   using RescaleFilterType =
     itk::RescaleIntensityImageFilter<OutputImageType, WriteImageType>;
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   using WriterType = itk::ImageFileWriter<WriteImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   rescaler->SetInput(component->GetOutput());
   writer->SetInput(rescaler->GetOutput());
 
@@ -216,8 +218,8 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.44\textwidth]{VectorCurvatureAnisotropicDiffusionImageFilterInput}
   // \includegraphics[width=0.44\textwidth]{VectorCurvatureAnisotropicDiffusionImageFilterOutput}
   // \itkcaption[VectorCurvatureAnisotropicDiffusionImageFilter output]{Effect
-  // of the VectorCurvatureAnisotropicDiffusionImageFilter on the $X$ component
-  // of the gradient from a MRIproton density brain image.}
+  // of the VectorCurvatureAnisotropicDiffusionImageFilter on the $X$
+  // component of the gradient from a MRI proton density brain image.}
   // \label{fig:VectorCurvatureAnisotropicDiffusionImageFilterInputOutput}
   // \end{figure}
   //

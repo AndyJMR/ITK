@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,7 +29,7 @@ namespace itk
  * PermuateAxesImageFilter permutes the image axes according to a
  * user specified order. The permutation order is set via method
  * SetOrder( order ) where the input is an array of ImageDimension
- * number of unsigned int. The elements of the array must be a rearrangment
+ * number of unsigned int. The elements of the array must be a rearrangement
  * of the numbers from 0 to ImageDimension - 1.
  *
  * The i-th axis of the output image corresponds with the order[i]-th
@@ -51,7 +51,7 @@ template <typename TImage>
 class ITK_TEMPLATE_EXPORT PermuteAxesImageFilter : public ImageToImageFilter<TImage, TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PermuteAxesImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(PermuteAxesImageFilter);
 
   /** Standard class type aliases. */
   using Self = PermuteAxesImageFilter;
@@ -62,16 +62,16 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PermuteAxesImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PermuteAxesImageFilter);
 
   /** ImageDimension enumeration */
   static constexpr unsigned int ImageDimension = TImage::ImageDimension;
 
   /** Inherited types */
-  using InputImagePointer = typename Superclass::InputImagePointer;
-  using OutputImagePointer = typename Superclass::OutputImagePointer;
-  using OutputImageRegionType = typename Superclass::OutputImageRegionType;
+  using typename Superclass::InputImagePointer;
+  using typename Superclass::OutputImagePointer;
+  using typename Superclass::OutputImageRegionType;
 
   /** PermuteOrderArray type. */
   using PermuteOrderArrayType = FixedArray<unsigned int, Self::ImageDimension>;
@@ -88,20 +88,25 @@ public:
   itkGetConstReferenceMacro(InverseOrder, PermuteOrderArrayType);
 
 protected:
-  /** PermuteAxesImageFilter produces an image which is a different
-   * resolution and with a different pixel spacing than its input
-   * image.  As such, PermuteAxesImageFilter needs to provide an
-   * implementation for GenerateOutputInformation() in order to inform
-   * the pipeline execution model.  The original documentation of this
-   * method is below.
+  /** PermuteAxesImageFilter produces an image which is a different resolution and with a different pixel spacing than
+   * its input image.
+   *
+   * The output image meta information is obtained by permuting the input image meta information.
+   *
+   * As such, PermuteAxesImageFilter needs to provide an implementation for GenerateOutputInformation() in order to
+   * inform the pipeline execution model.
+   *
    * \sa ProcessObject::GenerateOutputInformaton() */
   void
   GenerateOutputInformation() override;
 
-  /** PermuteAxesImageFilter needs different input requested region than the output
-   * requested region.  As such, PermuteAxesImageFilter needs to provide an
-   * implementation for GenerateInputRequestedRegion() in order to inform the
-   * pipeline execution model.
+  /** PermuteAxesImageFilter needs different input requested region than the output requested region.
+   *
+   * The required input requested region is obtained by permuting the index and size of the output requested region.
+   *
+   * As such, PermuteAxesImageFilter needs to provide an implementation for GenerateInputRequestedRegion() in order to
+   * inform the pipeline execution model.
+   *
    * \sa ProcessObject::GenerateInputRequestedRegion() */
   void
   GenerateInputRequestedRegion() override;
@@ -126,8 +131,8 @@ protected:
 
 
 private:
-  PermuteOrderArrayType m_Order;
-  PermuteOrderArrayType m_InverseOrder;
+  PermuteOrderArrayType m_Order{};
+  PermuteOrderArrayType m_InverseOrder{};
 };
 } // end namespace itk
 

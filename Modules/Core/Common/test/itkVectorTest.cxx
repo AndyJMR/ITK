@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@ using Real = double;
 bool
 different(Real a, Real b)
 {
-  return std::fabs(a - b) > 1e-6;
+  return itk::Math::abs(a - b) > 1e-6;
 }
 
 int
@@ -35,14 +35,10 @@ itkVectorTest(int, char *[])
 
   using RealVector = itk::Vector<Real, 2>;
 
-  RealVector s;
-  RealVector t;
-  RealVector r;
+  constexpr int i{ 4 };
+  Real          f = 2.1;
 
-  int  i = 4;
-  Real f = 2.1;
-
-  s.Fill(3.0);
+  auto s = itk::MakeFilled<RealVector>(3.0);
   if (different(s[0], 3.0) || different(s[1], 3.0))
   {
     passed = false;
@@ -66,8 +62,7 @@ itkVectorTest(int, char *[])
     passed = false;
   }
 
-
-  t = s;
+  RealVector t = s;
   if (different(t[0], s[0]) || different(t[1], s[1]))
   {
     passed = false;
@@ -119,8 +114,7 @@ itkVectorTest(int, char *[])
     passed = false;
   }
 
-
-  r = s + t;
+  RealVector r = s + t;
   if (different(r[0], 5.9) || different(r[1], 5.9))
   {
     passed = false;
@@ -208,43 +202,46 @@ itkVectorTest(int, char *[])
   }
 
   using RealVector3 = itk::Vector<float, 3>;
-  RealVector3 a, b, c;
+  RealVector3 a;
+
   a[0] = 1.0;
   a[1] = 0.0;
   a[2] = 0.0;
+  RealVector3 b;
   b[0] = 0.0;
   b[1] = 1.0;
   b[2] = 0.0;
-  c = itk::CrossProduct(a, b);
-  std::cout << "(" << a << ") cross (" << b << ") : (" << c << ")" << std::endl;
+  const RealVector3 c = itk::CrossProduct(a, b);
+  std::cout << '(' << a << ") cross (" << b << ") : (" << c << ')' << std::endl;
 
   using DoubleVector3 = itk::Vector<double, 3>;
-  DoubleVector3 aa, bb, cc;
+  DoubleVector3 aa;
+
   aa[0] = 1.0;
   aa[1] = 0.0;
   aa[2] = 0.0;
+  DoubleVector3 bb;
   bb[0] = 0.0;
   bb[1] = 1.0;
   bb[2] = 0.0;
-  cc = itk::CrossProduct(aa, bb);
-  std::cout << "(" << aa << ") cross (" << bb << ") : (" << cc << ")" << std::endl;
-  DoubleVector3 ia, ib, ic;
+  const DoubleVector3 cc = itk::CrossProduct(aa, bb);
+  std::cout << '(' << aa << ") cross (" << bb << ") : (" << cc << ')' << std::endl;
+  DoubleVector3 ia;
   ia[0] = 1;
   ia[1] = 0;
   ia[2] = 0;
+  DoubleVector3 ib;
   ib[0] = 0;
   ib[1] = 1;
   ib[2] = 0;
-  ic = itk::CrossProduct(ia, ib);
-  std::cout << "(" << ia << ") cross (" << ib << ") : (" << ic << ")" << std::endl;
+  const DoubleVector3 ic = itk::CrossProduct(ia, ib);
+  std::cout << '(' << ia << ") cross (" << ib << ") : (" << ic << ')' << std::endl;
   if (passed)
   {
     std::cout << "Vector test passed." << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Vector test failed." << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Vector test failed." << std::endl;
+  return EXIT_FAILURE;
 }

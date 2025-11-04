@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,11 +38,11 @@ namespace itk
  *
  * \ingroup ITKRegistrationCommon
  */
-template <typename TPointsContainer = VectorContainer<IdentifierType, Point<float, 3>>>
+template <typename TPointsContainer = VectorContainer<Point<float, 3>>>
 class ITK_TEMPLATE_EXPORT PointsLocator : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PointsLocator);
+  ITK_DISALLOW_COPY_AND_MOVE(PointsLocator);
 
   /** Standard class type aliases. */
   using Self = PointsLocator;
@@ -53,8 +53,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Standard part of every itk Object. */
-  itkTypeMacro(PointsLocator, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PointsLocator);
 
   /** Hold on to the type information specified by the template parameters. */
   using PointsContainer = TPointsContainer;
@@ -74,7 +74,7 @@ public:
   using SampleAdaptorType = Statistics::VectorContainerToListSampleAdaptor<PointsContainer>;
   using SampleAdaptorPointer = typename SampleAdaptorType::Pointer;
 
-  /** Types fo the KdTreeGenerator */
+  /** Types of the KdTreeGenerator */
   using TreeGeneratorType = Statistics::KdTreeGenerator<SampleAdaptorType>;
   using TreeGeneratorPointer = typename TreeGeneratorType::Pointer;
   using TreeType = typename TreeGeneratorType::KdTreeType;
@@ -95,17 +95,13 @@ public:
   PointIdentifier
   FindClosestPoint(const PointType & query) const;
 
-  /** Find the k-nearest neighbors.  Returns the point ids. */
-  void
-  Search(const PointType &, unsigned int, NeighborsIdentifierType &) const;
-
   /** Find the closest N points.  Returns the point ids. */
   void
   FindClosestNPoints(const PointType &, unsigned int, NeighborsIdentifierType &) const;
 
-  /** Find all the points within a specified radius.  Returns the point ids. */
+  /** Find the closest N points.  Returns the point ids and save the distances */
   void
-  Search(const PointType &, double, NeighborsIdentifierType &) const;
+  FindClosestNPoints(const PointType &, unsigned int, NeighborsIdentifierType &, std::vector<double> &) const;
 
   /** Find all the points within a specified radius.  Returns the point ids. */
   void
@@ -118,10 +114,10 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  PointsContainerPointer m_Points;
-  SampleAdaptorPointer   m_SampleAdaptor;
-  TreeGeneratorPointer   m_KdTreeGenerator;
-  TreeConstPointer       m_Tree;
+  PointsContainerPointer m_Points{};
+  SampleAdaptorPointer   m_SampleAdaptor{};
+  TreeGeneratorPointer   m_KdTreeGenerator{};
+  TreeConstPointer       m_Tree{};
 };
 
 } // end namespace itk

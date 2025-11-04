@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -45,8 +45,8 @@
 // \doxygen{VectorGradientMagnitudeImageFilter} is used to generate the
 // height function.  We begin by including all preprocessing filter header
 // files and the header file for the WatershedImageFilter.  We
-// use the vector versions of these filters because the input dataset is a color
-// image.
+// use the vector versions of these filters because the input dataset is a
+// color image.
 //
 //
 // Software Guide : EndLatex
@@ -70,9 +70,10 @@ main(int argc, char * argv[])
   {
     std::cerr << "Missing Parameters " << std::endl;
     std::cerr << "Usage: " << argv[0];
-    std::cerr << " inputImage outputImage conductanceTerm diffusionIterations "
-                 "lowerThreshold outputScaleLevel gradientMode "
-              << std::endl;
+    std::cerr
+      << " inputImage outputImage conductanceTerm diffusionIterations "
+         "lowerThreshold outputScaleLevel gradientMode "
+      << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -104,7 +105,6 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FileReaderType = itk::ImageFileReader<RGBImageType>;
   using CastFilterType = itk::CastImageFilter<RGBImageType, VectorImageType>;
   using DiffusionFilterType =
     itk::VectorGradientAnisotropicDiffusionImageFilter<VectorImageType,
@@ -114,12 +114,9 @@ main(int argc, char * argv[])
   using WatershedFilterType = itk::WatershedImageFilter<ScalarImageType>;
   // Software Guide : EndCodeSnippet
 
-  using FileWriterType = itk::ImageFileWriter<RGBImageType>;
+  const auto input = itk::ReadImage<RGBImageType>(argv[1]);
 
-  FileReaderType::Pointer reader = FileReaderType::New();
-  reader->SetFileName(argv[1]);
-
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto caster = CastFilterType::New();
 
   // Software Guide : BeginLatex
   //
@@ -136,7 +133,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  DiffusionFilterType::Pointer diffusion = DiffusionFilterType::New();
+  auto diffusion = DiffusionFilterType::New();
   diffusion->SetNumberOfIterations(std::stoi(argv[4]));
   diffusion->SetConductanceParameter(std::stod(argv[3]));
   diffusion->SetTimeStep(0.125);
@@ -151,7 +148,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  GradientMagnitudeFilterType::Pointer gradient = GradientMagnitudeFilterType::New();
+  auto gradient = GradientMagnitudeFilterType::New();
   gradient->SetUsePrincipleComponents(std::stoi(argv[7]));
   // Software Guide : EndCodeSnippet
 
@@ -166,7 +163,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  WatershedFilterType::Pointer watershed = WatershedFilterType::New();
+  auto watershed = WatershedFilterType::New();
   watershed->SetLevel(std::stod(argv[6]));
   watershed->SetThreshold(std::stod(argv[5]));
   // Software Guide : EndCodeSnippet
@@ -188,15 +185,15 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using ColormapFunctorType = itk::Functor::ScalarToRGBPixelFunctor<unsigned long>;
+  using ColormapFunctorType =
+    itk::Functor::ScalarToRGBPixelFunctor<unsigned long>;
   using ColormapFilterType =
-    itk::UnaryFunctorImageFilter<LabeledImageType, RGBImageType, ColormapFunctorType>;
-  ColormapFilterType::Pointer colormapper = ColormapFilterType::New();
+    itk::UnaryFunctorImageFilter<LabeledImageType,
+                                 RGBImageType,
+                                 ColormapFunctorType>;
+  auto colormapper = ColormapFilterType::New();
   // Software Guide : EndCodeSnippet
 
-
-  FileWriterType::Pointer writer = FileWriterType::New();
-  writer->SetFileName(argv[2]);
 
   // Software Guide : BeginLatex
   //
@@ -206,19 +203,18 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  caster->SetInput(reader->GetOutput());
+  caster->SetInput(input);
   diffusion->SetInput(caster->GetOutput());
   gradient->SetInput(diffusion->GetOutput());
   watershed->SetInput(gradient->GetOutput());
   colormapper->SetInput(watershed->GetOutput());
-  writer->SetInput(colormapper->GetOutput());
   // Software Guide : EndCodeSnippet
 
   try
   {
-    writer->Update();
+    itk::WriteImage(colormapper->GetOutput(), argv[2]);
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << e << std::endl;
     return EXIT_FAILURE;
@@ -234,13 +230,13 @@ main(int argc, char * argv[])
 // \includegraphics[width=0.32\textwidth]{VisibleWomanEyeSlice}
 // \includegraphics[width=0.32\textwidth]{WatershedSegmentation1Output1}
 // \includegraphics[width=0.32\textwidth]{WatershedSegmentation1Output2}
-// \itkcaption[Watershed segmentation output]{Segmented section of Visible Human
-// female head and neck cryosection data.  At left is the original image.  The
-// image in the middle was generated with parameters: conductance = 2.0,
-// iterations = 10, threshold = 0.0, level = 0.05, principal components = on.
-// The image on the right was generated with parameters: conductance = 2.0,
-// iterations = 10, threshold = 0.001, level = 0.15, principal components =
-// off. } \label{fig:outputWatersheds} \end{figure}
+// \itkcaption[Watershed segmentation output]{Segmented section of Visible
+// Human female head and neck cryosection data.  At left is the original
+// image.  The image in the middle was generated with parameters: conductance
+// = 2.0, iterations = 10, threshold = 0.0, level = 0.05, principal components
+// = on. The image on the right was generated with parameters: conductance
+// = 2.0, iterations = 10, threshold = 0.001, level = 0.15, principal
+// components = off. } \label{fig:outputWatersheds} \end{figure}
 //
 //
 // Tuning the filter parameters for any particular application is a process

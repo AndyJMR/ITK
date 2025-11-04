@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,8 @@
 
 namespace itk
 {
-/** \class ContourDirectedMeanDistanceImageFilter
+/**
+ * \class ContourDirectedMeanDistanceImageFilter
  * \brief Computes the directed Mean distance between the boundaries of
  * non-zero pixel regions of two images.
  *
@@ -63,7 +64,7 @@ template <typename TInputImage1, typename TInputImage2>
 class ITK_TEMPLATE_EXPORT ContourDirectedMeanDistanceImageFilter : public ImageToImageFilter<TInputImage1, TInputImage1>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ContourDirectedMeanDistanceImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ContourDirectedMeanDistanceImageFilter);
 
   /** Standard Self type alias */
   using Self = ContourDirectedMeanDistanceImageFilter;
@@ -74,8 +75,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(ContourDirectedMeanDistanceImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ContourDirectedMeanDistanceImageFilter);
 
   /** Image related type alias. */
   using InputImage1Type = TInputImage1;
@@ -117,15 +118,13 @@ public:
   /** Return the computed directed Mean distance. */
   itkGetConstMacro(ContourDirectedMeanDistance, RealType);
 
-  /** Set if image spacing should be used in computing distances. */
+  /** Set/Get if image spacing should be used in computing distances. */
+  /** @ITKStartGrouping */
   itkSetMacro(UseImageSpacing, bool);
   itkGetConstMacro(UseImageSpacing, bool);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  itkBooleanMacro(UseImageSpacing);
+  /** @ITKEndGrouping */
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputImage1PixelType>));
-  // End concept checking
-#endif
 
 protected:
   ContourDirectedMeanDistanceImageFilter();
@@ -154,7 +153,7 @@ protected:
   void
   DynamicThreadedGenerateData(const RegionType &) override
   {
-    itkExceptionMacro("This class requires threadId so it must use classic multi-threading model");
+    itkExceptionStringMacro("This class requires threadId so it must use classic multi-threading model");
   }
 
   // Override since the filter needs all the data for the algorithm
@@ -168,13 +167,13 @@ protected:
 private:
   using DistanceMapType = Image<RealType, Self::ImageDimension>;
 
-  typename DistanceMapType::Pointer m_DistanceMap;
+  typename DistanceMapType::Pointer m_DistanceMap{};
 
-  Array<RealType>       m_MeanDistance;
-  Array<IdentifierType> m_Count;
-  RealType              m_ContourDirectedMeanDistance;
-  bool                  m_UseImageSpacing;
-}; // end of class
+  Array<RealType>       m_MeanDistance{};
+  Array<IdentifierType> m_Count{};
+  RealType              m_ContourDirectedMeanDistance{};
+  bool                  m_UseImageSpacing{ true };
+};
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

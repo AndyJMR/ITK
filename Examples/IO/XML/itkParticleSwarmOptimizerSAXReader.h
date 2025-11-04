@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,11 +19,12 @@
 /**
  * This is a fully working example of SAX-based reader for the ITK object
  * itk::ParticleSwarmOptimizer. It performs the same function as
- * ParticleSwarmOptimizerDOMReader; however, the traditional SAX (Simple API for XML) is
- * used during the reading process, which is more complicated and error prone.
+ * ParticleSwarmOptimizerDOMReader; however, the traditional SAX (Simple API
+ * for XML) is used during the reading process, which is more complicated and
+ * error prone.
  *
- * Please see [ITK_HOME]/Testing/Data/InputXML/test.pso.xml for an example of our XML
- * format for the PSO object.
+ * Please see [ITK_HOME]/Testing/Data/InputXML/test.pso.xml for an example of
+ * our XML format for the PSO object.
  */
 
 #ifndef itkParticleSwarmOptimizerSAXReader_h
@@ -38,10 +39,11 @@
 namespace itk
 {
 
-class ParticleSwarmOptimizerSAXReader : public XMLReader<ParticleSwarmOptimizer>
+class ParticleSwarmOptimizerSAXReader
+  : public XMLReader<ParticleSwarmOptimizer>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ParticleSwarmOptimizerSAXReader);
+  ITK_DISALLOW_COPY_AND_MOVE(ParticleSwarmOptimizerSAXReader);
 
   /** Standard class type aliases */
   using Self = ParticleSwarmOptimizerSAXReader;
@@ -53,7 +55,7 @@ public:
   itkNewMacro(Self);
 
   /** Run-time type information (and related methods). */
-  itkTypeMacro(ParticleSwarmOptimizerSAXReader, XMLReader);
+  itkOverrideGetNameOfClassMacro(ParticleSwarmOptimizerSAXReader);
 
   /**
    * Virtual method defined in itk::XMLReaderBase.
@@ -94,7 +96,8 @@ protected:
 
   /** Process tag 'optimizer' attributes. */
   void
-  ProcessOptimizerAttributes(const char ** atts, ParticleSwarmOptimizer * opt);
+  ProcessOptimizerAttributes(const char **            atts,
+                             ParticleSwarmOptimizer * opt);
 
   /** Process tag 'bound' attributes. */
   void

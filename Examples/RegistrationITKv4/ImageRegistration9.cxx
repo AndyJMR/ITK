@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,8 +28,8 @@
 // Software Guide : BeginLatex
 //
 // This example illustrates the use of the \doxygen{AffineTransform}
-// for performing registration in $2D$. The example code is, for the most part,
-// identical to that in \ref{sec:InitializingRegistrationWithMoments}.
+// for performing registration in $2D$. The example code is, for the most
+// part, identical to that in \ref{sec:InitializingRegistrationWithMoments}.
 // The main difference is the use of the AffineTransform here instead of the
 // \doxygen{Euler2DTransform}. We will focus on the most
 // relevant changes in the current code and skip the basic elements already
@@ -108,15 +108,16 @@ public:
 
     // Print the angle for the trace plot
     vnl_matrix<double> p(2, 2);
-    p[0][0] = (double)optimizer->GetCurrentPosition()[0];
-    p[0][1] = (double)optimizer->GetCurrentPosition()[1];
-    p[1][0] = (double)optimizer->GetCurrentPosition()[2];
-    p[1][1] = (double)optimizer->GetCurrentPosition()[3];
+    p[0][0] = static_cast<double>(optimizer->GetCurrentPosition()[0]);
+    p[0][1] = static_cast<double>(optimizer->GetCurrentPosition()[1]);
+    p[1][0] = static_cast<double>(optimizer->GetCurrentPosition()[2]);
+    p[1][1] = static_cast<double>(optimizer->GetCurrentPosition()[3]);
     vnl_svd<double>    svd(p);
     vnl_matrix<double> r(2, 2);
     r = svd.U() * vnl_transpose(svd.V());
-    double angle = std::asin(r[1][0]);
-    std::cout << " AffineAngle: " << angle * 180.0 / itk::Math::pi << std::endl;
+    const double angle = std::asin(r[1][0]);
+    std::cout << " AffineAngle: " << angle * 180.0 / itk::Math::pi
+              << std::endl;
   }
 };
 
@@ -129,7 +130,8 @@ main(int argc, char * argv[])
     std::cerr << "Missing Parameters " << std::endl;
     std::cerr << "Usage: " << argv[0];
     std::cerr << "   fixedImageFile  movingImageFile " << std::endl;
-    std::cerr << "   outputImagefile  [differenceBeforeRegistration] " << std::endl;
+    std::cerr << "   outputImagefile  [differenceBeforeRegistration] "
+              << std::endl;
     std::cerr << "   [differenceAfterRegistration] " << std::endl;
     std::cerr << "   [stepLength] [maxNumberOfIterations] " << std::endl;
     return EXIT_FAILURE;
@@ -169,12 +171,12 @@ main(int argc, char * argv[])
   using OptimizerType = itk::RegularStepGradientDescentOptimizerv4<double>;
   using MetricType =
     itk::MeanSquaresImageToImageMetricv4<FixedImageType, MovingImageType>;
-  using RegistrationType =
-    itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
+  using RegistrationType = itk::
+    ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
 
-  MetricType::Pointer       metric = MetricType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto metric = MetricType::New();
+  auto optimizer = OptimizerType::New();
+  auto registration = RegistrationType::New();
 
   registration->SetMetric(metric);
   registration->SetOptimizer(optimizer);
@@ -192,14 +194,14 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   // Software Guide : EndCodeSnippet
 
 
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
 
@@ -220,8 +222,10 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using TransformInitializerType =
-    itk::CenteredTransformInitializer<TransformType, FixedImageType, MovingImageType>;
-  TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+    itk::CenteredTransformInitializer<TransformType,
+                                      FixedImageType,
+                                      MovingImageType>;
+  auto initializer = TransformInitializerType::New();
   initializer->SetTransform(transform);
   initializer->SetFixedImage(fixedImageReader->GetOutput());
   initializer->SetMovingImage(movingImageReader->GetOutput());
@@ -232,9 +236,9 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Now we pass the transform object to the registration filter, and it will be
-  //  grafted to the output transform of the registration filter by updating its
-  //  parameters during the the registration process.
+  //  Now we pass the transform object to the registration filter, and it will
+  //  be grafted to the output transform of the registration filter by
+  //  updating its parameters during the the registration process.
   //
   //  Software Guide : EndLatex
 
@@ -283,10 +287,10 @@ main(int argc, char * argv[])
   //
   //  We also set the usual parameters of the optimization method. In this
   //  case we are using an
-  //  \doxygen{RegularStepGradientDescentOptimizerv4} as before. Below, we define the
-  //  optimization parameters like learning rate (initial step length), minimum
-  //  step length and number of iterations. These last two act as stopping
-  //  criteria for the optimization.
+  //  \doxygen{RegularStepGradientDescentOptimizerv4} as before. Below, we
+  //  define the optimization parameters like learning rate (initial step
+  //  length), minimum step length and number of iterations. These last two
+  //  act as stopping criteria for the optimization.
   //
   //  Software Guide : EndLatex
 
@@ -315,7 +319,7 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -352,7 +356,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -403,14 +407,14 @@ main(int argc, char * argv[])
   // VNL returns the eigenvalues ordered from largest to smallest.
 
   vnl_matrix<double> p(2, 2);
-  p[0][0] = (double)finalParameters[0];
-  p[0][1] = (double)finalParameters[1];
-  p[1][0] = (double)finalParameters[2];
-  p[1][1] = (double)finalParameters[3];
+  p[0][0] = static_cast<double>(finalParameters[0]);
+  p[0][1] = static_cast<double>(finalParameters[1]);
+  p[1][0] = static_cast<double>(finalParameters[2]);
+  p[1][1] = static_cast<double>(finalParameters[3]);
   vnl_svd<double>    svd(p);
   vnl_matrix<double> r(2, 2);
   r = svd.U() * vnl_transpose(svd.V());
-  double angle = std::asin(r[1][0]);
+  const double angle = std::asin(r[1][0]);
 
   const double angleInDegrees = angle * 180.0 / itk::Math::pi;
 
@@ -475,11 +479,9 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.32\textwidth]{ImageRegistration9DifferenceBefore}
   // \includegraphics[width=0.32\textwidth]{ImageRegistration9DifferenceAfter}
   // \itkcaption[AffineTransform output images]{The resampled moving image
-  // (left), and the difference between the fixed and moving images before (center)
-  // and after (right) registration with the
-  // AffineTransform transform.}
-  // \label{fig:ImageRegistration9Outputs}
-  // \end{figure}
+  // (left), and the difference between the fixed and moving images before
+  // (center) and after (right) registration with the AffineTransform
+  // transform.} \label{fig:ImageRegistration9Outputs} \end{figure}
   //
   // Figure \ref{fig:ImageRegistration9Outputs} shows the output of the
   // registration. The right most image of this figure shows the squared
@@ -498,12 +500,12 @@ main(int argc, char * argv[])
   // \end{figure}
   //
   //  Figure \ref{fig:ImageRegistration9Plots} shows the plots of the main
-  //  output parameters of the registration process. The metric values at every
-  //  iteration are shown on the left plot. The angle values are shown on the middle
-  //  plot, while the translation components of the registration are presented on the
-  //  right plot. Note that the final total offset of the transform is to be computed as
-  //  a combination of the shift due to rotation plus the explicit translation set on
-  //  the transform.
+  //  output parameters of the registration process. The metric values at
+  //  every iteration are shown on the left plot. The angle values are shown
+  //  on the middle plot, while the translation components of the registration
+  //  are presented on the right plot. Note that the final total offset of the
+  //  transform is to be computed as a combination of the shift due to
+  //  rotation plus the explicit translation set on the transform.
   //
   //  Software Guide : EndLatex
 
@@ -511,16 +513,17 @@ main(int argc, char * argv[])
   //  The following code is used to dump output images to files.
   //  They illustrate the final results of the registration.
   //  We will resample the moving image and write out the difference image
-  //  before and after registration. We will also rescale the intensities of the
-  //  difference images, so that they look better!
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  //  before and after registration. We will also rescale the intensities of
+  //  the difference images, so that they look better!
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  ResampleFilterType::Pointer resampler = ResampleFilterType::New();
+  auto resampler = ResampleFilterType::New();
 
   resampler->SetTransform(transform);
   resampler->SetInput(movingImageReader->GetOutput());
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   resampler->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resampler->SetOutputOrigin(fixedImage->GetOrigin());
@@ -532,13 +535,14 @@ main(int argc, char * argv[])
 
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -552,17 +556,17 @@ main(int argc, char * argv[])
   using DifferenceFilterType =
     itk::SubtractImageFilter<FixedImageType, FixedImageType, FixedImageType>;
 
-  DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
+  auto difference = DifferenceFilterType::New();
 
   difference->SetInput1(fixedImageReader->GetOutput());
   difference->SetInput2(resampler->GetOutput());
 
-  WriterType::Pointer writer2 = WriterType::New();
+  auto writer2 = WriterType::New();
 
   using RescalerType =
     itk::RescaleIntensityImageFilter<FixedImageType, OutputImageType>;
 
-  RescalerType::Pointer intensityRescaler = RescalerType::New();
+  auto intensityRescaler = RescalerType::New();
 
   intensityRescaler->SetInput(difference->GetOutput());
   intensityRescaler->SetOutputMinimum(0);
@@ -581,7 +585,7 @@ main(int argc, char * argv[])
 
 
   using IdentityTransformType = itk::IdentityTransform<double, Dimension>;
-  IdentityTransformType::Pointer identity = IdentityTransformType::New();
+  auto identity = IdentityTransformType::New();
 
   // Compute the difference image between the
   // fixed and moving image before registration.

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,19 +29,13 @@ namespace itk
 //
 // Constructor
 //
-VXLVideoIO::VXLVideoIO()
-{
-  this->ResetMembers();
-}
+VXLVideoIO::VXLVideoIO() { this->ResetMembers(); }
 
 
 //
 // Destructor
 //
-VXLVideoIO::~VXLVideoIO()
-{
-  this->FinishReadingOrWriting();
-}
+VXLVideoIO::~VXLVideoIO() { this->FinishReadingOrWriting(); }
 
 
 //
@@ -54,7 +48,7 @@ VXLVideoIO::PrintSelf(std::ostream & os, Indent indent) const
 
   os << indent << "Reader Open: " << this->m_ReaderOpen << std::endl;
   os << indent << "Writer Open: " << this->m_WriterOpen << std::endl;
-  os << indent << "Image dimensions: [" << this->m_Dimensions[0] << "," << this->m_Dimensions[1] << "]" << std::endl;
+  os << indent << "Image dimensions: [" << this->m_Dimensions[0] << ',' << this->m_Dimensions[1] << ']' << std::endl;
   os << indent << "Frame Total: " << this->m_FrameTotal << std::endl;
 }
 
@@ -176,7 +170,7 @@ VXLVideoIO::SetReadFromFile()
   }
   else
   {
-    itkExceptionMacro("Cannot change read type while reader is open");
+    itkExceptionStringMacro("Cannot change read type while reader is open");
   }
 }
 
@@ -192,7 +186,7 @@ VXLVideoIO::SetReadFromCamera()
   }
   else
   {
-    itkExceptionMacro("Cannot change read type while reader is open");
+    itkExceptionStringMacro("Cannot change read type while reader is open");
   }
 }
 
@@ -206,7 +200,7 @@ VXLVideoIO::CanReadFile(const char * filename)
   std::string fname = filename;
   if (fname == "")
   {
-    itkDebugMacro(<< "NoFilename specified");
+    itkDebugMacro("NoFilename specified");
     return false;
   }
 
@@ -228,7 +222,7 @@ VXLVideoIO::CanReadFile(const char * filename)
   }
   if (!extensionFound)
   {
-    itkDebugMacro(<< "Unrecognized file extension");
+    itkDebugMacro("Unrecognized file extension");
     return false;
   }
 
@@ -250,7 +244,7 @@ VXLVideoIO::CanReadFile(const char * filename)
 bool
 VXLVideoIO::CanReadCamera(CameraIDType cameraID) const
 {
-  itkWarningMacro(<< "For now, camera reading is not supported with VXL:" << cameraID);
+  itkWarningMacro("For now, camera reading is not supported with VXL:" << cameraID);
   return false;
 }
 
@@ -265,7 +259,7 @@ VXLVideoIO::ReadImageInformation()
   // Get information from camera
   if (this->m_ReadType == ReadFromCamera)
   {
-    itkExceptionMacro(<< "For now, camera reading is not supported with VXL");
+    itkExceptionStringMacro("For now, camera reading is not supported with VXL");
   }
 
   // Get information from file
@@ -283,27 +277,27 @@ VXLVideoIO::ReadImageInformation()
     this->m_FramesPerSecond = localStream.frame_rate();
     this->m_NumberOfComponents = this->GetNChannelsFromPixelFormat(this->m_PixelFormat);
 
-    // Assing the component type
+    // Assign the component type
     unsigned int bytesPerPixel = this->GetSizeFromPixelFormat(this->m_PixelFormat);
     if (bytesPerPixel == 0)
     {
-      itkExceptionMacro("Faile to load local steam. FFMPEG libraries seems to be missing in VXL installation.");
+      itkExceptionStringMacro("Failed to load local steam. FFMPEG libraries seems to be missing in VXL installation.");
     }
     if (bytesPerPixel == 1)
     {
-      this->m_ComponentType = UCHAR;
+      this->m_ComponentType = IOComponentEnum::UCHAR;
     }
     else if (bytesPerPixel == 2)
     {
-      this->m_ComponentType = UINT;
+      this->m_ComponentType = IOComponentEnum::UINT;
     }
     else
     {
-      itkExceptionMacro("Unknown Pixel Component Type");
+      itkExceptionStringMacro("Unknown Pixel Component Type");
     }
 
     // Try to figure out if there are I-Frame issues we need to worry about
-    // and compensate accrodingly
+    // and compensate accordingly
     if (this->m_FrameTotal > 0)
     {
       localStream.advance(); // Advance to first frame (0)
@@ -311,17 +305,18 @@ VXLVideoIO::ReadImageInformation()
       this->m_IFrameInterval = localStream.frame_number();
       if (this->m_IFrameInterval == 0)
       {
-        itkExceptionMacro(<< "I-Frame spacing for this video is zeror! Please check input data.");
+        itkExceptionStringMacro("I-Frame spacing for this video is zeror! Please check input data.");
       }
-      this->m_LastIFrame = static_cast<FrameOffsetType>((float)this->m_FrameTotal / (float)this->m_IFrameInterval) *
+      this->m_LastIFrame = static_cast<FrameOffsetType>(static_cast<float>(this->m_FrameTotal) /
+                                                        static_cast<float>(this->m_IFrameInterval)) *
                              this->m_IFrameInterval -
                            1;
 
       // If the I-Frame spacing is not 1, warn the user
       if (this->m_IFrameInterval != 1)
       {
-        itkWarningMacro(<< "VXL can only seek to I-Frames. I-Frame spacing for this video is " << this->m_IFrameInterval
-                        << ". Last I-Frame is " << this->m_LastIFrame);
+        itkWarningMacro("VXL can only seek to I-Frames. I-Frame spacing for this video is "
+                        << this->m_IFrameInterval << ". Last I-Frame is " << this->m_LastIFrame);
       }
     }
   }
@@ -329,7 +324,7 @@ VXLVideoIO::ReadImageInformation()
   // Should never get here
   else
   {
-    itkExceptionMacro(<< "Invalid Read Type... How did we get here?");
+    itkExceptionStringMacro("Invalid Read Type... How did we get here?");
   }
 }
 
@@ -343,7 +338,7 @@ VXLVideoIO::Read(void * buffer)
   // Make sure we've already called ReadImageInformation (dimensions are non-zero)
   if (this->m_Dimensions.size() != 2 || this->m_Dimensions[0] == 0 || this->m_Dimensions[1] == 0)
   {
-    itkExceptionMacro(<< "Cannot read frame with zero dimension. May need to call ReadImageInformation");
+    itkExceptionStringMacro("Cannot read frame with zero dimension. May need to call ReadImageInformation");
   }
 
   // If video is not already open, open it and keep it open
@@ -355,7 +350,7 @@ VXLVideoIO::Read(void * buffer)
   // Advance to the next frame if possible
   if (!this->m_Reader->advance())
   {
-    itkDebugMacro(<< "Could not advance to the next frame");
+    itkDebugMacro("Could not advance to the next frame");
   }
 
   // Read the current frame
@@ -387,7 +382,7 @@ VXLVideoIO::Read(void * buffer)
     }
     else
     {
-      itkExceptionMacro(<< "Unsupported Pixel Format " << vidl_pixel_format_to_string(this->m_PixelFormat));
+      itkExceptionMacro("Unsupported Pixel Format " << vidl_pixel_format_to_string(this->m_PixelFormat));
     }
   }
 
@@ -412,7 +407,7 @@ VXLVideoIO::SetNextFrameToRead(FrameOffsetType frameNumber)
   // Make sure we're not setting past the end
   if (frameNumber > this->m_LastIFrame)
   {
-    itkDebugMacro(<< "Warning: Trying to seek past end of video (past last I-Frame)");
+    itkDebugMacro("Warning: Trying to seek past end of video (past last I-Frame)");
     return false;
   }
 
@@ -442,7 +437,7 @@ VXLVideoIO::CanWriteFile(const char * filename)
   // Make sure reader is closed
   if (this->m_ReaderOpen)
   {
-    itkWarningMacro(<< "Can't write anything if reader is open");
+    itkWarningMacro("Can't write anything if reader is open");
     return false;
   }
 
@@ -450,7 +445,7 @@ VXLVideoIO::CanWriteFile(const char * filename)
   std::string fname = filename;
   if (fname == "")
   {
-    itkWarningMacro(<< "No Filename specified");
+    itkWarningMacro("No Filename specified");
     return false;
   }
 
@@ -472,7 +467,7 @@ VXLVideoIO::CanWriteFile(const char * filename)
   }
   if (!extensionFound)
   {
-    itkWarningMacro(<< "Unrecognized file extension " << fname);
+    itkWarningMacro("Unrecognized file extension " << fname);
     return false;
   }
 
@@ -496,16 +491,16 @@ VXLVideoIO::SetWriterParameters(TemporalRatioType                  fps,
                                 const std::vector<SizeValueType> & dim,
                                 const char *                       fourCC,
                                 unsigned int                       nChannels,
-                                IOComponentType                    componentType)
+                                IOComponentEnum                    componentType)
 {
   if (this->m_ReaderOpen || this->m_WriterOpen)
   {
-    itkExceptionMacro("Can not set the writer's parameters when either reader or writer is already open");
+    itkExceptionStringMacro("Can not set the writer's parameters when either reader or writer is already open");
   }
 
-  if (componentType != UCHAR && componentType != UINT)
+  if (componentType != IOComponentEnum::UCHAR && IOComponentEnum::componentType != UINT)
   {
-    itkExceptionMacro("VXL IO only supports writing video with pixels of UCHAR and UINT");
+    itkExceptionStringMacro("VXL IO only supports writing video with pixels of UCHAR and UINT");
   }
   else
   {
@@ -514,7 +509,7 @@ VXLVideoIO::SetWriterParameters(TemporalRatioType                  fps,
 
   if (dim.size() != 2)
   {
-    itkExceptionMacro("VXL IO only supports 2D video");
+    itkExceptionStringMacro("VXL IO only supports 2D video");
   }
   this->m_Dimensions.clear();
   this->m_Dimensions.push_back(dim[0]);
@@ -527,28 +522,28 @@ VXLVideoIO::SetWriterParameters(TemporalRatioType                  fps,
   // Figure out the right pixel type to write out
   if (this->m_NumberOfComponents == 4)
   {
-    this->m_PixelType = RGBA;
+    this->m_PixelType = IOPixelEnum::RGBA;
     std::stringstream ss;
     ss << "RGBA " << this->m_NumberOfComponents * this->GetComponentSize() * 8;
     this->m_PixelFormat = vidl_pixel_format_from_string(ss.str());
   }
   else if (this->m_NumberOfComponents == 3)
   {
-    this->m_PixelType = RGB;
+    this->m_PixelType = IOPixelEnum::RGB;
     std::stringstream ss;
     ss << "RGB " << this->m_NumberOfComponents * this->GetComponentSize() * 8;
     this->m_PixelFormat = vidl_pixel_format_from_string(ss.str());
   }
   else if (this->m_NumberOfComponents == 1)
   {
-    this->m_PixelType = SCALAR;
+    this->m_PixelType = IOPixelEnum::SCALAR;
     std::stringstream ss;
     ss << "MONO " << this->m_NumberOfComponents * this->GetComponentSize() * 8;
     this->m_PixelFormat = vidl_pixel_format_from_string(ss.str());
   }
   else
   {
-    itkExceptionMacro(<< "Invalid number of channels " << this->m_NumberOfComponents);
+    itkExceptionMacro("Invalid number of channels " << this->m_NumberOfComponents);
   }
 }
 
@@ -561,7 +556,7 @@ VXLVideoIO::Write(const void * buffer)
   // Make sure parameters are specified
   if (this->m_FramesPerSecond == 0 || this->m_Dimensions.size() != 2 || this->m_Encoder == 0)
   {
-    itkExceptionMacro("Can not write with empty parameters. You probably need to call SetWriterParameters");
+    itkExceptionStringMacro("Can not write with empty parameters. You probably need to call SetWriterParameters");
   }
 
   // If the writer isn't open yet, open it
@@ -664,7 +659,7 @@ VXLVideoIO::FourCCtoEncoderType(const char * fourCC)
   }
   else
   {
-    itkWarningMacro(<< "Unknown FourCC: " << fourCC);
+    itkWarningMacro("Unknown FourCC: " << fourCC);
     return vidl_ffmpeg_ostream_params::DEFAULT;
   }
 }
@@ -677,7 +672,7 @@ VXLVideoIO::UpdateReaderProperties()
 {
   this->m_CurrentFrame = this->m_Reader->frame_number();
 
-  this->m_Ratio = (double)this->m_CurrentFrame / (double)this->m_FrameTotal;
+  this->m_Ratio = static_cast<double>(this->m_CurrentFrame) / static_cast<double>(this->m_FrameTotal);
   this->m_PositionInMSec = this->m_Reader->duration() * this->m_Ratio;
 }
 
@@ -689,12 +684,12 @@ VXLVideoIO::OpenReader()
 {
   if (this->m_ReaderOpen)
   {
-    itkExceptionMacro("Can not open reader while video is already open for reading");
+    itkExceptionStringMacro("Can not open reader while video is already open for reading");
   }
 
   if (this->m_WriterOpen)
   {
-    itkExceptionMacro("Can not open reader while video is already open for writing");
+    itkExceptionStringMacro("Can not open reader while video is already open for writing");
   }
 
   // If neither reader nor writer is currently open, open the reader
@@ -708,14 +703,14 @@ VXLVideoIO::OpenReader()
     }
     else
     {
-      itkExceptionMacro("Video failed to open");
+      itkExceptionStringMacro("Video failed to open");
     }
   }
 
   // Read from camera
   else if (this->m_ReadType == ReadFromCamera)
   {
-    itkWarningMacro(<< "VXL camera not currently implemented");
+    itkWarningMacro("VXL camera not currently implemented");
   }
 }
 
@@ -727,12 +722,12 @@ VXLVideoIO::OpenWriter()
 {
   if (this->m_WriterOpen)
   {
-    itkExceptionMacro("Can not open writer while video is already open for writing");
+    itkExceptionStringMacro("Can not open writer while video is already open for writing");
   }
 
   if (this->m_ReaderOpen)
   {
-    itkExceptionMacro("Can not open writer while video is already open for reading");
+    itkExceptionStringMacro("Can not open writer while video is already open for reading");
   }
 
   vidl_ffmpeg_ostream_params parameters;
@@ -772,8 +767,8 @@ VXLVideoIO::ResetMembers()
   this->m_CameraIndex = 0;
 
   // Members from ImageIOBase
-  this->m_PixelType = SCALAR;
-  this->m_ComponentType = UCHAR;
+  this->m_PixelType = IOPixelEnum::SCALAR;
+  this->m_ComponentType = IOComponentEnum::UCHAR;
   this->SetNumberOfDimensions(2);
   this->m_Spacing[0] = 1.0;
   this->m_Spacing[1] = 1.0;

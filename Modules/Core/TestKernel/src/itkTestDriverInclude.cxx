@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,9 +38,12 @@
 #include "itkTestingComparisonImageFilter.h"
 #include "itkTestingHashImageFilter.h"
 
+namespace
+{
 RegressionTestParameters  regressionTestParameters;
 std::vector<HashPairType> hashTestList;
 RedirectOutputParameters  redirectOutputParameters;
+} // namespace
 
 RegressionTestParameters &
 GetRegressionTestParameters()
@@ -86,7 +89,7 @@ usage()
   std::cerr << std::endl;
   std::cerr << "  --add-before-env NAME VALUE" << std::endl;
   std::cerr << "      Add a VALUE to the variable name in the environment." << std::endl;
-  std::cerr << "      The seperator used is the default one on the system." << std::endl;
+  std::cerr << "      The separator used is the default one on the system." << std::endl;
   std::cerr << "      This option can be used several times." << std::endl;
   std::cerr << std::endl;
   std::cerr << "  --add-before-env-with-sep NAME VALUE SEP" << std::endl;
@@ -152,7 +155,7 @@ usage()
 
 
 int
-ProcessArguments(int * ac, ArgumentStringType * av, ProcessedOutputType * processedOutput)
+ProcessArguments(int * argc, ArgumentStringType * argv, ProcessedOutputType * processedOutput)
 {
 #if defined(LINUX) && !defined(__MINGW32__) && defined(ITK_HAS_FEENABLEEXCEPT)
   itk::FloatingPointExceptions::Enable();
@@ -173,33 +176,33 @@ ProcessArguments(int * ac, ArgumentStringType * av, ProcessedOutputType * proces
   // parse the command line
   int  i = 1;
   bool skip = false;
-  while (i < *ac)
+  while (i < *argc)
   {
-    if (!skip && strcmp((*av)[i], "--compare") == 0)
+    if (!skip && strcmp((*argv)[i], "--compare") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 2 >= *argc)
       {
         usage();
         return 1;
       }
-      regressionTestParameters.compareList.emplace_back((*av)[i + 1], (*av)[i + 2]);
-      (*av) += 3;
-      *ac -= 3;
+      regressionTestParameters.compareList.emplace_back((*argv)[i + 1], (*argv)[i + 2]);
+      *argv += 3;
+      *argc -= 3;
     }
-    else if (!skip && strcmp((*av)[i], "--compare-MD5") == 0)
+    else if (!skip && strcmp((*argv)[i], "--compare-MD5") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 2 >= *argc)
       {
         usage();
         return 1;
       }
-      const char * filename = (*av)[i + 1];
-      std::string  md5hash0 = (*av)[i + 2];
+      const char * filename = (*argv)[i + 1];
+      std::string  md5hash0 = (*argv)[i + 2];
 
       // convert hash to all lowercase letters
       std::transform(md5hash0.begin(), md5hash0.end(), md5hash0.begin(), my_to_lower);
 
-      // chech that the hash is of expected format
+      // check that the hash is of expected format
       if (md5hash0.size() != 32 || md5hash0.find_first_not_of("0123456789abcdef") != std::string::npos)
       {
         std::cerr << "Warning: argument does not appear to be a valid md5 hash \"" << md5hash0 << "\"." << std::endl;
@@ -208,13 +211,13 @@ ProcessArguments(int * ac, ArgumentStringType * av, ProcessedOutputType * proces
       std::vector<std::string> hashVector;
       hashVector.push_back(md5hash0);
 
-      (*av) += 3;
-      (*ac) -= 3;
+      *argv += 3;
+      *argc -= 3;
 
       // continue eating hash values
-      while (*ac - i > 0)
+      while (*argc - i > 0)
       {
-        std::string md5hashN = (*av)[i];
+        std::string md5hashN = (*argv)[i];
 
         // convert hash to all lowercase letters
         std::transform(md5hashN.begin(), md5hashN.end(), md5hashN.begin(), my_to_lower);
@@ -230,173 +233,173 @@ ProcessArguments(int * ac, ArgumentStringType * av, ProcessedOutputType * proces
 
         // successful hash,
         // move the arguments along
-        ++(*av);
-        --(*ac);
+        ++(*argv);
+        --(*argc);
       }
 
       hashTestList.emplace_back(filename, hashVector);
     }
-    else if (!skip && strcmp((*av)[i], "--") == 0)
+    else if (!skip && strcmp((*argv)[i], "--") == 0)
     {
       skip = true;
       i += 1;
     }
-    else if (!skip && strcmp((*av)[i], "--help") == 0)
+    else if (!skip && strcmp((*argv)[i], "--help") == 0)
     {
       usage();
       return 1;
     }
-    else if (!skip && strcmp((*av)[i], "--with-threads") == 0)
+    else if (!skip && strcmp((*argv)[i], "--with-threads") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
       // set the environment which will be read by the subprocess
       std::string threadEnv = "ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=";
-      threadEnv += (*av)[i + 1];
-      itksys::SystemTools::PutEnv(threadEnv.c_str());
+      threadEnv += (*argv)[i + 1];
+      itksys::SystemTools::PutEnv(threadEnv);
       // and set the number of threads locally for the comparison
-      itk::MultiThreaderBase::SetGlobalDefaultNumberOfThreads(std::stoi((*av)[i + 1]));
-      *av += 2;
-      *ac -= 2;
+      itk::MultiThreaderBase::SetGlobalDefaultNumberOfThreads(std::stoi((*argv)[i + 1]));
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--without-threads") == 0)
+    else if (!skip && strcmp((*argv)[i], "--without-threads") == 0)
     {
       itksys::SystemTools::PutEnv("ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=1");
       itk::MultiThreaderBase::SetGlobalDefaultNumberOfThreads(1);
-      *av += 1;
-      *ac -= 1;
+      *argv += 1;
+      *argc -= 1;
     }
-    else if (!skip && strcmp((*av)[i], "--compareNumberOfPixelsTolerance") == 0)
+    else if (!skip && strcmp((*argv)[i], "--compareNumberOfPixelsTolerance") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
-      regressionTestParameters.numberOfPixelsTolerance = std::stoi((*av)[i + 1]);
-      *av += 2;
-      *ac -= 2;
+      regressionTestParameters.numberOfPixelsTolerance = std::stoi((*argv)[i + 1]);
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--compareRadiusTolerance") == 0)
+    else if (!skip && strcmp((*argv)[i], "--compareRadiusTolerance") == 0)
     {
-      if (i + 1 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
-      regressionTestParameters.radiusTolerance = std::stoi((*av)[i + 1]);
-      (*av) += 2;
-      *ac -= 2;
+      regressionTestParameters.radiusTolerance = std::stoi((*argv)[i + 1]);
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--compareIntensityTolerance") == 0)
+    else if (!skip && strcmp((*argv)[i], "--compareIntensityTolerance") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
-      regressionTestParameters.intensityTolerance = std::stod((*av)[i + 1]);
-      (*av) += 2;
-      *ac -= 2;
+      regressionTestParameters.intensityTolerance = std::stod((*argv)[i + 1]);
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--compareCoordinateTolerance") == 0)
+    else if (!skip && strcmp((*argv)[i], "--compareCoordinateTolerance") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
-      regressionTestParameters.coordinateTolerance = std::stod((*av)[i + 1]);
-      (*av) += 2;
-      *ac -= 2;
+      regressionTestParameters.coordinateTolerance = std::stod((*argv)[i + 1]);
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--compareDirectionTolerance") == 0)
+    else if (!skip && strcmp((*argv)[i], "--compareDirectionTolerance") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
-      regressionTestParameters.directionTolerance = std::stod((*av)[i + 1]);
-      (*av) += 2;
-      *ac -= 2;
+      regressionTestParameters.directionTolerance = std::stod((*argv)[i + 1]);
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--ignoreInputInformation") == 0)
+    else if (!skip && strcmp((*argv)[i], "--ignoreInputInformation") == 0)
     {
       regressionTestParameters.verifyInputInformation = false;
-      (*av) += 1;
-      *ac -= 1;
+      *argv += 1;
+      *argc -= 1;
     }
-    else if (!skip && strcmp((*av)[i], "--add-before-libpath") == 0)
+    else if (!skip && strcmp((*argv)[i], "--add-before-libpath") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
       if (processedOutput)
       {
-        processedOutput->add_before_libpath.push_back((*av)[i + 1]);
+        processedOutput->add_before_libpath.push_back((*argv)[i + 1]);
       }
-      (*av) += 2;
-      *ac -= 2;
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--add-before-env") == 0)
+    else if (!skip && strcmp((*argv)[i], "--add-before-env") == 0)
     {
-      if (i + 3 >= *ac)
+      if (i + 2 >= *argc)
       {
         usage();
         return 1;
       }
       if (processedOutput)
       {
-        processedOutput->add_before_env.push_back((*av)[i + 1]);
-        processedOutput->add_before_env.push_back((*av)[i + 2]);
+        processedOutput->add_before_env.push_back((*argv)[i + 1]);
+        processedOutput->add_before_env.push_back((*argv)[i + 2]);
       }
-      (*av) += 3;
-      *ac -= 3;
+      *argv += 3;
+      *argc -= 3;
     }
-    else if (!skip && strcmp((*av)[i], "--add-before-env-with-sep") == 0)
+    else if (!skip && strcmp((*argv)[i], "--add-before-env-with-sep") == 0)
     {
-      if (i + 4 >= *ac)
+      if (i + 3 >= *argc)
       {
         usage();
         return 1;
       }
       if (processedOutput)
       {
-        processedOutput->add_before_env_with_sep.push_back((*av)[i + 1]);
-        processedOutput->add_before_env_with_sep.push_back((*av)[i + 2]);
-        processedOutput->add_before_env_with_sep.push_back((*av)[i + 3]);
+        processedOutput->add_before_env_with_sep.push_back((*argv)[i + 1]);
+        processedOutput->add_before_env_with_sep.push_back((*argv)[i + 2]);
+        processedOutput->add_before_env_with_sep.push_back((*argv)[i + 3]);
       }
-      (*av) += 4;
-      *ac -= 4;
+      *argv += 4;
+      *argc -= 4;
     }
-    else if (!skip && strcmp((*av)[i], "--remove-env") == 0)
+    else if (!skip && strcmp((*argv)[i], "--remove-env") == 0)
     {
-      if (i + 2 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
 
-      itksys::SystemTools::UnPutEnv((*av)[i + 1]);
+      itksys::SystemTools::UnPutEnv((*argv)[i + 1]);
 
-      (*av) += 2;
-      *ac -= 2;
+      *argv += 2;
+      *argc -= 2;
     }
-    else if (!skip && strcmp((*av)[i], "--full-output") == 0)
+    else if (!skip && strcmp((*argv)[i], "--full-output") == 0)
     {
       // emit the string to tell ctest that the full output should be
       // passed to cdash.
       std::cout << "CTEST_FULL_OUTPUT" << std::endl;
-      (*av) += 1;
-      *ac -= 1;
+      *argv += 1;
+      *argc -= 1;
     }
-    else if (!skip && strcmp((*av)[i], "--no-process") == 0)
+    else if (!skip && strcmp((*argv)[i], "--no-process") == 0)
     {
       // The test driver needs to invoke another executable
       // For example, the python interpreter to run Wrapping tests.
@@ -404,26 +407,26 @@ ProcessArguments(int * ac, ArgumentStringType * av, ProcessedOutputType * proces
       {
         processedOutput->externalProcessMustBeCalled = false;
       }
-      (*av) += 1;
-      *ac -= 1;
+      *argv += 1;
+      *argc -= 1;
     }
-    else if (!skip && strcmp((*av)[i], "--redirectOutput") == 0)
+    else if (!skip && strcmp((*argv)[i], "--redirectOutput") == 0)
     {
-      if (i + 1 >= *ac)
+      if (i + 1 >= *argc)
       {
         usage();
         return 1;
       }
       redirectOutputParameters.redirect = true;
-      redirectOutputParameters.fileName = (*av)[i + 1];
-      *av += 2;
-      *ac -= 2;
+      redirectOutputParameters.fileName = (*argv)[i + 1];
+      *argv += 2;
+      *argc -= 2;
     }
     else
     {
       if (processedOutput)
       {
-        processedOutput->args.push_back((*av)[i]);
+        processedOutput->args.push_back((*argv)[i]);
       }
       i += 1;
     }
@@ -435,12 +438,10 @@ ProcessArguments(int * ac, ArgumentStringType * av, ProcessedOutputType * proces
 
 /// Get the PixelType and ComponentType from fileName
 void
-GetImageType(const char *                        fileName,
-             itk::ImageIOBase::IOPixelType &     pixelType,
-             itk::ImageIOBase::IOComponentType & componentType)
+GetImageType(const char * fileName, itk::IOPixelEnum & pixelType, itk::IOComponentEnum & componentType)
 {
   using ImageType = itk::Image<unsigned char, 3>;
-  itk::ImageFileReader<ImageType>::Pointer imageReader = itk::ImageFileReader<ImageType>::New();
+  auto imageReader = itk::ImageFileReader<ImageType>::New();
   imageReader->SetFileName(fileName);
   imageReader->UpdateOutputInformation();
 
@@ -458,15 +459,15 @@ GetImageType(const char *                        fileName,
 //  otherwise zero is returned if the difference is with in tolerances
 template <typename PixelType>
 int
-RegressionTestHelper(const char *         testImageFilename,
-                     const char *         baselineImageFilename,
-                     int                  reportErrors,
-                     double               intensityTolerance,
-                     ::itk::SizeValueType numberOfPixelsTolerance,
-                     unsigned int         radiusTolerance,
-                     bool                 verifyInputInformation,
-                     double               coordinateTolerance,
-                     double               directionTolerance)
+RegressionTestHelper(const char *       testImageFilename,
+                     const char *       baselineImageFilename,
+                     int                reportErrors,
+                     double             intensityTolerance,
+                     itk::SizeValueType numberOfPixelsTolerance,
+                     unsigned int       radiusTolerance,
+                     bool               verifyInputInformation,
+                     double             coordinateTolerance,
+                     double             directionTolerance)
 {
   // Use the factory mechanism to read the test and baseline files and convert
   // them to double
@@ -476,36 +477,34 @@ RegressionTestHelper(const char *         testImageFilename,
   using ReaderType = itk::ImageFileReader<ImageType>;
 
   // Read the baseline file
-  typename ReaderType::Pointer baselineReader = ReaderType::New();
+  auto baselineReader = ReaderType::New();
   baselineReader->SetFileName(baselineImageFilename);
   try
   {
     baselineReader->UpdateLargestPossibleRegion();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Exception detected while reading " << baselineImageFilename << " : " << e.GetDescription();
     return itk::NumericTraits<int>::max();
   }
 
   // Read the file generated by the test
-  typename ReaderType::Pointer testReader = ReaderType::New();
+  auto testReader = ReaderType::New();
   testReader->SetFileName(testImageFilename);
   try
   {
     testReader->UpdateLargestPossibleRegion();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Exception detected while reading " << testImageFilename << " : " << e.GetDescription() << std::endl;
     return itk::NumericTraits<int>::max();
   }
 
   // The sizes of the baseline and test image must match
-  typename ImageType::SizeType baselineSize;
-  baselineSize = baselineReader->GetOutput()->GetLargestPossibleRegion().GetSize();
-  typename ImageType::SizeType testSize;
-  testSize = testReader->GetOutput()->GetLargestPossibleRegion().GetSize();
+  const typename ImageType::SizeType baselineSize = baselineReader->GetOutput()->GetLargestPossibleRegion().GetSize();
+  const typename ImageType::SizeType testSize = testReader->GetOutput()->GetLargestPossibleRegion().GetSize();
 
   if (baselineSize != testSize)
   {
@@ -517,7 +516,7 @@ RegressionTestHelper(const char *         testImageFilename,
 
   // Now compare the two images
   using DiffType = itk::Testing::ComparisonImageFilter<ImageType, ImageType>;
-  typename DiffType::Pointer diff = DiffType::New();
+  auto diff = DiffType::New();
   diff->SetValidInput(baselineReader->GetOutput());
   diff->SetTestInput(testReader->GetOutput());
   diff->SetDifferenceThreshold(intensityTolerance);
@@ -527,37 +526,37 @@ RegressionTestHelper(const char *         testImageFilename,
   diff->SetDirectionTolerance(directionTolerance);
   diff->UpdateLargestPossibleRegion();
 
-  itk::SizeValueType status = diff->GetNumberOfPixelsWithDifferences();
+  const itk::SizeValueType status = diff->GetNumberOfPixelsWithDifferences();
 
   if (!reportErrors)
   {
     // The measurement errors should be reported for both success and errors
     // to facilitate setting tight tolerances of tests.
-    std::string shortFilename = itksys::SystemTools::GetFilenameName(baselineImageFilename);
+    const std::string shortFilename = itksys::SystemTools::GetFilenameName(baselineImageFilename);
 
-    std::cout << "<DartMeasurement name=\"ImageError " << shortFilename << "\" type=\"numeric/double\">";
+    std::cout << R"(<DartMeasurement name="ImageError )" << shortFilename << R"(" type="numeric/double">)";
     std::cout << status;
     std::cout << "</DartMeasurement>" << std::endl;
   }
 
-  // if there are discrepencies, create an diff image
+  // if there are discrepancies, create an diff image
   if ((status > numberOfPixelsTolerance) && reportErrors)
   {
 
-    // Report actuall image error to best baseline
-    std::cout << "<DartMeasurement name=\"ImageError\" type=\"numeric/double\">";
+    // Report actual image error to best baseline
+    std::cout << R"(<DartMeasurement name="ImageError" type="numeric/double">)";
     std::cout << status;
     std::cout << "</DartMeasurement>" << std::endl;
 
 
     // Report statistics for pixels which exceed tolerances
-    std::cout << "<DartMeasurement name=\"ImageError Minimum\" type=\"numeric/double\">";
+    std::cout << R"(<DartMeasurement name="ImageError Minimum" type="numeric/double">)";
     std::cout << diff->GetMinimumDifference() << "</DartMeasurement>" << std::endl;
 
-    std::cout << "<DartMeasurement name=\"ImageError Maximum\" type=\"numeric/double\">";
+    std::cout << R"(<DartMeasurement name="ImageError Maximum" type="numeric/double">)";
     std::cout << diff->GetMaximumDifference() << "</DartMeasurement>" << std::endl;
 
-    std::cout << "<DartMeasurement name=\"ImageError Mean\" type=\"numeric/double\">";
+    std::cout << R"(<DartMeasurement name="ImageError Mean" type="numeric/double">)";
     std::cout << diff->GetMeanDifference() << "</DartMeasurement>" << std::endl;
 
 
@@ -565,10 +564,9 @@ RegressionTestHelper(const char *         testImageFilename,
     using ExtractType = itk::Testing::ExtractSliceImageFilter<OutputType, DiffOutputType>;
     using WriterType = itk::ImageFileWriter<DiffOutputType>;
     using RegionType = itk::ImageRegion<ITK_TEST_DIMENSION_MAX>;
-    OutputType::SizeType size;
-    size.Fill(0);
+    OutputType::SizeType size{};
 
-    typename RescaleType::Pointer rescale = RescaleType::New();
+    auto rescale = RescaleType::New();
     rescale->SetOutputMinimum(itk::NumericTraits<unsigned char>::NonpositiveMin());
     rescale->SetOutputMaximum(itk::NumericTraits<unsigned char>::max());
     rescale->SetInput(diff->GetOutput());
@@ -577,26 +575,22 @@ RegressionTestHelper(const char *         testImageFilename,
 
     // Get the center slice of the image,  In 3D, the first slice
     // is often a black slice with little debugging information.
-    OutputType::IndexType index;
-    index.Fill(0);
-    for (unsigned int i = 2; i < ITK_TEST_DIMENSION_MAX; i++)
+    OutputType::IndexType index{};
+    for (unsigned int i = 2; i < ITK_TEST_DIMENSION_MAX; ++i)
     {
       index[i] = size[i] / 2; // NOTE: Integer Divide used to get approximately
                               // the center slice
       size[i] = 0;
     }
 
-    RegionType region;
-    region.SetIndex(index);
+    RegionType region{ index, size };
 
-    region.SetSize(size);
-
-    ExtractType::Pointer extract = ExtractType::New();
+    auto extract = ExtractType::New();
     extract->SetDirectionCollapseToIdentity();
     extract->SetInput(rescale->GetOutput());
     extract->SetExtractionRegion(region);
 
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetInput(extract->GetOutput());
 
     std::ostringstream diffName;
@@ -609,7 +603,7 @@ RegressionTestHelper(const char *         testImageFilename,
     catch (const std::exception & e)
     {
       std::cerr << "Error during rescale of " << diffName.str() << std::endl;
-      std::cerr << e.what() << "\n";
+      std::cerr << e.what() << '\n';
     }
     catch (...)
     {
@@ -623,14 +617,14 @@ RegressionTestHelper(const char *         testImageFilename,
     catch (const std::exception & e)
     {
       std::cerr << "Error during write of " << diffName.str() << std::endl;
-      std::cerr << e.what() << "\n";
+      std::cerr << e.what() << '\n';
     }
     catch (...)
     {
       std::cerr << "Error during write of " << diffName.str() << std::endl;
     }
 
-    std::cout << "<DartMeasurementFile name=\"DifferenceImage\" type=\"image/png\">";
+    std::cout << R"(<DartMeasurementFile name="DifferenceImage" type="image/png">)";
     std::cout << diffName.str();
     std::cout << "</DartMeasurementFile>" << std::endl;
 
@@ -644,7 +638,7 @@ RegressionTestHelper(const char *         testImageFilename,
     catch (const std::exception & e)
     {
       std::cerr << "Error during rescale of " << baseName.str() << std::endl;
-      std::cerr << e.what() << "\n";
+      std::cerr << e.what() << '\n';
     }
     catch (...)
     {
@@ -658,14 +652,14 @@ RegressionTestHelper(const char *         testImageFilename,
     catch (const std::exception & e)
     {
       std::cerr << "Error during write of " << baseName.str() << std::endl;
-      std::cerr << e.what() << "\n";
+      std::cerr << e.what() << '\n';
     }
     catch (...)
     {
       std::cerr << "Error during write of " << baseName.str() << std::endl;
     }
 
-    std::cout << "<DartMeasurementFile name=\"BaselineImage\" type=\"image/png\">";
+    std::cout << R"(<DartMeasurementFile name="BaselineImage" type="image/png">)";
     std::cout << baseName.str();
     std::cout << "</DartMeasurementFile>" << std::endl;
 
@@ -679,7 +673,7 @@ RegressionTestHelper(const char *         testImageFilename,
     catch (const std::exception & e)
     {
       std::cerr << "Error during rescale of " << testName.str() << std::endl;
-      std::cerr << e.what() << "\n";
+      std::cerr << e.what() << '\n';
     }
     catch (...)
     {
@@ -693,14 +687,14 @@ RegressionTestHelper(const char *         testImageFilename,
     catch (const std::exception & e)
     {
       std::cerr << "Error during write of " << testName.str() << std::endl;
-      std::cerr << e.what() << "\n";
+      std::cerr << e.what() << '\n';
     }
     catch (...)
     {
       std::cerr << "Error during write of " << testName.str() << std::endl;
     }
 
-    std::cout << "<DartMeasurementFile name=\"TestImage\" type=\"image/png\">";
+    std::cout << R"(<DartMeasurementFile name="TestImage" type="image/png">)";
     std::cout << testName.str();
     std::cout << "</DartMeasurementFile>" << std::endl;
   }
@@ -708,29 +702,29 @@ RegressionTestHelper(const char *         testImageFilename,
 }
 
 int
-RegressionTestImage(const char *         testImageFilename,
-                    const char *         baselineImageFilename,
-                    int                  reportErrors,
-                    double               intensityTolerance,
-                    ::itk::SizeValueType numberOfPixelsTolerance,
-                    unsigned int         radiusTolerance,
-                    bool                 verifyInputInformation,
-                    double               coordinateTolerance,
-                    double               directionTolerance)
+RegressionTestImage(const char *       testImageFilename,
+                    const char *       baselineImageFilename,
+                    int                reportErrors,
+                    double             intensityTolerance,
+                    itk::SizeValueType numberOfPixelsTolerance,
+                    unsigned int       radiusTolerance,
+                    bool               verifyInputInformation,
+                    double             coordinateTolerance,
+                    double             directionTolerance)
 {
-  itk::ImageIOBase::IOPixelType     pixelType;
-  itk::ImageIOBase::IOComponentType componentType;
+  itk::IOPixelEnum     pixelType;
+  itk::IOComponentEnum componentType;
   try
   {
     GetImageType(testImageFilename, pixelType, componentType);
 
     switch (componentType)
     {
-      case itk::ImageIOBase::UCHAR:
-      case itk::ImageIOBase::USHORT:
-      case itk::ImageIOBase::UINT:
-      case itk::ImageIOBase::ULONG:
-      case itk::ImageIOBase::ULONGLONG:
+      case itk::IOComponentEnum::UCHAR:
+      case itk::IOComponentEnum::USHORT:
+      case itk::IOComponentEnum::UINT:
+      case itk::IOComponentEnum::ULONG:
+      case itk::IOComponentEnum::ULONGLONG:
         return RegressionTestHelper<unsigned long long>(testImageFilename,
                                                         baselineImageFilename,
                                                         reportErrors,
@@ -740,11 +734,11 @@ RegressionTestImage(const char *         testImageFilename,
                                                         verifyInputInformation,
                                                         coordinateTolerance,
                                                         directionTolerance);
-      case itk::ImageIOBase::CHAR:
-      case itk::ImageIOBase::SHORT:
-      case itk::ImageIOBase::INT:
-      case itk::ImageIOBase::LONG:
-      case itk::ImageIOBase::LONGLONG:
+      case itk::IOComponentEnum::SCHAR:
+      case itk::IOComponentEnum::SHORT:
+      case itk::IOComponentEnum::INT:
+      case itk::IOComponentEnum::LONG:
+      case itk::IOComponentEnum::LONGLONG:
         return RegressionTestHelper<long long>(testImageFilename,
                                                baselineImageFilename,
                                                reportErrors,
@@ -754,8 +748,8 @@ RegressionTestImage(const char *         testImageFilename,
                                                verifyInputInformation,
                                                coordinateTolerance,
                                                directionTolerance);
-      case itk::ImageIOBase::FLOAT:
-      case itk::ImageIOBase::DOUBLE:
+      case itk::IOComponentEnum::FLOAT:
+      case itk::IOComponentEnum::DOUBLE:
         return RegressionTestHelper<double>(testImageFilename,
                                             baselineImageFilename,
                                             reportErrors,
@@ -765,14 +759,14 @@ RegressionTestImage(const char *         testImageFilename,
                                             verifyInputInformation,
                                             coordinateTolerance,
                                             directionTolerance);
-      case itk::ImageIOBase::UNKNOWNCOMPONENTTYPE:
+      case itk::IOComponentEnum::UNKNOWNCOMPONENTTYPE:
       default:
         std::cerr << "Exception detected while reading " << baselineImageFilename << " : "
                   << "Unknown component type";
         return itk::NumericTraits<int>::max();
     }
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Exception detected while reading " << baselineImageFilename << " : " << e.GetDescription();
     return itk::NumericTraits<int>::max();
@@ -788,13 +782,13 @@ ComputeHash(const char * testImageFilename)
 
 
   // Read the file generated by the test
-  typename ReaderType::Pointer testReader = ReaderType::New();
+  auto testReader = ReaderType::New();
   testReader->SetFileName(testImageFilename);
   try
   {
     testReader->UpdateLargestPossibleRegion();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Exception detected while reading " << testImageFilename << " : " << e.GetDescription() << std::endl;
     throw; // re-throw
@@ -802,7 +796,7 @@ ComputeHash(const char * testImageFilename)
 
   using HashFilterType = itk::Testing::HashImageFilter<ImageType>;
 
-  typename HashFilterType::Pointer hasher = HashFilterType::New();
+  auto hasher = HashFilterType::New();
   hasher->SetInput(testReader->GetOutput());
   hasher->Update();
 
@@ -812,12 +806,12 @@ ComputeHash(const char * testImageFilename)
 int
 HashTestImage(const char * testImageFilename, const std::vector<std::string> & baselineMD5Vector)
 {
-  itk::ImageIOBase::Pointer iobase =
-    itk::ImageIOFactory::CreateImageIO(testImageFilename, itk::ImageIOFactory::FileModeType::ReadMode);
+  const itk::ImageIOBase::Pointer iobase =
+    itk::ImageIOFactory::CreateImageIO(testImageFilename, itk::ImageIOFactory::IOFileModeEnum::ReadMode);
 
   if (iobase.IsNull())
   {
-    itkGenericExceptionMacro("Unable to determine ImageIO reader for \"" << testImageFilename << "\"");
+    itkGenericExceptionMacro("Unable to determine ImageIO reader for \"" << testImageFilename << '"');
   }
 
   // Read the image information
@@ -825,74 +819,74 @@ HashTestImage(const char * testImageFilename, const std::vector<std::string> & b
   iobase->ReadImageInformation();
 
   // get output information about input image
-  itk::ImageIOBase::IOComponentType componentType = iobase->GetComponentType();
+  const itk::IOComponentEnum componentType = iobase->GetComponentType();
 
   std::string testMD5 = "";
   switch (componentType)
   {
-    case itk::ImageIOBase::CHAR:
-      testMD5 = ComputeHash<itk::VectorImage<char, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
+    case itk::IOComponentEnum::SCHAR:
+      testMD5 = ComputeHash<itk::VectorImage<signed char, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::UCHAR:
+    case itk::IOComponentEnum::UCHAR:
       testMD5 = ComputeHash<itk::VectorImage<unsigned char, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::SHORT:
+    case itk::IOComponentEnum::SHORT:
       testMD5 = ComputeHash<itk::VectorImage<short, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::USHORT:
+    case itk::IOComponentEnum::USHORT:
       testMD5 = ComputeHash<itk::VectorImage<unsigned short, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::INT:
+    case itk::IOComponentEnum::INT:
       testMD5 = ComputeHash<itk::VectorImage<int, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::UINT:
+    case itk::IOComponentEnum::UINT:
       testMD5 = ComputeHash<itk::VectorImage<unsigned int, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::LONG:
+    case itk::IOComponentEnum::LONG:
       testMD5 = ComputeHash<itk::VectorImage<long, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::ULONG:
+    case itk::IOComponentEnum::ULONG:
       testMD5 = ComputeHash<itk::VectorImage<unsigned long, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::LONGLONG:
+    case itk::IOComponentEnum::LONGLONG:
       testMD5 = ComputeHash<itk::VectorImage<long long, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::ULONGLONG:
+    case itk::IOComponentEnum::ULONGLONG:
       testMD5 = ComputeHash<itk::VectorImage<unsigned long long, ITK_TEST_DIMENSION_MAX>>(testImageFilename);
       break;
-    case itk::ImageIOBase::FLOAT:
-    case itk::ImageIOBase::DOUBLE:
+    case itk::IOComponentEnum::FLOAT:
+    case itk::IOComponentEnum::DOUBLE:
       std::cerr << "Hashing is not supporting for float and double images." << std::endl;
       itkGenericExceptionMacro("Hashing is not supported for images of float or doubles.");
 
-    case itk::ImageIOBase::UNKNOWNCOMPONENTTYPE:
+    case itk::IOComponentEnum::UNKNOWNCOMPONENTTYPE:
     default:
       assert(false); // should never get here unless we forgot a type
       itkGenericExceptionMacro("Logic error!");
   }
-
-  auto iter = baselineMD5Vector.begin();
-  assert(baselineMD5Vector.size());
-  do
   {
-    if (*iter == testMD5)
+    auto iter = baselineMD5Vector.begin();
+    assert(baselineMD5Vector.size());
+    do
     {
-      // success, let's get out of here
-      return 0;
-    }
-  } while (++iter != baselineMD5Vector.end());
-
+      if (*iter == testMD5)
+      {
+        // success, let's get out of here
+        return 0;
+      }
+    } while (++iter != baselineMD5Vector.end());
+  }
   // failed to match print the different md5s
-  std::cout << "<DartMeasurement name=\"TestMD5\" type=\"text/string\">";
+  std::cout << R"(<DartMeasurement name="TestMD5" type="text/string">)";
   std::cout << testMD5;
   std::cout << "</DartMeasurement>" << std::endl;
 
 
   // print out all md5 baselines
-  for (iter = baselineMD5Vector.begin(); iter != baselineMD5Vector.end(); ++iter)
+  for (const auto & baselienMD5 : baselineMD5Vector)
   {
-    std::cout << "<DartMeasurement name=\"BaselineMD5\" type=\"text/string\">";
-    std::cout << *iter;
+    std::cout << R"(<DartMeasurement name="BaselineMD5" type="text/string">)";
+    std::cout << baselienMD5;
     std::cout << "</DartMeasurement>" << std::endl;
   }
 
@@ -902,21 +896,18 @@ HashTestImage(const char * testImageFilename, const std::vector<std::string> & b
   using ReaderType = itk::ImageFileReader<ImageType>;
   using RescaleType = itk::Testing::StretchIntensityImageFilter<SliceImageType, OutputType>;
   using ExtractType = itk::Testing::ExtractSliceImageFilter<ImageType, SliceImageType>;
-  using WriterType = itk::ImageFileWriter<OutputType>;
 
   // setup reader
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(testImageFilename);
   reader->UpdateLargestPossibleRegion();
 
-  ImageType::SizeType size;
-  size = reader->GetOutput()->GetLargestPossibleRegion().GetSize();
+  ImageType::SizeType size = reader->GetOutput()->GetLargestPossibleRegion().GetSize();
 
   // Get the center slice of the image,  In 3D, the first slice
   // is often a black slice with little debugging information.
-  ImageType::IndexType index;
-  index.Fill(0);
-  for (unsigned int i = 2; i < ITK_TEST_DIMENSION_MAX; i++)
+  ImageType::IndexType index{};
+  for (unsigned int i = 2; i < ITK_TEST_DIMENSION_MAX; ++i)
   {
     index[i] = size[i] / 2; // NOTE: Integer Divide used to get approximately
     // the center slice
@@ -924,46 +915,37 @@ HashTestImage(const char * testImageFilename, const std::vector<std::string> & b
   }
 
 
-  ImageType::RegionType region;
-  region.SetIndex(index);
+  ImageType::RegionType region{ index, size };
 
-  region.SetSize(size);
-
-  ExtractType::Pointer extract = ExtractType::New();
+  auto extract = ExtractType::New();
   extract->SetDirectionCollapseToIdentity();
   extract->SetInput(reader->GetOutput());
   extract->SetExtractionRegion(region);
 
-  RescaleType::Pointer rescale = RescaleType::New();
+  auto rescale = RescaleType::New();
   rescale->SetOutputMinimum(itk::NumericTraits<unsigned char>::NonpositiveMin());
   rescale->SetOutputMaximum(itk::NumericTraits<unsigned char>::max());
   rescale->SetInput(extract->GetOutput());
 
-  WriterType::Pointer writer = WriterType::New();
-  writer->SetInput(rescale->GetOutput());
-
-
   std::ostringstream testName;
   testName << testImageFilename << ".test.png";
-
-  writer->SetFileName(testName.str().c_str());
 
   try
   {
     rescale->UpdateLargestPossibleRegion();
-    writer->Update();
+    itk::WriteImage(rescale->GetOutput(), testName.str());
   }
   catch (const std::exception & e)
   {
     std::cerr << "Error during rescale and writing of " << testName.str() << std::endl;
-    std::cerr << e.what() << "\n";
+    std::cerr << e.what() << '\n';
   }
   catch (...)
   {
-    std::cerr << "Unknow error during rescale and writing of " << testName.str() << std::endl;
+    std::cerr << "Unknown error during rescale and writing of " << testName.str() << std::endl;
   }
 
-  std::cout << "<DartMeasurementFile name=\"TestImage\" type=\"image/png\">";
+  std::cout << R"(<DartMeasurementFile name="TestImage" type="image/png">)";
   std::cout << testName.str();
   std::cout << "</DartMeasurementFile>" << std::endl;
 
@@ -978,9 +960,9 @@ RegressionTestBaselines(char * baselineFilename)
 
   std::string originalBaseline(baselineFilename);
 
-  int                    x = 0;
-  std::string::size_type suffixPos = originalBaseline.rfind(".");
-  std::string            suffix;
+  int                          x = 0;
+  const std::string::size_type suffixPos = originalBaseline.rfind('.');
+  std::string                  suffix;
   if (suffixPos != std::string::npos)
   {
     suffix = originalBaseline.substr(suffixPos, originalBaseline.length());
@@ -989,7 +971,7 @@ RegressionTestBaselines(char * baselineFilename)
   while (++x)
   {
     std::ostringstream filename;
-    filename << originalBaseline << "." << x << suffix;
+    filename << originalBaseline << '.' << x << suffix;
     std::ifstream filestream(filename.str().c_str());
     if (!filestream)
     {

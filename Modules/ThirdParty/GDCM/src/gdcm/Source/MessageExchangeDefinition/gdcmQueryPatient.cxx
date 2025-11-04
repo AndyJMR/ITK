@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -58,7 +58,7 @@ std::vector<Tag> QueryPatient::GetUniqueTags(const ERootType& inRootType) const
 
 std::vector<Tag> QueryPatient::GetHierachicalSearchTags(const ERootType& inRootType) const
 {
-  assert( inRootType == ePatientRootType );
+  gdcm_assert( inRootType == ePatientRootType );
   std::vector<Tag> tags;
   // Patient is always toplevel !
   // just return Required and Unique

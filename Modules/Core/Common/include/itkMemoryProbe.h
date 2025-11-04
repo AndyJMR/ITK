@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,14 +36,14 @@ namespace itk
  *
  * \ingroup ITKCommon
  */
-class ITKCommon_EXPORT MemoryProbe : public ResourceProbe<SizeValueType, double>
+class ITKCommon_EXPORT MemoryProbe : public ResourceProbe<OffsetValueType, double>
 {
 public:
   MemoryProbe();
   ~MemoryProbe() override;
 
   /** Type for measuring memory. */
-  using MemoryLoadType = SizeValueType;
+  using MemoryLoadType = OffsetValueType;
 
   /** Type for measuring the average memory. */
   using MeanMemoryLoadType = double;
@@ -53,7 +53,7 @@ protected:
   GetInstantValue() const override;
 
 private:
-  mutable MemoryUsageObserver m_MemoryObserver;
+  mutable MemoryUsageObserver m_MemoryObserver{};
 };
 } // end namespace itk
 

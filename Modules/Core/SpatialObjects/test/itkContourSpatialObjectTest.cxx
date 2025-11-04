@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,6 +18,7 @@
 #include "itkContourSpatialObject.h"
 #include <iostream>
 #include "itkMath.h"
+#include "itkTestingMacros.h"
 
 /**
  * This is a test for itkContourSpatialObject.  It runs all methods and checks
@@ -34,7 +35,7 @@ itkContourSpatialObjectTest(int, char *[])
   //
   // Set up data
   //
-  constexpr unsigned int NumDimensions = 2;
+  constexpr unsigned int NumDimensions{ 2 };
   using SpatialObjectType = itk::ContourSpatialObject<NumDimensions>;
 
   // contour is a unit square
@@ -60,8 +61,14 @@ itkContourSpatialObjectTest(int, char *[])
   pnt[1] = 1;
   pt4.SetPickedPointInObjectSpace(pnt);
 
-  SpatialObjectType::Pointer contour = SpatialObjectType::New();
+  auto contour = SpatialObjectType::New();
 
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(contour, ContourSpatialObject, PointBasedSpatialObject);
+
+
+  auto interpolationFactor = 2u;
+  contour->SetInterpolationFactor(interpolationFactor);
+  ITK_TEST_SET_GET_VALUE(interpolationFactor, contour->GetInterpolationFactor());
 
   //
   // Test Control Points (SetControlPoints, GetControlPoints,
@@ -128,21 +135,14 @@ itkContourSpatialObjectTest(int, char *[])
   //
 
   // first set to not closed and test
-  contour->SetIsClosed(false);
-  if (contour->GetIsClosed())
-  {
-    std::cout << "[FAILED] Did not set/retrieve closed property correctly" << std::endl;
-    return EXIT_FAILURE;
-  }
+  auto isClosed = false;
+  contour->SetIsClosed(isClosed);
+  ITK_TEST_SET_GET_BOOLEAN(contour, IsClosed, isClosed);
 
   // then set it to closed and test
+  isClosed = true;
   contour->SetIsClosed(true);
-  if (!contour->GetIsClosed())
-  {
-    std::cout << "[FAILED] Did not set/retrieve closed property correctly" << std::endl;
-    return EXIT_FAILURE;
-  }
-  std::cout << "[PASSED] Set/GetClosed" << std::endl;
+  ITK_TEST_SET_GET_BOOLEAN(contour, IsClosed, isClosed);
 
 
   //
@@ -169,8 +169,8 @@ itkContourSpatialObjectTest(int, char *[])
   //
   // Test Set/Get InterpolationType
   //
-  contour->SetInterpolationMethod(SpatialObjectType::InterpolationMethodType::LINEAR_INTERPOLATION);
-  if (contour->GetInterpolationMethod() != SpatialObjectType::InterpolationMethodType::LINEAR_INTERPOLATION)
+  contour->SetInterpolationMethod(SpatialObjectType::InterpolationMethodEnum::LINEAR_INTERPOLATION);
+  if (contour->GetInterpolationMethod() != SpatialObjectType::InterpolationMethodEnum::LINEAR_INTERPOLATION)
   {
     std::cout << "[FAILED] Did not set/retrieve interpolation type correctly" << std::endl;
     return EXIT_FAILURE;
@@ -196,7 +196,7 @@ itkContourSpatialObjectTest(int, char *[])
   interpPointList.push_back(intPt2);
 
   contour->SetControlPoints(interpPointList);
-  contour->SetInterpolationMethod(SpatialObjectType::InterpolationMethodType::NO_INTERPOLATION);
+  contour->SetInterpolationMethod(SpatialObjectType::InterpolationMethodEnum::NO_INTERPOLATION);
   contour->Update();
 
   // check number of points
@@ -241,9 +241,10 @@ itkContourSpatialObjectTest(int, char *[])
   {
     contour->Update();
   }
-  catch (itk::ExceptionObject excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cout << "[FAILED] failed Update()" << std::endl;
+    std::cerr << excp << std::endl;
     return EXIT_FAILURE;
   }
   std::cout << "[PASSED] Update()" << std::endl;
@@ -294,12 +295,22 @@ itkContourSpatialObjectTest(int, char *[])
   // Run PrintSelf for the sake of coverage (and to make sure no
   // segfault/exceptions arise)
   //
-  itk::Indent idt;
+  const itk::Indent idt;
   contour->Print(std::cout, idt);
 
+  // Test streaming enumeration for ContourSpatialObjectEnum::InterpolationMethod elements
+  const std::set<itk::ContourSpatialObjectEnums::InterpolationMethod> allInterpolationMethod{
+    itk::ContourSpatialObjectEnums::InterpolationMethod::NO_INTERPOLATION,
+    itk::ContourSpatialObjectEnums::InterpolationMethod::EXPLICIT_INTERPOLATION,
+    itk::ContourSpatialObjectEnums::InterpolationMethod::BEZIER_INTERPOLATION,
+    itk::ContourSpatialObjectEnums::InterpolationMethod::LINEAR_INTERPOLATION
+  };
+  for (const auto & ee : allInterpolationMethod)
+  {
+    std::cout << "STREAMED ENUM VALUE ContourSpatialObjectEnums::InterpolationMethod: " << ee << std::endl;
+  }
 
-  //
-  // All tests executed successfully
-  //
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,10 +17,11 @@
  *=========================================================================*/
 
 #include <iostream>
+#include <string_view>
 #include "itkIndex.h"
 
 bool
-math_test_helper(std::string str, bool test)
+math_test_helper(const std::string_view str, bool test)
 {
   if (!test)
   {
@@ -198,9 +199,7 @@ itkMathRoundTest(int, char *[])
   {
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "Test passed" << std::endl;
-    return EXIT_SUCCESS;
-  }
+
+  std::cout << "Test passed" << std::endl;
+  return EXIT_SUCCESS;
 }

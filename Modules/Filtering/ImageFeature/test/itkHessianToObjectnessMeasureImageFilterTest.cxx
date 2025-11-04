@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,7 +36,7 @@ itkHessianToObjectnessMeasureImageFilterTest(int argc, char * argv[])
   }
 
   // Define the dimension of the images
-  constexpr unsigned char Dimension = 2;
+  constexpr unsigned char Dimension{ 2 };
 
   using PixelType = float;
 
@@ -50,21 +50,21 @@ itkHessianToObjectnessMeasureImageFilterTest(int argc, char * argv[])
 
   using HessianImageType = GaussianImageFilterType::OutputImageType;
 
-  // Delcare the type of objectness measure image filter
+  // Declare the type of objectness measure image filter
 
   using ObjectnessFilterType = itk::HessianToObjectnessMeasureImageFilter<HessianImageType, ImageType>;
 
-  FileReaderType::Pointer imageReader = FileReaderType::New();
+  auto imageReader = FileReaderType::New();
   imageReader->SetFileName(argv[1]);
 
   ITK_TRY_EXPECT_NO_EXCEPTION(imageReader->Update());
 
 
   // Create a Gaussian filter
-  GaussianImageFilterType::Pointer gaussianFilter = GaussianImageFilterType::New();
+  auto gaussianFilter = GaussianImageFilterType::New();
 
   // Create an objectness filter
-  ObjectnessFilterType::Pointer objectnessFilter = ObjectnessFilterType::New();
+  auto objectnessFilter = ObjectnessFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(objectnessFilter, HessianToObjectnessMeasureImageFilter, ImageToImageFilter);
 
@@ -74,21 +74,21 @@ itkHessianToObjectnessMeasureImageFilterTest(int argc, char * argv[])
   objectnessFilter->SetInput(gaussianFilter->GetOutput());
 
   // Set the filter properties
-  bool scaleObjectnessMeasure = false;
+  constexpr bool scaleObjectnessMeasure{ false };
   ITK_TEST_SET_GET_BOOLEAN(objectnessFilter, ScaleObjectnessMeasure, scaleObjectnessMeasure);
 
   bool brightObject = true;
   ITK_TEST_SET_GET_BOOLEAN(objectnessFilter, BrightObject, brightObject);
 
-  double alphaValue = 0.5;
+  constexpr double alphaValue{ 0.5 };
   objectnessFilter->SetAlpha(alphaValue);
   ITK_TEST_SET_GET_VALUE(alphaValue, objectnessFilter->GetAlpha());
 
-  double betaValue = 0.5;
+  constexpr double betaValue{ 0.5 };
   objectnessFilter->SetBeta(betaValue);
   ITK_TEST_SET_GET_VALUE(betaValue, objectnessFilter->GetBeta());
 
-  double gammaValue = 0.5;
+  constexpr double gammaValue{ 0.5 };
   objectnessFilter->SetGamma(gammaValue);
   ITK_TEST_SET_GET_VALUE(gammaValue, objectnessFilter->GetGamma());
 
@@ -102,7 +102,7 @@ itkHessianToObjectnessMeasureImageFilterTest(int argc, char * argv[])
 
   if (argc >= 3)
   {
-    unsigned int objectDimension = std::stoi(argv[3]);
+    const unsigned int objectDimension = std::stoi(argv[3]);
     objectnessFilter->SetObjectDimension(objectDimension);
     ITK_TEST_SET_GET_VALUE(objectDimension, objectnessFilter->GetObjectDimension());
   }
@@ -120,7 +120,7 @@ itkHessianToObjectnessMeasureImageFilterTest(int argc, char * argv[])
 
   // Write the output image
   using FileWriterType = itk::ImageFileWriter<ImageType>;
-  FileWriterType::Pointer writer = FileWriterType::New();
+  auto writer = FileWriterType::New();
   writer->SetFileName(argv[2]);
   writer->UseCompressionOn();
   writer->SetInput(objectnessFilter->GetOutput());

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,7 @@
  *=========================================================================*/
 
 #include <iostream>
+#include <string_view>
 
 #include "itkQuadEdgeMesh.h"
 
@@ -49,11 +50,8 @@ class CustomQELineVisitor
 {
 public:
   void
-  Visit(unsigned long cellId, QELineCellType * t)
-  {
-    (void)cellId;
-    (void)t;
-  }
+  Visit(unsigned long itkNotUsed(cellId), QELineCellType * itkNotUsed(t))
+  {}
   virtual ~CustomQELineVisitor() = default;
 };
 
@@ -61,33 +59,30 @@ class CustomQEPolyVisitor
 {
 public:
   void
-  Visit(unsigned long cellId, QEPolygonCellType * t)
-  {
-    (void)cellId;
-    (void)t;
-  }
+  Visit(unsigned long itkNotUsed(cellId), QEPolygonCellType * itkNotUsed(t))
+  {}
   virtual ~CustomQEPolyVisitor() = default;
 };
 
 // Test the cell interface
 template <typename TCell>
 int
-TestCellInterface(std::string name, TCell * aCell)
+TestCellInterface(const std::string_view name, TCell * aCell)
 {
 
-  CellAutoPointer cell(aCell, true);
-  const TCell *   cell2 = aCell;
+  const CellAutoPointer cell(aCell, true);
+  const TCell *         cell2 = aCell;
 
-  std::cout << "-------- " << name << "(" << aCell->GetNameOfClass() << ")" << std::endl;
-  std::cout << "    Type: " << cell->GetType() << std::endl;
+  std::cout << "-------- " << name << '(' << aCell->GetNameOfClass() << ')' << std::endl;
+  std::cout << "    Type: " << static_cast<int>(cell->GetType()) << std::endl;
   std::cout << "    Dimension: " << cell->GetDimension() << std::endl;
   std::cout << "    NumberOfPoints: " << cell->GetNumberOfPoints() << std::endl;
   std::cout << "    NumberOfBoundaryFeatures:" << std::endl;
   // Note the <= is here to test the default case
-  for (unsigned int i = 0; i <= cell->GetDimension(); i++)
+  for (unsigned int i = 0; i <= cell->GetDimension(); ++i)
   {
     std::cout << "      " << i << ": " << cell->GetNumberOfBoundaryFeatures(i) << std::endl;
-    for (unsigned int j = 0; j < cell->GetNumberOfBoundaryFeatures(i); j++)
+    for (unsigned int j = 0; j < cell->GetNumberOfBoundaryFeatures(i); ++j)
     {
       CellAutoPointer feature;
       cell->GetBoundaryFeature(i, j, feature);
@@ -120,13 +115,13 @@ TestCellInterface(std::string name, TCell * aCell)
   using PointIdentifier = MeshType::PointIdentifier;
 
   auto * pointIds = new PointIdentifier[cell->GetNumberOfPoints() * 2];
-  for (unsigned int i = 0; i < cell->GetNumberOfPoints() * 2; i++)
+  for (unsigned int i = 0; i < cell->GetNumberOfPoints() * 2; ++i)
   {
     pointIds[i] = i;
   }
 
   cell->SetPointIds(pointIds);
-  // exercing the const GetPointIds() method
+  // exercising the const GetPointIds() method
   // null for QE Cells
   if (cell2->GetPointIds())
   {
@@ -180,16 +175,16 @@ TestCellInterface(std::string name, TCell * aCell)
 
 template <typename TCell>
 int
-TestQECellInterface(std::string name, TCell * aCell)
+TestQECellInterface(const std::string_view name, TCell * aCell)
 {
-  std::cout << "-------- " << name << "(" << aCell->GetNameOfClass() << ")" << std::endl;
+  std::cout << "-------- " << name << '(' << aCell->GetNameOfClass() << ')' << std::endl;
 
   TCell *       cell = aCell;
   const TCell * cell2 = aCell;
 
   std::cout << "    QE Iterator test: PointIds for empty cell: ";
-  typename TCell::PointIdInternalIterator pointId = cell->InternalPointIdsBegin();
-  typename TCell::PointIdInternalIterator endId = cell->InternalPointIdsEnd();
+  typename TCell::PointIdInternalIterator       pointId = cell->InternalPointIdsBegin();
+  const typename TCell::PointIdInternalIterator endId = cell->InternalPointIdsEnd();
   while (pointId != endId)
   {
     std::cout << *pointId << ", ";
@@ -198,8 +193,8 @@ TestQECellInterface(std::string name, TCell * aCell)
   std::cout << std::endl;
 
   std::cout << "    ConstIterator test: PointIds for empty cell: ";
-  typename TCell::PointIdInternalConstIterator cpointId = cell2->InternalPointIdsBegin();
-  typename TCell::PointIdInternalConstIterator cendId = cell2->InternalPointIdsEnd();
+  typename TCell::PointIdInternalConstIterator       cpointId = cell2->InternalPointIdsBegin();
+  const typename TCell::PointIdInternalConstIterator cendId = cell2->InternalPointIdsEnd();
 
   while (cpointId != cendId)
   {
@@ -214,22 +209,22 @@ TestQECellInterface(std::string name, TCell * aCell)
   using PointIdentifier = typename TCell::PointIdentifier;
 
   auto * pointIds = new PointIdentifier[cell->GetNumberOfPoints() * 2];
-  for (unsigned int i = 0; i < cell->GetNumberOfPoints() * 2; i++)
+  for (unsigned int i = 0; i < cell->GetNumberOfPoints() * 2; ++i)
   {
     pointIds[i] = i;
   }
 
   // actually populate
   cell->SetPointIds(pointIds);
-  // exercing the non const internal equivalent.
+  // exercising the non const internal equivalent.
   cell->InternalSetPointIds(cell->InternalGetPointIds());
-  // exercing the const internal equivalent
+  // exercising the const internal equivalent
   cell->InternalSetPointIds(cell2->InternalGetPointIds());
 
 
   std::cout << "    ConstIterator test: PointIds for populated cell: ";
-  typename TCell::PointIdInternalConstIterator ppointId = cell2->InternalPointIdsBegin();
-  typename TCell::PointIdInternalConstIterator pendId = cell2->InternalPointIdsEnd();
+  typename TCell::PointIdInternalConstIterator       ppointId = cell2->InternalPointIdsBegin();
+  const typename TCell::PointIdInternalConstIterator pendId = cell2->InternalPointIdsEnd();
   while (ppointId != pendId)
   {
     std::cout << *ppointId << ", ";
@@ -239,8 +234,8 @@ TestQECellInterface(std::string name, TCell * aCell)
 
   cell->InternalSetPointIds(cell2->InternalPointIdsBegin(), cell2->InternalPointIdsEnd());
   std::cout << "    Iterator test: PointIds for populated cell: ";
-  typename TCell::PointIdInternalIterator pxpointId = cell->InternalPointIdsBegin();
-  typename TCell::PointIdInternalIterator pxendId = cell->InternalPointIdsEnd();
+  typename TCell::PointIdInternalIterator       pxpointId = cell->InternalPointIdsBegin();
+  const typename TCell::PointIdInternalIterator pxendId = cell->InternalPointIdsEnd();
   while (pxpointId != pxendId)
   {
     std::cout << *pxpointId << ", ";
@@ -256,13 +251,11 @@ TestQECellInterface(std::string name, TCell * aCell)
 int
 itkQuadEdgeMeshCellInterfaceTest(int, char *[])
 {
-  int status;
-
   /*
    * ITK NATIVE CELLS
    */
   using VertexCellType = itk::VertexCell<CellInterfaceType>;
-  status = TestCellInterface("Vertex", new VertexCellType);
+  int status = TestCellInterface("Vertex", new VertexCellType);
   if (status != 0)
   {
     return EXIT_FAILURE;
@@ -386,19 +379,19 @@ itkQuadEdgeMeshCellInterfaceTest(int, char *[])
   // test the visitor API
   using QELineVisitorInterfaceType =
     itk::CellInterfaceVisitorImplementation<PixelType, MeshType::CellTraits, QELineCellType, CustomQELineVisitor>;
-  QELineVisitorInterfaceType::Pointer QELineVisitor = QELineVisitorInterfaceType::New();
+  auto QELineVisitor = QELineVisitorInterfaceType::New();
 
   using QEPolyVisitorInterfaceType =
     itk::CellInterfaceVisitorImplementation<PixelType, MeshType::CellTraits, QEPolygonCellType, CustomQEPolyVisitor>;
-  QEPolyVisitorInterfaceType::Pointer QEPolyVisitor = QEPolyVisitorInterfaceType::New();
+  auto QEPolyVisitor = QEPolyVisitorInterfaceType::New();
 
 
   using CellMultiVisitorType = CellType::MultiVisitor;
-  CellMultiVisitorType::Pointer multiVisitor = CellMultiVisitorType::New();
+  auto multiVisitor = CellMultiVisitorType::New();
   multiVisitor->AddVisitor(QELineVisitor);
   multiVisitor->AddVisitor(QEPolyVisitor);
 
-  MeshType::Pointer   mesh = MeshType::New();
+  auto                mesh = MeshType::New();
   MeshType::PointType pts[3];
   pts[0][0] = 0;
   pts[0][1] = 0;
@@ -417,29 +410,30 @@ itkQuadEdgeMeshCellInterfaceTest(int, char *[])
   mesh->Accept(multiVisitor);
 
   // test 4 very specific QELineCell destructor cases
-  auto *   test = new QELineCellType();
-  QEType * m_QuadEdgeGeom = test->GetQEGeom();
-  delete m_QuadEdgeGeom->GetRot()->GetRot()->GetRot();
-  m_QuadEdgeGeom->GetRot()->GetRot()->SetRot(nullptr);
-  delete test;
-
-  test = new QELineCellType();
-  m_QuadEdgeGeom = test->GetQEGeom();
-  delete m_QuadEdgeGeom->GetRot()->GetRot()->GetRot();
-  m_QuadEdgeGeom->GetRot()->GetRot()->SetRot(nullptr);
-  delete m_QuadEdgeGeom->GetRot()->GetRot();
-  m_QuadEdgeGeom->GetRot()->SetRot(nullptr);
-  delete test;
-
-  test = new QELineCellType();
-  m_QuadEdgeGeom = test->GetQEGeom();
-  delete m_QuadEdgeGeom->GetRot()->GetRot()->GetRot();
-  m_QuadEdgeGeom->GetRot()->GetRot()->SetRot(nullptr);
-  delete m_QuadEdgeGeom->GetRot()->GetRot();
-  m_QuadEdgeGeom->GetRot()->SetRot(nullptr);
-  delete m_QuadEdgeGeom->GetRot();
-  m_QuadEdgeGeom->SetRot(nullptr);
-  delete test;
+  {
+    const QELineCellType test;
+    QEType *             quadEdgeGeom = test.GetQEGeom();
+    delete quadEdgeGeom->GetRot()->GetRot()->GetRot();
+    quadEdgeGeom->GetRot()->GetRot()->SetRot(nullptr);
+  }
+  {
+    const QELineCellType test;
+    QEType *             quadEdgeGeom = test.GetQEGeom();
+    delete quadEdgeGeom->GetRot()->GetRot()->GetRot();
+    quadEdgeGeom->GetRot()->GetRot()->SetRot(nullptr);
+    delete quadEdgeGeom->GetRot()->GetRot();
+    quadEdgeGeom->GetRot()->SetRot(nullptr);
+  }
+  {
+    const QELineCellType test;
+    QEType *             quadEdgeGeom = test.GetQEGeom();
+    delete quadEdgeGeom->GetRot()->GetRot()->GetRot();
+    quadEdgeGeom->GetRot()->GetRot()->SetRot(nullptr);
+    delete quadEdgeGeom->GetRot()->GetRot();
+    quadEdgeGeom->GetRot()->SetRot(nullptr);
+    delete quadEdgeGeom->GetRot();
+    quadEdgeGeom->SetRot(nullptr);
+  }
 
   return status;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #ifndef itkLevelSetEquationTermBase_hxx
 #define itkLevelSetEquationTermBase_hxx
 
-#include "itkLevelSetEquationTermBase.h"
 #include "itkNumericTraits.h"
 #include "itkMath.h"
 
@@ -28,18 +27,16 @@ namespace itk
 // ----------------------------------------------------------------------------
 template <typename TInputImage, typename TLevelSetContainer>
 LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::LevelSetEquationTermBase()
-{
-  this->m_CurrentLevelSetId = LevelSetIdentifierType();
-
-  this->m_Coefficient = NumericTraits<LevelSetOutputRealType>::OneValue();
-  this->m_CFLContribution = NumericTraits<LevelSetOutputRealType>::ZeroValue();
-  this->m_TermName = "";
-}
+  : m_CurrentLevelSetId(LevelSetIdentifierType())
+  , m_Coefficient(NumericTraits<LevelSetOutputRealType>::OneValue())
+  , m_CFLContribution(LevelSetOutputRealType{})
+  , m_TermName("")
+{}
 
 // ----------------------------------------------------------------------------
 template <typename TInputImage, typename TLevelSetContainer>
-const typename LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::RequiredDataType &
-LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::GetRequiredData() const
+auto
+LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::GetRequiredData() const -> const RequiredDataType &
 {
   return this->m_RequiredData;
 }
@@ -57,40 +54,38 @@ LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::SetLevelSetContainer(
   }
   else
   {
-    itkGenericExceptionMacro(<< "iContainer is nullptr");
+    itkGenericExceptionMacro("iContainer is nullptr");
   }
 }
 
 // ----------------------------------------------------------------------------
 template <typename TInputImage, typename TLevelSetContainer>
-typename LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::LevelSetOutputRealType
+auto
 LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::Evaluate(const LevelSetInputIndexType & iP)
+  -> LevelSetOutputRealType
 {
   if (itk::Math::abs(this->m_Coefficient) > NumericTraits<LevelSetOutputRealType>::epsilon())
   {
     return this->m_Coefficient * this->Value(iP);
   }
-  else
-  {
-    return NumericTraits<LevelSetOutputRealType>::ZeroValue();
-  }
+
+  return LevelSetOutputRealType{};
 }
 // ----------------------------------------------------------------------------
 
 // ----------------------------------------------------------------------------
 template <typename TInputImage, typename TLevelSetContainer>
-typename LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::LevelSetOutputRealType
+auto
 LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::Evaluate(const LevelSetInputIndexType & iP,
                                                                     const LevelSetDataType &       iData)
+  -> LevelSetOutputRealType
 {
   if (itk::Math::abs(this->m_Coefficient) > NumericTraits<LevelSetOutputRealType>::epsilon())
   {
     return this->m_Coefficient * this->Value(iP, iData);
   }
-  else
-  {
-    return NumericTraits<LevelSetOutputRealType>::ZeroValue();
-  }
+
+  return LevelSetOutputRealType{};
 }
 // ----------------------------------------------------------------------------
 
@@ -99,25 +94,25 @@ template <typename TInputImage, typename TLevelSetContainer>
 void
 LevelSetEquationTermBase<TInputImage, TLevelSetContainer>::SetUp()
 {
-  this->m_CFLContribution = NumericTraits<LevelSetOutputRealType>::ZeroValue();
+  this->m_CFLContribution = LevelSetOutputRealType{};
 
   if (this->m_CurrentLevelSetPointer.IsNull())
   {
     if (this->m_LevelSetContainer.IsNull())
     {
-      itkGenericExceptionMacro(<< "m_LevelSetContainer is nullptr");
+      itkGenericExceptionMacro("m_LevelSetContainer is nullptr");
     }
     this->m_CurrentLevelSetPointer = this->m_LevelSetContainer->GetLevelSet(this->m_CurrentLevelSetId);
 
     if (this->m_CurrentLevelSetPointer.IsNull())
     {
-      itkWarningMacro(<< "m_CurrentLevelSetId does not exist in the level set container");
+      itkWarningMacro("m_CurrentLevelSetId does not exist in the level set container");
     }
   }
 
   if (!this->m_Heaviside.IsNotNull())
   {
-    itkWarningMacro(<< "m_Heaviside is nullptr");
+    itkWarningMacro("m_Heaviside is nullptr");
   }
 }
 // ----------------------------------------------------------------------------

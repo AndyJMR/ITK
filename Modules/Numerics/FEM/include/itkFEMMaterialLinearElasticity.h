@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,9 +22,7 @@
 #include "itkFEMMaterialBase.h"
 #include "ITKFEMExport.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
  * \class MaterialLinearElasticity
@@ -47,12 +45,12 @@ public:
   /** Method for creation through the object factory. */
   itkSimpleNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MaterialLinearElasticity, Material);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MaterialLinearElasticity);
 
   /** CreateAnother method will clone the existing instance of this type,
    * including its internal member variables. */
-  ::itk::LightObject::Pointer
+  itk::LightObject::Pointer
   CreateAnother() const override;
 
   /**
@@ -141,27 +139,27 @@ protected:
   /**
    * Young modulus
    */
-  double m_YoungModulus;
+  double m_YoungModulus{ 100.0 };
 
   /**
    * Cross section area of a line element
    */
-  double m_CrossSectionalArea; //
+  double m_CrossSectionalArea{ 1.0 }; //
 
   /**
    * Moment of inertia
    */
-  double m_MomentOfInertia;
+  double m_MomentOfInertia{ 1.0 };
 
   /**
    * Poisson's ratio
    */
-  double m_PoissonRatio;
+  double m_PoissonRatio{ 0.2 };
 
   /**
    * Thickness
    */
-  double m_Thickness;
+  double m_Thickness{ 1.0 };
 
   /*
    * ... we can add properties here as required without the influence on the already defined elements
@@ -170,9 +168,8 @@ protected:
   /**
    * Density times Heat Capacity
    */
-  double m_DensityHeatCapacity;
+  double m_DensityHeatCapacity{ 1.0 };
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif // itkFEMMaterialLinearElasticity_h

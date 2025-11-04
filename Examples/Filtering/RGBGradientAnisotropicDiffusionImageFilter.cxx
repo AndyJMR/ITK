@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,8 @@
 //  curvature anisotropic diffusion filter on an image with
 //  \doxygen{RGBPixel} type.
 //
-//  \index{itk::Vector\-Gradient\-Anisotropic\-Diffusion\-Image\-Filter!RGB Images}
+//  \index{itk::Vector\-Gradient\-Anisotropic\-Diffusion\-Image\-Filter!RGB
+//  Images}
 //
 //  Software Guide : EndLatex
 
@@ -104,8 +105,8 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  The filter type is now instantiated and a filter object is created by the
-  //  \code{New()} method.
+  //  The filter type is now instantiated and a filter object is created by
+  //  the \code{New()} method.
   //
   //  \index{itk::Vector\-Gradient\-Anisotropic\-Diffusion\-Image\-Filter!instantiation}
   //  \index{itk::Vector\-Gradient\-Anisotropic\-Diffusion\-Image\-Filter!New()}
@@ -115,8 +116,9 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using FilterType =
-    itk::VectorGradientAnisotropicDiffusionImageFilter<InputImageType, InputImageType>;
-  FilterType::Pointer filter = FilterType::New();
+    itk::VectorGradientAnisotropicDiffusionImageFilter<InputImageType,
+                                                       InputImageType>;
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -129,7 +131,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::ImageFileReader<InputImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
   filter->SetInput(reader->GetOutput());
   // Software Guide : EndCodeSnippet
@@ -177,7 +179,7 @@ main(int argc, char * argv[])
   using WritePixelType = itk::RGBPixel<unsigned char>;
   using WriteImageType = itk::Image<WritePixelType, 2>;
   using CasterType = itk::CastImageFilter<InputImageType, WriteImageType>;
-  CasterType::Pointer caster = CasterType::New();
+  auto caster = CasterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -191,7 +193,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using WriterType = itk::ImageFileWriter<WriteImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   caster->SetInput(filter->GetOutput());
   writer->SetInput(caster->GetOutput());
   writer->SetFileName(argv[2]);
@@ -204,9 +206,9 @@ main(int argc, char * argv[])
   // \begin{figure} \center
   // \includegraphics[width=0.44\textwidth]{VisibleWomanHeadSlice}
   // \includegraphics[width=0.44\textwidth]{RGBGradientAnisotropicDiffusionImageFilterOutput}
-  // \itkcaption[VectorGradientAnisotropicDiffusionImageFilter on RGB] {Effect of
-  // the VectorGradientAnisotropicDiffusionImageFilter on a RGB image from a
-  // cryogenic section of the Visible Woman data set.}
+  // \itkcaption[VectorGradientAnisotropicDiffusionImageFilter on RGB] {Effect
+  // of the VectorGradientAnisotropicDiffusionImageFilter on a RGB image from
+  // a cryogenic section of the Visible Woman data set.}
   // \label{fig:RGBVectorGradientAnisotropicDiffusionImageFilterInputOutput}
   // \end{figure}
   //

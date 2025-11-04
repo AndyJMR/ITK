@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,20 +17,18 @@
  *=========================================================================*/
 #ifndef itkNeighborhoodAlgorithm_hxx
 #define itkNeighborhoodAlgorithm_hxx
-#include "itkNeighborhoodAlgorithm.h"
 #include "itkImageRegionIterator.h"
 #include "itkImageRegion.h"
 #include "itkConstSliceIterator.h"
+#include <algorithm> // For min.
 
-namespace itk
-{
-namespace NeighborhoodAlgorithm
+namespace itk::NeighborhoodAlgorithm
 {
 template <typename TImage>
-typename ImageBoundaryFacesCalculator<TImage>::FaceListType
-ImageBoundaryFacesCalculator<TImage>::operator()(const TImage * img, RegionType regionToProcess, RadiusType radius)
+auto
+ImageBoundaryFacesCalculator<TImage>::Compute(const TImage & img, RegionType regionToProcess, RadiusType radius)
+  -> Result
 {
-  unsigned int j, i;
   // Analyze the regionToProcess to determine if any of its faces are
   // along a buffer boundary (we have no data in the buffer for pixels
   // that are outside the boundary, but within the neighborhood radius and will
@@ -38,53 +36,50 @@ ImageBoundaryFacesCalculator<TImage>::operator()(const TImage * img, RegionType 
   // boundary region that will be processed. For instance, given a 2D image
   // and regionTOProcess (size = 5x5),
 
-  FaceListType faceList;
+  Result result;
+
+  const RegionType & bufferedRegion = img.GetBufferedRegion();
+
   // The portion of the regionToProcess that is outside of the image bufferedRegion
   // doesn't make sense. If the regionToProcess is completely outside of
-  // the image bufferedRegion, return a empty region list.
-  if (!regionToProcess.Crop(img->GetBufferedRegion()))
+  // the image bufferedRegion, return an empty (default-constructed) result.
+  if (!regionToProcess.Crop(bufferedRegion))
   {
-    return faceList;
+    return result;
   }
 
-  const IndexType bStart = img->GetBufferedRegion().GetIndex();
-  const SizeType  bSize = img->GetBufferedRegion().GetSize();
+  const IndexType bStart = bufferedRegion.GetIndex();
+  const SizeType  bSize = bufferedRegion.GetSize();
   const IndexType rStart = regionToProcess.GetIndex();
   const SizeType  rSize = regionToProcess.GetSize();
 
-  IndexValueType overlapLow, overlapHigh;
-  IndexType      fStart; // Boundary, "face"
-  SizeType       fSize;  // region data.
-  RegionType     fRegion;
-  SizeType       nbSize = regionToProcess.GetSize();   // Non-boundary region
-  IndexType      nbStart = regionToProcess.GetIndex(); // data.
-  RegionType     nbRegion;
+  SizeType  nbSize = rSize;   // Non-boundary region
+  IndexType nbStart = rStart; // data.
 
   IndexType vrStart =
     rStart; // start index of variable processed region which has considered the boundary region in last direction
   SizeType vrSize =
     rSize; // size of variable processed region which has considered the boundary region in last direction
 
-  for (i = 0; i < ImageDimension; ++i)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
-    overlapLow = static_cast<IndexValueType>((rStart[i] - radius[i]) - bStart[i]);
+    IndexType fStart; // Boundary, "face"
+    SizeType  fSize;  // region data.
+
+    auto overlapLow = static_cast<IndexValueType>((rStart[i] - radius[i]) - bStart[i]);
     // image buffered region should be more than twice of the radius,
     // otherwise there would be overlap between two boundary regions.
     // in the case, we reduce upper boundary size to remove overlap.
-    if (bSize[i] > 2 * radius[i])
-    {
-      overlapHigh = static_cast<IndexValueType>((bStart[i] + bSize[i]) - (rStart[i] + rSize[i] + radius[i]));
-    }
-    else
-    {
-      overlapHigh = static_cast<IndexValueType>((bStart[i] + radius[i]) - (rStart[i] + rSize[i]));
-    }
 
-    if (overlapLow < 0)                    // out of bounds condition, define
-                                           // a region of
-    {                                      // iteration along this face
-      for (j = 0; j < ImageDimension; ++j) // define the starting index
-      {                                    // and size of the face region
+    auto overlapHigh = (bSize[i] > 2 * radius[i])
+                         ? static_cast<IndexValueType>((bStart[i] + bSize[i]) - (rStart[i] + rSize[i] + radius[i]))
+                         : static_cast<IndexValueType>((bStart[i] + radius[i]) - (rStart[i] + rSize[i]));
+
+    if (overlapLow < 0)                                 // out of bounds condition, define
+                                                        // a region of
+    {                                                   // iteration along this face
+      for (unsigned int j = 0; j < ImageDimension; ++j) // define the starting index
+      {                                                 // and size of the face region
         fStart[j] = vrStart[j];
         if (j == i)
         {
@@ -103,10 +98,7 @@ ImageBoundaryFacesCalculator<TImage>::operator()(const TImage * img, RegionType 
         }
 
         // Boundary region cannot be outside the region to process
-        if (fSize[j] > rSize[j])
-        {
-          fSize[j] = rSize[j];
-        }
+        fSize[j] = std::min(fSize[j], rSize[j]);
       }
       // avoid unsigned overflow if the non-boundary region is too small to
       // process
@@ -119,13 +111,11 @@ ImageBoundaryFacesCalculator<TImage>::operator()(const TImage * img, RegionType 
         nbSize[i] -= fSize[i];
       }
       nbStart[i] += -overlapLow;
-      fRegion.SetIndex(fStart);
-      fRegion.SetSize(fSize);
-      faceList.push_back(fRegion);
+      result.m_BoundaryFaces.emplace_back(fStart, fSize);
     }
     if (overlapHigh < 0)
     {
-      for (j = 0; j < ImageDimension; ++j)
+      for (unsigned int j = 0; j < ImageDimension; ++j)
       {
         if (j == i)
         {
@@ -154,22 +144,35 @@ ImageBoundaryFacesCalculator<TImage>::operator()(const TImage * img, RegionType 
       {
         nbSize[i] -= fSize[i];
       }
-
-      fRegion.SetIndex(fStart);
-      fRegion.SetSize(fSize);
-      faceList.push_back(fRegion);
+      result.m_BoundaryFaces.emplace_back(fStart, fSize);
     }
   }
-  nbRegion.SetSize(nbSize);
-  nbRegion.SetIndex(nbStart);
+  result.m_NonBoundaryRegion = { nbStart, nbSize };
+  return result;
+}
 
-  faceList.push_front(nbRegion);
+
+template <typename TImage>
+auto
+ImageBoundaryFacesCalculator<TImage>::operator()(const TImage * img, RegionType regionToProcess, RadiusType radius)
+  -> FaceListType
+{
+  const auto result = Compute(*img, regionToProcess, radius);
+
+  if (result == Result{})
+  {
+    return FaceListType{};
+  }
+
+  FaceListType faceList = std::move(result.m_BoundaryFaces);
+  faceList.push_front(result.m_NonBoundaryRegion);
   return faceList;
 }
 
+
 template <typename TImage>
-typename CalculateOutputWrapOffsetModifiers<TImage>::OffsetType
-CalculateOutputWrapOffsetModifiers<TImage>::operator()(TImage * input, TImage * output) const
+auto
+CalculateOutputWrapOffsetModifiers<TImage>::operator()(TImage * input, TImage * output) const -> OffsetType
 {
   OffsetType ans;
 
@@ -182,7 +185,6 @@ CalculateOutputWrapOffsetModifiers<TImage>::operator()(TImage * input, TImage * 
   }
   return ans;
 }
-} // end namespace NeighborhoodAlgorithm
-} // end namespace itk
+} // namespace itk::NeighborhoodAlgorithm
 
 #endif

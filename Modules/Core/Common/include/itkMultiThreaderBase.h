@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,12 +35,57 @@
 #include "itkImageRegion.h"
 #include "itkImageIORegion.h"
 #include "itkSingletonMacro.h"
+#include <atomic>
 #include <functional>
 #include <thread>
+#include "itkProgressReporter.h"
 
 
 namespace itk
 {
+
+/** \class MultiThreaderBaseEnums
+ *
+ * \brief enums for MultiThreaderBase
+ *
+ * \ingroup ITKCommon
+ */
+class MultiThreaderBaseEnums
+{
+public:
+  /**
+   * \ingroup ITKCommon
+   * Currently supported types of multi-threader implementations.
+   * Last will change with additional implementations.
+   */
+  enum class Threader : int8_t
+  {
+    Platform = 0,
+    First = Platform,
+    Pool,
+    TBB,
+    Last = TBB,
+    Unknown = -1
+  };
+
+  /**
+   * \ingroup ITKCommon
+   */
+  enum class ThreadExitCode : uint8_t
+  {
+    SUCCESS,
+    ITK_EXCEPTION,
+    ITK_PROCESS_ABORTED_EXCEPTION,
+    STD_EXCEPTION,
+    UNKNOWN
+  };
+};
+// Define how to print enumeration
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const MultiThreaderBaseEnums::Threader value);
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const MultiThreaderBaseEnums::ThreadExitCode value);
+
 /** \class MultiThreaderBase
  * \brief A class for performing multithreaded execution
  *
@@ -61,7 +106,7 @@ class ProcessObject;
 class ITKCommon_EXPORT MultiThreaderBase : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MultiThreaderBase);
+  ITK_DISALLOW_COPY_AND_MOVE(MultiThreaderBase);
 
   /** Standard class type aliases. */
   using Self = MultiThreaderBase;
@@ -73,76 +118,79 @@ public:
   static Pointer
   New();
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MultiThreaderBase, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MultiThreaderBase);
 
   /** Get/Set the number of threads to use. It will be clamped to the range
    * [ 1, m_GlobalMaximumNumberOfThreads ], so the caller of this method should
    * check that the requested number of threads was accepted. */
+  /** @ITKStartGrouping */
   virtual void
   SetMaximumNumberOfThreads(ThreadIdType numberOfThreads);
   itkGetConstMacro(MaximumNumberOfThreads, ThreadIdType);
-
+  /** @ITKEndGrouping */
   /** Get/Set the number of work units to create. It might be clamped to the range
    * [ 1, SomeMaximumNumber ], so the caller of this method should
    * check that the requested number of work units was accepted. */
+  /** @ITKStartGrouping */
   virtual void
   SetNumberOfWorkUnits(ThreadIdType numberOfWorkUnits);
   itkGetConstMacro(NumberOfWorkUnits, ThreadIdType);
+  /** @ITKEndGrouping */
+  virtual void
+  SetUpdateProgress(bool updates);
+  itkGetConstMacro(UpdateProgress, bool);
 
   /** Set/Get the maximum number of threads to use when multithreading.  It
    * will be clamped to the range [ 1, ITK_MAX_THREADS ] because several arrays
    * are already statically allocated using the ITK_MAX_THREADS number.
    * Therefore the caller of this method should check that the requested number
    * of threads was accepted. */
+  /** @ITKStartGrouping */
   static void
   SetGlobalMaximumNumberOfThreads(ThreadIdType val);
   static ThreadIdType
   GetGlobalMaximumNumberOfThreads();
-
+  /** @ITKEndGrouping */
   /** Set/Get whether to use the to use the thread pool
    * implementation or the spawning implementation of
    * starting threads.
    *
    * Deprecated: use Get/Set GlobalDefaultThreader. */
-  itkLegacyMacro(static void SetGlobalDefaultUseThreadPool(const bool GlobalDefaultUseThreadPool));
-  itkLegacyMacro(static bool GetGlobalDefaultUseThreadPool());
-
-  /** Currently supported types of multi-threader implementations.
-   * Last will change with additional implementations. */
-  enum ThreaderType
-  {
-    Platform = 0,
-    First = Platform,
-    Pool,
-    TBB,
-    Last = TBB,
-    Unknown = -1
-  };
+  /** @ITKStartGrouping */
+  itkLegacyMacro(static void SetGlobalDefaultUseThreadPool(const bool GlobalDefaultUseThreadPool);)
+  itkLegacyMacro(static bool GetGlobalDefaultUseThreadPool();)
+  /** @ITKEndGrouping */
+  using ThreaderEnum = MultiThreaderBaseEnums::Threader;
+#if !defined(ITK_LEGACY_REMOVE)
+  using ThreaderType = ThreaderEnum;
+  static constexpr ThreaderEnum Platform = ThreaderEnum::Platform;
+  static constexpr ThreaderEnum First = ThreaderEnum::First;
+  static constexpr ThreaderEnum Pool = ThreaderEnum::Pool;
+  static constexpr ThreaderEnum TBB = ThreaderEnum::TBB;
+  static constexpr ThreaderEnum Last = ThreaderEnum::Last;
+  static constexpr ThreaderEnum Unknown = ThreaderEnum::Unknown;
+#endif
 
   /** Convert a threader name into its enum type. */
-  static ThreaderType
+  static ThreaderEnum
   ThreaderTypeFromString(std::string threaderString);
 
   /** Convert a threader enum type into a string for displaying or logging. */
   static std::string
-  ThreaderTypeToString(ThreaderType threader)
+  ThreaderTypeToString(ThreaderEnum threader)
   {
     switch (threader)
     {
-      case ThreaderType::Platform:
+      case ThreaderEnum::Platform:
         return "Platform";
-        break;
-      case ThreaderType::Pool:
+      case ThreaderEnum::Pool:
         return "Pool";
-        break;
-      case ThreaderType::TBB:
+      case ThreaderEnum::TBB:
         return "TBB";
-        break;
-      case ThreaderType::Unknown:
+      case ThreaderEnum::Unknown:
       default:
         return "Unknown";
-        break;
     }
   }
 
@@ -157,30 +205,36 @@ public:
    *
    * If the SetGlobalDefaultThreaderType API is ever used by the developer,
    * the developer's choice is respected over the environment variables. */
+  /** @ITKStartGrouping */
   static void
-  SetGlobalDefaultThreader(ThreaderType threaderType);
-  static ThreaderType
+  SetGlobalDefaultThreader(ThreaderEnum threaderType);
+  static ThreaderEnum
   GetGlobalDefaultThreader();
-
+  /** @ITKEndGrouping */
   /** Set/Get the value which is used to initialize the NumberOfThreads in the
    * constructor.  It will be clamped to the range [1, m_GlobalMaximumNumberOfThreads ].
    * Therefore the caller of this method should check that the requested number
    * of threads was accepted. */
+  /** @ITKStartGrouping */
   static void
   SetGlobalDefaultNumberOfThreads(ThreadIdType val);
   static ThreadIdType
   GetGlobalDefaultNumberOfThreads();
-
+  /** @ITKEndGrouping */
 #if !defined(ITK_LEGACY_REMOVE)
   /** Get/Set the number of threads to use.
    * DEPRECATED! Use WorkUnits and MaximumNumberOfThreads instead. */
+  /** @ITKStartGrouping */
   itkLegacyMacro(virtual void SetNumberOfThreads(ThreadIdType numberOfThreads))
   {
     this->SetMaximumNumberOfThreads(numberOfThreads);
     this->SetNumberOfWorkUnits(this->GetMaximumNumberOfThreads()); // Might be clamped
   }
-  itkLegacyMacro(virtual ThreadIdType GetNumberOfThreads()) { return this->GetNumberOfWorkUnits(); }
-
+  itkLegacyMacro(virtual ThreadIdType GetNumberOfThreads())
+  {
+    return this->GetNumberOfWorkUnits();
+  }
+  /** @ITKEndGrouping */
   /** This is the structure that is passed to the thread that is
    * created from the SingleMethodExecute. It is passed in as a void *,
    * and it is up to the method to cast correctly and extract the information.
@@ -189,21 +243,19 @@ public:
    * (void *)arg passed into the SetSingleMethod.
    *
    * DEPRECATED! Use WorkUnitInfo instead. */
+  /** @ITKStartGrouping */
   // clang-format off
 ITK_GCC_PRAGMA_DIAG_PUSH()
 ITK_GCC_PRAGMA_DIAG(ignored "-Wattributes")
 INTEL_PRAGMA_WARN_PUSH
 INTEL_SUPPRESS_warning_1292
-CLANG_PRAGMA_PUSH
-CLANG_SUPPRESS_Wc__14_extensions
   // clang-format on
 #  ifdef ITK_LEGACY_SILENT
-    struct ThreadInfoStruct
+  struct ThreadInfoStruct
 #  else
-    struct [[deprecated("Use WorkUnitInfo, ThreadInfoStruct is deprecated since ITK 5.0")]] ThreadInfoStruct
+  struct [[deprecated("Use WorkUnitInfo, ThreadInfoStruct is deprecated since ITK 5.0")]] ThreadInfoStruct
 #  endif
-      // clang-format off
-CLANG_PRAGMA_POP
+    // clang-format off
 INTEL_PRAGMA_WARN_POP
   // clang-format on
   {
@@ -223,6 +275,7 @@ INTEL_PRAGMA_WARN_POP
   // clang-format off
 ITK_GCC_PRAGMA_DIAG_POP()
   // clang-format on
+  /** @ITKEndGrouping */
 #endif // ITK_LEGACY_REMOVE
 
   /** This is the structure that is passed to the thread that is
@@ -237,14 +290,17 @@ ITK_GCC_PRAGMA_DIAG_POP()
     ThreadIdType       NumberOfWorkUnits;
     void *             UserData;
     ThreadFunctionType ThreadFunction;
-    enum
-    {
-      SUCCESS,
-      ITK_EXCEPTION,
-      ITK_PROCESS_ABORTED_EXCEPTION,
-      STD_EXCEPTION,
-      UNKNOWN
-    } ThreadExitCode;
+    using ThreadExitCodeEnum = MultiThreaderBaseEnums::ThreadExitCode;
+    ThreadExitCodeEnum ThreadExitCode;
+#if !defined(ITK_LEGACY_REMOVE)
+    using ThreadExitCodeType = ThreadExitCodeEnum;
+    static constexpr ThreadExitCodeEnum SUCCESS = ThreadExitCodeEnum::SUCCESS;
+    static constexpr ThreadExitCodeEnum ITK_EXCEPTION = ThreadExitCodeEnum::ITK_EXCEPTION;
+    static constexpr ThreadExitCodeEnum ITK_PROCESS_ABORTED_EXCEPTION =
+      ThreadExitCodeEnum::ITK_PROCESS_ABORTED_EXCEPTION;
+    static constexpr ThreadExitCodeEnum STD_EXCEPTION = ThreadExitCodeEnum::STD_EXCEPTION;
+    static constexpr ThreadExitCodeEnum UNKNOWN = ThreadExitCodeEnum::UNKNOWN;
+#endif
   };
 
   /** Execute the SingleMethod (as define by SetSingleMethod) using
@@ -261,8 +317,17 @@ ITK_GCC_PRAGMA_DIAG_POP()
   virtual void
   SetSingleMethod(ThreadFunctionType, void * data) = 0;
 
+  /** Set the method and the user data, by SetSingleMethod, and executes the method, by SingleMethodExecute. */
+  void
+  SetSingleMethodAndExecute(ThreadFunctionType func, void * data);
+
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  // `TemplatedThreadingFunctorType` was previously used to declare the `funcP` parameter of `ParallelizeImageRegion`
+  // and `ParallelizeImageRegionRestrictDirection` template member functions.
   template <unsigned int VDimension>
-  using TemplatedThreadingFunctorType = std::function<void(const ImageRegion<VDimension> &)>;
+  using TemplatedThreadingFunctorType [[deprecated]] = std::function<void(const ImageRegion<VDimension> &)>;
+#endif
+
   using ThreadingFunctorType = std::function<void(const IndexValueType index[], const SizeValueType size[])>;
   using ArrayThreadingFunctorType = std::function<void(SizeValueType)>;
 
@@ -277,20 +342,20 @@ ITK_GCC_PRAGMA_DIAG_POP()
                    ArrayThreadingFunctorType aFunc,
                    ProcessObject *           filter);
 
-  /** Break up region into smaller chunks, and call the function with chunks as parameters.
+  /** Break up region into smaller chunks, and call the user-specified function or function object `funcP` for each
+   * chunk, having the region of the chunk as argument. The type of such a chuck region is `ImageRegion<VDimension>`.
+   * Each such `funcP(region)` call must be thread-safe.
    * If filter argument is not nullptr, this function will update its progress
    * as each work unit is completed. Delegates work to non-templated version. */
-  template <unsigned int VDimension>
+  template <unsigned int VDimension, typename TFunction>
   ITK_TEMPLATE_EXPORT void
-  ParallelizeImageRegion(const ImageRegion<VDimension> &           requestedRegion,
-                         TemplatedThreadingFunctorType<VDimension> funcP,
-                         ProcessObject *                           filter)
+  ParallelizeImageRegion(const ImageRegion<VDimension> & requestedRegion, TFunction funcP, ProcessObject * filter)
   {
     this->ParallelizeImageRegion(
       VDimension,
       requestedRegion.GetIndex().m_InternalArray,
       requestedRegion.GetSize().m_InternalArray,
-      [funcP](const IndexValueType index[], const SizeValueType size[]) {
+      [&funcP](const IndexValueType index[], const SizeValueType size[]) {
         ImageRegion<VDimension> region;
         for (unsigned int d = 0; d < VDimension; ++d)
         {
@@ -305,53 +370,51 @@ ITK_GCC_PRAGMA_DIAG_POP()
   /** Similar to ParallelizeImageRegion, but do not split the region along one
    * of the directions. If VDimension is 1, restrictedDirection is ignored
    * and no parallelization occurs. */
-  template <unsigned int VDimension>
+  template <unsigned int VDimension, typename TFunction>
   ITK_TEMPLATE_EXPORT void
-  ParallelizeImageRegionRestrictDirection(unsigned int                              restrictedDirection,
-                                          const ImageRegion<VDimension> &           requestedRegion,
-                                          TemplatedThreadingFunctorType<VDimension> funcP,
-                                          ProcessObject *                           filter)
+  ParallelizeImageRegionRestrictDirection(unsigned int                    restrictedDirection,
+                                          const ImageRegion<VDimension> & requestedRegion,
+                                          TFunction                       funcP,
+                                          ProcessObject *                 filter)
   {
-    if (VDimension <= 1) // Cannot split, no parallelization
+    if constexpr (VDimension <= 1) // Cannot split, no parallelization
     {
-      MultiThreaderBase::HandleFilterProgress(filter, 0.0f);
+
+      const ProgressReporter progress(filter, 0, requestedRegion.GetNumberOfPixels());
       funcP(requestedRegion);
-      MultiThreaderBase::HandleFilterProgress(filter, 1.0f);
     }
     else // Can split, parallelize!
     {
-      constexpr unsigned int SplitDimension = (VDimension - 1) ? VDimension - 1 : VDimension;
-      using SplitRegionType = ImageRegion<SplitDimension>;
+      constexpr unsigned int SplitDimension = VDimension - 1;
 
-      SplitRegionType splitRegion;
+      Index<SplitDimension> splitIndex{};
+      Size<SplitDimension>  splitSize{};
       for (unsigned int splitDimension = 0, dimension = 0; dimension < VDimension; ++dimension)
       {
-        if (dimension == restrictedDirection)
+        if (dimension != restrictedDirection)
         {
-          continue;
+          splitIndex[splitDimension] = requestedRegion.GetIndex(dimension);
+          splitSize[splitDimension] = requestedRegion.GetSize(dimension);
+          ++splitDimension;
         }
-        splitRegion.SetIndex(splitDimension, requestedRegion.GetIndex(dimension));
-        splitRegion.SetSize(splitDimension, requestedRegion.GetSize(dimension));
-        ++splitDimension;
       }
 
       this->ParallelizeImageRegion(
         SplitDimension,
-        splitRegion.GetIndex().m_InternalArray,
-        splitRegion.GetSize().m_InternalArray,
-        [&](const IndexValueType index[], const SizeValueType size[]) {
+        splitIndex.m_InternalArray,
+        splitSize.m_InternalArray,
+        [restrictedDirection, &requestedRegion, &funcP](const IndexValueType index[], const SizeValueType size[]) {
           ImageRegion<VDimension> restrictedRequestedRegion;
           restrictedRequestedRegion.SetIndex(restrictedDirection, requestedRegion.GetIndex(restrictedDirection));
           restrictedRequestedRegion.SetSize(restrictedDirection, requestedRegion.GetSize(restrictedDirection));
           for (unsigned int splitDimension = 0, dimension = 0; dimension < VDimension; ++dimension)
           {
-            if (dimension == restrictedDirection)
+            if (dimension != restrictedDirection)
             {
-              continue;
+              restrictedRequestedRegion.SetIndex(dimension, index[splitDimension]);
+              restrictedRequestedRegion.SetSize(dimension, size[splitDimension]);
+              ++splitDimension;
             }
-            restrictedRequestedRegion.SetIndex(dimension, index[splitDimension]);
-            restrictedRequestedRegion.SetSize(dimension, size[splitDimension]);
-            ++splitDimension;
           }
           funcP(restrictedRequestedRegion);
         },
@@ -368,11 +431,6 @@ ITK_GCC_PRAGMA_DIAG_POP()
                          ThreadingFunctorType funcP,
                          ProcessObject *      filter);
 
-  /** Updates progress if progress is non-negative and checks for abort.
-   * If "abort generate data" is set, throws the ProcessAborted exception. */
-  static void
-  HandleFilterProgress(ProcessObject * filter, float progress = -1.0f);
-
 protected:
   MultiThreaderBase();
   ~MultiThreaderBase() override;
@@ -381,12 +439,10 @@ protected:
 
   struct ArrayCallback
   {
-    ArrayThreadingFunctorType  functor;
-    const SizeValueType        firstIndex;
-    const SizeValueType        lastIndexPlus1;
-    ProcessObject *            filter;
-    std::thread::id            callingThread;
-    std::atomic<SizeValueType> progress;
+    ArrayThreadingFunctorType functor;
+    const SizeValueType       firstIndex;
+    const SizeValueType       lastIndexPlus1;
+    ProcessObject *           filter;
   };
 
   static ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
@@ -394,21 +450,18 @@ protected:
 
   struct RegionAndCallback
   {
-    ThreadingFunctorType       functor;
-    unsigned int               dimension;
-    const IndexValueType *     index;
-    const SizeValueType *      size;
-    ProcessObject *            filter;
-    std::thread::id            callingThread;
-    SizeValueType              pixelCount;
-    std::atomic<SizeValueType> pixelProgress;
+    ThreadingFunctorType   functor;
+    unsigned int           dimension;
+    const IndexValueType * index;
+    const SizeValueType *  size;
+    ProcessObject *        filter;
   };
 
   static ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
   ParallelizeImageRegionHelper(void * arg);
 
   /** The number of work units to create. */
-  ThreadIdType m_NumberOfWorkUnits;
+  ThreadIdType m_NumberOfWorkUnits{};
 
   /** The number of threads to use.
    *  The m_MaximumNumberOfThreads must always be less than or equal to
@@ -418,7 +471,7 @@ protected:
    *  to the current m_GlobalMaximumNumberOfThreads in the
    *  SingleMethodExecute() method.
    */
-  ThreadIdType m_MaximumNumberOfThreads;
+  ThreadIdType m_MaximumNumberOfThreads{};
 
   /** Static function used as a "proxy callback" by multi-threaders.  The
    * threading library will call this routine for each thread, which
@@ -430,14 +483,21 @@ protected:
   SingleMethodProxy(void * arg);
 
   /** The method to invoke. */
-  ThreadFunctionType m_SingleMethod;
+  ThreadFunctionType m_SingleMethod{ nullptr };
 
   /** The data to be passed as argument. */
-  void * m_SingleData;
+  void * m_SingleData{ nullptr };
 
 private:
+  static void
+  SetGlobalDefaultThreaderPrivate(ThreaderEnum threaderType);
+  static ThreaderEnum
+  GetGlobalDefaultThreaderPrivate();
+
   /** Only used to synchronize the global variable across static libraries.*/
   itkGetGlobalDeclarationMacro(MultiThreaderBaseGlobals, PimplGlobals);
+
+  std::atomic<bool> m_UpdateProgress{ true };
 
   static MultiThreaderBaseGlobals * m_PimplGlobals;
   /** Friends of Multithreader.
@@ -450,8 +510,7 @@ private:
   GetGlobalDefaultNumberOfThreadsByPlatform();
 };
 
-ITKCommon_EXPORT std::ostream &
-                 operator<<(std::ostream & os, const MultiThreaderBase::ThreaderType & threader);
 
-} // end namespace itk
+} // namespace itk
+
 #endif

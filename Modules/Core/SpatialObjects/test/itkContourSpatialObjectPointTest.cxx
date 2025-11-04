@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,8 +29,10 @@ itkContourSpatialObjectPointTest(int, char *[])
 
   ContourSpatialObjectPoint2DType contourSpatialObjectPoint2D;
 
-  constexpr double                           pickedPointX = 4.35;
-  constexpr double                           pickedPointY = 7.56;
+  contourSpatialObjectPoint2D.Print(std::cout);
+
+  constexpr double                           pickedPointX{ 4.35 };
+  constexpr double                           pickedPointY{ 7.56 };
   ContourSpatialObjectPoint2DType::PointType pickedPoint2D;
   pickedPoint2D[0] = pickedPointX;
   pickedPoint2D[1] = pickedPointY;
@@ -38,8 +40,8 @@ itkContourSpatialObjectPointTest(int, char *[])
   contourSpatialObjectPoint2D.SetPickedPointInObjectSpace(pickedPoint2D);
   ITK_TEST_SET_GET_VALUE(pickedPoint2D, contourSpatialObjectPoint2D.GetPickedPointInObjectSpace());
 
-  constexpr double                                     normalX = 1.0;
-  constexpr double                                     normalY = 1.0;
+  constexpr double                                     normalX{ 1.0 };
+  constexpr double                                     normalY{ 1.0 };
   ContourSpatialObjectPoint2DType::CovariantVectorType normal2D;
   normal2D[0] = normalX;
   normal2D[1] = normalY;
@@ -51,8 +53,8 @@ itkContourSpatialObjectPointTest(int, char *[])
 
   ContourSpatialObjectPoint2DType contourSpatialObjectPoint2DAlt;
 
-  constexpr double                           pickedPointXAlt = 25.89;
-  constexpr double                           pickedPointYAlt = 57.26;
+  constexpr double                           pickedPointXAlt{ 25.89 };
+  constexpr double                           pickedPointYAlt{ 57.26 };
   ContourSpatialObjectPoint2DType::PointType pickedPoint2DAlt;
   pickedPoint2DAlt[0] = pickedPointXAlt;
   pickedPoint2DAlt[1] = pickedPointYAlt;
@@ -60,8 +62,8 @@ itkContourSpatialObjectPointTest(int, char *[])
   contourSpatialObjectPoint2DAlt.SetPickedPointInObjectSpace(pickedPoint2DAlt);
   ITK_TEST_SET_GET_VALUE(pickedPoint2DAlt, contourSpatialObjectPoint2DAlt.GetPickedPointInObjectSpace());
 
-  constexpr double                                     normalXAlt = 7.28;
-  constexpr double                                     normalYAlt = 14.03;
+  constexpr double                                     normalXAlt{ 7.28 };
+  constexpr double                                     normalYAlt{ 14.03 };
   ContourSpatialObjectPoint2DType::CovariantVectorType normal2DAlt;
   normal2DAlt[0] = normalXAlt;
   normal2DAlt[1] = normalYAlt;
@@ -82,7 +84,7 @@ itkContourSpatialObjectPointTest(int, char *[])
 
   ContourSpatialObjectPoint3DType contourSpatialObjectPoint3D;
 
-  constexpr double                           pickedPointZ = 23.78;
+  constexpr double                           pickedPointZ{ 23.78 };
   ContourSpatialObjectPoint3DType::PointType pickedPoint3D;
   pickedPoint3D[0] = pickedPointX;
   pickedPoint3D[1] = pickedPointY;
@@ -91,7 +93,7 @@ itkContourSpatialObjectPointTest(int, char *[])
   contourSpatialObjectPoint3D.SetPickedPointInObjectSpace(pickedPoint3D);
   ITK_TEST_SET_GET_VALUE(pickedPoint3D, contourSpatialObjectPoint3D.GetPickedPointInObjectSpace());
 
-  constexpr double                                     normalZ = 1.0;
+  constexpr double                                     normalZ{ 1.0 };
   ContourSpatialObjectPoint3DType::CovariantVectorType normal3D;
   normal3D[0] = normalX;
   normal3D[1] = normalY;
@@ -104,7 +106,7 @@ itkContourSpatialObjectPointTest(int, char *[])
 
   ContourSpatialObjectPoint3DType contourSpatialObjectPoint3DAlt;
 
-  constexpr double                           pickedPointZAlt = 19.6;
+  constexpr double                           pickedPointZAlt{ 19.6 };
   ContourSpatialObjectPoint3DType::PointType pickedPoint3DAlt;
   pickedPoint3DAlt[0] = pickedPointXAlt;
   pickedPoint3DAlt[1] = pickedPointYAlt;
@@ -113,7 +115,7 @@ itkContourSpatialObjectPointTest(int, char *[])
   contourSpatialObjectPoint3DAlt.SetPickedPointInObjectSpace(pickedPoint3DAlt);
   ITK_TEST_SET_GET_VALUE(pickedPoint3DAlt, contourSpatialObjectPoint3DAlt.GetPickedPointInObjectSpace());
 
-  constexpr double                                     normalZAlt = 1.4;
+  constexpr double                                     normalZAlt{ 1.4 };
   ContourSpatialObjectPoint3DType::CovariantVectorType normal3DAlt;
   normal3DAlt[0] = normalXAlt;
   normal3DAlt[1] = normalYAlt;
@@ -128,13 +130,61 @@ itkContourSpatialObjectPointTest(int, char *[])
   ITK_TEST_SET_GET_VALUE(pickedPoint3D, contourSpatialObjectPoint3DAlt.GetPickedPointInObjectSpace());
   ITK_TEST_SET_GET_VALUE(normal3D, contourSpatialObjectPoint3DAlt.GetNormalInObjectSpace());
 
+  // Test Copy and Assignment for ContourSpatialObjectPoint3DType
+  {
+    ContourSpatialObjectPoint3DType pOriginal;
+
+    // itk::SpatialObjectPoint
+    pOriginal.SetId(250);
+    pOriginal.SetColor(0.5, 0.4, 0.3, 0.2);
+    pOriginal.SetPositionInObjectSpace(42, 41, 43);
+
+    // itk::ContourSpatialObjectPoint
+    auto normal = itk::MakeFilled<ContourSpatialObjectPoint3DType::CovariantVectorType>(276);
+    pOriginal.SetNormalInObjectSpace(normal);
+    auto picked = itk::MakeFilled<ContourSpatialObjectPoint3DType::PointType>(277);
+    pOriginal.SetPickedPointInObjectSpace(picked);
+
+    // Copy
+    const ContourSpatialObjectPoint3DType pCopy(pOriginal);
+    // Assign
+    const ContourSpatialObjectPoint3DType pAssign = pOriginal;
+
+    std::vector<ContourSpatialObjectPoint3DType> pointVector;
+    pointVector.push_back(pCopy);
+    pointVector.push_back(pAssign);
+
+    for (const auto & pv : pointVector)
+    {
+      // itk::SpatialObjectPoint
+      ITK_TEST_EXPECT_EQUAL(pOriginal.GetId(), pv.GetId());
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetRed(), pv.GetRed()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetGreen(), pv.GetGreen()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetBlue(), pv.GetBlue()));
+      ITK_TEST_EXPECT_TRUE(itk::Math::AlmostEquals(pOriginal.GetAlpha(), pv.GetAlpha()));
+      for (size_t j = 0; j < 3; ++j)
+      {
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetPositionInObjectSpace()[j], pv.GetPositionInObjectSpace()[j]));
+      }
+      // itk::ContourSpatialObjectPoint
+      for (size_t j = 0; j < 3; ++j)
+      {
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetNormalInObjectSpace()[j], pv.GetNormalInObjectSpace()[j]));
+        ITK_TEST_EXPECT_TRUE(
+          itk::Math::AlmostEquals(pOriginal.GetPickedPointInObjectSpace()[j], pv.GetPickedPointInObjectSpace()[j]));
+      }
+    }
+  }
+
   // Test for 4D
   //
   using ContourSpatialObjectPoint4DType = itk::ContourSpatialObjectPoint<4>;
 
   ContourSpatialObjectPoint4DType contourSpatialObjectPoint4D;
 
-  constexpr double                           pickedPointW = 4.63;
+  constexpr double                           pickedPointW{ 4.63 };
   ContourSpatialObjectPoint4DType::PointType pickedPoint4D;
   pickedPoint4D[0] = pickedPointX;
   pickedPoint4D[1] = pickedPointY;
@@ -144,7 +194,7 @@ itkContourSpatialObjectPointTest(int, char *[])
   contourSpatialObjectPoint4D.SetPickedPointInObjectSpace(pickedPoint4D);
   ITK_TEST_SET_GET_VALUE(pickedPoint4D, contourSpatialObjectPoint4D.GetPickedPointInObjectSpace());
 
-  constexpr double                                     normalW = 3.1;
+  constexpr double                                     normalW{ 3.1 };
   ContourSpatialObjectPoint4DType::CovariantVectorType normal4D;
   normal4D[0] = normalX;
   normal4D[1] = normalY;
@@ -158,7 +208,7 @@ itkContourSpatialObjectPointTest(int, char *[])
 
   ContourSpatialObjectPoint4DType contourSpatialObjectPoint4DAlt;
 
-  constexpr double                           pickedPointWAlt = 8.71;
+  constexpr double                           pickedPointWAlt{ 8.71 };
   ContourSpatialObjectPoint4DType::PointType pickedPoint4DAlt;
   pickedPoint4DAlt[0] = pickedPointXAlt;
   pickedPoint4DAlt[1] = pickedPointYAlt;
@@ -168,7 +218,7 @@ itkContourSpatialObjectPointTest(int, char *[])
   contourSpatialObjectPoint4DAlt.SetPickedPointInObjectSpace(pickedPoint4DAlt);
   ITK_TEST_SET_GET_VALUE(pickedPoint4DAlt, contourSpatialObjectPoint4DAlt.GetPickedPointInObjectSpace());
 
-  constexpr double                                     normalWAlt = 4.23;
+  constexpr double                                     normalWAlt{ 4.23 };
   ContourSpatialObjectPoint4DType::CovariantVectorType normal4DAlt;
   normal4DAlt[0] = normalXAlt;
   normal4DAlt[1] = normalYAlt;
@@ -183,6 +233,7 @@ itkContourSpatialObjectPointTest(int, char *[])
 
   ITK_TEST_SET_GET_VALUE(pickedPoint4D, contourSpatialObjectPoint4DAlt.GetPickedPointInObjectSpace());
   ITK_TEST_SET_GET_VALUE(normal4D, contourSpatialObjectPoint4DAlt.GetNormalInObjectSpace());
+
 
   std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;

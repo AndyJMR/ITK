@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,56 +21,42 @@ namespace itk
 {
 /** Define how to print enumerations */
 std::ostream &
-operator<<(std::ostream & out, const RGBColormapFilterEnumType value)
+operator<<(std::ostream & out, const ScalarToRGBColormapImageFilterEnums::RGBColormapFilter value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case RGBColormapFilterEnumType::Red:
-      s = "RGBColormapFilterEnumType::Red";
-      break;
-    case RGBColormapFilterEnumType::Green:
-      s = "RGBColormapFilterEnumType::Green";
-      break;
-    case RGBColormapFilterEnumType::Blue:
-      s = "RGBColormapFilterEnumType::Blue";
-      break;
-    case RGBColormapFilterEnumType::Grey:
-      s = "RGBColormapFilterEnumType::Grey";
-      break;
-    case RGBColormapFilterEnumType::Hot:
-      s = "RGBColormapFilterEnumType::Hot";
-      break;
-    case RGBColormapFilterEnumType::Cool:
-      s = "RGBColormapFilterEnumType::Cool";
-      break;
-    case RGBColormapFilterEnumType::Spring:
-      s = "RGBColormapFilterEnumType";
-      break;
-    case RGBColormapFilterEnumType::Summer:
-      s = "RGBColormapFilterEnumType::Summer";
-      break;
-    case RGBColormapFilterEnumType::Autumn:
-      s = "RGBColormapFilterEnumType::Autumn";
-      break;
-    case RGBColormapFilterEnumType::Winter:
-      s = "RGBColormapFilterEnumType::Winter";
-      break;
-    case RGBColormapFilterEnumType::Copper:
-      s = "RGBColormapFilterEnumType::Copper";
-      break;
-    case RGBColormapFilterEnumType::Jet:
-      s = "RGBColormapFilterEnumType::Jet";
-      break;
-    case RGBColormapFilterEnumType::HSV:
-      s = "RGBColormapFilterEnumType::HSV";
-      break;
-    case RGBColormapFilterEnumType::OverUnder:
-      s = "RGBColormapFilterEnumType::OverUnder";
-      break;
-    default:
-      s = "INVALID VALUE FOR RGBColormapFilterEnumType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Red:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Red";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Green:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Green";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Blue:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Blue";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Grey:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Grey";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Hot:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Hot";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Cool:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Cool";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Spring:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Summer:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Summer";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Autumn:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Autumn";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Winter:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Winter";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Copper:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Copper";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Jet:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::Jet";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::HSV:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::HSV";
+      case ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::OverUnder:
+        return "ScalarToRGBColormapImageFilterEnums::RGBColormapFilter::OverUnder";
+      default:
+        return "INVALID VALUE FOR ScalarToRGBColormapImageFilterEnums::RGBColormapFilter";
+    }
+  }();
 }
 } // namespace itk

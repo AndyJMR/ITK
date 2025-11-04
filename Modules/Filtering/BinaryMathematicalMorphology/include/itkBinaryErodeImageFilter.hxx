@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,6 @@
 #include "itkConstantBoundaryCondition.h"
 #include "itkOffset.h"
 #include "itkProgressReporter.h"
-#include "itkBinaryErodeImageFilter.h"
 #include "itkMath.h"
 
 namespace itk
@@ -42,20 +41,16 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 {
   this->AllocateOutputs();
 
-  unsigned int i, j;
-
   // Retrieve input and output pointers
-  typename OutputImageType::Pointer     output = this->GetOutput();
-  typename InputImageType::ConstPointer input = this->GetInput();
+  const typename OutputImageType::Pointer     output = this->GetOutput();
+  const typename InputImageType::ConstPointer input = this->GetInput();
 
   // Get values from superclass
-  InputPixelType foregroundValue = this->GetForegroundValue();
-  InputPixelType backgroundValue = this->GetBackgroundValue();
-  KernelType     kernel = this->GetKernel();
-  InputSizeType  radius;
-  radius.Fill(1);
-  typename TInputImage::RegionType  inputRegion = input->GetBufferedRegion();
-  typename TOutputImage::RegionType outputRegion = output->GetBufferedRegion();
+  const InputPixelType                    foregroundValue = this->GetForegroundValue();
+  const InputPixelType                    backgroundValue = this->GetBackgroundValue();
+  const KernelType                        kernel = this->GetKernel();
+  auto                                    radius = InputSizeType::Filled(1);
+  const typename TOutputImage::RegionType outputRegion = output->GetBufferedRegion();
 
   // compute the size of the temp image. It is needed to create the progress
   // reporter.
@@ -66,7 +61,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   typename TInputImage::RegionType paddedInputRegion = input->GetBufferedRegion();
   paddedInputRegion.PadByRadius(radius); // to support boundary values
   InputSizeType padBy = radius;
-  for (i = 0; i < KernelDimension; ++i)
+  for (unsigned int i = 0; i < KernelDimension; ++i)
   {
     padBy[i] = (padBy[i] > kernel.GetRadius(i) ? padBy[i] : kernel.GetRadius(i));
   }
@@ -101,7 +96,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   // The temp image size is equal to the output requested region for thread
   // padded by max( connectivity neighborhood radius, SE kernel radius ).
   using TempImageType = itk::Image<unsigned char, TInputImage::ImageDimension>;
-  typename TempImageType::Pointer tmpImage = TempImageType::New();
+  auto tmpImage = TempImageType::New();
 
   // Define regions of temp image
   tmpImage->SetRegions(tmpRequestedRegion);
@@ -109,7 +104,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   // Allocation.
   // Pay attention to the fact that here, the output is still not
   // allocated (so no extra memory needed for tmp image, if you
-  // consider that you reserve som memory space for output)
+  // consider that you reserve some memory space for output)
   tmpImage->Allocate();
 
   // First Stage
@@ -119,10 +114,10 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   //     one means pixel on but not treated
   //     two means border pixel
   //     three means inner pixel
-  constexpr unsigned char backgroundTag = 0;
-  constexpr unsigned char onTag = 1;
-  constexpr unsigned char borderTag = 2;
-  constexpr unsigned char innerTag = 3;
+  constexpr unsigned char backgroundTag{ 0 };
+  constexpr unsigned char onTag{ 1 };
+  constexpr unsigned char borderTag{ 2 };
+  constexpr unsigned char innerTag{ 3 };
 
   if (!this->m_BoundaryToForeground)
   {
@@ -141,7 +136,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 
   for (iRegIt.GoToBegin(), tmpRegIt.GoToBegin(); !tmpRegIt.IsAtEnd(); ++iRegIt, ++tmpRegIt)
   {
-    OutputPixelType pxl = iRegIt.Get();
+    const OutputPixelType pxl = iRegIt.Get();
     if (Math::NotExactlyEquals(pxl, foregroundValue))
     {
       tmpRegIt.Set(onTag);
@@ -173,8 +168,8 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   cbc.SetConstant(backgroundTag);
   oNeighbIt.OverrideBoundaryCondition(&cbc);
 
-  unsigned int neighborhoodSize = oNeighbIt.Size();
-  unsigned int centerPixelCode = neighborhoodSize / 2;
+  const unsigned int neighborhoodSize = oNeighbIt.Size();
+  const unsigned int centerPixelCode = neighborhoodSize / 2;
 
   std::queue<IndexType> propagQueue;
 
@@ -197,7 +192,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 
   for (tmpRegIndexIt.GoToBegin(), oNeighbIt.GoToBegin(); !tmpRegIndexIt.IsAtEnd(); ++tmpRegIndexIt, ++oNeighbIt)
   {
-    unsigned char tmpValue = tmpRegIndexIt.Get();
+    const unsigned char tmpValue = tmpRegIndexIt.Get();
 
     // Test current pixel: it is active ( on ) or not?
     if (tmpValue == onTag)
@@ -209,7 +204,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
       // Test current pixel: it is a border pixel or an inner pixel?
       bool bIsOnContour = false;
 
-      for (i = 0; i < neighborhoodSize; ++i)
+      for (unsigned int i = 0; i < neighborhoodSize; ++i)
       {
         // If at least one neighbour pixel is off the center pixel
         // belongs to contour
@@ -238,7 +233,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
         NeighborIndexContainer &                        idxDifferenceSet = this->GetDifferenceSet(centerPixelCode);
         for (itIdx = idxDifferenceSet.begin(); itIdx != idxDifferenceSet.end(); ++itIdx)
         {
-          IndexType idx = tmpRegIndexIt.GetIndex() + *itIdx;
+          const IndexType idx = tmpRegIndexIt.GetIndex() + *itIdx;
           if (outputRegion.IsInside(idx))
           {
             output->SetPixel(idx, backgroundValue);
@@ -252,12 +247,12 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
         while (!propagQueue.empty())
         {
           // Extract pixel index from queue
-          IndexType currentIndex = propagQueue.front();
+          const IndexType currentIndex = propagQueue.front();
           propagQueue.pop();
 
           nit += currentIndex - nit.GetIndex();
 
-          for (i = 0; i < neighborhoodSize; ++i)
+          for (unsigned int i = 0; i < neighborhoodSize; ++i)
           {
             // If pixel has not been already treated and it is a pixel
             // on, test if it is an inner pixel or a border pixel
@@ -277,7 +272,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 
               bool bIsOnBorder = false;
 
-              for (j = 0; j < neighborhoodSize; ++j)
+              for (unsigned int j = 0; j < neighborhoodSize; ++j)
               {
                 // If at least one neighbour pixel is off the center
                 // pixel belongs to border
@@ -292,7 +287,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
               {
                 // neighbour pixel is a border pixel
                 // mark it
-                bool status;
+                bool status = false;
                 nit.SetPixel(i, borderTag, status);
 
                 // check whether we could set the pixel.  can only set
@@ -303,11 +298,9 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
                   propagQueue.push(neighbIndex);
 
                   // paint the structuring element
-                  NeighborIndexContainer &                              indexDifferenceSet = this->GetDifferenceSet(i);
-                  const typename NeighborIndexContainer::const_iterator staticEndIndex = indexDifferenceSet.end();
-                  for (typename NeighborIndexContainer::const_iterator itIndex = indexDifferenceSet.begin();
-                       itIndex != staticEndIndex;
-                       ++itIndex)
+                  NeighborIndexContainer & indexDifferenceSet = this->GetDifferenceSet(i);
+                  const auto               staticEndIndex = indexDifferenceSet.end();
+                  for (auto itIndex = indexDifferenceSet.begin(); itIndex != staticEndIndex; ++itIndex)
                   {
                     const IndexType idx(neighbIndex + *itIndex);
                     if (outputRegion.IsInside(idx))
@@ -320,15 +313,15 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
               else
               {
                 // neighbour pixel is an inner pixel
-                bool status;
+                bool status = false;
                 nit.SetPixel(i, innerTag, status);
               }
 
               progress.CompletedPixel();
             } // if( nit.GetPixel( i ) == onTag )
-          }   // for (i = 0; i < neighborhoodSize; ++i)
-        }     // while ( !propagQueue.empty() )
-      }       // if( bIsOnCountour )
+          } // for (i = 0; i < neighborhoodSize; ++i)
+        } // while ( !propagQueue.empty() )
+      } // if( bIsOnContour )
       else
       {
         tmpRegIndexIt.Set(innerTag);
@@ -351,7 +344,7 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   // Third Stage
   // traverse structure of border and SE CCs, and paint output image
 
-  // Let's consider the the set of the ON elements of the input image as X.
+  // Let's consider the set of the ON elements of the input image as X.
   //
   // Let's consider the structuring element as B = {B0, B1, ..., Bn},
   // where Bi denotes a connected component of B.
@@ -385,10 +378,9 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 
   // iterator on output image
   ImageRegionIteratorWithIndex<OutputImageType> ouRegIndexIt(output, outputRegion);
-  ouRegIndexIt.GoToBegin();
 
   // InputRegionForThread is the output region for thread padded by
-  // kerne lradius We must traverse this padded region because some
+  // kernel radius We must traverse this padded region because some
   // border pixel in the added band ( the padded band is the region
   // added after padding ) may be responsible to the painting of some
   // pixel in the non padded region.  This happens typically when a
@@ -406,11 +398,11 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
     while (!ouRegIndexIt.IsAtEnd())
     {
       // Retrieve index of current output pixel
-      IndexType currentIndex = ouRegIndexIt.GetIndex();
+      const IndexType currentIndex = ouRegIndexIt.GetIndex();
       for (vecIt = vecBeginIt; vecIt != vecEndIt; ++vecIt)
       {
         // Translate
-        IndexType translatedIndex = currentIndex - *vecIt;
+        const IndexType translatedIndex = currentIndex - *vecIt;
 
         // translated index now is an index in input image in the
         // output requested region padded. Theoretically, this translated
@@ -435,10 +427,10 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
   {
     while (!ouRegIndexIt.IsAtEnd())
     {
-      IndexType currentIndex = ouRegIndexIt.GetIndex();
+      const IndexType currentIndex = ouRegIndexIt.GetIndex();
       for (vecIt = vecBeginIt; vecIt != vecEndIt; ++vecIt)
       {
-        IndexType translatedIndex = currentIndex - *vecIt;
+        const IndexType translatedIndex = currentIndex - *vecIt;
 
         if (inputRegionForThread.IsInside(translatedIndex) &&
             Math::NotExactlyEquals(input->GetPixel(translatedIndex), foregroundValue))
@@ -458,8 +450,8 @@ BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 
   for (inIt.GoToBegin(), outIt.GoToBegin(); !outIt.IsAtEnd(); ++outIt, ++inIt)
   {
-    InputPixelType  inValue = inIt.Get();
-    OutputPixelType outValue = outIt.Get();
+    const InputPixelType  inValue = inIt.Get();
+    const OutputPixelType outValue = outIt.Get();
     if (Math::ExactlyEquals(outValue, backgroundValue) && Math::NotExactlyEquals(inValue, foregroundValue))
     {
       outIt.Set(static_cast<OutputPixelType>(inValue));

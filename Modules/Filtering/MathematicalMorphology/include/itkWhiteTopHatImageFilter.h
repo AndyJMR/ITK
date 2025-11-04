@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,15 +19,16 @@
 #define itkWhiteTopHatImageFilter_h
 
 #include "itkKernelImageFilter.h"
+#include "itkMathematicalMorphologyEnums.h"
+
 
 namespace itk
 {
+
 /** \class WhiteTopHatImageFilter
  * \brief White top hat extracts local maxima that are larger than the structuring element
  *
- * Top-hats are described in Chapter 4.5 of Pierre Soille's book
- * "Morphological Image Analysis: Principles and Applications",
- * Second Edition, Springer, 2003.
+ * Top-hats are described in \cite soille2004b.
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
@@ -38,7 +39,7 @@ template <typename TInputImage, typename TOutputImage, typename TKernel>
 class ITK_TEMPLATE_EXPORT WhiteTopHatImageFilter : public KernelImageFilter<TInputImage, TOutputImage, TKernel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(WhiteTopHatImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(WhiteTopHatImageFilter);
 
   /** Standard class type aliases. */
   using Self = WhiteTopHatImageFilter;
@@ -65,31 +66,37 @@ public:
   static constexpr unsigned int InputImageDimension = TInputImage::ImageDimension;
   static constexpr unsigned int OutputImageDimension = TOutputImage::ImageDimension;
 
+  using AlgorithmEnum = MathematicalMorphologyEnums::Algorithm;
+
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Backwards compatibility for enum values */
+  using AlgorithmType = AlgorithmEnum;
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr AlgorithmType BASIC = AlgorithmEnum::BASIC;
+  static constexpr AlgorithmType HISTO = AlgorithmEnum::HISTO;
+  static constexpr AlgorithmType ANCHOR = AlgorithmEnum::ANCHOR;
+  static constexpr AlgorithmType VHGW = AlgorithmEnum::VHGW;
+#endif
+
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(WhiteTopHatImageFilter, KernelImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(WhiteTopHatImageFilter);
 
   /** A safe border is added to input image to avoid borders effects
    * and remove it once the closing is done */
+  /** @ITKStartGrouping */
   itkSetMacro(SafeBorder, bool);
   itkGetConstReferenceMacro(SafeBorder, bool);
   itkBooleanMacro(SafeBorder);
-
-  /** define values used to determine which algorithm to use */
-  enum AlgorithmType
-  {
-    BASIC = 0,
-    HISTO = 1,
-    ANCHOR = 2,
-    VHGW = 3
-  };
-
+  /** @ITKEndGrouping */
   /** Set/Get the backend filter class. */
-  itkSetMacro(Algorithm, int);
-  itkGetConstMacro(Algorithm, int);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(Algorithm, AlgorithmEnum);
+  itkGetConstMacro(Algorithm, AlgorithmEnum);
+  /** @ITKEndGrouping */
   itkSetMacro(ForceAlgorithm, bool);
   itkGetConstReferenceMacro(ForceAlgorithm, bool);
   itkBooleanMacro(ForceAlgorithm);
@@ -104,11 +111,11 @@ protected:
   GenerateData() override;
 
 private:
-  bool m_SafeBorder;
+  bool m_SafeBorder{};
 
-  int m_Algorithm;
+  AlgorithmEnum m_Algorithm{};
 
-  bool m_ForceAlgorithm;
+  bool m_ForceAlgorithm{};
 }; // end of class
 } // end namespace itk
 

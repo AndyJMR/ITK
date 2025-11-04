@@ -35,8 +35,9 @@ bool ImageChangePlanarConfiguration::Change()
     {
     return true;
     }
-  assert( Input->GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL
+  gdcm_assert( Input->GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL
     || Input->GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL_422
+    || Input->GetPhotometricInterpretation() == PhotometricInterpretation::YBR_PARTIAL_422
     || Input->GetPhotometricInterpretation() == PhotometricInterpretation::YBR_RCT
     || Input->GetPhotometricInterpretation() == PhotometricInterpretation::RGB );
   if( Input->GetPlanarConfiguration() == PlanarConfiguration )
@@ -51,11 +52,11 @@ bool ImageChangePlanarConfiguration::Change()
   char *p = new char[len];
   image.GetBuffer( p );
 
-  assert( len % 3 == 0 );
+  gdcm_assert( len % 3 == 0 );
   PixelFormat pf = Input->GetPixelFormat();
   const size_t ps = pf.GetPixelSize();
   const size_t framesize = dims[0] * dims[1] * ps;
-  assert( framesize * dims[2] == len );
+  gdcm_assert( framesize * dims[2] == len );
 
   char *copy = new char[len];
   size_t size = framesize / 3;
@@ -64,39 +65,39 @@ bool ImageChangePlanarConfiguration::Change()
     for(unsigned int z = 0; z < dims[2]; ++z)
       {
       const char *frame = p + z * framesize;
-      const char *r = frame + 0;
-      const char *g = frame + size;
-      const char *b = frame + size + size;
+      const void *r = frame + 0;
+      const void *g = frame + size;
+      const void *b = frame + size + size;
 
-      char *framecopy = copy + z * framesize;
+      void *framecopy = copy + z * framesize;
       if( pf.GetBitsAllocated() == 16 )
         {
-        ImageChangePlanarConfiguration::RGBPlanesToRGBPixels<uint16_t>((uint16_t*)framecopy, (uint16_t*)r, (uint16_t*)g,(uint16_t*)b, size/2 );
+        ImageChangePlanarConfiguration::RGBPlanesToRGBPixels<uint16_t>((uint16_t*)framecopy, (const uint16_t*)r, (const uint16_t*)g,(const uint16_t*)b, size/2 );
         }
       else if( pf.GetBitsAllocated() == 8 )
         {
-        ImageChangePlanarConfiguration::RGBPlanesToRGBPixels(framecopy, r, g, b, size);
+        ImageChangePlanarConfiguration::RGBPlanesToRGBPixels<uint8_t>((uint8_t*)framecopy, (const uint8_t*)r, (const uint8_t*)g, (const uint8_t*)b, size);
         }
       }
     }
   else // User requested to do PlanarConfiguration == 1
     {
-    assert( PlanarConfiguration == 1 );
+    gdcm_assert( PlanarConfiguration == 1 );
     for(unsigned int z = 0; z < dims[2]; ++z)
       {
-      const char *frame = p + z * framesize;
+      const void *frame = p + z * framesize;
       char *framecopy = copy + z * framesize;
-      char *r = framecopy + 0;
-      char *g = framecopy + size;
-      char *b = framecopy + size + size;
+      void *r = framecopy + 0;
+      void *g = framecopy + size;
+      void *b = framecopy + size + size;
 
       if( pf.GetBitsAllocated() == 16 )
         {
-        ImageChangePlanarConfiguration::RGBPixelsToRGBPlanes<uint16_t>((uint16_t*)r, (uint16_t*)g, (uint16_t*)b, (uint16_t*)frame, size/2);
+        ImageChangePlanarConfiguration::RGBPixelsToRGBPlanes<uint16_t>((uint16_t*)r, (uint16_t*)g, (uint16_t*)b, (const uint16_t*)frame, size/2);
         }
       else if( pf.GetBitsAllocated() == 8 )
         {
-        ImageChangePlanarConfiguration::RGBPixelsToRGBPlanes(r, g, b, frame, size);
+        ImageChangePlanarConfiguration::RGBPixelsToRGBPlanes<uint8_t>((uint8_t*)r, (uint8_t*)g, (uint8_t*)b, (const uint8_t*)frame, size);
         }
       }
     }
@@ -109,7 +110,7 @@ bool ImageChangePlanarConfiguration::Change()
   Output->SetPlanarConfiguration( PlanarConfiguration );
   if( Input->GetTransferSyntax().IsImplicit() )
     {
-    assert( Output->GetTransferSyntax().IsImplicit() );
+    gdcm_assert( Output->GetTransferSyntax().IsImplicit() );
     }
   else if( Input->GetTransferSyntax() == TransferSyntax::ExplicitVRBigEndian )
     {
@@ -119,8 +120,8 @@ bool ImageChangePlanarConfiguration::Change()
     {
     Output->SetTransferSyntax( TransferSyntax::ExplicitVRLittleEndian );
     }
-  //assert( Output->GetTransferSyntax().IsRaw() );
-  assert( Output->GetPhotometricInterpretation() == Input->GetPhotometricInterpretation() );
+  //gdcm_assert( Output->GetTransferSyntax().IsRaw() );
+  gdcm_assert( Output->GetPhotometricInterpretation() == Input->GetPhotometricInterpretation() );
 
   return true;
 }

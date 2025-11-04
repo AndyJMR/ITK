@@ -13,11 +13,9 @@
 #
 #   vxl-maintainers@lists.sf.net
 
-cmake_minimum_required(VERSION 3.10.2)
+cmake_minimum_required(VERSION 3.16.3)
 if(CMAKE_VERSION VERSION_LESS 3.12.0)
   cmake_policy(VERSION ${CMAKE_VERSION})
-else()
-  cmake_policy(VERSION 3.10.2...3.13.2)
 endif()
 
 if(NOT CMAKE_CXX_STANDARD)
@@ -29,7 +27,7 @@ endif()
 if(NOT CMAKE_CXX_EXTENSIONS)
   set(CMAKE_CXX_EXTENSIONS OFF)
 endif()
-set(VALID_CXX_STANDARDS "11" "14" "17")
+set(VALID_CXX_STANDARDS "11" "14" "17" "20")
 if(NOT CMAKE_CXX_STANDARD IN_LIST VALID_CXX_STANDARDS )
    MESSAGE(FATAL_ERROR "CMAKE_CXX_STANDARD:STRING=${CMAKE_CXX_STANDARD} not in know standards list\n ${VALID_CXX_STANDARDS}.")
 endif()
@@ -43,7 +41,7 @@ endif()
 if(NOT CMAKE_C_EXTENSIONS)
   set(CMAKE_C_EXTENSIONS OFF)
 endif()
-set(VALID_C_STANDARDS "90" "99" "11")
+set(VALID_C_STANDARDS "90" "99" "11" "17" "23")
 if(NOT CMAKE_C_STANDARD IN_LIST VALID_C_STANDARDS )
    MESSAGE(FATAL_ERROR "CMAKE_C_STANDARD:STRING=${CMAKE_C_STANDARD} not in know standards list\n ${VALID_C_STANDARDS}.")
 endif()
@@ -55,12 +53,11 @@ foreach(p
     ## Only policies introduced after the cmake_minimum_required
     ## version need to explicitly be set to NEW.
 
-    ##----- Policies Introduced by CMake 3.12
-    CMP0075  #: Include file check macros honor CMAKE_REQUIRED_LIBRARIES.
-    ##----- Policies Introduced by CMake 3.10
-    CMP0071  #: Let AUTOMOC and AUTOUIC process GENERATED files.
     CMP0070  #: Define file(GENERATE) behavior for relative paths.
+    CMP0071  #: Let AUTOMOC and AUTOUIC process GENERATED files.
+    CMP0075  #: Include file check macros honor CMAKE_REQUIRED_LIBRARIES.
     CMP0083  #: Add PIE options when linking executable.
+    CMP0120  #: The WriteCompilerDetectionHeader module is removed.
     )
   if(POLICY ${p})
     cmake_policy(SET ${p} NEW)
@@ -68,7 +65,7 @@ foreach(p
 endforeach()
 
 project(VXL #Project name must be all caps to have properly generated VXL_VERSION_* variables
-    VERSION 2.0.2.1 # defines #VXL_VERSION{,MAJOR,MINOR,PATCH,TWEAK}
+    VERSION 6.0.0.0 # defines #MAJOR,MINOR,PATCH,TWEAK}
     DESCRIPTION "A multi-platform collection of C++ software libraries for Computer Vision and Image Understanding."
     LANGUAGES CXX C)
 
@@ -81,10 +78,10 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/config/cmake/VXLInitializeBuildType.cmake)
 
 #Disable overzealous compiler warning.  If the definition is truely missing a link error will be created.
 include(CheckCXXCompilerFlag)
-CHECK_CXX_COMPILER_FLAG(-Wno-undefined-var-template HAS_NO_UNDEFINED_VAR_TEMPLATE)
-if( HAS_NO_UNDEFINED_VAR_TEMPLATE )
-  add_definitions( -Wno-undefined-var-template )
-endif()
+#CHECK_CXX_COMPILER_FLAG(-Wno-undefined-var-template HAS_NO_UNDEFINED_VAR_TEMPLATE)
+#if( HAS_NO_UNDEFINED_VAR_TEMPLATE )
+#  add_definitions( -Wno-undefined-var-template )
+#endif()
 if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.14.0)
   include(CheckPIESupported)
   check_pie_supported()
@@ -173,6 +170,15 @@ option( VXL_LEGACY_FUTURE_REMOVE "Disable features and cause errors for code dep
 mark_as_advanced(VXL_LEGACY_FUTURE_REMOVE)
 option(VXL_RUN_FAILING_TESTS "Enable long-time failing tests. If tests are failing for a long time, turn them off by default." OFF)
 mark_as_advanced(VXL_RUN_FAILING_TESTS)
+# Historically VXL implicitly converts between vnl_vector_fixed and vnl_vector or vnl_vector_ref ( & matrix types too),
+# when VXL_USE_HISTORICAL_IMPLICIT_CONVERSIONS:BOOL=OFF, require explicit conversions to occur, this simplifies finding
+# performance eating conversions by having the compiler throw errors until an explicit conversion is put into place.
+option(VXL_USE_HISTORICAL_IMPLICIT_CONVERSIONS "Set backwards compatible implicit conversion of types without warning or error when ON" ON)
+mark_as_advanced(VXL_USE_HISTORICAL_IMPLICIT_CONVERSIONS)
+# Historically the member variables for vnl_vector and vnl_matrix have been protected.  When VXL_USE_HISTORICAL_PROTECTED_IVARS:BOOL=ON
+# the ivars will be protected, when VXL_USE_HISTORICAL_PROTECTED_IVARS:BOOL=OFF the ivars will be private.
+option(VXL_USE_HISTORICAL_PROTECTED_IVARS "Set backwards compatible exposure of data members (instead of private members)" ON)
+mark_as_advanced(VXL_USE_HISTORICAL_PROTECTED_IVARS)
 
 # Option to build Windows Unicode support, the string
 # type of which is wchar_t, each character is a 16-bit unsigned integer.
@@ -245,7 +251,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/config/cmake/config/VXLIntrospectionConfig.cma
 #-------------------------------------------------------------------
 # This block should come after VXLIntrospectionConfig.cmake has been executed.
 if(VCL_HAS_LFS OR WIN32)
-  option( VXL_USE_LFS "Should VXL use Large File Support?" NO)
+  option( VXL_USE_LFS "Should VXL use Large File Support?" OFF)
   mark_as_advanced( VXL_USE_LFS )
 endif()
 
@@ -253,13 +259,13 @@ if(VXL_USE_LFS)
   if(WIN32)
     # TODO: MS Version Support
     #  message( SEND_ERROR "Sorry - Large File Support is not quite working on Win32 yet. Turning VXL_USE_LFS off")
-    #  set(VXL_USE_LFS "NO" CACHE BOOL "Should VXL use Large File Support?" FORCE)
+    #  set(VXL_USE_LFS OFF CACHE BOOL "Should VXL use Large File Support?" FORCE)
   else()
     if(VCL_HAS_LFS)
       add_definitions( -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE)
     else()
       message( SEND_ERROR "This platform does not have Large File Support - turning VXL_USE_LFS off")
-      set(VXL_USE_LFS "NO" CACHE BOOL "Should VXL use Large File Support?" FORCE)
+      set(VXL_USE_LFS OFF CACHE BOOL "Should VXL use Large File Support?" FORCE)
     endif()
   endif()
 endif()
@@ -286,7 +292,7 @@ mark_as_advanced(VXL_BUILD_NONDEPRECATED_ONLY)
 CMAKE_DEPENDENT_OPTION(VXL_BUILD_CORE_PROBABILITY "Build VXL's probability libraries (Experimental)" ON
                        "VXL_BUILD_CORE_NUMERICS;NOT VXL_BUILD_CORE_NUMERICS_ONLY" OFF)
 
-option(VXL_USE_GEOTIFF "Use the GEOTIFF Library if available" True)
+option(VXL_USE_GEOTIFF "Use the GEOTIFF Library if available" ON)
 mark_as_advanced(VXL_USE_GEOTIFF)
 
 # Build the core vxl + support libraries

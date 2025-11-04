@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -45,7 +45,7 @@ itkGDCMImagePositionPatientTest(int argc, char * argv[])
   using ImageIOType = itk::GDCMImageIO;
 
   using DictionaryType = itk::MetaDataDictionary;
-  DictionaryType dict;
+  const DictionaryType dict;
 
   // Create a 2D image
   Image2DType::SpacingType spacing2D;
@@ -57,17 +57,16 @@ itkGDCMImagePositionPatientTest(int argc, char * argv[])
   direction2D[0][1] = .7;
   direction2D[1][0] = .7;
   direction2D[1][1] = .5;
-  Image2DType::SizeType size2D;
-  size2D.Fill(16);
+  auto size2D = Image2DType::SizeType::Filled(16);
 
-  RandomImageSource2DType::Pointer src2D = RandomImageSource2DType::New();
+  auto src2D = RandomImageSource2DType::New();
   src2D->SetMin(0);
   src2D->SetMax(255);
   src2D->SetSpacing(spacing2D);
   src2D->SetSize(size2D);
 
-  ImageIOType::Pointer gdcmIO = ImageIOType::New();
-  DictionaryType       dictionary;
+  auto           gdcmIO = ImageIOType::New();
+  DictionaryType dictionary;
 
   // Set all required DICOM fields
   std::ostringstream value;
@@ -77,17 +76,17 @@ itkGDCMImagePositionPatientTest(int argc, char * argv[])
   origin3D[1] = 2.0;
   origin3D[2] = 3.0;
   value.str("");
-  value << origin3D[0] << "\\" << origin3D[1] << "\\" << origin3D[2];
+  value << origin3D[0] << '\\' << origin3D[1] << '\\' << origin3D[2];
   itk::EncapsulateMetaData<std::string>(dictionary, "0020|0032", value.str());
 
   // GDCM will not write IPP unless the modality is one of CT, MR or RT.
-  std::string modality("CT");
+  const std::string modality("CT");
   itk::EncapsulateMetaData<std::string>(dictionary, "0008|0060", modality);
 
   src2D->GetOutput()->SetMetaDataDictionary(dictionary);
 
-  Writer2DType::Pointer writer2D = Writer2DType::New();
-  std::ostringstream    filename;
+  auto               writer2D = Writer2DType::New();
+  std::ostringstream filename;
   filename.str("");
   filename << argv[1] << "/itkGDCMImagePositionPatientTest.dcm";
   writer2D->SetInput(src2D->GetOutput());
@@ -98,7 +97,7 @@ itkGDCMImagePositionPatientTest(int argc, char * argv[])
     writer2D->SetImageIO(gdcmIO);
     writer2D->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown while writing the file: " << filename.str() << std::endl;
     std::cerr << excp << std::endl;
@@ -106,7 +105,7 @@ itkGDCMImagePositionPatientTest(int argc, char * argv[])
   }
 
   // Now read the dicom back and check its origin
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(filename.str().c_str());
   reader->Update();
 

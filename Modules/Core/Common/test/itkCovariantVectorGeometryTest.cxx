@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,7 +29,7 @@ int
 itkCovariantVectorGeometryTest(int, char *[])
 {
   // Dimension & Type
-  constexpr unsigned int N = 3;
+  constexpr unsigned int N{ 3 };
   using ValueType = double;
 
   //  Vector type
@@ -53,7 +53,7 @@ itkCovariantVectorGeometryTest(int, char *[])
   std::cout << "vb = (1,3,5)   = ";
   std::cout << vb << std::endl;
 
-  VectorType vc = vb - va;
+  const VectorType vc = vb - va;
   std::cout << "vc  =  vb - va  = ";
   std::cout << vc << std::endl;
 
@@ -73,7 +73,7 @@ itkCovariantVectorGeometryTest(int, char *[])
   std::cout << "ve  -=  vb      = ";
   std::cout << ve << std::endl;
 
-  VectorType vh = vb;
+  const VectorType vh = vb;
   std::cout << "vh   =  vb      = ";
   std::cout << vh << std::endl;
 
@@ -81,15 +81,15 @@ itkCovariantVectorGeometryTest(int, char *[])
   std::cout << "vg( va )        = ";
   std::cout << vg << std::endl;
 
-  ValueType norm2 = vg.GetSquaredNorm();
+  const ValueType norm2 = vg.GetSquaredNorm();
   std::cout << "vg squared norm = ";
   std::cout << norm2 << std::endl;
 
-  ValueType norm = vg.GetNorm();
+  const ValueType norm = vg.GetNorm();
   std::cout << "vg norm = ";
   std::cout << norm << std::endl;
 
-  ValueType normX = vg.Normalize();
+  const ValueType normX = vg.Normalize();
   std::cout << "vg after normalizing: " << vg << std::endl;
   if (norm != normX)
   {
@@ -104,7 +104,7 @@ itkCovariantVectorGeometryTest(int, char *[])
   vnl_vector_ref<ValueType> vnlVector = va.GetVnlVector();
   {
     std::cout << "vnl_vector_ref = va ";
-    for (unsigned int i = 0; i < N; i++)
+    for (unsigned int i = 0; i < N; ++i)
     {
       std::cout << vnlVector[i] << ", ";
     }
@@ -121,7 +121,7 @@ itkCovariantVectorGeometryTest(int, char *[])
   vnl_vector<ValueType> vnlVector2 = vf.GetVnlVector();
   {
     std::cout << "vnl_vector = va ";
-    for (unsigned int i = 0; i < N; i++)
+    for (unsigned int i = 0; i < N; ++i)
     {
       std::cout << vnlVector2[i] << ", ";
     }
@@ -137,7 +137,7 @@ itkCovariantVectorGeometryTest(int, char *[])
   {
     std::cout << "Test for CastFrom() method... ";
 
-    const float tolerance = 1e-7;
+    constexpr float tolerance{ 1e-7 };
 
     //  CovariantVector Classes
     using DoubleCovariantVectorType = itk::CovariantVector<double, N>;
@@ -156,7 +156,7 @@ itkCovariantVectorGeometryTest(int, char *[])
     fp.CastFrom(dp);
 
     std::cout << std::endl;
-    for (unsigned int i = 0; i < N; i++)
+    for (unsigned int i = 0; i < N; ++i)
     {
       auto val = static_cast<FloatCovariantVectorType::ValueType>(dp[i]);
 
@@ -190,7 +190,7 @@ itkCovariantVectorGeometryTest(int, char *[])
     covariant[1] = 3.0;
     covariant[2] = 5.0;
 
-    const double expectedValue = -28.0;
+    constexpr double expectedValue{ -28.0 };
 
     if (!itk::Math::FloatAlmostEqual(expectedValue, covariant * contravariant) ||
         !itk::Math::FloatAlmostEqual(expectedValue, contravariant * covariant))
@@ -240,14 +240,14 @@ itkCovariantVectorGeometryTest(int, char *[])
     using CovariantVectorType = itk::CovariantVector<double, 3>;
     CovariantVectorType::ComponentType comp(1.0);
     double                             x(1.0);
-    if (sizeof(comp) != sizeof(double))
+    if constexpr (sizeof(comp) != sizeof(double))
     {
       std::cerr << "error -- CovariantVectorType::ComponentType size != sizeof(double)" << std::endl;
       return EXIT_FAILURE;
     }
     auto * compp = reinterpret_cast<char *>(&comp);
     auto * xp = reinterpret_cast<char *>(&x);
-    for (unsigned i = 0; i < sizeof(CovariantVectorType::ComponentType); i++)
+    for (unsigned int i = 0; i < sizeof(CovariantVectorType::ComponentType); ++i)
     {
       if (compp[i] != xp[i])
       {

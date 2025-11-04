@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class ImageFunction
+/**
+ * \class ImageFunction
  * \brief Evaluates a function of an image at specified position.
  *
  * ImageFunction is a baseclass for all objects that evaluates
@@ -50,11 +51,11 @@ namespace itk
  * \ingroup ImageFunctions
  * \ingroup ITKImageFunction
  */
-template <typename TInputImage, typename TOutput, typename TCoordRep = float>
-class ITK_TEMPLATE_EXPORT ImageFunction : public FunctionBase<Point<TCoordRep, TInputImage::ImageDimension>, TOutput>
+template <typename TInputImage, typename TOutput, typename TCoordinate = float>
+class ITK_TEMPLATE_EXPORT ImageFunction : public FunctionBase<Point<TCoordinate, TInputImage::ImageDimension>, TOutput>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImageFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(ImageFunction);
 
   /** Dimension underlying input image. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
@@ -62,13 +63,13 @@ public:
   /** Standard class type aliases. */
   using Self = ImageFunction;
 
-  using Superclass = FunctionBase<Point<TCoordRep, Self::ImageDimension>, TOutput>;
+  using Superclass = FunctionBase<Point<TCoordinate, Self::ImageDimension>, TOutput>;
 
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImageFunction, FunctionBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImageFunction);
 
   /** InputImageType type alias support */
   using InputImageType = TInputImage;
@@ -82,18 +83,22 @@ public:
   /** OutputType type alias support */
   using OutputType = TOutput;
 
-  /** CoordRepType type alias support */
-  using CoordRepType = TCoordRep;
+  /** CoordinateType type alias support */
+  using CoordinateType = TCoordinate;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using CoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `CoordRepType`. Please use `CoordinateType` instead!") = CoordinateType;
+#endif
 
   /** Index Type. */
   using IndexType = typename InputImageType::IndexType;
   using IndexValueType = typename InputImageType::IndexValueType;
 
   /** ContinuousIndex Type. */
-  using ContinuousIndexType = ContinuousIndex<TCoordRep, Self::ImageDimension>;
+  using ContinuousIndexType = ContinuousIndex<TCoordinate, Self::ImageDimension>;
 
   /** Point Type. */
-  using PointType = Point<TCoordRep, Self::ImageDimension>;
+  using PointType = Point<TCoordinate, Self::ImageDimension>;
 
   /** Set the input image.
    * \warning this method caches BufferedRegion information.
@@ -111,7 +116,7 @@ public:
 
   /** Evaluate the function at specified Point position.
    * Subclasses must provide this method. */
-  TOutput
+  OutputType
   Evaluate(const PointType & point) const override = 0;
 
   /** Evaluate the function at specified Index position.
@@ -133,7 +138,7 @@ public:
   virtual bool
   IsInsideBuffer(const IndexType & index) const
   {
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       if (index[j] < m_StartIndex[j])
       {
@@ -153,7 +158,7 @@ public:
   virtual bool
   IsInsideBuffer(const ContinuousIndexType & index) const
   {
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       /* Test for negative of a positive so we can catch NaN's. */
       if (!(index[j] >= m_StartContinuousIndex[j] && index[j] < m_EndContinuousIndex[j]))
@@ -170,12 +175,11 @@ public:
   virtual bool
   IsInsideBuffer(const PointType & point) const
   {
-    ContinuousIndexType index;
-    m_Image->TransformPhysicalPointToContinuousIndex(point, index);
+    const ContinuousIndexType index = m_Image->template TransformPhysicalPointToContinuousIndex<TCoordinate>(point);
     /* Call IsInsideBuffer to test against BufferedRegion bounds.
      * TransformPhysicalPointToContinuousIndex tests against
      * LargestPossibleRegion */
-    bool isInside = IsInsideBuffer(index);
+    const bool isInside = IsInsideBuffer(index);
     return isInside;
   }
 
@@ -183,9 +187,7 @@ public:
   void
   ConvertPointToNearestIndex(const PointType & point, IndexType & index) const
   {
-    ContinuousIndexType cindex;
-
-    m_Image->TransformPhysicalPointToContinuousIndex(point, cindex);
+    const ContinuousIndexType cindex = m_Image->template TransformPhysicalPointToContinuousIndex<TCoordinate>(point);
     this->ConvertContinuousIndexToNearestIndex(cindex, index);
   }
 
@@ -193,7 +195,7 @@ public:
   void
   ConvertPointToContinuousIndex(const PointType & point, ContinuousIndexType & cindex) const
   {
-    m_Image->TransformPhysicalPointToContinuousIndex(point, cindex);
+    cindex = m_Image->template TransformPhysicalPointToContinuousIndex<TCoordinate>(point);
   }
 
   /** Convert continuous index to nearest index. */
@@ -216,14 +218,14 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   /** Const pointer to the input image. */
-  InputImageConstPointer m_Image;
+  InputImageConstPointer m_Image{};
 
   /** Cache some values for testing if indices are inside buffered region. */
-  IndexType m_StartIndex;
-  IndexType m_EndIndex;
+  IndexType m_StartIndex{};
+  IndexType m_EndIndex{};
 
-  ContinuousIndexType m_StartContinuousIndex;
-  ContinuousIndexType m_EndContinuousIndex;
+  ContinuousIndexType m_StartContinuousIndex{};
+  ContinuousIndexType m_EndContinuousIndex{};
 };
 } // end namespace itk
 

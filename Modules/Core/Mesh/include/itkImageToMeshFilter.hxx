@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,6 @@
  *=========================================================================*/
 #ifndef itkImageToMeshFilter_hxx
 #define itkImageToMeshFilter_hxx
-#include "itkImageToMeshFilter.h"
 
 namespace itk
 {
@@ -29,19 +28,20 @@ ImageToMeshFilter<TInputImage, TOutputMesh>::ImageToMeshFilter()
 {
   this->ProcessObject::SetNumberOfRequiredInputs(1);
 
-  OutputMeshPointer output = dynamic_cast<OutputMeshType *>(this->MakeOutput(0).GetPointer());
+  const OutputMeshPointer output = dynamic_cast<OutputMeshType *>(this->MakeOutput(0).GetPointer());
 
   this->ProcessObject::SetNumberOfRequiredOutputs(1);
   this->ProcessObject::SetNthOutput(0, output.GetPointer());
 }
 
 /**
- *   Make Ouput
+ *   Make Output
  */
 template <typename TInputImage, typename TOutputMesh>
-DataObject::Pointer ImageToMeshFilter<TInputImage, TOutputMesh>::MakeOutput(DataObjectPointerArraySizeType)
+DataObject::Pointer
+ImageToMeshFilter<TInputImage, TOutputMesh>::MakeOutput(DataObjectPointerArraySizeType)
 {
-  OutputMeshPointer outputMesh = OutputMeshType::New();
+  const OutputMeshPointer outputMesh = OutputMeshType::New();
 
   return dynamic_cast<DataObject *>(outputMesh.GetPointer());
 }
@@ -62,8 +62,8 @@ ImageToMeshFilter<TInputImage, TOutputMesh>::SetInput(unsigned int idx, const In
  *
  */
 template <typename TInputImage, typename TOutputMesh>
-const typename ImageToMeshFilter<TInputImage, TOutputMesh>::InputImageType *
-ImageToMeshFilter<TInputImage, TOutputMesh>::GetInput(unsigned int idx)
+auto
+ImageToMeshFilter<TInputImage, TOutputMesh>::GetInput(unsigned int idx) -> const InputImageType *
 {
   return dynamic_cast<const InputImageType *>(this->ProcessObject::GetInput(idx));
 }
@@ -72,21 +72,12 @@ ImageToMeshFilter<TInputImage, TOutputMesh>::GetInput(unsigned int idx)
  *
  */
 template <typename TInputImage, typename TOutputMesh>
-typename ImageToMeshFilter<TInputImage, TOutputMesh>::OutputMeshType *
-ImageToMeshFilter<TInputImage, TOutputMesh>::GetOutput()
+auto
+ImageToMeshFilter<TInputImage, TOutputMesh>::GetOutput() -> OutputMeshType *
 {
   return dynamic_cast<OutputMeshType *>(this->ProcessObject::GetOutput(0));
 }
 
-/**
- * copy information from first input to all outputs
- * This is a void implementation to prevent the
- * ProcessObject version to be called
- */
-template <typename TInputImage, typename TOutputMesh>
-void
-ImageToMeshFilter<TInputImage, TOutputMesh>::GenerateOutputInformation()
-{}
 } // end namespace itk
 
 #endif

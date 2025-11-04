@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,9 @@
 
 #include "itkQuadrilateralCell.h"
 #include "itkHexahedronCellTopology.h"
+#include "itkMakeFilled.h"
+
+#include <array>
 
 namespace itk
 {
@@ -28,13 +31,11 @@ namespace itk
  *
  * HexahedronCell represents a hexahedron, more precisely, a cuboid, for a Mesh.
  *
- * \tparam TPixelType The type associated with a point, cell, or boundary
- * for use in storing its data.
- *
- * \tparam TCellTraits Type information of mesh containing cell.
- *
  * \todo When reviewing this class, the documentation of the  template
  * parameters MUST be fixed.
+ *
+ * NOTE: ONLY 3D implementations are instrumented.  All other dimensions
+ *       result in incorrect processing.
  *
  * \ingroup MeshObjects
  * \ingroup ITKCommon
@@ -46,14 +47,15 @@ class ITK_TEMPLATE_EXPORT HexahedronCell
   , private HexahedronCellTopology
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HexahedronCell);
+  ITK_DISALLOW_COPY_AND_MOVE(HexahedronCell);
 
   /** Standard class type aliases. */
+  /** @ITKStartGrouping */
   itkCellCommonTypedefs(HexahedronCell);
   itkCellInheritedTypedefs(TCellInterface);
-
-  /** Standard part of every itk Object. */
-  itkTypeMacro(HexahedronCell, CellInterface);
+  /** @ITKEndGrouping */
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(HexahedronCell);
 
   /** The type of boundary for this triangle's vertices. */
   using VertexType = VertexCell<TCellInterface>;
@@ -74,19 +76,28 @@ public:
   static constexpr unsigned int NumberOfFaces = 6;
   static constexpr unsigned int CellDimension = 3;
 
+  /** HARDCODE Implementation requirements, while
+   * allowing general interface.  The General interface
+   * is needed to facilitate the general SpatialObject
+   * loader.
+   */
+  static constexpr unsigned int CellDimension3D = 3;
+  static constexpr unsigned int PointDimension3D = 3;
+
   /** Implement the standard CellInterface. */
-  CellGeometry
+  /** @ITKStartGrouping */
+  [[nodiscard]] CellGeometryEnum
   GetType() const override
   {
-    return Superclass::HEXAHEDRON_CELL;
+    return CellGeometryEnum::HEXAHEDRON_CELL;
   }
   void
   MakeCopy(CellAutoPointer &) const override;
-
-  unsigned int
+  /** @ITKEndGrouping */
+  [[nodiscard]] unsigned int
   GetDimension() const override;
 
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfPoints() const override;
 
   CellFeatureCount
@@ -133,40 +144,35 @@ public:
 
   /** Evaluate the position inside the cell */
   bool
-  EvaluatePosition(CoordRepType *,
+  EvaluatePosition(CoordinateType *,
                    PointsContainer *,
-                   CoordRepType *,
-                   CoordRepType[],
+                   CoordinateType *,
+                   CoordinateType[],
                    double *,
                    InterpolationWeightType *) override;
 
   /** Visitor interface */
-  itkCellVisitMacro(Superclass::HEXAHEDRON_CELL);
+  itkCellVisitMacro(CellGeometryEnum::HEXAHEDRON_CELL);
 
 protected:
   /** Store the number of points needed for a hexahedron. */
-  PointIdentifier m_PointIds[NumberOfPoints];
+  std::array<PointIdentifier, NumberOfPoints> m_PointIds{ MakeFilled<std::array<PointIdentifier, NumberOfPoints>>(
+    NumericTraits<PointIdentifier>::max()) };
 
   void
-  InterpolationDerivs(CoordRepType pcoords[Self::CellDimension],
-                      CoordRepType derivs[Self::CellDimension * Self::NumberOfPoints]);
+  InterpolationDerivs(CoordinateType pcoords[Self::CellDimension],
+                      CoordinateType derivs[Self::CellDimension * Self::NumberOfPoints]);
   void
-  InterpolationFunctions(CoordRepType pcoords[Self::CellDimension], InterpolationWeightType sf[Self::NumberOfPoints]);
+  InterpolationFunctions(CoordinateType pcoords[Self::CellDimension], InterpolationWeightType sf[Self::NumberOfPoints]);
   void
   EvaluateLocation(int &                     itkNotUsed(subId),
                    PointsContainer *         points,
-                   CoordRepType              pcoords[Self::CellDimension],
-                   CoordRepType              x[Self::CellDimension],
+                   CoordinateType            pcoords[Self::CellDimension],
+                   CoordinateType            x[Self::CellDimension],
                    InterpolationWeightType * weights);
 
 public:
-  HexahedronCell()
-  {
-    for (unsigned int i = 0; i < Self::NumberOfPoints; i++)
-    {
-      m_PointIds[i] = NumericTraits<PointIdentifier>::max();
-    }
-  }
+  HexahedronCell() = default;
 
   ~HexahedronCell() override = default;
 };

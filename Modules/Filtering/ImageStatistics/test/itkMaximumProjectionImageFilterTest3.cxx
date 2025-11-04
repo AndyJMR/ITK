@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 #include "itkSimpleFilterWatcher.h"
 
 #include "itkMaximumProjectionImageFilter.h"
+#include "itkTestingMacros.h"
 
 
 int
@@ -27,13 +28,13 @@ itkMaximumProjectionImageFilterTest3(int argc, char * argv[])
 {
   if (argc < 4)
   {
-    std::cerr << "Missing parameters " << std::endl;
-    std::cerr << "Usage: " << argv[0];
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
     std::cerr << "Dimension Inputimage Outputimage " << std::endl;
     return EXIT_FAILURE;
   }
 
-  int dim = std::stoi(argv[1]);
+  const int dim = std::stoi(argv[1]);
 
   using PixelType = unsigned char;
 
@@ -41,49 +42,30 @@ itkMaximumProjectionImageFilterTest3(int argc, char * argv[])
   using Image2DType = itk::Image<PixelType, 2>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[2]);
 
   using FilterType = itk::MaximumProjectionImageFilter<ImageType, Image2DType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   filter->SetInput(reader->GetOutput());
   filter->SetProjectionDimension(dim);
 
-  itk::SimpleFilterWatcher watcher(filter, "filter");
+  const itk::SimpleFilterWatcher watcher(filter, "filter");
 
   using WriterType = itk::ImageFileWriter<Image2DType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(filter->GetOutput());
   writer->SetFileName(argv[3]);
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
 
   // Set ProjectionDimension to a bad value
-  bool caught = false;
-  try
-  {
-    filter->SetProjectionDimension(100);
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << std::endl << "Caught expected exception!";
-    std::cerr << excp << std::endl;
-    caught = true;
-  }
-  if (!caught)
-  {
-    std::cerr << "Failed to catch expected exception!" << std::endl;
-    return EXIT_FAILURE;
-  }
+  filter->SetProjectionDimension(100);
+
+  ITK_TRY_EXPECT_EXCEPTION(writer->Update());
+
+
   return EXIT_SUCCESS;
 }

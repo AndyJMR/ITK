@@ -1,10 +1,11 @@
-if (ITK_USE_GPU)
-  set(ITKGPUImageFilterBase_SRCS
-    )
+if(ITK_USE_GPU)
+  set(ITKGPUImageFilterBase_SRCS)
 
-  set(ITKGPUImageFilterBase_Kernels
+  set(
+    ITKGPUImageFilterBase_Kernels
+    GPUCastImageFilter.cl
     GPUNeighborhoodOperatorImageFilter.cl
-    )
+  )
 
   write_gpu_kernels("${ITKGPUImageFilterBase_Kernels}" ITKGPUImageFilterBase_SRCS)
 

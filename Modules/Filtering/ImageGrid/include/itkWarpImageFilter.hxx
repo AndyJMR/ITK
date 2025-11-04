@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,14 +17,13 @@
  *=========================================================================*/
 #ifndef itkWarpImageFilter_hxx
 #define itkWarpImageFilter_hxx
-#include "itkWarpImageFilter.h"
 
 #include "itkImageRegionIterator.h"
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkImageAlgorithm.h"
 #include "itkNumericTraits.h"
 #include "itkDefaultConvertPixelTraits.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 #include "itkContinuousIndex.h"
 #include "itkMath.h"
 #include "itkTransform.h"
@@ -33,6 +32,7 @@ namespace itk
 {
 template <typename TInputImage, typename TOutputImage, typename TDisplacementField>
 WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::WarpImageFilter()
+
 {
   // #0 implicit "Primary" input required
   // #1 "DisplacementField" required
@@ -46,11 +46,11 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::WarpImageFilter(
   m_EdgePaddingValue = NumericTraits<PixelType>::ZeroValue(m_EdgePaddingValue);
   m_OutputStartIndex.Fill(0);
 
-  typename DefaultInterpolatorType::Pointer interp = DefaultInterpolatorType::New();
+  auto interp = DefaultInterpolatorType::New();
   m_Interpolator = static_cast<InterpolatorType *>(interp.GetPointer());
 
-  m_DefFieldSameInformation = false;
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TInputImage, typename TOutputImage, typename TDisplacementField>
@@ -100,11 +100,11 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::SetOutputParamet
 
 template <typename TInputImage, typename TOutputImage, typename TDisplacementField>
 void
-WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::VerifyInputInformation() ITKv5_CONST
+WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::VerifyInputInformation() const
 {
   if (ImageDimension != GetDisplacementField()->GetNumberOfComponentsPerPixel())
   {
-    itkExceptionMacro("Expected number of components of displacement field to match image dimensions!");
+    itkExceptionStringMacro("Expected number of components of displacement field to match image dimensions!");
   }
 }
 
@@ -119,7 +119,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::BeforeThreadedGe
 {
   if (!m_Interpolator)
   {
-    itkExceptionMacro(<< "Interpolator not set");
+    itkExceptionStringMacro("Interpolator not set");
   }
   const DisplacementFieldType * fieldPtr = this->GetDisplacementField();
 
@@ -127,7 +127,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::BeforeThreadedGe
 
   if (numberOfComponents != this->GetInput()->GetNumberOfComponentsPerPixel())
   {
-    PixelComponentType zeroComponent = NumericTraits<PixelComponentType>::ZeroValue(zeroComponent);
+    const PixelComponentType zeroComponent = NumericTraits<PixelComponentType>::ZeroValue(PixelComponentType{});
     numberOfComponents = this->GetInput()->GetNumberOfComponentsPerPixel();
     NumericTraits<PixelType>::SetLength(m_EdgePaddingValue, numberOfComponents);
 
@@ -151,7 +151,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::BeforeThreadedGe
   if (!m_DefFieldSameInformation)
   {
     m_StartIndex = fieldPtr->GetBufferedRegion().GetIndex();
-    for (unsigned i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       m_EndIndex[i] = m_StartIndex[i] + fieldPtr->GetBufferedRegion().GetSize()[i] - 1;
     }
@@ -183,9 +183,8 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::EvaluateDisplace
   const DisplacementFieldType * fieldPtr,
   DisplacementType &            output)
 {
-  ContinuousIndex<double, ImageDimension> index;
-  fieldPtr->TransformPhysicalPointToContinuousIndex(point, index);
-  unsigned int dim; // index over dimension
+  const ContinuousIndex<double, ImageDimension> index =
+    fieldPtr->template TransformPhysicalPointToContinuousIndex<double>(point);
   /**
    * Compute base index = closest index below point
    * Compute distance from point to base index
@@ -194,7 +193,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::EvaluateDisplace
   IndexType neighIndex;
   double    distance[ImageDimension];
 
-  for (dim = 0; dim < ImageDimension; dim++)
+  for (unsigned int dim = 0; dim < ImageDimension; ++dim)
   {
     baseIndex[dim] = Math::Floor<IndexValueType>(index[dim]);
 
@@ -224,16 +223,16 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::EvaluateDisplace
    */
   output.Fill(0);
 
-  double       totalOverlap = 0.0;
-  unsigned int numNeighbors(1 << TInputImage::ImageDimension);
+  double             totalOverlap = 0.0;
+  const unsigned int numNeighbors(1 << TInputImage::ImageDimension);
 
-  for (unsigned int counter = 0; counter < numNeighbors; counter++)
+  for (unsigned int counter = 0; counter < numNeighbors; ++counter)
   {
     double       overlap = 1.0;   // fraction overlap
     unsigned int upper = counter; // each bit indicates upper/lower neighbour
 
     // get neighbor index and overlap fraction
-    for (dim = 0; dim < ImageDimension; dim++)
+    for (unsigned int dim = 0; dim < ImageDimension; ++dim)
     {
       if (upper & 1)
       {
@@ -280,12 +279,15 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::DynamicThreadedG
   OutputImageType *             outputPtr = this->GetOutput();
   const DisplacementFieldType * fieldPtr = this->GetDisplacementField();
 
+  TotalProgressReporter progress(this, outputPtr->GetRequestedRegion().GetNumberOfPixels());
+
   // iterator for the output image
   ImageRegionIteratorWithIndex<OutputImageType> outputIt(outputPtr, outputRegionForThread);
-  IndexType                                     index;
-  PointType                                     point;
-  DisplacementType                              displacement;
+  IndexType                                     index{};
+  PointType                                     point{};
+  DisplacementType                              displacement{};
   NumericTraits<DisplacementType>::SetLength(displacement, ImageDimension);
+  static_assert(PointType::Dimension == ImageDimension, "ERROR: Point type and ImageDimension must be the same!");
   if (this->m_DefFieldSameInformation)
   {
     // iterator for the deformation field
@@ -301,7 +303,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::DynamicThreadedG
       displacement = fieldIt.Get();
 
       // compute the required input image point
-      for (unsigned int j = 0; j < ImageDimension; j++)
+      for (unsigned int j = 0; j < ImageDimension; ++j)
       {
         point[j] += displacement[j];
       }
@@ -318,6 +320,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::DynamicThreadedG
       }
       ++outputIt;
       ++fieldIt;
+      progress.CompletedPixel();
     }
   }
   else
@@ -330,7 +333,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::DynamicThreadedG
 
       this->EvaluateDisplacementAtPhysicalPoint(point, fieldPtr, displacement);
       // compute the required input image point
-      for (unsigned int j = 0; j < ImageDimension; j++)
+      for (unsigned int j = 0; j < ImageDimension; ++j)
       {
         point[j] += displacement[j];
       }
@@ -346,6 +349,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::DynamicThreadedG
         outputIt.Set(m_EdgePaddingValue);
       }
       ++outputIt;
+      progress.CompletedPixel();
     }
   }
 }
@@ -383,8 +387,8 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::GenerateInputReq
     this->m_DefFieldSameInformation =
       (outputPtr->GetOrigin().GetVnlVector().is_equal(fieldPtr->GetOrigin().GetVnlVector(), coordinateTol)) &&
       (outputPtr->GetSpacing().GetVnlVector().is_equal(fieldPtr->GetSpacing().GetVnlVector(), coordinateTol)) &&
-      (outputPtr->GetDirection().GetVnlMatrix().as_ref().is_equal(fieldPtr->GetDirection().GetVnlMatrix(),
-                                                                  this->GetDirectionTolerance()));
+      (outputPtr->GetDirection().GetVnlMatrix().is_equal(fieldPtr->GetDirection().GetVnlMatrix(),
+                                                         this->GetDirectionTolerance()));
 
     if (this->m_DefFieldSameInformation)
     {
@@ -396,7 +400,7 @@ WarpImageFilter<TInputImage, TOutputImage, TDisplacementField>::GenerateInputReq
       using TransformType =
         itk::Transform<SpacePrecisionType, OutputImageType::ImageDimension, OutputImageType::ImageDimension>;
 
-      DisplacementRegionType fieldRequestedRegion = ImageAlgorithm::EnlargeRegionOverBox(
+      const DisplacementRegionType fieldRequestedRegion = ImageAlgorithm::EnlargeRegionOverBox(
         outputPtr->GetRequestedRegion(), outputPtr, fieldPtr, static_cast<TransformType *>(nullptr));
       fieldPtr->SetRequestedRegion(fieldRequestedRegion);
     }

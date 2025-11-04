@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@
 #include "itkSpatialNeighborSubsampler.h"
 #include "itkImageToNeighborhoodSampleAdaptor.h"
 #include "itkImageRegionConstIteratorWithIndex.h"
+#include "itkTestingMacros.h"
 
 int
 itkSpatialNeighborSubsamplerTest(int, char *[])
@@ -32,6 +33,8 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   // by an X in the image.  Replace each of the sampled points with a value of 255
   // The correct image should match the image on the right where a + indicates a
   // value of 255
+
+  // spell-check-disable
 
   // input image with search index      |        output image with sampled
   // and region constraint indicated    |        points indicated by +
@@ -61,6 +64,7 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   // ooooooooooooooooooooooooo          |        ooooooooooooooooooooooooo
   // ooooooooooooooooooooooooo          |        ooooooooooooooooooooooooo
 
+  // spell-check-enable
   std::cout << "SpatialNeighborSubsampler Test \n \n";
 
   using PixelType = unsigned int;
@@ -73,18 +77,13 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   using SamplerType = itk::Statistics::SpatialNeighborSubsampler<AdaptorType, RegionType>;
   using IteratorType = itk::ImageRegionConstIteratorWithIndex<ImageType>;
 
-  ImageType::Pointer inImage = ImageType::New();
-  SizeType           sz;
-  sz.Fill(25);
-  IndexType idx;
-  idx.Fill(0);
-  RegionType region;
-  region.SetSize(sz);
-  region.SetIndex(idx);
+  auto                inImage = ImageType::New();
+  constexpr auto      sz = SizeType::Filled(25);
+  constexpr IndexType idx{};
+  const RegionType    region{ idx, sz };
 
   inImage->SetRegions(region);
-  inImage->Allocate(true); // initialize buffer
-                           // to zero
+  inImage->AllocateInitialized();
 
   SizeType szConstraint;
   szConstraint[0] = 23;
@@ -92,14 +91,16 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   IndexType idxConstraint;
   idxConstraint[0] = 0;
   idxConstraint[1] = 5;
-  RegionType regionConstraint;
-  regionConstraint.SetSize(szConstraint);
-  regionConstraint.SetIndex(idxConstraint);
+  const RegionType regionConstraint{ idxConstraint, szConstraint };
 
-  AdaptorType::Pointer sample = AdaptorType::New();
+  auto sample = AdaptorType::New();
   sample->SetImage(inImage);
 
-  SamplerType::Pointer sampler_orig = SamplerType::New();
+  auto sampler_orig = SamplerType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(sampler_orig, SpatialNeighborSubsampler, RegionConstrainedSubsampler);
+
+
   sampler_orig->SetSample(sample);
   sampler_orig->SetSampleRegion(region);
   sampler_orig->SetRegionConstraint(regionConstraint);
@@ -108,7 +109,7 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   sampler_orig->CanSelectQueryOn();
 
   // test clone mechanism
-  SamplerType::Pointer sampler = sampler_orig->Clone().GetPointer();
+  const SamplerType::Pointer sampler = sampler_orig->Clone().GetPointer();
   if (sampler->GetSample() != sampler_orig->GetSample())
   {
     std::cerr << "Clone did not copy the sample correctly!" << std::endl;
@@ -139,14 +140,12 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   IndexType                     queryIdx;
   queryIdx[0] = 2;
   queryIdx[1] = 6;
-  ImageType::OffsetValueType queryOffset = inImage->ComputeOffset(queryIdx);
+  const ImageType::OffsetValueType queryOffset = inImage->ComputeOffset(queryIdx);
   sampler->Search(queryOffset, subsample);
-
-  IndexType index;
 
   for (SamplerType::SubsampleConstIterator sIt = subsample->Begin(); sIt != subsample->End(); ++sIt)
   {
-    index = sIt.GetMeasurementVector()[0].GetIndex();
+    const IndexType index = sIt.GetMeasurementVector()[0].GetIndex();
     inImage->SetPixel(index, 255);
   }
 
@@ -160,16 +159,14 @@ itkSpatialNeighborSubsamplerTest(int, char *[])
   IndexType validStart;
   validStart[0] = 0;
   validStart[1] = 5;
-  RegionType validRegion;
-  validRegion.SetSize(validSz);
-  validRegion.SetIndex(validStart);
+  const RegionType validRegion{ validStart, validSz };
 
   IteratorType it(inImage, region);
   it.GoToBegin();
   while (!it.IsAtEnd())
   {
-    PixelType curValue = it.Get();
-    IndexType curIdx = it.GetIndex();
+    const PixelType curValue = it.Get();
+    const IndexType curIdx = it.GetIndex();
     if (validRegion.IsInside(curIdx))
     {
       // inside the region, value must be 255

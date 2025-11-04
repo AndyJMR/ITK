@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@ itkSignedMaurerDistanceMapImageFilterTest11(int, char *[])
 {
   // Save the format stream variables for std::cout
   // They will be restored when coutState goes out of scope
-  itk::StdStreamStateSave coutState(std::cout);
+  const itk::StdStreamStateSave coutState(std::cout);
 
   std::cout << "Test ITK Liza Signed Maurer Distance Map" << std::endl << std::endl;
   std::cout << "Compute the distance map of a 5x5 image" << std::endl;
@@ -35,17 +35,13 @@ itkSignedMaurerDistanceMapImageFilterTest11(int, char *[])
   using myImageType2D2 = itk::Image<float, 2>;
 
   /* Allocate the 2D image */
-  myImageType2D1::SizeType   size2D = { { 5, 5 } };
-  myImageType2D1::IndexType  index2D = { { 0, 0 } };
-  myImageType2D1::RegionType region2D;
-  region2D.SetSize(size2D);
-  region2D.SetIndex(index2D);
+  constexpr myImageType2D1::SizeType size2D{ 5, 5 };
+  myImageType2D1::IndexType          index2D = { { 0, 0 } };
+  myImageType2D1::RegionType         region2D{ index2D, size2D };
 
-  myImageType2D1::Pointer inputImage2D = myImageType2D1::New();
-  inputImage2D->SetLargestPossibleRegion(region2D);
-  inputImage2D->SetBufferedRegion(region2D);
-  inputImage2D->SetRequestedRegion(region2D);
-  inputImage2D->Allocate(true);
+  auto inputImage2D = myImageType2D1::New();
+  inputImage2D->SetRegions(region2D);
+  inputImage2D->AllocateInitialized();
 
   /* Set pixel (4,4) with the value 1
    * The SignedMaurer Distance is performed for each pixel with a value > 0
@@ -59,11 +55,11 @@ itkSignedMaurerDistanceMapImageFilterTest11(int, char *[])
   /* Create SignedMaurerDistance Map filter */
   using myFilterType2D = itk::SignedMaurerDistanceMapImageFilter<myImageType2D1, myImageType2D2>;
 
-  myFilterType2D::Pointer filter2D = myFilterType2D::New();
+  auto filter2D = myFilterType2D::New();
 
   filter2D->SetInput(inputImage2D);
 
-  myImageType2D2::Pointer outputDistance2D = filter2D->GetOutput();
+  const myImageType2D2::Pointer outputDistance2D = filter2D->GetOutput();
   filter2D->Update();
 
   ShowDistanceMap(outputDistance2D);
@@ -91,8 +87,8 @@ itkSignedMaurerDistanceMapImageFilterTest11(int, char *[])
 
   const double distance2 = outputDistance2D->GetPixel(index);
   std::cout << "distance2: " << distance2 << std::endl;
-  const myImageType2D2::PixelType epsilon = 1e-5;
-  if (std::fabs(distance2 - distance1 * distance1) > epsilon)
+  constexpr myImageType2D2::PixelType epsilon{ 1e-5 };
+  if (itk::Math::abs(distance2 - distance1 * distance1) > epsilon)
   {
     std::cerr << "Error in use of the SetSquaredDistance() method" << std::endl;
     return EXIT_FAILURE;
@@ -102,10 +98,7 @@ itkSignedMaurerDistanceMapImageFilterTest11(int, char *[])
   ShowDistanceMap(outputDistance2D);
 
   /* Test for images with anisotropic spacing */
-  myImageType2D1::SpacingType anisotropicSpacing;
-
-  anisotropicSpacing[0] = 1.0;
-  anisotropicSpacing[1] = 5.0;
+  const myImageType2D1::SpacingType anisotropicSpacing({ 1.0, 5.0 });
 
   inputImage2D->SetSpacing(anisotropicSpacing);
 
@@ -139,13 +132,13 @@ itkSignedMaurerDistanceMapImageFilterTest11(int, char *[])
     return EXIT_FAILURE;
   }
 
-  if (filter2D->GetSquaredDistance() == true)
+  if (filter2D->GetSquaredDistance())
   {
     std::cerr << "filter2D->GetSquaredDistance() == true and it should not be" << std::endl;
     return EXIT_FAILURE;
   }
   filter2D->SetUseImageSpacing(true);
-  myImageType2D2::Pointer outputDistance2D2 = filter2D->GetOutput();
+  const myImageType2D2::Pointer outputDistance2D2 = filter2D->GetOutput();
   filter2D->Update();
 
   /* Show ImageSpacing Distance map */

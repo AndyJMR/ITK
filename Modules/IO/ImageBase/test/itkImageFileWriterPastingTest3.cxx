@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 #include "itkImageFileWriter.h"
 #include "itkTestingComparisonImageFilter.h"
 #include "itkExtractImageFilter.h"
+#include "itkTestingMacros.h"
 
 using PixelType = unsigned char;
 using ImageType = itk::Image<PixelType, 3>;
@@ -32,19 +33,19 @@ namespace
 bool
 SameImage(ImagePointer testImage, ImagePointer baselineImage)
 {
-  PixelType     intensityTolerance = 0;
-  int           radiusTolerance = 0;
-  unsigned long numberOfPixelTolerance = 0;
+  constexpr PixelType     intensityTolerance{ 0 };
+  constexpr int           radiusTolerance{ 0 };
+  constexpr unsigned long numberOfPixelTolerance{ 0 };
 
   using DiffType = itk::Testing::ComparisonImageFilter<ImageType, ImageType>;
-  DiffType::Pointer diff = DiffType::New();
+  auto diff = DiffType::New();
   diff->SetValidInput(baselineImage);
   diff->SetTestInput(testImage);
   diff->SetDifferenceThreshold(intensityTolerance);
   diff->SetToleranceRadius(radiusTolerance);
   diff->UpdateLargestPossibleRegion();
 
-  unsigned long status = diff->GetNumberOfPixelsWithDifferences();
+  const unsigned long status = diff->GetNumberOfPixelsWithDifferences();
 
   if (status > numberOfPixelTolerance)
   {
@@ -60,7 +61,9 @@ itkImageFileWriterPastingTest3(int argc, char * argv[])
 {
   if (argc < 3)
   {
-    std::cerr << "Usage: " << argv[0] << " input output" << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << " input output" << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -86,15 +89,14 @@ itkImageFileWriterPastingTest3(int argc, char * argv[])
   // Then let the reader go out of scope to orphan the image to have
   // no source.
   {
-    ReaderType::Pointer reader = ReaderType::New();
+    auto reader = ReaderType::New();
     reader->SetFileName(argv[1]);
     reader->SetUseStreaming(true);
     reader->UpdateOutputInformation();
 
-    ImageType::RegionType largestRegion = reader->GetOutput()->GetLargestPossibleRegion();
+    const ImageType::RegionType largestRegion = reader->GetOutput()->GetLargestPossibleRegion();
 
-    ImageType::RegionType ioRegion;
-    ImageType::IndexType  ioIndex;
+    ImageType::IndexType ioIndex;
     ioIndex[0] = largestRegion.GetIndex()[0] + largestRegion.GetSize()[0] / 3;
     ioIndex[1] = largestRegion.GetIndex()[1] + largestRegion.GetSize()[1] / 3;
     ioIndex[2] = largestRegion.GetIndex()[2] + largestRegion.GetSize()[2] / 3;
@@ -102,7 +104,7 @@ itkImageFileWriterPastingTest3(int argc, char * argv[])
     ioSize[0] = largestRegion.GetSize()[0] / 3;
     ioSize[1] = largestRegion.GetSize()[1] / 3;
     ioSize[2] = largestRegion.GetSize()[2] / 3;
-    ioRegion = ImageType::RegionType(ioIndex, ioSize);
+    const ImageType::RegionType ioRegion = ImageType::RegionType(ioIndex, ioSize);
 
     image = reader->GetOutput();
 
@@ -113,7 +115,7 @@ itkImageFileWriterPastingTest3(int argc, char * argv[])
   // Setup the writer with an image which doesn't have a source
   //
   // We expect that the writer should respect the LargestPossibleRegion
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
   writer->SetInput(image);
 
@@ -123,28 +125,14 @@ itkImageFileWriterPastingTest3(int argc, char * argv[])
     image->GetBufferedRegion(), ioRegion, image->GetLargestPossibleRegion().GetIndex());
   writer->SetIORegion(ioRegion);
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & err)
-  {
-
-    std::cerr << "ExceptionObject caught !" << std::endl;
-    std::cerr << err << std::endl;
-    if (argc > 3)
-    {
-      return EXIT_SUCCESS;
-    }
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
   reader->UpdateOutputInformation();
 
-  ReaderType::Pointer readerTestImage = ReaderType::New();
+  auto readerTestImage = ReaderType::New();
   readerTestImage->SetFileName(argv[2]);
   readerTestImage->UpdateOutputInformation();
 
@@ -159,14 +147,14 @@ itkImageFileWriterPastingTest3(int argc, char * argv[])
 
   // compare the two subregions
   using ExtractImageFilterType = itk::ExtractImageFilter<ImageType, ImageType>;
-  ExtractImageFilterType::Pointer extractTestImage = ExtractImageFilterType::New();
+  auto extractTestImage = ExtractImageFilterType::New();
   extractTestImage->SetInput(readerTestImage->GetOutput());
   extractTestImage->SetDirectionCollapseToSubmatrix();
   extractTestImage->SetExtractionRegion(image->GetBufferedRegion());
   extractTestImage->InPlaceOn();
 
   using ExtractImageFilterType = itk::ExtractImageFilter<ImageType, ImageType>;
-  ExtractImageFilterType::Pointer extractBaselineImage = ExtractImageFilterType::New();
+  auto extractBaselineImage = ExtractImageFilterType::New();
   extractBaselineImage->SetInput(reader->GetOutput());
   extractBaselineImage->SetDirectionCollapseToSubmatrix();
   extractBaselineImage->SetExtractionRegion(image->GetBufferedRegion());

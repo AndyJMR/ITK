@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,15 +21,15 @@
 //  This example illustrates how a point set can be parameterized to manage a
 //  particular pixel type. It is quite common to associate vector values with
 //  points for producing geometric representations.  The following code shows
-//  how vector values can be used as the pixel type on the PointSet class.  The
+//  how vector values can be used as the pixel type on the PointSet class. The
 //  \doxygen{Vector} class is used here as the pixel type. This class is
 //  appropriate for representing the relative position between two points. It
 //  could then be used to manage displacements, for example.
 //
 //  \index{itk::PointSet!Vector pixels}
 //
-//  In order to use the vector class it is necessary to include its header file
-//  along with the header of the point set.
+//  In order to use the vector class it is necessary to include its header
+//  file along with the header of the point set.
 //
 //  Software Guide : EndLatex
 
@@ -72,14 +72,14 @@ main(int, char *[])
 
   //  Software Guide : BeginLatex
   //
-  //  Then we use the PixelType (which are actually Vectors) to instantiate the
-  //  PointSet type and subsequently create a PointSet object.
+  //  Then we use the PixelType (which are actually Vectors) to instantiate
+  //  the PointSet type and subsequently create a PointSet object.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using PointSetType = itk::PointSet<PixelType, Dimension>;
-  PointSetType::Pointer pointSet = PointSetType::New();
+  auto pointSet = PointSetType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -102,7 +102,7 @@ main(int, char *[])
   unsigned int     pointId = 0;
   constexpr double radius = 300.0;
 
-  for (unsigned int i = 0; i < 360; i++)
+  for (unsigned int i = 0; i < 360; ++i)
   {
     const double angle = i * itk::Math::pi / 180.0;
     point[0] = radius * std::sin(angle);
@@ -120,9 +120,9 @@ main(int, char *[])
 
   //  Software Guide : BeginLatex
   //
-  //  We can now visit all the points and use the vector on the pixel values to
-  //  apply a displacement on the points. This is along the spirit of what a
-  //  deformable model could do at each one of its iterations.
+  //  We can now visit all the points and use the vector on the pixel values
+  //  to apply a displacement on the points. This is along the spirit of what
+  //  a deformable model could do at each one of its iterations.
   //
   //  \index{itk::PointSet!PointIterator}
   //  \index{itk::PointSet!GetPoints()}
@@ -133,8 +133,8 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using PointDataIterator = PointSetType::PointDataContainer::ConstIterator;
-  PointDataIterator pixelIterator = pointSet->GetPointData()->Begin();
-  PointDataIterator pixelEnd = pointSet->GetPointData()->End();
+  PointDataIterator       pixelIterator = pointSet->GetPointData()->Begin();
+  const PointDataIterator pixelEnd = pointSet->GetPointData()->End();
 
   using PointIterator = PointSetType::PointsContainer::Iterator;
   PointIterator pointIterator = pointSet->GetPoints()->Begin();

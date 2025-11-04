@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,13 +18,12 @@
 #ifndef itkQuadEdgeMeshEulerOperatorSplitFacetFunction_hxx
 #define itkQuadEdgeMeshEulerOperatorSplitFacetFunction_hxx
 
-#include "itkQuadEdgeMeshEulerOperatorSplitFacetFunction.h"
 
 namespace itk
 {
 template <typename TMesh, typename TQEType>
-typename QuadEdgeMeshEulerOperatorSplitFacetFunction<TMesh, TQEType>::OutputType
-QuadEdgeMeshEulerOperatorSplitFacetFunction<TMesh, TQEType>::Evaluate(QEType * h, QEType * g)
+auto
+QuadEdgeMeshEulerOperatorSplitFacetFunction<TMesh, TQEType>::Evaluate(QEType * h, QEType * g) -> OutputType
 {
   //
   //  g->Dest() ---<----- X                    destPid  --------- X        //
@@ -45,40 +44,40 @@ QuadEdgeMeshEulerOperatorSplitFacetFunction<TMesh, TQEType>::Evaluate(QEType * h
   if (!h || !g)
   {
     itkDebugMacro("At least one of the Input is not an edge.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if (!this->m_Mesh)
   {
     itkDebugMacro("No mesh present.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if (h == g)
   {
     itkDebugMacro("Provided edges should be different.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if (h->GetLeft() != g->GetLeft())
   {
     itkDebugMacro("The edges are not around the same face.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   if ((h->GetLnext() == g) || (g->GetLnext() == h))
   {
     itkDebugMacro("Provided edges should NOT be consecutive.");
-    return ((QEType *)nullptr);
+    return (QEType *)nullptr;
   }
 
   using VertexRefType = typename MeshType::VertexRefType;
 
   this->m_Mesh->DeleteFace(h->GetLeft());
-  VertexRefType orgPid = h->GetDestination();
-  VertexRefType destPid = g->GetDestination();
+  const VertexRefType orgPid = h->GetDestination();
+  const VertexRefType destPid = g->GetDestination();
 
-  // Create an new isolated edge and set it's geometry:
+  // Create an new isolated edge and set its geometry:
   auto *   newEdge = new EdgeCellType;
   QEType * newEdgeGeom = newEdge->GetQEGeom();
 
@@ -100,7 +99,7 @@ QuadEdgeMeshEulerOperatorSplitFacetFunction<TMesh, TQEType>::Evaluate(QEType * h
   this->m_Mesh->AddFace(h);
   this->m_Mesh->AddFace(g);
   this->m_Mesh->Modified();
-  return (newEdgeGeom);
+  return newEdgeGeom;
 }
 
 } // end namespace itk

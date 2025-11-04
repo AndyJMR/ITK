@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@
 #define itkMorphologicalGradientImageFilter_h
 
 #include "itkKernelImageFilter.h"
+#include "itkMathematicalMorphologyEnums.h"
 #include "itkMovingHistogramMorphologicalGradientImageFilter.h"
 #include "itkBasicDilateImageFilter.h"
 #include "itkBasicErodeImageFilter.h"
@@ -34,10 +35,7 @@ namespace itk
 {
 /**
  * \class MorphologicalGradientImageFilter
- * \brief gray scale dilation of an image
- *
- * Dilate an image using grayscale morphology. Dilation takes the
- * maximum of all the pixels identified by the structuring element.
+ * \brief Compute the gradient of a grayscale image.
  *
  * The structuring element is assumed to be composed of binary
  * values (zero or one). Only elements of the structuring element
@@ -53,7 +51,7 @@ class ITK_TEMPLATE_EXPORT MorphologicalGradientImageFilter
   : public KernelImageFilter<TInputImage, TOutputImage, TKernel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MorphologicalGradientImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MorphologicalGradientImageFilter);
 
   /** Standard class type aliases. */
   using Self = MorphologicalGradientImageFilter;
@@ -64,8 +62,8 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(MorphologicalGradientImageFilter, KernelImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MorphologicalGradientImageFilter);
 
   /** Image related type alias. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
@@ -78,7 +76,7 @@ public:
   using IndexType = typename TInputImage::IndexType;
   using PixelType = typename TInputImage::PixelType;
   using OffsetType = typename TInputImage::OffsetType;
-  using OutputImageRegionType = typename Superclass::OutputImageRegionType;
+  using typename Superclass::OutputImageRegionType;
 
   using FlatKernelType = FlatStructuringElement<Self::ImageDimension>;
   using HistogramFilterType = MovingHistogramMorphologicalGradientImageFilter<TInputImage, TOutputImage, TKernel>;
@@ -95,29 +93,33 @@ public:
   //   using KernelSuperclass = typename KernelType::Superclass;
   //   using KernelSuperclass = Neighborhood< typename KernelType::PixelType, ImageDimension >;
 
+  using AlgorithmEnum = MathematicalMorphologyEnums::Algorithm;
+
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Backwards compatibility for enum values */
+  using AlgorithmType = AlgorithmEnum;
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr AlgorithmType BASIC = AlgorithmEnum::BASIC;
+  static constexpr AlgorithmType HISTO = AlgorithmEnum::HISTO;
+  static constexpr AlgorithmType ANCHOR = AlgorithmEnum::ANCHOR;
+  static constexpr AlgorithmType VHGW = AlgorithmEnum::VHGW;
+#endif
+
   /** Set kernel (structuring element). */
   void
   SetKernel(const KernelType & kernel) override;
 
   /** Set/Get the backend filter class. */
+  /** @ITKStartGrouping */
   void
-  SetAlgorithm(int algo);
-
-  itkGetConstMacro(Algorithm, int);
-
+  SetAlgorithm(AlgorithmEnum algo);
+  itkGetConstMacro(Algorithm, AlgorithmEnum);
+  /** @ITKEndGrouping */
   /** MorphologicalGradientImageFilter need to set its internal filters as
     modified */
   void
   Modified() const override;
-
-  /** define values used to determine which algorithm to use */
-  enum AlgorithmType
-  {
-    BASIC = 0,
-    HISTO = 1,
-    ANCHOR = 2,
-    VHGW = 3
-  };
 
 protected:
   MorphologicalGradientImageFilter();
@@ -130,22 +132,22 @@ protected:
 
 private:
   // the filters used internally
-  typename HistogramFilterType::Pointer m_HistogramFilter;
+  typename HistogramFilterType::Pointer m_HistogramFilter{};
 
-  typename BasicDilateFilterType::Pointer m_BasicDilateFilter;
+  typename BasicDilateFilterType::Pointer m_BasicDilateFilter{};
 
-  typename BasicErodeFilterType::Pointer m_BasicErodeFilter;
+  typename BasicErodeFilterType::Pointer m_BasicErodeFilter{};
 
-  typename AnchorDilateFilterType::Pointer m_AnchorDilateFilter;
+  typename AnchorDilateFilterType::Pointer m_AnchorDilateFilter{};
 
-  typename AnchorErodeFilterType::Pointer m_AnchorErodeFilter;
+  typename AnchorErodeFilterType::Pointer m_AnchorErodeFilter{};
 
-  typename VHGWDilateFilterType::Pointer m_VanHerkGilWermanDilateFilter;
+  typename VHGWDilateFilterType::Pointer m_VanHerkGilWermanDilateFilter{};
 
-  typename VHGWErodeFilterType::Pointer m_VanHerkGilWermanErodeFilter;
+  typename VHGWErodeFilterType::Pointer m_VanHerkGilWermanErodeFilter{};
 
   // and the name of the filter
-  int m_Algorithm;
+  AlgorithmEnum m_Algorithm{};
 }; // end of class
 } // end namespace itk
 

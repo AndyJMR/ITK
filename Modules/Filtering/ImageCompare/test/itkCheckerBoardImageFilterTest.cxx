@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,16 +32,13 @@ itkCheckerBoardImageFilterTest(int argc, char * argv[])
   }
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Declare the pixel types of the images
   using PixelType = unsigned char;
 
   // Declare the types of the images
   using ImageType = itk::Image<PixelType, Dimension>;
-
-  // Declare the type of the index to access images
-  using IndexType = itk::Index<Dimension>;
 
   // Declare the type of the size
   using SizeType = itk::Size<Dimension>;
@@ -58,34 +55,19 @@ itkCheckerBoardImageFilterTest(int argc, char * argv[])
   using CheckerBoardPatternArrayType = CheckerBoardImageFilterType::PatternArrayType;
 
   // Create the input images
-  ImageType::Pointer inputImageA = ImageType::New();
-  ImageType::Pointer inputImageB = ImageType::New();
+  auto inputImageA = ImageType::New();
+  auto inputImageB = ImageType::New();
 
-  // Define their size, and start index
-  SizeType size;
-  size[0] = 40;
-  size[1] = 40;
-  size[2] = 40;
-
-  IndexType start;
-  start[0] = 0;
-  start[1] = 0;
-  start[2] = 0;
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  // Define their size and region
+  constexpr SizeType size{ 40, 40, 40 };
+  RegionType         region{ size };
 
   // Initialize Image A
-  inputImageA->SetLargestPossibleRegion(region);
-  inputImageA->SetBufferedRegion(region);
-  inputImageA->SetRequestedRegion(region);
+  inputImageA->SetRegions(region);
   inputImageA->Allocate();
 
   // Initialize Image B
-  inputImageB->SetLargestPossibleRegion(region);
-  inputImageB->SetBufferedRegion(region);
-  inputImageB->SetRequestedRegion(region);
+  inputImageB->SetRegions(region);
   inputImageB->Allocate();
 
 
@@ -96,7 +78,7 @@ itkCheckerBoardImageFilterTest(int argc, char * argv[])
   IteratorType it1(inputImageA, inputImageA->GetBufferedRegion());
 
   // Initialize the content of Image A
-  constexpr ImageType::PixelType input1Value = 2;
+  constexpr ImageType::PixelType input1Value{ 2 };
   while (!it1.IsAtEnd())
   {
     it1.Set(input1Value);
@@ -107,7 +89,7 @@ itkCheckerBoardImageFilterTest(int argc, char * argv[])
   IteratorType it2(inputImageB, inputImageB->GetBufferedRegion());
 
   // Initialize the content of Image B
-  constexpr ImageType::PixelType input2Value = 3;
+  constexpr ImageType::PixelType input2Value{ 3 };
   while (!it2.IsAtEnd())
   {
     it2.Set(input2Value);
@@ -115,7 +97,7 @@ itkCheckerBoardImageFilterTest(int argc, char * argv[])
   }
 
   // Create the filter
-  CheckerBoardImageFilterType::Pointer checkerBoard = CheckerBoardImageFilterType::New();
+  auto checkerBoard = CheckerBoardImageFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(checkerBoard, CheckerBoardImageFilter, ImageToImageFilter);
 
@@ -135,12 +117,12 @@ itkCheckerBoardImageFilterTest(int argc, char * argv[])
   checkerBoard->Update();
 
   // Get the filter output
-  ImageType::Pointer outputImage = checkerBoard->GetOutput();
+  const ImageType::Pointer outputImage = checkerBoard->GetOutput();
 
   // Write the result image
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[1]);
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 #include "itkInPlaceImageFilter.h"
 #include "itkImage.h"
 #include <vector>
+#include <mutex>
 
 namespace itk
 {
@@ -46,7 +47,7 @@ namespace itk
  * extract the largest object or the "k" largest objects. Any
  * particular object can be extracted from the relabeled output using
  * a BinaryThresholdImageFilter. A group of objects can be extracted
- * from the relabled output using a ThresholdImageFilter.
+ * from the relabeled output using a ThresholdImageFilter.
  *
  * Once all the objects are relabeled, the application can query the
  * number of objects and the size of each object. Object sizes are
@@ -81,7 +82,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT RelabelComponentImageFilter : public InPlaceImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RelabelComponentImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(RelabelComponentImageFilter);
 
   /**
    * Standard "Self" & Superclass typedef.
@@ -92,7 +93,7 @@ public:
   /**
    * Types from the Superclass
    */
-  using InputImagePointer = typename Superclass::InputImagePointer;
+  using typename Superclass::InputImagePointer;
 
   /**
    * Extract some information from the image types.  Dimensionality
@@ -123,7 +124,7 @@ public:
   /**
    * Run-time type information (and related methods)
    */
-  itkTypeMacro(RelabelComponentImageFilter, ImageToImageFilter);
+  itkOverrideGetNameOfClassMacro(RelabelComponentImageFilter);
 
   /**
    * Method for creation through the object factory.
@@ -131,14 +132,14 @@ public:
   itkNewMacro(Self);
 
   /** Type used as identifier for the different component labels. */
-  using LabelType = IdentifierType;
+  using LabelType = InputPixelType;
 
   /** Type used to count number of pixels in objects. */
   using ObjectSizeType = SizeValueType;
 
   /** Get the number of objects in the image. This information is only
    * valid after the filter has executed. */
-  itkGetConstMacro(NumberOfObjects, LabelType);
+  itkGetConstMacro(NumberOfObjects, SizeValueType);
 
   using ObjectSizeInPixelsContainerType = std::vector<ObjectSizeType>;
   using ObjectSizeInPhysicalUnitsContainerType = std::vector<float>;
@@ -148,13 +149,14 @@ public:
    * the filter has executed. If the caller has not specified a
    * minimum object size, OriginalNumberOfObjects is the same as
    * NumberOfObjects. */
-  itkGetConstMacro(OriginalNumberOfObjects, LabelType);
+  itkGetConstMacro(OriginalNumberOfObjects, SizeValueType);
 
   /** Get/Set the number of objects enumerated and described when the
    * filter is printed. */
-  itkSetMacro(NumberOfObjectsToPrint, LabelType);
-  itkGetConstReferenceMacro(NumberOfObjectsToPrint, LabelType);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(NumberOfObjectsToPrint, SizeValueType);
+  itkGetConstReferenceMacro(NumberOfObjectsToPrint, SizeValueType);
+  /** @ITKEndGrouping */
   /** Set the minimum size in pixels for an object. All objects
    * smaller than this size will be discarded and will not appear
    * in the output label map. NumberOfObjects will count only the
@@ -172,16 +174,17 @@ public:
 
   /** Controls whether the object labels are sorted by size.
    * If false, initial order of labels is kept. */
+  /** @ITKStartGrouping */
   itkSetMacro(SortByObjectSize, bool);
   itkGetConstMacro(SortByObjectSize, bool);
   itkBooleanMacro(SortByObjectSize);
-
+  /** @ITKEndGrouping */
   /** Get the size of each object in pixels. This information is only
    * valid after the filter has executed.  Size of the background is
    * not calculated.  Size of object #1 is
    * GetSizeOfObjectsInPixels()[0]. Size of object #2 is
    * GetSizeOfObjectsInPixels()[1]. Etc. */
-  const ObjectSizeInPixelsContainerType &
+  [[nodiscard]] const ObjectSizeInPixelsContainerType &
   GetSizeOfObjectsInPixels() const
   {
     // The GetConstReferenceMacro can't be used here because this container
@@ -194,7 +197,7 @@ public:
    * executed. Size of the background is not calculated.  Size of
    * object #1 is GetSizeOfObjectsInPhysicalUnits()[0]. Size of object
    * #2 is GetSizeOfObjectsInPhysicalUnits()[1]. Etc. */
-  const ObjectSizeInPhysicalUnitsContainerType &
+  [[nodiscard]] const ObjectSizeInPhysicalUnitsContainerType &
   GetSizeOfObjectsInPhysicalUnits() const
   {
     // The GetConstReferenceMacro can't be used here because this container
@@ -208,14 +211,12 @@ public:
   ObjectSizeType
   GetSizeOfObjectInPixels(LabelType obj) const
   {
-    if (obj > 0 && obj <= m_NumberOfObjects)
+    if (obj > 0 && static_cast<SizeValueType>(obj) <= m_NumberOfObjects)
     {
       return m_SizeOfObjectsInPixels[obj - 1];
     }
-    else
-    {
-      return 0;
-    }
+
+    return 0;
   }
 
   /** Get the size of a particular object in physical space (in units of pixel
@@ -224,28 +225,22 @@ public:
   float
   GetSizeOfObjectInPhysicalUnits(LabelType obj) const
   {
-    if (obj > 0 && obj <= m_NumberOfObjects)
+    if (obj > 0 && static_cast<SizeValueType>(obj) <= m_NumberOfObjects)
     {
       return m_SizeOfObjectsInPhysicalUnits[obj - 1];
     }
-    else
-    {
-      return 0;
-    }
+
+    return 0;
   }
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputEqualityComparableCheck, (Concept::EqualityComparable<InputPixelType>));
   itkConceptMacro(UnsignedLongConvertibleToInputCheck, (Concept::Convertible<LabelType, InputPixelType>));
   itkConceptMacro(OutputLongConvertibleToUnsignedLongCheck, (Concept::Convertible<OutputPixelType, LabelType>));
   itkConceptMacro(InputConvertibleToOutputCheck, (Concept::Convertible<InputPixelType, OutputPixelType>));
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<InputImageDimension, ImageDimension>));
-  // End concept checking
-#endif
 
 protected:
-  RelabelComponentImageFilter() { this->InPlaceOff(); }
+  RelabelComponentImageFilter();
   ~RelabelComponentImageFilter() override = default;
 
   /**
@@ -253,6 +248,9 @@ protected:
    */
   void
   GenerateData() override;
+
+  void
+  ParallelComputeLabels(const RegionType & inputRegionForThread);
 
   /** RelabelComponentImageFilter needs the entire input. Therefore
    * it must provide an implementation GenerateInputRequestedRegion().
@@ -266,48 +264,30 @@ protected:
 
   struct RelabelComponentObjectType
   {
-    LabelType      m_ObjectNumber;
     ObjectSizeType m_SizeInPixels;
-    float          m_SizeInPhysicalUnits;
-  };
 
-  // put the function objects here for sorting in descending order
-  class RelabelComponentSizeInPixelsComparator
-  {
-  public:
-    bool
-    operator()(const RelabelComponentObjectType & a, const RelabelComponentObjectType & b)
+    RelabelComponentObjectType &
+    operator+=(const RelabelComponentObjectType & other)
     {
-      if (a.m_SizeInPixels > b.m_SizeInPixels)
-      {
-        return true;
-      }
-      else if (a.m_SizeInPixels < b.m_SizeInPixels)
-      {
-        return false;
-      }
-      // size in pixels and physical units are the same, sort based on
-      // original object number
-      else if (a.m_ObjectNumber < b.m_ObjectNumber)
-      {
-        return true;
-      }
-      else
-      {
-        return false;
-      }
+      this->m_SizeInPixels += other.m_SizeInPixels;
+      return *this;
     }
   };
 
 private:
-  LabelType      m_NumberOfObjects{ 0 };
-  LabelType      m_NumberOfObjectsToPrint{ 10 };
-  LabelType      m_OriginalNumberOfObjects{ 0 };
+  SizeValueType  m_NumberOfObjects{ 0 };
+  SizeValueType  m_NumberOfObjectsToPrint{ 10 };
+  SizeValueType  m_OriginalNumberOfObjects{ 0 };
   ObjectSizeType m_MinimumObjectSize{ 0 };
   bool           m_SortByObjectSize{ true };
 
-  ObjectSizeInPixelsContainerType        m_SizeOfObjectsInPixels;
-  ObjectSizeInPhysicalUnitsContainerType m_SizeOfObjectsInPhysicalUnits;
+  std::mutex m_Mutex{};
+
+  using MapType = std::map<LabelType, RelabelComponentObjectType>;
+  MapType m_SizeMap{};
+
+  ObjectSizeInPixelsContainerType        m_SizeOfObjectsInPixels{};
+  ObjectSizeInPhysicalUnitsContainerType m_SizeOfObjectsInPhysicalUnits{};
 };
 } // end namespace itk
 

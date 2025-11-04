@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,10 @@
 #ifndef itkVectorExpandImageFilter_hxx
 #define itkVectorExpandImageFilter_hxx
 
-#include "itkVectorExpandImageFilter.h"
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkObjectFactory.h"
 #include "itkNumericTraits.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 #include "itkMath.h"
 
 #if !defined(ITK_LEGACY_REMOVE)
@@ -32,16 +31,17 @@ template <typename TInputImage, typename TOutputImage>
 VectorExpandImageFilter<TInputImage, TOutputImage>::VectorExpandImageFilter()
 {
   // Set default factors to 1
-  for (unsigned int j = 0; j < ImageDimension; j++)
+  for (unsigned int j = 0; j < ImageDimension; ++j)
   {
     m_ExpandFactors[j] = 1;
   }
 
   // Setup the default interpolator
-  typename DefaultInterpolatorType::Pointer interp = DefaultInterpolatorType::New();
+  auto interp = DefaultInterpolatorType::New();
 
   m_Interpolator = static_cast<InterpolatorType *>(interp.GetPointer());
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 
@@ -51,13 +51,15 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostream & os,
 {
   Superclass::PrintSelf(os, indent);
 
-  unsigned int j;
-  os << indent << "ExpandFactors: [";
-  for (j = 0; j < ImageDimension - 1; j++)
   {
-    os << m_ExpandFactors[j] << ", ";
+    os << indent << "ExpandFactors: [";
+    unsigned int j = 0;
+    for (; j < ImageDimension - 1; ++j)
+    {
+      os << m_ExpandFactors[j] << ", ";
+    }
+    os << m_ExpandFactors[j] << ']' << std::endl;
   }
-  os << m_ExpandFactors[j] << "]" << std::endl;
 
   os << indent << "Interpolator: ";
   os << m_Interpolator.GetPointer() << std::endl;
@@ -68,26 +70,16 @@ template <typename TInputImage, typename TOutputImage>
 void
 VectorExpandImageFilter<TInputImage, TOutputImage>::SetExpandFactors(const float factor)
 {
-  unsigned int j;
-
-  for (j = 0; j < ImageDimension; j++)
+  if (ContainerFillWithCheck(m_ExpandFactors, factor, Self::ImageDimension))
   {
-    if (Math::NotExactlyEquals(factor, m_ExpandFactors[j]))
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
-      break;
-    }
-  }
-  if (j < ImageDimension)
-  {
-    this->Modified();
-    for (j = 0; j < ImageDimension; j++)
-    {
-      m_ExpandFactors[j] = factor;
       if (m_ExpandFactors[j] < 1)
       {
         m_ExpandFactors[j] = 1;
       }
     }
+    this->Modified();
   }
 }
 
@@ -98,7 +90,7 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerateData()
 {
   if (!m_Interpolator || !this->GetInput())
   {
-    itkExceptionMacro(<< "Interpolator and/or Input not set");
+    itkExceptionStringMacro("Interpolator and/or Input not set");
   }
 
   // Connect input image to interpolator
@@ -111,9 +103,10 @@ void
 VectorExpandImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   const OutputImageRegionType & outputRegionForThread)
 {
-  OutputImagePointer outputPtr = this->GetOutput();
+  const OutputImagePointer outputPtr = this->GetOutput();
   using OutputIterator = ImageRegionIteratorWithIndex<TOutputImage>;
-  OutputIterator outIt(outputPtr, outputRegionForThread);
+
+  TotalProgressReporter progress(this, outputPtr->GetRequestedRegion().GetNumberOfPixels());
 
   // Define a few indices that will be used to translate from an input
   // pixel to and output pixel
@@ -126,7 +119,7 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   InterpolatedType interpolatedValue;
 
   // Walk the output region, and interpolate the input image
-  while (!outIt.IsAtEnd())
+  for (OutputIterator outIt(outputPtr, outputRegionForThread); !outIt.IsAtEnd(); ++outIt)
   {
     // Determine the index of the output pixel
     outputIndex = outIt.GetIndex();
@@ -134,9 +127,9 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
     // Determine the input pixel location associated with this output pixel.
     // Don't need to check for division by zero because the factors are
     // clamped to be minimum for 1.
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
-      inputIndex[j] = ((double)outputIndex[j] + 0.5) / (double)m_ExpandFactors[j] - 0.5;
+      inputIndex[j] = (static_cast<double>(outputIndex[j]) + 0.5) / static_cast<double>(m_ExpandFactors[j]) - 0.5;
     }
 
     // interpolate value and write to output
@@ -144,7 +137,7 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
     {
       interpolatedValue = m_Interpolator->EvaluateAtContinuousIndex(inputIndex);
 
-      for (unsigned int k = 0; k < VectorDimension; k++)
+      for (unsigned int k = 0; k < VectorDimension; ++k)
       {
         outputValue[k] = static_cast<OutputValueType>(interpolatedValue[k]);
       }
@@ -153,9 +146,9 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
     }
     else
     {
-      itkExceptionMacro(<< "Interpolator outside buffer should never occur ");
+      itkExceptionStringMacro("Interpolator outside buffer should never occur ");
     }
-    ++outIt;
+    progress.CompletedPixel();
   }
 }
 
@@ -166,8 +159,8 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::GenerateInputRequestedRegion
 {
   Superclass::GenerateInputRequestedRegion();
 
-  InputImagePointer  inputPtr = const_cast<TInputImage *>(this->GetInput());
-  OutputImagePointer outputPtr = this->GetOutput();
+  const InputImagePointer  inputPtr = const_cast<TInputImage *>(this->GetInput());
+  const OutputImagePointer outputPtr = this->GetOutput();
 
   if (!inputPtr || !outputPtr)
   {
@@ -175,7 +168,6 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::GenerateInputRequestedRegion
   }
 
   // We need to compute the input requested region (size and start index)
-  unsigned int                             i;
   const typename TOutputImage::SizeType &  outputRequestedRegionSize = outputPtr->GetRequestedRegion().GetSize();
   const typename TOutputImage::IndexType & outputRequestedRegionStartIndex = outputPtr->GetRequestedRegion().GetIndex();
 
@@ -184,18 +176,17 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::GenerateInputRequestedRegion
 
   // inputRequestedSize = (outputRequestedSize / ExpandFactor) + 1)
   // The extra 1 above is to take care of edge effects when streaming.
-  for (i = 0; i < TInputImage::ImageDimension; i++)
+  for (unsigned int i = 0; i < TInputImage::ImageDimension; ++i)
   {
-    inputRequestedRegionSize[i] =
-      (SizeValueType)std::ceil((double)outputRequestedRegionSize[i] / (double)m_ExpandFactors[i]) + 1;
+    inputRequestedRegionSize[i] = (SizeValueType)std::ceil(static_cast<double>(outputRequestedRegionSize[i]) /
+                                                           static_cast<double>(m_ExpandFactors[i])) +
+                                  1;
 
-    inputRequestedRegionStartIndex[i] =
-      (IndexValueType)std::floor((double)outputRequestedRegionStartIndex[i] / (double)m_ExpandFactors[i]);
+    inputRequestedRegionStartIndex[i] = (IndexValueType)std::floor(
+      static_cast<double>(outputRequestedRegionStartIndex[i]) / static_cast<double>(m_ExpandFactors[i]));
   }
 
-  typename TInputImage::RegionType inputRequestedRegion;
-  inputRequestedRegion.SetSize(inputRequestedRegionSize);
-  inputRequestedRegion.SetIndex(inputRequestedRegionStartIndex);
+  typename TInputImage::RegionType inputRequestedRegion{ inputRequestedRegionStartIndex, inputRequestedRegionSize };
 
   // crop the input requested region at the input's largest possible region
   if (inputRequestedRegion.Crop(inputPtr->GetLargestPossibleRegion()))
@@ -228,8 +219,8 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::GenerateOutputInformation()
 {
   Superclass::GenerateOutputInformation();
 
-  InputImagePointer  inputPtr = const_cast<TInputImage *>(this->GetInput());
-  OutputImagePointer outputPtr = this->GetOutput();
+  const InputImagePointer  inputPtr = const_cast<TInputImage *>(this->GetInput());
+  const OutputImagePointer outputPtr = this->GetOutput();
 
   if (!inputPtr || !outputPtr)
   {
@@ -250,12 +241,12 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::GenerateOutputInformation()
 
   typename TInputImage::SpacingType inputOriginShift;
 
-  for (unsigned int i = 0; i < TOutputImage::ImageDimension; i++)
+  for (unsigned int i = 0; i < TOutputImage::ImageDimension; ++i)
   {
-    outputSpacing[i] = inputSpacing[i] / (float)m_ExpandFactors[i];
-    outputSize[i] = (SizeValueType)((float)inputSize[i] * m_ExpandFactors[i] + 0.5f);
-    outputStartIndex[i] = (IndexValueType)((float)inputStartIndex[i] * m_ExpandFactors[i] + 0.5f);
-    const double fraction = (double)(m_ExpandFactors[i] - 1) / (double)m_ExpandFactors[i];
+    outputSpacing[i] = inputSpacing[i] / static_cast<float>(m_ExpandFactors[i]);
+    outputSize[i] = (SizeValueType)(static_cast<float>(inputSize[i]) * m_ExpandFactors[i] + 0.5f);
+    outputStartIndex[i] = (IndexValueType)(static_cast<float>(inputStartIndex[i]) * m_ExpandFactors[i] + 0.5f);
+    const double fraction = static_cast<double>(m_ExpandFactors[i] - 1) / static_cast<double>(m_ExpandFactors[i]);
     inputOriginShift[i] = -(inputSpacing[i] / 2.0) * fraction;
   }
   const typename TInputImage::DirectionType inputDirection = inputPtr->GetDirection();
@@ -266,9 +257,7 @@ VectorExpandImageFilter<TInputImage, TOutputImage>::GenerateOutputInformation()
   outputPtr->SetSpacing(outputSpacing);
   outputPtr->SetOrigin(outputOrigin);
 
-  typename TOutputImage::RegionType outputLargestPossibleRegion;
-  outputLargestPossibleRegion.SetSize(outputSize);
-  outputLargestPossibleRegion.SetIndex(outputStartIndex);
+  const typename TOutputImage::RegionType outputLargestPossibleRegion(outputStartIndex, outputSize);
 
   outputPtr->SetLargestPossibleRegion(outputLargestPossibleRegion);
 }

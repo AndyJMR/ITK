@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains an ImageIO class for reading and
-writing files in the JPEG2000 format.")
+set(
+  DOCUMENTATION
+  "This module contains an ImageIO class for reading and
+writing files in the JPEG2000 format."
+)
 
-itk_module(ITKIOJPEG2000
+itk_module(
+  ITKIOJPEG2000
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -12,6 +16,5 @@ itk_module(ITKIOJPEG2000
     ITKImageGrid
   FACTORY_NAMES
     ImageIO::JPEG2000
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

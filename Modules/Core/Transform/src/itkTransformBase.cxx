@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,63 +23,27 @@ namespace itk
 {
 /** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const typename TransformBaseTemplate<double>::TransformCategoryType value)
+operator<<(std::ostream & out, const TransformBaseTemplateEnums::TransformCategory value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case TransformBaseTemplate<double>::TransformCategoryType::UnknownTransformCategory:
-      s = "TransformBaseTemplate<double>::TransformCategoryType::UnknownTransformCategory";
-      break;
-    case TransformBaseTemplate<double>::TransformCategoryType::Linear:
-      s = "TransformBaseTemplate<double>::TransformCategoryType::Linear";
-      break;
-    case TransformBaseTemplate<double>::TransformCategoryType::BSpline:
-      s = "TransformBaseTemplate<double>::TransformCategoryType::BSpline";
-      break;
-    case TransformBaseTemplate<double>::TransformCategoryType::Spline:
-      s = "TransformBaseTemplate<double>::TransformCategoryType::Spline";
-      break;
-    case TransformBaseTemplate<double>::TransformCategoryType::DisplacementField:
-      s = "TransformBaseTemplate<double>::TransformCategoryType::DisplacementField";
-      break;
-    case TransformBaseTemplate<double>::TransformCategoryType::VelocityField:
-      s = "TransformBaseTemplate<double>::TransformCategoryType::VelocityField";
-      break;
-    default:
-      s = "INVALID VALUE FOR TransformBaseTemplate<double>::TransformCategoryType";
-  }
-  return out << s;
-}
-/** Print enum values */
-std::ostream &
-operator<<(std::ostream & out, const typename TransformBaseTemplate<float>::TransformCategoryType value)
-{
-  const char * s = 0;
-  switch (value)
-  {
-    case TransformBaseTemplate<float>::TransformCategoryType::UnknownTransformCategory:
-      s = "TransformBaseTemplate<float>::TransformCategoryType::UnknownTransformCategory";
-      break;
-    case TransformBaseTemplate<float>::TransformCategoryType::Linear:
-      s = "TransformBaseTemplate<float>::TransformCategoryType::Linear";
-      break;
-    case TransformBaseTemplate<float>::TransformCategoryType::BSpline:
-      s = "TransformBaseTemplate<float>::TransformCategoryType::BSpline";
-      break;
-    case TransformBaseTemplate<float>::TransformCategoryType::Spline:
-      s = "TransformBaseTemplate<float>::TransformCategoryType::Spline";
-      break;
-    case TransformBaseTemplate<float>::TransformCategoryType::DisplacementField:
-      s = "TransformBaseTemplate<float>::TransformCategoryType::DisplacementField";
-      break;
-    case TransformBaseTemplate<float>::TransformCategoryType::VelocityField:
-      s = "TransformBaseTemplate<float>::TransformCategoryType::VelocityField";
-      break;
-    default:
-      s = "INVALID VALUE FOR TransformBaseTemplate<float>::TransformCategoryType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case TransformBaseTemplateEnums::TransformCategory::UnknownTransformCategory:
+        return "itk::TransformBaseTemplateEnums::TransformCategory::UnknownTransformCategory";
+      case TransformBaseTemplateEnums::TransformCategory::Linear:
+        return "itk::TransformBaseTemplateEnums::TransformCategory::Linear";
+      case TransformBaseTemplateEnums::TransformCategory::BSpline:
+        return "itk::TransformBaseTemplateEnums::TransformCategory::BSpline";
+      case TransformBaseTemplateEnums::TransformCategory::Spline:
+        return "itk::TransformBaseTemplateEnums::TransformCategory::Spline";
+      case TransformBaseTemplateEnums::TransformCategory::DisplacementField:
+        return "itk::TransformBaseTemplateEnums::TransformCategory::DisplacementField";
+      case TransformBaseTemplateEnums::TransformCategory::VelocityField:
+        return "itk::TransformBaseTemplateEnums::TransformCategory::VelocityField";
+      default:
+        return "INVALID VALUE FOR itk::TransformBaseTemplateEnums::TransformCategory";
+    }
+  }();
 }
 
 ITK_GCC_PRAGMA_DIAG_PUSH()

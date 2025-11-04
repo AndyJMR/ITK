@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,30 +18,29 @@
 #ifndef itkMetaLineConverter_hxx
 #define itkMetaLineConverter_hxx
 
-#include "itkMetaLineConverter.h"
 
 namespace itk
 {
 
-template <unsigned int NDimensions>
-typename MetaLineConverter<NDimensions>::MetaObjectType *
-MetaLineConverter<NDimensions>::CreateMetaObject()
+template <unsigned int VDimension>
+auto
+MetaLineConverter<VDimension>::CreateMetaObject() -> MetaObjectType *
 {
   return dynamic_cast<MetaObjectType *>(new LineMetaObjectType);
 }
 
 /** Convert a metaLine into an Line SpatialObject  */
-template <unsigned int NDimensions>
-typename MetaLineConverter<NDimensions>::SpatialObjectPointer
-MetaLineConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType * mo)
+template <unsigned int VDimension>
+auto
+MetaLineConverter<VDimension>::MetaObjectToSpatialObject(const MetaObjectType * mo) -> SpatialObjectPointer
 {
   const auto * lineMO = dynamic_cast<const LineMetaObjectType *>(mo);
   if (lineMO == nullptr)
   {
-    itkExceptionMacro(<< "Can't convert MetaObject to MetaLine");
+    itkExceptionStringMacro("Can't convert MetaObject to MetaLine");
   }
 
-  LineSpatialObjectPointer lineSO = LineSpatialObjectType::New();
+  const LineSpatialObjectPointer lineSO = LineSpatialObjectType::New();
 
   lineSO->GetProperty().SetName(lineMO->Name());
   lineSO->SetId(lineMO->ID());
@@ -51,11 +50,11 @@ MetaLineConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType *
   lineSO->GetProperty().SetBlue(lineMO->Color()[2]);
   lineSO->GetProperty().SetAlpha(lineMO->Color()[3]);
 
-  using LinePointType = itk::LineSpatialObjectPoint<NDimensions>;
+  using LinePointType = itk::LineSpatialObjectPoint<VDimension>;
 
   auto it2 = lineMO->GetPoints().begin();
 
-  for (unsigned int identifier = 0; identifier < lineMO->GetPoints().size(); identifier++)
+  for (unsigned int identifier = 0; identifier < lineMO->GetPoints().size(); ++identifier)
   {
     LinePointType pnt;
 
@@ -63,17 +62,17 @@ MetaLineConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType *
     PointType point;
     using NormalType = typename LinePointType::CovariantVectorType;
 
-    for (unsigned int ii = 0; ii < NDimensions; ii++)
+    for (unsigned int ii = 0; ii < VDimension; ++ii)
     {
-      point[ii] = (*it2)->m_X[ii];
+      point[ii] = (*it2)->m_X[ii] * lineMO->ElementSpacing(ii);
     }
 
     pnt.SetPositionInObjectSpace(point);
 
-    for (unsigned int ii = 0; ii < NDimensions - 1; ii++)
+    for (unsigned int ii = 0; ii < VDimension - 1; ++ii)
     {
       NormalType normal;
-      for (unsigned int jj = 0; jj < NDimensions; jj++)
+      for (unsigned int jj = 0; jj < VDimension; ++jj)
       {
         normal[jj] = (*it2)->m_V[ii][jj];
       }
@@ -86,23 +85,23 @@ MetaLineConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType *
     pnt.SetAlpha((*it2)->m_Color[3]);
 
     lineSO->AddPoint(pnt);
-    it2++;
+    ++it2;
   }
   return lineSO.GetPointer();
 }
 
 /** Convert a Line SpatialObject into a metaLine */
-template <unsigned int NDimensions>
-typename MetaLineConverter<NDimensions>::MetaObjectType *
-MetaLineConverter<NDimensions>::SpatialObjectToMetaObject(const SpatialObjectType * spatialObject)
+template <unsigned int VDimension>
+auto
+MetaLineConverter<VDimension>::SpatialObjectToMetaObject(const SpatialObjectType * spatialObject) -> MetaObjectType *
 {
-  LineSpatialObjectConstPointer lineSO = dynamic_cast<const LineSpatialObjectType *>(spatialObject);
+  const LineSpatialObjectConstPointer lineSO = dynamic_cast<const LineSpatialObjectType *>(spatialObject);
   if (lineSO.IsNull())
   {
-    itkExceptionMacro(<< "Can't downcast SpatialObject to LineSpatialObject");
+    itkExceptionStringMacro("Can't downcast SpatialObject to LineSpatialObject");
   }
 
-  auto * lineMO = new MetaLine(NDimensions);
+  auto * lineMO = new MetaLine(VDimension);
 
   // due to a Visual Studio stupidity, can't seem to define
   // a const method to return the points list.
@@ -112,40 +111,40 @@ MetaLineConverter<NDimensions>::SpatialObjectToMetaObject(const SpatialObjectTyp
   typename LineSpatialObjectType::LinePointListType::const_iterator it;
   for (it = linePoints.begin(); it != linePoints.end(); ++it)
   {
-    auto * pnt = new LinePnt(NDimensions);
+    auto * pnt = new LinePnt(VDimension);
 
-    for (unsigned int d = 0; d < NDimensions; d++)
+    for (unsigned int d = 0; d < VDimension; ++d)
     {
-      pnt->m_X[d] = (*it).GetPositionInObjectSpace()[d];
+      pnt->m_X[d] = it->GetPositionInObjectSpace()[d];
     }
 
-    for (unsigned int n = 0; n < NDimensions - 1; n++)
+    for (unsigned int n = 0; n < VDimension - 1; ++n)
     {
-      for (unsigned int d = 0; d < NDimensions; d++)
+      for (unsigned int d = 0; d < VDimension; ++d)
       {
-        pnt->m_V[n][d] = ((*it).GetNormalInObjectSpace(n))[d];
+        pnt->m_V[n][d] = (it->GetNormalInObjectSpace(n))[d];
       }
     }
 
-    pnt->m_Color[0] = (*it).GetRed();
-    pnt->m_Color[1] = (*it).GetGreen();
-    pnt->m_Color[2] = (*it).GetBlue();
-    pnt->m_Color[3] = (*it).GetAlpha();
+    pnt->m_Color[0] = it->GetRed();
+    pnt->m_Color[1] = it->GetGreen();
+    pnt->m_Color[2] = it->GetBlue();
+    pnt->m_Color[3] = it->GetAlpha();
 
     lineMO->GetPoints().push_back(pnt);
   }
 
-  if (NDimensions == 2)
+  if constexpr (VDimension == 2)
   {
     lineMO->PointDim("x y v1x v1y v2x v2y red green blue alpha");
   }
-  else if (NDimensions == 3)
+  else if constexpr (VDimension == 3)
   {
     lineMO->PointDim("x y z v1x v1y v1z v2x v2y v2z red green blue alpha");
   }
 
   float color[4];
-  for (unsigned int ii = 0; ii < 4; ii++)
+  for (unsigned int ii = 0; ii < 4; ++ii)
   {
     color[ii] = lineSO->GetProperty().GetColor()[ii];
   }

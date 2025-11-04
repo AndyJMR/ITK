@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,43 +35,42 @@ itkGetGlobalValueMacro(DataObject, bool, GlobalReleaseDataFlag, false);
 // after use by filter
 bool * DataObject::m_GlobalReleaseDataFlag;
 
-DataObjectError ::DataObjectError() noexcept
+DataObjectError::DataObjectError() noexcept
   : ExceptionObject()
 {}
 
-DataObjectError ::DataObjectError(const char * file, unsigned int lineNumber)
-  : ExceptionObject(file, lineNumber)
-  , m_DataObject(nullptr)
+DataObjectError::DataObjectError(std::string file, unsigned int lineNumber)
+  : ExceptionObject(std::move(file), lineNumber)
 {}
 
-DataObjectError ::DataObjectError(const std::string & file, unsigned int lineNumber)
-  : ExceptionObject(file, lineNumber)
-  , m_DataObject(nullptr)
-{}
-
-DataObjectError ::DataObjectError(const DataObjectError & orig) noexcept
-  : ExceptionObject(orig)
-{
-  m_DataObject = orig.m_DataObject;
-}
+DataObjectError::DataObjectError(const DataObjectError & orig) noexcept = default;
 
 DataObjectError &
-DataObjectError ::operator=(const DataObjectError &) noexcept = default;
+DataObjectError::operator=(const DataObjectError &) noexcept = default;
 
 void
-DataObjectError ::SetDataObject(DataObject * dobj) noexcept
+DataObjectError::SetDataObject(DataObject * dobj) noexcept
 {
   m_DataObject = dobj;
 }
 
+#if !defined(ITK_LEGACY_REMOVE)
 DataObject *
-DataObjectError ::GetDataObject() noexcept
+DataObjectError::GetDataObject() noexcept
+{
+  return m_DataObject;
+}
+#endif
+
+const DataObject *
+DataObjectError::GetDataObject() const noexcept
 {
   return m_DataObject;
 }
 
+
 void
-DataObjectError ::PrintSelf(std::ostream & os, Indent indent) const
+DataObjectError::PrintSelf(std::ostream & os, Indent indent) const
 {
   ExceptionObject::Print(os);
 
@@ -87,50 +86,41 @@ DataObjectError ::PrintSelf(std::ostream & os, Indent indent) const
   }
 }
 
-InvalidRequestedRegionError ::InvalidRequestedRegionError() noexcept
+InvalidRequestedRegionError::InvalidRequestedRegionError() noexcept
   : DataObjectError()
 {}
 
-InvalidRequestedRegionError ::InvalidRequestedRegionError(const char * file, unsigned int lineNumber)
-  : DataObjectError(file, lineNumber)
+InvalidRequestedRegionError::InvalidRequestedRegionError(std::string file, unsigned int lineNumber)
+  : DataObjectError(std::move(file), lineNumber)
 {}
 
-InvalidRequestedRegionError ::InvalidRequestedRegionError(const std::string & file, unsigned int lineNumber)
-  : DataObjectError(file, lineNumber)
-{}
-
-InvalidRequestedRegionError ::InvalidRequestedRegionError(const InvalidRequestedRegionError &) noexcept = default;
+InvalidRequestedRegionError::InvalidRequestedRegionError(const InvalidRequestedRegionError &) noexcept = default;
 
 InvalidRequestedRegionError &
-InvalidRequestedRegionError ::operator=(const InvalidRequestedRegionError &) noexcept = default;
+InvalidRequestedRegionError::operator=(const InvalidRequestedRegionError &) noexcept = default;
 
 void
-InvalidRequestedRegionError ::PrintSelf(std::ostream & os, Indent indent) const
+InvalidRequestedRegionError::PrintSelf(std::ostream & os, Indent indent) const
 {
   DataObjectError::PrintSelf(os, indent);
 }
 
 //----------------------------------------------------------------------------
 DataObject::DataObject()
-  : m_UpdateMTime()
+  : m_SourceOutputName("")
+  , m_UpdateMTime()
+// We have to assume that if a user is creating the data on their own,
+// then they will fill it with valid data.
 {
   m_Source = nullptr;
-  m_SourceOutputName = "";
-  m_ReleaseDataFlag = false;
-
-  // We have to assume that if a user is creating the data on their own,
-  // then they will fill it with valid data.
-  m_DataReleased = false;
-
-  m_PipelineMTime = 0;
 }
 
 //----------------------------------------------------------------------------
-DataObject ::~DataObject() = default;
+DataObject::~DataObject() = default;
 
 //----------------------------------------------------------------------------
 void
-DataObject ::Initialize()
+DataObject::Initialize()
 {
   // We don't modify ourselves because the "ReleaseData" methods depend upon
   // no modification when initialized.
@@ -139,7 +129,7 @@ DataObject ::Initialize()
 
 //----------------------------------------------------------------------------
 void
-DataObject ::SetGlobalReleaseDataFlag(bool val)
+DataObject::SetGlobalReleaseDataFlag(bool val)
 {
   itkInitGlobalsMacro(GlobalReleaseDataFlag);
   if (val == *m_GlobalReleaseDataFlag)
@@ -151,14 +141,14 @@ DataObject ::SetGlobalReleaseDataFlag(bool val)
 
 //----------------------------------------------------------------------------
 bool
-DataObject ::GetGlobalReleaseDataFlag()
+DataObject::GetGlobalReleaseDataFlag()
 {
   return *DataObject::GetGlobalReleaseDataFlagPointer();
 }
 
 //----------------------------------------------------------------------------
 void
-DataObject ::ReleaseData()
+DataObject::ReleaseData()
 {
   this->Initialize();
   m_DataReleased = true;
@@ -166,16 +156,16 @@ DataObject ::ReleaseData()
 
 //----------------------------------------------------------------------------
 bool
-DataObject ::ShouldIReleaseData() const
+DataObject::ShouldIReleaseData() const
 {
-  return (m_GlobalReleaseDataFlag || m_ReleaseDataFlag);
+  return GetGlobalReleaseDataFlag() || m_ReleaseDataFlag;
 }
 
 //----------------------------------------------------------------------------
 // Set the process object that generates this data object.
 //
 void
-DataObject ::DisconnectPipeline()
+DataObject::DisconnectPipeline()
 {
   itkDebugMacro("disconnecting from the pipeline.");
 
@@ -197,7 +187,7 @@ DataObject ::DisconnectPipeline()
 }
 
 bool
-DataObject ::DisconnectSource(ProcessObject * arg, const DataObjectIdentifierType & name)
+DataObject::DisconnectSource(ProcessObject * arg, const DataObjectIdentifierType & name)
 {
   if (m_Source == arg && m_SourceOutputName == name)
   {
@@ -208,15 +198,13 @@ DataObject ::DisconnectSource(ProcessObject * arg, const DataObjectIdentifierTyp
     this->Modified();
     return true;
   }
-  else
-  {
-    itkDebugMacro("could not disconnect source  " << arg << ", source output name " << name);
-    return false;
-  }
+
+  itkDebugMacro("could not disconnect source  " << arg << ", source output name " << name);
+  return false;
 }
 
 bool
-DataObject ::ConnectSource(ProcessObject * arg, const DataObjectIdentifierType & name)
+DataObject::ConnectSource(ProcessObject * arg, const DataObjectIdentifierType & name)
 {
   if (m_Source != arg || m_SourceOutputName != name)
   {
@@ -227,32 +215,30 @@ DataObject ::ConnectSource(ProcessObject * arg, const DataObjectIdentifierType &
     this->Modified();
     return true;
   }
-  else
-  {
-    itkDebugMacro("could not connect source  " << arg << ", source output name " << name);
 
-    return false;
-  }
+  itkDebugMacro("could not connect source  " << arg << ", source output name " << name);
+
+  return false;
 }
 
 //----------------------------------------------------------------------------
 
 SmartPointer<ProcessObject>
-DataObject ::GetSource() const
+DataObject::GetSource() const
 {
   itkDebugMacro("returning Source address " << m_Source.GetPointer());
   return m_Source.GetPointer();
 }
 
 const DataObject::DataObjectIdentifierType &
-DataObject ::GetSourceOutputName() const
+DataObject::GetSourceOutputName() const
 {
   itkDebugMacro("returning Source name " << m_SourceOutputName);
   return m_SourceOutputName;
 }
 
 DataObject::DataObjectPointerArraySizeType
-DataObject ::GetSourceOutputIndex() const
+DataObject::GetSourceOutputIndex() const
 {
   if (!m_Source)
   {
@@ -261,16 +247,27 @@ DataObject ::GetSourceOutputIndex() const
   return m_Source->MakeIndexFromOutputName(m_SourceOutputName);
 }
 
+void
+DataObject::UpdateSource() const
+{
+  const auto source = this->GetSource();
+
+  if (source)
+  {
+    source->Update();
+  }
+}
+
 //----------------------------------------------------------------------------
 void
-DataObject ::PrintSelf(std::ostream & os, Indent indent) const
+DataObject::PrintSelf(std::ostream & os, Indent indent) const
 {
   Object::PrintSelf(os, indent);
 
   if (m_Source)
   {
     os << indent << "Source: (" << m_Source.GetPointer() << ") \n";
-    os << indent << "Source output name: " << m_SourceOutputName << "\n";
+    os << indent << "Source output name: " << m_SourceOutputName << '\n';
   }
   else
   {
@@ -282,7 +279,7 @@ DataObject ::PrintSelf(std::ostream & os, Indent indent) const
 
   os << indent << "Data Released: " << (m_DataReleased ? "True\n" : "False\n");
 
-  os << indent << "Global Release Data: " << (m_GlobalReleaseDataFlag ? "On\n" : "Off\n");
+  os << indent << "Global Release Data: " << (GetGlobalReleaseDataFlag() ? "On\n" : "Off\n");
 
   os << indent << "PipelineMTime: " << m_PipelineMTime << std::endl;
   os << indent << "UpdateMTime: " << m_UpdateMTime << std::endl;
@@ -294,7 +291,7 @@ DataObject ::PrintSelf(std::ostream & os, Indent indent) const
 
 //----------------------------------------------------------------------------
 void
-DataObject ::Update()
+DataObject::Update()
 {
   this->UpdateOutputInformation();
   this->PropagateRequestedRegion();
@@ -302,23 +299,24 @@ DataObject ::Update()
 }
 
 void
-DataObject ::UpdateOutputInformation()
+DataObject::UpdateOutputInformation()
 {
+  const auto source = this->GetSource();
 
-  if (this->GetSource())
+  if (source)
   {
-    this->GetSource()->UpdateOutputInformation();
+    source->UpdateOutputInformation();
   }
 }
 
 void
-DataObject ::ResetPipeline()
+DataObject::ResetPipeline()
 {
   this->PropagateResetPipeline();
 }
 
 void
-DataObject ::PropagateResetPipeline()
+DataObject::PropagateResetPipeline()
 {
   if (m_Source)
   {
@@ -328,7 +326,7 @@ DataObject ::PropagateResetPipeline()
 
 //----------------------------------------------------------------------------
 void
-DataObject ::PropagateRequestedRegion()
+DataObject::PropagateRequestedRegion()
 {
   // If we need to update due to PipelineMTime, or the fact that our
   // data was released, then propagate the update region to the source
@@ -357,7 +355,7 @@ DataObject ::PropagateRequestedRegion()
 
 //----------------------------------------------------------------------------
 void
-DataObject ::UpdateOutputData()
+DataObject::UpdateOutputData()
 {
   // If we need to update due to PipelineMTime, or the fact that our
   // data was released, then propagate the UpdateOutputData to the source
@@ -373,7 +371,7 @@ DataObject ::UpdateOutputData()
 
 //----------------------------------------------------------------------------
 void
-DataObject ::DataHasBeenGenerated()
+DataObject::DataHasBeenGenerated()
 {
   this->m_DataReleased = false;
   this->Modified();
@@ -382,7 +380,7 @@ DataObject ::DataHasBeenGenerated()
 
 //----------------------------------------------------------------------------
 ModifiedTimeType
-DataObject ::GetUpdateMTime() const
+DataObject::GetUpdateMTime() const
 {
   return m_UpdateMTime.GetMTime();
 }

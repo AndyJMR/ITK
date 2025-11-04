@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,21 +46,21 @@ itkAccumulateImageFilterTest(int argc, char * argv[])
   }
 
   // Get the input filenames
-  SeriesFileNames::Pointer names = SeriesFileNames::New();
+  auto names = SeriesFileNames::New();
 
   // Get the DICOM filenames from the directory
   names->SetInputDirectory(argv[1]);
 
   // Create the reader
-  ImageIOType::Pointer gdcmIO = ImageIOType::New();
-  ReaderType::Pointer  reader = ReaderType::New();
+  auto gdcmIO = ImageIOType::New();
+  auto reader = ReaderType::New();
   reader->SetImageIO(gdcmIO);
   try
   {
     reader->SetFileNames(names->GetInputFileNames());
     reader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error reading the series" << std::endl;
     std::cerr << excp << std::endl;
@@ -68,7 +68,7 @@ itkAccumulateImageFilterTest(int argc, char * argv[])
   }
 
   // Accumulate the input images
-  AccumulaterType::Pointer accumulate = AccumulaterType::New();
+  auto accumulate = AccumulaterType::New();
   accumulate->SetInput(reader->GetOutput());
   accumulate->SetAccumulateDimension(2);
 
@@ -76,7 +76,7 @@ itkAccumulateImageFilterTest(int argc, char * argv[])
   {
     accumulate->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error running the accumulate filter" << std::endl;
     std::cerr << excp << std::endl;
@@ -90,13 +90,13 @@ itkAccumulateImageFilterTest(int argc, char * argv[])
   accumulate->AverageOff();
   try
   {
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetFileName(argv[2]);
 
     writer->SetInput(accumulate->GetOutput());
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error writing the series" << std::endl;
     std::cerr << excp << std::endl;
@@ -109,13 +109,13 @@ itkAccumulateImageFilterTest(int argc, char * argv[])
 
   try
   {
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetFileName(argv[2]);
 
     writer->SetInput(accumulate->GetOutput());
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error writing the series" << std::endl;
     std::cerr << excp << std::endl;
@@ -130,7 +130,7 @@ itkAccumulateImageFilterTest(int argc, char * argv[])
     std::cout << "Failed to catch expected exception." << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cout << "Caught expected exception." << std::endl;
     std::cout << excp << std::endl;

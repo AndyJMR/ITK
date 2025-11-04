@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -57,8 +57,8 @@ public:
       return;
     }
 
-    unsigned int                                             currentLevel = filter->GetCurrentLevel();
-    typename TFilter::ShrinkFactorsPerDimensionContainerType shrinkFactors =
+    const unsigned int                                             currentLevel = filter->GetCurrentLevel();
+    const typename TFilter::ShrinkFactorsPerDimensionContainerType shrinkFactors =
       filter->GetShrinkFactorsPerDimension(currentLevel);
     typename TFilter::SmoothingSigmasArrayType                 smoothingSigmas = filter->GetSmoothingSigmasPerLevel();
     typename TFilter::TransformParametersAdaptorsContainerType adaptors =
@@ -77,11 +77,11 @@ int
 PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
 {
 
-  int  numberOfAffineIterations = 100;
-  int  numberOfDeformableIterationsLevel0 = 10;
-  int  numberOfDeformableIterationsLevel1 = 20;
-  int  numberOfDeformableIterationsLevel2 = 11;
-  auto learningRate = static_cast<double>(0.5);
+  int    numberOfAffineIterations = 100;
+  int    numberOfDeformableIterationsLevel0 = 10;
+  int    numberOfDeformableIterationsLevel1 = 20;
+  int    numberOfDeformableIterationsLevel2 = 11;
+  double learningRate = 0.5;
 
   if (argc >= 6)
   {
@@ -112,23 +112,23 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
 
   using ImageReaderType = itk::ImageFileReader<FixedImageType>;
 
-  typename ImageReaderType::Pointer fixedImageReader = ImageReaderType::New();
+  auto fixedImageReader = ImageReaderType::New();
   fixedImageReader->SetFileName(argv[2]);
   fixedImageReader->Update();
-  typename FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const typename FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
   fixedImage->Update();
   fixedImage->DisconnectPipeline();
 
-  typename ImageReaderType::Pointer movingImageReader = ImageReaderType::New();
+  auto movingImageReader = ImageReaderType::New();
   movingImageReader->SetFileName(argv[3]);
   movingImageReader->Update();
-  typename MovingImageType::Pointer movingImage = movingImageReader->GetOutput();
+  const typename MovingImageType::Pointer movingImage = movingImageReader->GetOutput();
   movingImage->Update();
   movingImage->DisconnectPipeline();
 
   using AffineTransformType = itk::AffineTransform<double, ImageDimension>;
   using AffineRegistrationType = itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType, AffineTransformType>;
-  typename AffineRegistrationType::Pointer affineSimple = AffineRegistrationType::New();
+  auto affineSimple = AffineRegistrationType::New();
   affineSimple->SetFixedImage(fixedImage);
   affineSimple->SetMovingImage(movingImage);
 
@@ -149,19 +149,11 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   std::cout << "number of affine iterations: " << numberOfAffineIterations << std::endl;
 
   using AffineCommandType = CommandIterationUpdate<AffineRegistrationType>;
-  typename AffineCommandType::Pointer affineObserver = AffineCommandType::New();
+  auto affineObserver = AffineCommandType::New();
   affineSimple->AddObserver(itk::IterationEvent(), affineObserver);
 
-  try
-  {
-    std::cout << "Affine transform" << std::endl;
-    affineSimple->Update();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught: " << e << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(affineSimple->Update());
+
 
   //
   // Now do the displacement field transform with gaussian smoothing using
@@ -171,11 +163,11 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   using RealType = typename AffineRegistrationType::RealType;
 
   using CompositeTransformType = itk::CompositeTransform<RealType, ImageDimension>;
-  typename CompositeTransformType::Pointer compositeTransform = CompositeTransformType::New();
+  auto compositeTransform = CompositeTransformType::New();
   compositeTransform->AddTransform(affineSimple->GetModifiableTransform());
 
   using AffineResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
-  typename AffineResampleFilterType::Pointer affineResampler = AffineResampleFilterType::New();
+  auto affineResampler = AffineResampleFilterType::New();
   affineResampler->SetTransform(compositeTransform);
   affineResampler->SetInput(movingImage);
   affineResampler->SetSize(fixedImage->GetBufferedRegion().GetSize());
@@ -185,33 +177,29 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   affineResampler->SetDefaultPixelValue(0);
   affineResampler->Update();
 
-  std::string affineMovingImageFileName = std::string(argv[4]) + std::string("MovingImageAfterAffineTransform.nii.gz");
+  const std::string affineMovingImageFileName =
+    std::string(argv[4]) + std::string("MovingImageAfterAffineTransform.nii.gz");
 
   using AffineWriterType = itk::ImageFileWriter<FixedImageType>;
-  typename AffineWriterType::Pointer affineWriter = AffineWriterType::New();
+  auto affineWriter = AffineWriterType::New();
   affineWriter->SetFileName(affineMovingImageFileName.c_str());
   affineWriter->SetInput(affineResampler->GetOutput());
   affineWriter->Update();
 
   using VectorType = itk::Vector<RealType, ImageDimension>;
-  VectorType zeroVector(0.0);
+  constexpr VectorType zeroVector{};
 
   // Determine the parameters (size, spacing, etc) for the time-varying velocity field
   // Here we use 10 time index points.
   using TimeVaryingVelocityFieldType = itk::Image<VectorType, ImageDimension + 1>;
-  typename TimeVaryingVelocityFieldType::Pointer velocityField = TimeVaryingVelocityFieldType::New();
+  auto velocityField = TimeVaryingVelocityFieldType::New();
 
-  typename TimeVaryingVelocityFieldType::IndexType     velocityFieldIndex;
-  typename TimeVaryingVelocityFieldType::SizeType      velocityFieldSize;
-  typename TimeVaryingVelocityFieldType::PointType     velocityFieldOrigin;
-  typename TimeVaryingVelocityFieldType::SpacingType   velocityFieldSpacing;
+  auto velocityFieldIndex = TimeVaryingVelocityFieldType::IndexType::Filled(0);
+  auto velocityFieldSize = TimeVaryingVelocityFieldType::SizeType::Filled(4);
+  auto velocityFieldOrigin = itk::MakeFilled<typename TimeVaryingVelocityFieldType::PointType>(0.0);
+  auto velocityFieldSpacing = itk::MakeFilled<typename TimeVaryingVelocityFieldType::SpacingType>(1.0);
+
   typename TimeVaryingVelocityFieldType::DirectionType velocityFieldDirection;
-  typename TimeVaryingVelocityFieldType::RegionType    velocityFieldRegion;
-
-  velocityFieldIndex.Fill(0);
-  velocityFieldSize.Fill(4);
-  velocityFieldOrigin.Fill(0.0);
-  velocityFieldSpacing.Fill(1.0);
   velocityFieldDirection.SetIdentity();
 
   typename FixedImageType::IndexType     fixedImageIndex = fixedImage->GetBufferedRegion().GetIndex();
@@ -220,20 +208,19 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   typename FixedImageType::SpacingType   fixedImageSpacing = fixedImage->GetSpacing();
   typename FixedImageType::DirectionType fixedImageDirection = fixedImage->GetDirection();
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     velocityFieldIndex[i] = fixedImageIndex[i];
     velocityFieldSize[i] = fixedImageSize[i];
     velocityFieldOrigin[i] = fixedImageOrigin[i];
     velocityFieldSpacing[i] = fixedImageSpacing[i];
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       velocityFieldDirection[i][j] = fixedImageDirection[i][j];
     }
   }
 
-  velocityFieldRegion.SetSize(velocityFieldSize);
-  velocityFieldRegion.SetIndex(velocityFieldIndex);
+  typename TimeVaryingVelocityFieldType::RegionType velocityFieldRegion = { velocityFieldIndex, velocityFieldSize };
 
   velocityField->SetOrigin(velocityFieldOrigin);
   velocityField->SetSpacing(velocityFieldSpacing);
@@ -243,19 +230,22 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   velocityField->FillBuffer(zeroVector);
 
   using CorrelationMetricType = itk::ANTSNeighborhoodCorrelationImageToImageMetricv4<FixedImageType, MovingImageType>;
-  typename CorrelationMetricType::Pointer    correlationMetric = CorrelationMetricType::New();
-  typename CorrelationMetricType::RadiusType radius;
-  radius.Fill(4);
+  auto correlationMetric = CorrelationMetricType::New();
+  auto radius = itk::MakeFilled<typename CorrelationMetricType::RadiusType>(4);
   correlationMetric->SetRadius(radius);
   correlationMetric->SetUseMovingImageGradientFilter(false);
   correlationMetric->SetUseFixedImageGradientFilter(false);
 
   using VelocityFieldRegistrationType =
     itk::TimeVaryingVelocityFieldImageRegistrationMethodv4<FixedImageType, MovingImageType>;
-  typename VelocityFieldRegistrationType::Pointer velocityFieldRegistration = VelocityFieldRegistrationType::New();
+  auto velocityFieldRegistration = VelocityFieldRegistrationType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    velocityFieldRegistration, TimeVaryingVelocityFieldImageRegistrationMethodv4, ImageRegistrationMethodv4);
+
 
   using OutputTransformType = typename VelocityFieldRegistrationType::OutputTransformType;
-  typename OutputTransformType::Pointer outputTransform = OutputTransformType::New();
+  auto outputTransform = OutputTransformType::New();
 
   velocityFieldRegistration->SetFixedImage(fixedImage);
   velocityFieldRegistration->SetMovingInitialTransform(compositeTransform);
@@ -263,7 +253,8 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   velocityFieldRegistration->SetNumberOfLevels(3);
   velocityFieldRegistration->SetMetric(correlationMetric);
   velocityFieldRegistration->SetLearningRate(learningRate);
-  std::cout << "learningRate: " << learningRate << std::endl;
+  ITK_TEST_SET_GET_VALUE(learningRate, velocityFieldRegistration->GetLearningRate());
+
   outputTransform->SetGaussianSpatialSmoothingVarianceForTheTotalField(0.0);
   outputTransform->SetGaussianSpatialSmoothingVarianceForTheUpdateField(3.0);
   outputTransform->SetGaussianTemporalSmoothingVarianceForTheTotalField(0.0);
@@ -283,8 +274,7 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   numberOfIterationsPerLevel[1] = numberOfDeformableIterationsLevel1;
   numberOfIterationsPerLevel[2] = numberOfDeformableIterationsLevel2;
   velocityFieldRegistration->SetNumberOfIterationsPerLevel(numberOfIterationsPerLevel);
-  std::cout << "iterations per level: " << numberOfIterationsPerLevel[0] << ", " << numberOfIterationsPerLevel[1]
-            << ", " << numberOfIterationsPerLevel[2] << std::endl;
+  ITK_TEST_SET_GET_VALUE(numberOfIterationsPerLevel, velocityFieldRegistration->GetNumberOfIterationsPerLevel());
 
   typename VelocityFieldRegistrationType::ShrinkFactorsArrayType shrinkFactorsPerLevel;
   shrinkFactorsPerLevel.SetSize(3);
@@ -300,15 +290,25 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   smoothingSigmasPerLevel[2] = 0;
   velocityFieldRegistration->SetSmoothingSigmasPerLevel(smoothingSigmasPerLevel);
 
+  const typename VelocityFieldRegistrationType::RealType convergenceThreshold = 1.0e-7;
+  velocityFieldRegistration->SetConvergenceThreshold(convergenceThreshold);
+  ITK_TEST_SET_GET_VALUE(convergenceThreshold, velocityFieldRegistration->GetConvergenceThreshold());
+
+  constexpr unsigned int convergenceWindowSize{ 10 };
+  velocityFieldRegistration->SetConvergenceWindowSize(convergenceWindowSize);
+  ITK_TEST_SET_GET_VALUE(convergenceWindowSize, velocityFieldRegistration->GetConvergenceWindowSize());
+
+  velocityFieldRegistration->DebugOn();
+
   using VelocityFieldTransformAdaptorType =
     itk::TimeVaryingVelocityFieldTransformParametersAdaptor<OutputTransformType>;
 
   typename VelocityFieldRegistrationType::TransformParametersAdaptorsContainerType adaptors;
 
-  for (unsigned int level = 0; level < shrinkFactorsPerLevel.Size(); level++)
+  for (unsigned int level = 0; level < shrinkFactorsPerLevel.Size(); ++level)
   {
     using ShrinkFilterType = itk::ShrinkImageFilter<FixedImageType, FixedImageType>;
-    typename ShrinkFilterType::Pointer shrinkFilter = ShrinkFilterType::New();
+    auto shrinkFilter = ShrinkFilterType::New();
     shrinkFilter->SetShrinkFactors(shrinkFactorsPerLevel[level]);
     shrinkFilter->SetInput(fixedImage);
     shrinkFilter->Update();
@@ -326,18 +326,18 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
     fixedImageSpacing = shrinkFilter->GetOutput()->GetSpacing();
     fixedImageDirection = shrinkFilter->GetOutput()->GetDirection();
 
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       velocityFieldSize[i] = fixedImageSize[i];
       velocityFieldOrigin[i] = fixedImageOrigin[i];
       velocityFieldSpacing[i] = fixedImageSpacing[i];
-      for (unsigned int j = 0; j < ImageDimension; j++)
+      for (unsigned int j = 0; j < ImageDimension; ++j)
       {
         velocityFieldDirection[i][j] = fixedImageDirection[i][j];
       }
     }
 
-    typename VelocityFieldTransformAdaptorType::Pointer fieldTransformAdaptor =
+    const typename VelocityFieldTransformAdaptorType::Pointer fieldTransformAdaptor =
       VelocityFieldTransformAdaptorType::New();
     fieldTransformAdaptor->SetRequiredSpacing(velocityFieldSpacing);
     fieldTransformAdaptor->SetRequiredSize(velocityFieldSize);
@@ -349,25 +349,17 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   velocityFieldRegistration->SetTransformParametersAdaptorsPerLevel(adaptors);
 
   using VelocityFieldRegistrationCommandType = CommandIterationUpdate<VelocityFieldRegistrationType>;
-  typename VelocityFieldRegistrationCommandType::Pointer displacementFieldObserver =
+  const typename VelocityFieldRegistrationCommandType::Pointer displacementFieldObserver =
     VelocityFieldRegistrationCommandType::New();
   velocityFieldRegistration->AddObserver(itk::IterationEvent(), displacementFieldObserver);
 
-  try
-  {
-    std::cout << "Time-varying velocity field transform (gaussian update)" << std::endl;
-    velocityFieldRegistration->Update();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught: " << e << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(velocityFieldRegistration->Update());
+
 
   compositeTransform->AddTransform(outputTransform);
 
   using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
-  typename ResampleFilterType::Pointer resampler = ResampleFilterType::New();
+  auto resampler = ResampleFilterType::New();
   resampler->SetTransform(compositeTransform);
   resampler->SetInput(movingImage);
   resampler->SetSize(fixedImage->GetBufferedRegion().GetSize());
@@ -377,17 +369,17 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   resampler->SetDefaultPixelValue(0);
   resampler->Update();
 
-  std::string warpedMovingImageFileName =
+  const std::string warpedMovingImageFileName =
     std::string(argv[4]) + std::string("MovingImageAfterVelocityFieldTransform.nii.gz");
 
   using WriterType = itk::ImageFileWriter<FixedImageType>;
-  typename WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(warpedMovingImageFileName.c_str());
   writer->SetInput(resampler->GetOutput());
   writer->Update();
 
   using InverseResampleFilterType = itk::ResampleImageFilter<FixedImageType, MovingImageType>;
-  typename InverseResampleFilterType::Pointer inverseResampler = ResampleFilterType::New();
+  const typename InverseResampleFilterType::Pointer inverseResampler = ResampleFilterType::New();
   inverseResampler->SetTransform(compositeTransform->GetInverseTransform());
   inverseResampler->SetInput(fixedImage);
   inverseResampler->SetSize(movingImage->GetBufferedRegion().GetSize());
@@ -397,18 +389,19 @@ PerformTimeVaryingVelocityFieldImageRegistration(int argc, char * argv[])
   inverseResampler->SetDefaultPixelValue(0);
   inverseResampler->Update();
 
-  std::string inverseWarpedFixedImageFileName = std::string(argv[4]) + std::string("InverseWarpedFixedImage.nii.gz");
+  const std::string inverseWarpedFixedImageFileName =
+    std::string(argv[4]) + std::string("InverseWarpedFixedImage.nii.gz");
 
   using InverseWriterType = itk::ImageFileWriter<MovingImageType>;
-  typename InverseWriterType::Pointer inverseWriter = InverseWriterType::New();
+  auto inverseWriter = InverseWriterType::New();
   inverseWriter->SetFileName(inverseWarpedFixedImageFileName.c_str());
   inverseWriter->SetInput(inverseResampler->GetOutput());
   inverseWriter->Update();
 
-  std::string velocityFieldFileName = std::string(argv[4]) + std::string("VelocityField.nii.gz");
+  const std::string velocityFieldFileName = std::string(argv[4]) + std::string("VelocityField.nii.gz");
 
   using VelocityFieldWriterType = itk::ImageFileWriter<TimeVaryingVelocityFieldType>;
-  typename VelocityFieldWriterType::Pointer velocityFieldWriter = VelocityFieldWriterType::New();
+  auto velocityFieldWriter = VelocityFieldWriterType::New();
   velocityFieldWriter->SetFileName(velocityFieldFileName.c_str());
   velocityFieldWriter->SetInput(outputTransform->GetVelocityField());
   velocityFieldWriter->Update();
@@ -421,12 +414,13 @@ itkTimeVaryingVelocityFieldImageRegistrationTest(int argc, char * argv[])
 {
   if (argc < 4)
   {
-    std::cout << itkNameOfTestExecutableMacro(argv)
-              << " imageDimension fixedImage movingImage outputPrefix [numberOfAffineIterations = 100] "
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << " imageDimension fixedImage movingImage outputPrefix [numberOfAffineIterations = 100] "
               << "[numberOfDeformableIterationsLevel0 = 10] [numberOfDeformableIterationsLevel1 = 20] "
                  "[numberOfDeformableIterationsLevel2 = 11 ] [learningRate = 0.5]"
               << std::endl;
-    exit(1);
+    return EXIT_FAILURE;
   }
 
   switch (std::stoi(argv[1]))
@@ -439,7 +433,7 @@ itkTimeVaryingVelocityFieldImageRegistrationTest(int argc, char * argv[])
       break;
     default:
       std::cerr << "Unsupported dimension" << std::endl;
-      exit(EXIT_FAILURE);
+      return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;
 }

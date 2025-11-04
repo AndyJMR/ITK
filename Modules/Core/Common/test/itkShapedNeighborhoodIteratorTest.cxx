@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,12 +18,12 @@
 
 #include "itkNeighborhoodIteratorTestCommon.hxx"
 #include "itkShapedNeighborhoodIterator.h"
+#include "itkFlatStructuringElement.h"
 
 int
 itkShapedNeighborhoodIteratorTest(int, char *[])
 {
-
-  TestImageType::Pointer                                    img = GetTestImage(10, 10, 5, 3);
+  const TestImageType::Pointer                              img = GetTestImage(10, 10, 5, 3);
   itk::ShapedNeighborhoodIterator<TestImageType>::IndexType loc;
   loc[0] = 4;
   loc[1] = 4;
@@ -35,16 +35,9 @@ itkShapedNeighborhoodIteratorTest(int, char *[])
   radius[0] = radius[1] = radius[2] = radius[3] = 1;
 
   // region over which the iterator is defined
-  itk::ShapedNeighborhoodIterator<TestImageType>::RegionType reg;
-  itk::ShapedNeighborhoodIterator<TestImageType>::SizeType   sz;
-  itk::ShapedNeighborhoodIterator<TestImageType>::IndexType  idx;
-  idx[0] = idx[1] = idx[2] = 0;
-  idx[3] = 1;
-  sz[0] = sz[1] = 10;
-  sz[2] = 5;
-  sz[3] = 1;
-  reg.SetIndex(idx);
-  reg.SetSize(sz);
+  constexpr itk::ShapedNeighborhoodIterator<TestImageType>::SizeType  sz{ 10, 10, 5, 1 };
+  constexpr itk::ShapedNeighborhoodIterator<TestImageType>::IndexType idx{ 0, 0, 0, 1 };
+  itk::ShapedNeighborhoodIterator<TestImageType>::RegionType          reg = { idx, sz };
 
   // initialize an iterator
   println("Creating ShapedNeighborhoodIterator");
@@ -108,33 +101,33 @@ itkShapedNeighborhoodIteratorTest(int, char *[])
   it.Print(std::cout);
 
   println("Testing iteration through the neighborhood.");
-  itk::ShapedNeighborhoodIterator<TestImageType>::Iterator ci = it.Begin();
-
-  println("Testing using IsAtEnd()");
-  while (!ci.IsAtEnd())
   {
-    std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
-    ci++;
+    itk::ShapedNeighborhoodIterator<TestImageType>::Iterator ci = it.Begin();
+    println("Testing using IsAtEnd()");
+    while (!ci.IsAtEnd())
+    {
+      std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
+      ++ci;
+    }
   }
-
 
   println("Testing using != it.End()");
-  for (ci = it.Begin(); ci != it.End(); ++ci)
+  for (auto ci = it.Begin(); ci != it.End(); ++ci)
   {
     std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
   }
 
-
-  println("Testing reverse iteration using != it.Begin()");
-  ci = it.End();
-  --ci;
-  while (ci != it.Begin())
   {
+    println("Testing reverse iteration using != it.Begin()");
+    auto ci = it.End();
+    --ci;
+    while (ci != it.Begin())
+    {
+      std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
+      --ci;
+    }
     std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
-    ci--;
   }
-  std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
-
 
   println("Testing read through GetPixel(itk::Offset(0,0,0,0))");
   TestImageType::IndexType voff;
@@ -152,11 +145,11 @@ itkShapedNeighborhoodIteratorTest(int, char *[])
   std::cout << it.GetPixel(it.GetNeighborhoodIndex(off)) << std::endl;
 
   println("Testing write through iterator dereference");
-  for (ci = it.Begin(); ci != it.End(); ++ci)
+  for (auto ci = it.Begin(); ci != it.End(); ++ci)
   {
     ci.Set(voff);
   }
-  for (ci = it.Begin(); ci != it.End(); ++ci)
+  for (auto ci = it.Begin(); ci != it.End(); ++ci)
   {
     std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
   }
@@ -165,7 +158,7 @@ itkShapedNeighborhoodIteratorTest(int, char *[])
   println("Testing write through SetPixel(itk::Offset(0,0,0,0))");
   voff[0] = 45000;
   it.SetPixel(off, voff);
-  for (ci = it.Begin(); ci != it.End(); ++ci)
+  for (auto ci = it.Begin(); ci != it.End(); ++ci)
   {
     std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
   }
@@ -190,6 +183,18 @@ itkShapedNeighborhoodIteratorTest(int, char *[])
     std::cout << it.GetPixel(off) << std::endl;
   }
   std::cout << it.GetPixel(off) << std::endl;
+
+  println("Testing interoperability with FlatStructuringElement");
+  using StructuringElementType = itk::FlatStructuringElement<4>;
+  constexpr StructuringElementType::RadiusType   radius2{ StructuringElementType::RadiusType::Filled(2) };
+  const StructuringElementType                   kernel = StructuringElementType::Cross(radius2);
+  itk::ShapedNeighborhoodIterator<TestImageType> iterator(radius2, img, img->GetBufferedRegion());
+  iterator.CreateActiveListFromNeighborhood(kernel);
+  iterator.SetLocation(loc);
+  for (auto ci = iterator.Begin(); ci != iterator.End(); ++ci)
+  {
+    std::cout << ci.GetNeighborhoodIndex() << " -> " << ci.GetNeighborhoodOffset() << " = " << ci.Get() << std::endl;
+  }
 
   println("testing operator=");
   itk::ShapedNeighborhoodIterator<TestImageType> oeIt;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,8 +30,9 @@
 
 #include "itkCreateObjectFunction.h"
 #include "itkSingletonMacro.h"
-#include "ITKCommonExport.h"
+#include "itkCommonEnums.h"
 #include <list>
+#include <memory> // For unique_ptr.
 #include <vector>
 
 namespace itk
@@ -41,7 +42,7 @@ namespace itk
  *
  * ObjectFactoryBase is used to create itk objects. The base class
  * ObjectFactoryBase contains a static method CreateInstance() that is
- * used to create itk objects from the list of registerd ObjectFactoryBase
+ * used to create itk objects from the list of registered ObjectFactoryBase
  * sub-classes.  The first time CreateInstance() is called, all dll's or
  * shared libraries in the environment variable ITK_AUTOLOAD_PATH are loaded
  * into the current process.  The C function itkLoad is called on each dll.
@@ -55,14 +56,10 @@ namespace itk
  * \ingroup ITKCommon
  */
 
-// Forward reference because of private implementation
-class OverRideMap;
-struct ObjectFactoryBasePrivate;
-
 class ITKCommon_EXPORT ObjectFactoryBase : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ObjectFactoryBase);
+  ITK_DISALLOW_COPY_AND_MOVE(ObjectFactoryBase);
 
   /** Standard class type aliases. */
   using Self = ObjectFactoryBase;
@@ -70,13 +67,17 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ObjectFactoryBase, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ObjectFactoryBase);
 
   /** Create and return an instance of the named itk object.
    * Each loaded ObjectFactoryBase will be asked in the order
    * the factory was in the ITK_AUTOLOAD_PATH.  After the
-   * first factory returns the object no other factories are asked. */
+   * first factory returns the object no other factories are asked.
+   *
+   * \note The object returned by `CreateInstance` will have a reference count of 2, instead of 1. So in order to avoid
+   * memory leaks, one may need to call `object->UnRegister()`.
+   */
   static LightObject::Pointer
   CreateInstance(const char * itkclassname);
 
@@ -102,39 +103,27 @@ public:
   static void
   RegisterFactoryInternal(ObjectFactoryBase *);
 
-  /** \class InsertionPositionType
-   *
-   *  \ingroup ITKCommon
-   *
-   *  Position at which the new factory will be registered in the
-   *  internal factory container.
-   */
-  enum class InsertionPositionType : uint8_t
-  {
-    INSERT_AT_FRONT,
-    INSERT_AT_BACK,
-    INSERT_AT_POSITION
-  };
+  using InsertionPositionEnum = ObjectFactoryEnums::InsertionPosition;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr InsertionPositionType INSERT_AT_FRONT = InsertionPositionType::INSERT_AT_FRONT;
-  static constexpr InsertionPositionType INSERT_AT_BACK = InsertionPositionType::INSERT_AT_BACK;
-  static constexpr InsertionPositionType INSERT_AT_POSITION = InsertionPositionType::INSERT_AT_POSITION;
+  static constexpr InsertionPositionEnum INSERT_AT_FRONT = InsertionPositionEnum::INSERT_AT_FRONT;
+  static constexpr InsertionPositionEnum INSERT_AT_BACK = InsertionPositionEnum::INSERT_AT_BACK;
+  static constexpr InsertionPositionEnum INSERT_AT_POSITION = InsertionPositionEnum::INSERT_AT_POSITION;
 #endif
 
   /** Register a factory so it can be used to create itk objects.
    *
-   * When InsertionPositionType::INSERT_AT_POSITION is selected, a third argument must be provided
+   * When InsertionPositionEnum::INSERT_AT_POSITION is selected, a third argument must be provided
    * with the actual integer number of the intended position. The position
    * number must be in the range [0, numberOfRegisteredFactories-1].
    *
    * Usage should be any of the following:
    *
    * itk::ObjectFactoryBase::RegisterFactory( newFactory1 ); // at back
-   * itk::ObjectFactoryBase::RegisterFactory( newFactory2, InsertionPositionType::INSERT_AT_FRONT );
-   * itk::ObjectFactoryBase::RegisterFactory( newFactory3, InsertionPositionType::INSERT_AT_BACK );
-   * itk::ObjectFactoryBase::RegisterFactory( newFactory4, InsertionPositionType::INSERT_AT_POSITION, 5 );
+   * itk::ObjectFactoryBase::RegisterFactory( newFactory2, InsertionPositionEnum::INSERT_AT_FRONT );
+   * itk::ObjectFactoryBase::RegisterFactory( newFactory3, InsertionPositionEnum::INSERT_AT_BACK );
+   * itk::ObjectFactoryBase::RegisterFactory( newFactory4, InsertionPositionEnum::INSERT_AT_POSITION, 5 );
    *
    * If the position value is out of range, an exception will be
    * thrown.
@@ -143,7 +132,7 @@ public:
    */
   static bool
   RegisterFactory(ObjectFactoryBase *,
-                  InsertionPositionType where = InsertionPositionType::INSERT_AT_BACK,
+                  InsertionPositionEnum where = InsertionPositionEnum::INSERT_AT_BACK,
                   size_t                position = 0);
 
   /** Remove a factory from the list of registered factories. */
@@ -172,6 +161,7 @@ public:
    * versions do not match, an exception will be thrown. When this is false, and
    * the versions do not match, only a warning message is printed out in the
    * console, and the factory is still registered. */
+  /** @ITKStartGrouping */
   static void
   SetStrictVersionChecking(bool);
   static void
@@ -180,7 +170,7 @@ public:
   StrictVersionCheckingOff();
   static bool
   GetStrictVersionChecking();
-
+  /** @ITKEndGrouping */
   /** Return a descriptive string describing the factory. */
   virtual const char *
   GetDescription() const = 0;
@@ -219,17 +209,25 @@ public:
   const char *
   GetLibraryPath();
 
-  /** \class OverrideInformation
-   * \brief Internal implementation class for ObjectFactorBase.
-   * \ingroup ITKCommon
-   */
-  struct OverrideInformation
+  /** Registers the specified internal factory only once, even when `RegisterInternalFactoryOnce<TFactory>()` is called
+   * multiple times (possibly even by multiple threads) for the very same factory. */
+  template <typename TFactory>
+  static void
+  RegisterInternalFactoryOnce()
   {
-    std::string                       m_Description;
-    std::string                       m_OverrideWithName;
-    bool                              m_EnabledFlag;
-    CreateObjectFunctionBase::Pointer m_CreateObject;
-  };
+    struct FactoryRegistration
+    {};
+
+    // Factory registration, made thread-safe by "magic statics" (as introduced with C++11).
+    [[maybe_unused]] static const FactoryRegistration staticFactoryRegistration = [] {
+      RegisterFactoryInternal(TFactory::New());
+      return FactoryRegistration{};
+    }();
+  }
+
+  /** Initialize the static members of ObjectFactoryBase. */
+  static void
+  Initialize();
 
 protected:
   void
@@ -238,7 +236,7 @@ protected:
   /** Register object creation information with the factory. */
   void
   RegisterOverride(const char *               classOverride,
-                   const char *               overrideClassName,
+                   const char *               subclass,
                    const char *               description,
                    bool                       enableFlag,
                    CreateObjectFunctionBase * createFunction);
@@ -259,26 +257,18 @@ protected:
   ~ObjectFactoryBase() override;
 
 private:
+  // Forward reference because of private implementation
+  class OverrideMap;
+  class ObjectFactoryBasePrivate;
+
   /** Set/Get the pointer to ObjectFactoryBasePrivate.
    * No concurrent thread safe. */
+  /** @ITKStartGrouping */
   static void
   SynchronizeObjectFactoryBase(void * objectFactoryBasePrivate);
   itkGetGlobalDeclarationMacro(ObjectFactoryBasePrivate, PimplGlobals);
-
-  OverRideMap * m_OverrideMap;
-
-  /** Initialize the static list of Factories. */
-  static void
-  InitializeFactoryList();
-
-  /** Initialize the static members of ObjectFactoryBase.
-   *  RegisterInternal() and InitializeFactoryList() are called here. */
-  static void
-  Initialize();
-
-  /** Register default factories which are not loaded at run time. */
-  static void
-  RegisterInternal();
+  /** @ITKEndGrouping */
+  const std::unique_ptr<OverrideMap> m_OverrideMap;
 
   /** Load dynamic factories from the ITK_AUTOLOAD_PATH */
   static void
@@ -293,17 +283,12 @@ private:
 
   /** Member variables for a factory set by the base class
    * at load or register time */
-  void *        m_LibraryHandle;
-  unsigned long m_LibraryDate;
-  std::string   m_LibraryPath;
+  void *        m_LibraryHandle{};
+  unsigned long m_LibraryDate{};
+  std::string   m_LibraryPath{};
 
   static ObjectFactoryBasePrivate * m_PimplGlobals;
 };
-
-// Define how to print enumeration
-extern ITKCommon_EXPORT std::ostream &
-                        operator<<(std::ostream & out, const ObjectFactoryBase::InsertionPositionType value);
-
 } // end namespace itk
 
 #endif

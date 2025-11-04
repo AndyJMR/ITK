@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -63,24 +63,19 @@ itkDynamicMeshTest(int, char *[])
   /**
    * Create the mesh through its object factory.
    */
-  MeshType::Pointer mesh(MeshType::New());
+  const MeshType::Pointer mesh(MeshType::New());
 
-  PointType pointA;
-  PointType pointB;
-  PointType pointC;
-  PointType pointD;
 
   VectorType displacement;
-
   displacement[0] = 2;
   displacement[1] = 5;
 
-  pointA.Fill(0.0);
-  pointB = pointA + displacement;
-  pointC = pointB + displacement;
-  pointD = pointC + displacement;
+  auto            pointA = itk::MakeFilled<PointType>(0.0);
+  const PointType pointB = pointA + displacement;
+  const PointType pointC = pointB + displacement;
+  const PointType pointD = pointC + displacement;
 
-  PointsContainer::Pointer pointsContainter = mesh->GetPoints();
+  const PointsContainer::Pointer pointsContainter = mesh->GetPoints();
 
   pointsContainter->SetElement(0, pointA);
   pointsContainter->SetElement(1, pointB);
@@ -90,8 +85,8 @@ itkDynamicMeshTest(int, char *[])
 
   std::cout << "Number of Points = " << mesh->GetNumberOfPoints() << std::endl;
 
-  PointsIterator point = pointsContainter->Begin();
-  PointsIterator endpoint = pointsContainter->End();
+  PointsIterator       point = pointsContainter->Begin();
+  const PointsIterator endpoint = pointsContainter->End();
 
   while (point != endpoint)
   {

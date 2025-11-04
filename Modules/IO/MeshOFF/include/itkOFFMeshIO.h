@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,12 +21,14 @@
 #include "ITKIOMeshOFFExport.h"
 
 #include "itkMeshIOBase.h"
+#include "itkMakeUniqueForOverwrite.h"
 
 #include <fstream>
 
 namespace itk
 {
-/** \class OFFMeshIO
+/**
+ * \class OFFMeshIO
  * \brief this class defines how to read and write Object file format.
  * \ingroup IOFilters
  * \ingroup ITKIOMeshOFF
@@ -35,7 +37,7 @@ namespace itk
 class ITKIOMeshOFF_EXPORT OFFMeshIO : public MeshIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(OFFMeshIO);
+  ITK_DISALLOW_COPY_AND_MOVE(OFFMeshIO);
 
   /** Standard class type aliases. */
   using Self = OFFMeshIO;
@@ -49,18 +51,18 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(OFFMeshIO, MeshIOBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(OFFMeshIO);
 
   /*-------- This part of the interfaces deals with reading data. ----- */
 
   /** Determine if the file can be read with this MeshIO implementation.
-   * \param FileNameToRead The name of the file to test for reading.
+   * \param fileName The name of the file to test for reading.
    * \post Sets classes MeshIOBase::m_FileName variable to be FileNameToWrite
    * \return Returns true if this MeshIO can read the file specified.
    */
   bool
-  CanReadFile(const char * FileNameToRead) override;
+  CanReadFile(const char * fileName) override;
 
   /** Set the spacing and dimension information for the set filename. */
   void
@@ -82,12 +84,12 @@ public:
   /*-------- This part of the interfaces deals with writing data. ----- */
 
   /** Determine if the file can be written with this MeshIO implementation.
-   * \param FileNameToWrite The name of the file to test for writing.
+   * \param fileName The name of the file to test for writing.
    * \post Sets classes MeshIOBase::m_FileName variable to be FileNameToWrite
    * \return Returns true if this MeshIO can write the file specified.
    */
   bool
-  CanWriteFile(const char * FileNameToWrite) override;
+  CanWriteFile(const char * fileName) override;
 
   /** Set the spacing and dimension information for the set filename. */
   void
@@ -120,11 +122,11 @@ protected:
     unsigned int  numberOfPoints = 0;
     std::string   line;
 
-    for (SizeValueType ii = 0; ii < this->m_NumberOfCells; ii++)
+    for (SizeValueType ii = 0; ii < this->m_NumberOfCells; ++ii)
     {
       inputFile >> numberOfPoints;
       buffer[index++] = static_cast<T>(numberOfPoints);
-      for (unsigned int jj = 0; jj < numberOfPoints; jj++)
+      for (unsigned int jj = 0; jj < numberOfPoints; ++jj)
       {
         inputFile >> buffer[index++];
       }
@@ -132,7 +134,7 @@ protected:
     }
   }
 
-  /** Read cells from a data buffer, used when writting cells. This function
+  /** Read cells from a data buffer, used when writing cells. This function
     write all kind of cells as it is stored in cells container. It is used when
     cells container have only one kind of cells */
   template <typename TInput, typename TOutput>
@@ -143,12 +145,12 @@ protected:
     {
       SizeValueType indInput = 0;
       SizeValueType indOutput = 0;
-      for (SizeValueType ii = 0; ii < this->m_NumberOfCells; ii++)
+      for (SizeValueType ii = 0; ii < this->m_NumberOfCells; ++ii)
       {
-        indInput++; // ignore the cell type
+        ++indInput; // ignore the cell type
         auto numberOfPoints = static_cast<unsigned int>(input[indInput++]);
         output[indOutput++] = static_cast<TOutput>(numberOfPoints);
-        for (unsigned int jj = 0; jj < numberOfPoints; jj++)
+        for (unsigned int jj = 0; jj < numberOfPoints; ++jj)
         {
           output[indOutput++] = static_cast<TOutput>(input[indInput++]);
         }
@@ -162,13 +164,13 @@ protected:
   {
     SizeValueType index = 0;
 
-    for (SizeValueType ii = 0; ii < this->m_NumberOfCells; ii++)
+    for (SizeValueType ii = 0; ii < this->m_NumberOfCells; ++ii)
     {
-      index++;
+      ++index;
       auto numberOfCellPoints = static_cast<unsigned int>(buffer[index++]);
       outputFile << numberOfCellPoints << "  ";
 
-      for (unsigned int jj = 0; jj < numberOfCellPoints; jj++)
+      for (unsigned int jj = 0; jj < numberOfCellPoints; ++jj)
       {
         outputFile << buffer[index++] << "  ";
       }
@@ -181,12 +183,10 @@ protected:
   void
   WriteCellsAsBinary(TInput * buffer, std::ofstream & outputFile)
   {
-    auto * data = new TOutput[m_CellBufferSize - this->m_NumberOfCells];
+    const auto data = make_unique_for_overwrite<TOutput[]>(m_CellBufferSize - this->m_NumberOfCells);
 
-    ReadCellsBuffer(buffer, data);
-    WriteBufferAsBinary<TOutput>(data, outputFile, m_CellBufferSize - this->m_NumberOfCells);
-
-    delete[] data;
+    ReadCellsBuffer(buffer, data.get());
+    WriteBufferAsBinary<TOutput>(data.get(), outputFile, m_CellBufferSize - this->m_NumberOfCells);
   }
 
 protected:
@@ -203,9 +203,9 @@ protected:
   CloseFile();
 
 private:
-  std::ifstream    m_InputFile;
-  StreamOffsetType m_PointsStartPosition; // file position for points rlative to std::ios::beg
-  bool             m_TriangleCellType;    // if all cells are trinalge it is true. otherwise, it is false.
+  std::ifstream    m_InputFile{};
+  StreamOffsetType m_PointsStartPosition{}; // file position for points relative to std::ios::beg
+  bool             m_TriangleCellType{};    // if all cells are triangle it is true. otherwise, it is false.
 };
 } // end namespace itk
 

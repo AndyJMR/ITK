@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,28 +25,28 @@ namespace itk
 {
 
 void
-VTKPolyDataMeshIOFactory ::PrintSelf(std::ostream &, Indent) const
+VTKPolyDataMeshIOFactory::PrintSelf(std::ostream &, Indent) const
 {}
 
 
-VTKPolyDataMeshIOFactory ::VTKPolyDataMeshIOFactory()
+VTKPolyDataMeshIOFactory::VTKPolyDataMeshIOFactory()
 {
   this->RegisterOverride(
     "itkMeshIOBase", "itkVTKPolyDataMeshIO", "VTK Polydata IO", true, CreateObjectFunction<VTKPolyDataMeshIO>::New());
 }
 
-VTKPolyDataMeshIOFactory ::~VTKPolyDataMeshIOFactory() = default;
+VTKPolyDataMeshIOFactory::~VTKPolyDataMeshIOFactory() = default;
 
 
 const char *
-VTKPolyDataMeshIOFactory ::GetITKSourceVersion() const
+VTKPolyDataMeshIOFactory::GetITKSourceVersion() const
 {
   return ITK_SOURCE_VERSION;
 }
 
 
 const char *
-VTKPolyDataMeshIOFactory ::GetDescription() const
+VTKPolyDataMeshIOFactory::GetDescription() const
 {
   return "VTK MeshIO Factory, allows the loading of VTK polydata into insight";
 }
@@ -54,16 +54,10 @@ VTKPolyDataMeshIOFactory ::GetDescription() const
 
 // Undocumented API used to register during static initialization.
 // DO NOT CALL DIRECTLY.
-static bool VTKPolyDataMeshIOFactoryHasBeenRegistered;
-
 void ITKIOMeshVTK_EXPORT
-     VTKPolyDataMeshIOFactoryRegister__Private()
+VTKPolyDataMeshIOFactoryRegister__Private()
 {
-  if (!VTKPolyDataMeshIOFactoryHasBeenRegistered)
-  {
-    VTKPolyDataMeshIOFactoryHasBeenRegistered = true;
-    VTKPolyDataMeshIOFactory::RegisterOneFactory();
-  }
+  ObjectFactoryBase::RegisterInternalFactoryOnce<VTKPolyDataMeshIOFactory>();
 }
 
 } // end namespace itk

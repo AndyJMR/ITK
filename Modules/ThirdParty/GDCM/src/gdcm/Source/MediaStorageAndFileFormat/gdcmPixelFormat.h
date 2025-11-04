@@ -27,7 +27,7 @@ class TransferSyntax;
 /**
  * \brief PixelFormat
  * \details 
- * By default the Pixel Type will be instanciated with the following
+ * By default the Pixel Type will be instantiated with the following
  * parameters:
  * - SamplesPerPixel : 1
  * - BitsAllocated : 8
@@ -47,7 +47,7 @@ class GDCM_EXPORT PixelFormat
   friend class Bitmap;
   friend std::ostream& operator<<(std::ostream &_os, const PixelFormat &pf);
 public:
-  // When adding a type please add its dual type (its unsigned conterpart)
+  // When adding a type please add its dual type (its unsigned counterpart)
   typedef enum {
     UINT8,
     INT8,
@@ -67,8 +67,10 @@ public:
   } ScalarType;
 
   // default cstor:
+  PixelFormat () : PixelFormat(1, 8, 8, 7, 0) {}
+
   explicit PixelFormat (
-    unsigned short samplesperpixel = 1,
+    unsigned short samplesperpixel,
     unsigned short bitsallocated = 8,
     unsigned short bitsstored = 8,
     unsigned short highbit = 7,
@@ -91,7 +93,7 @@ public:
     {
     gdcmAssertMacro( spp <= 4 );
     SamplesPerPixel = spp;
-    assert( SamplesPerPixel == 1 || SamplesPerPixel == 3 || SamplesPerPixel == 4 );
+    gdcm_assert( SamplesPerPixel == 1 || SamplesPerPixel == 3 || SamplesPerPixel == 4 );
     }
 
   /// BitsAllocated see Tag (0028,0100) US Bits Allocated
@@ -126,7 +128,7 @@ public:
   /// BitsStored see Tag (0028,0101) US Bits Stored
   unsigned short GetBitsStored() const
     {
-    assert( BitsStored <= BitsAllocated );
+    gdcm_assert( BitsStored <= BitsAllocated );
     return BitsStored;
     }
   void SetBitsStored(unsigned short bs)
@@ -149,7 +151,7 @@ public:
   /// HighBit see Tag (0028,0102) US High Bit
   unsigned short GetHighBit() const
     {
-    assert( HighBit < BitsStored );
+    gdcm_assert( HighBit < BitsStored );
     return HighBit;
     }
   void SetHighBit(unsigned short hb)
@@ -163,7 +165,9 @@ public:
       case 0x0ffe: hb = 11; break;
       case 0x00fe: hb =  7; break;
       }
-    if( hb < BitsStored )
+    if( BitsStored > 1 && hb == 0 )
+      HighBit = BitsStored - 1;
+    else if( hb < BitsStored )
       HighBit = hb;
     }
 

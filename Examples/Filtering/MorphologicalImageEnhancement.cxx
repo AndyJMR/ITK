@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -86,10 +86,11 @@ main(int argc, char * argv[])
   // define arithmetic operation filters
   using AdditionFilterType =
     itk::ConstrainedValueAdditionImageFilter<ImageType, ImageType, ImageType>;
-  using SubtractionFilterType =
-    itk::ConstrainedValueDifferenceImageFilter<ImageType, ImageType, ImageType>;
+  using SubtractionFilterType = itk::
+    ConstrainedValueDifferenceImageFilter<ImageType, ImageType, ImageType>;
   // define rescaling filter
-  using RescaleFilterType = itk::RescaleIntensityImageFilter<ImageType, WriteImageType>;
+  using RescaleFilterType =
+    itk::RescaleIntensityImageFilter<ImageType, WriteImageType>;
 
   // Create structuring element
   StructuringElementType structuringElement;
@@ -98,9 +99,9 @@ main(int argc, char * argv[])
   structuringElement.CreateStructuringElement();
 
   // Setup the input and output files
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
 
   // reading input image
@@ -108,7 +109,7 @@ main(int argc, char * argv[])
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "Problems reading input image" << std::endl;
     std::cerr << "ExceptionObject caught !" << std::endl;
@@ -117,30 +118,30 @@ main(int argc, char * argv[])
   }
 
   // Create the opening closing filters
-  OpeningFilterType::Pointer opening = OpeningFilterType::New();
-  ClosingFilterType::Pointer closing = ClosingFilterType::New();
+  auto opening = OpeningFilterType::New();
+  auto closing = ClosingFilterType::New();
   // Setup the opening and closing methods
   opening->SetKernel(structuringElement);
   closing->SetKernel(structuringElement);
-  // Setup minnimum and maximum of rescale filter
-  RescaleFilterType::Pointer rescaleFilter = RescaleFilterType::New();
+  // Setup minimum and maximum of rescale filter
+  auto rescaleFilter = RescaleFilterType::New();
   rescaleFilter->SetOutputMinimum(0);
   rescaleFilter->SetOutputMaximum(255);
   // creation of the pipeline. The enhancement operation is given by:
   // Original Image + Top Hat Image - Bottom Hat Image
   opening->SetInput(reader->GetOutput());
   closing->SetInput(reader->GetOutput());
-  SubtractionFilterType::Pointer topHat = SubtractionFilterType::New();
+  auto topHat = SubtractionFilterType::New();
   topHat->SetInput1(reader->GetOutput());
   topHat->SetInput2(opening->GetOutput());
-  SubtractionFilterType::Pointer bottomHat = SubtractionFilterType::New();
+  auto bottomHat = SubtractionFilterType::New();
   bottomHat->SetInput1(closing->GetOutput());
   bottomHat->SetInput2(reader->GetOutput());
-  AdditionFilterType::Pointer internalAddition = AdditionFilterType::New();
+  auto internalAddition = AdditionFilterType::New();
   internalAddition->SetInput1(reader->GetOutput());
   internalAddition->SetInput2(topHat->GetOutput());
 
-  SubtractionFilterType::Pointer imageEnhancement = SubtractionFilterType::New();
+  auto imageEnhancement = SubtractionFilterType::New();
   imageEnhancement->SetInput1(internalAddition->GetOutput());
   imageEnhancement->SetInput2(bottomHat->GetOutput());
   rescaleFilter->SetInput(imageEnhancement->GetOutput());
@@ -149,7 +150,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;

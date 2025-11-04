@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -228,7 +228,7 @@ DataElement QueryFactory::ProduceCharacterSetDataElement(const std::vector<EChar
       {
       theOutputString += "\\";
       // the following code will not work for UTF-8 and eGB18030
-      assert( itor < inCharSetType.end() );
+      gdcm_assert( itor < inCharSetType.end() );
       visited[*itor] = true;
       }
   }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,7 @@ namespace itk
  * no convergence checking is done.
  * The first four components of p are assumed to be the four components
  * of the quaternion. After each update, the quaternion is normalized to
- * have a magnitude of one. This ensures the the transform is purely rigid.
+ * have a magnitude of one. This ensures the transform is purely rigid.
  *
  * \sa GradientDescentOptimizer
  * \ingroup Numerics Optimizers
@@ -52,7 +52,7 @@ namespace itk
 class ITKOptimizers_EXPORT QuaternionRigidTransformGradientDescentOptimizer : public GradientDescentOptimizer
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(QuaternionRigidTransformGradientDescentOptimizer);
+  ITK_DISALLOW_COPY_AND_MOVE(QuaternionRigidTransformGradientDescentOptimizer);
 
   /** Standard class type aliases. */
   using Self = QuaternionRigidTransformGradientDescentOptimizer;
@@ -63,8 +63,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(QuaternionRigidTransformGradientDescentOptimizer, GradientDescentOptimizer);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(QuaternionRigidTransformGradientDescentOptimizer);
 
   /**  Parameters type.
    *  It defines a position in the optimization search space. */

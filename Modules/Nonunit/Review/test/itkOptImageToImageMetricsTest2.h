@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,7 +35,7 @@ template <typename FixedImageType,
 class OptImageToImageMetricsTest
 {
 public:
-  OptImageToImageMetricsTest() {}
+  OptImageToImageMetricsTest() = default;
 
   void
   RunTest(FixedImageType *      fixed,
@@ -81,16 +81,6 @@ public:
     // so we seed the random number generator
     // immediately before this call.
     metric->Initialize();
-
-    // Verify that Initialize has properly called
-    // MultiThreadingInitialize() and a series of CreateAnother();
-
-    using TransformPointer = typename MetricType::TransformPointer;
-    const TransformPointer * transformPtr = metric->GetThreaderTransform();
-    if ((transformPtr == static_cast<const TransformPointer *>(nullptr)) || (transformPtr[0].IsNull()))
-    {
-      exit(EXIT_FAILURE);
-    }
   }
   // Other registration functionality tested in
   // OptImageToImageTest.cxx... skip the rest
@@ -103,7 +93,9 @@ public:
   using MetricType = itk::MeanSquaresImageToImageMetric<FixedImageType, MovingImageType>;
 
 
-  MeanSquaresMetricInitializer(MetricType * metric) { m_Metric = metric; }
+  MeanSquaresMetricInitializer(MetricType * metric)
+    : m_Metric(metric)
+  {}
 
   void
   Initialize()
@@ -138,7 +130,7 @@ BasicTest(FixedImageReaderType *  fixedImageReader,
 
   // Mean squares
   using MetricType = itk::MeanSquaresImageToImageMetric<FixedImageType, MovingImageType>;
-  typename MetricType::Pointer                                  msMetric = MetricType::New();
+  auto                                                          msMetric = MetricType::New();
   MeanSquaresMetricInitializer<FixedImageType, MovingImageType> msMetricInitializer(msMetric);
 
   TestAMetric(fixedImageReader, movingImageReader, interpolator, transform, msMetric.GetPointer(), msMetricInitializer);
@@ -196,17 +188,17 @@ BSplineLinearTest(FixedImageReaderType * fixedImageReader, MovingImageReaderType
   typename FixedImageType::RegionType    fixedRegion = fixedImage->GetBufferedRegion();
   typename FixedImageType::SizeType      fixedSize = fixedRegion.GetSize();
 
-  constexpr unsigned int SpaceDimension = 2;
-  constexpr unsigned int VSplineOrder = 3;
+  constexpr unsigned int SpaceDimension{ 2 };
+  constexpr unsigned int VSplineOrder{ 3 };
   using CoordinateRepType = double;
 
   using TransformType = itk::BSplineTransform<CoordinateRepType, SpaceDimension, VSplineOrder>;
 
-  typename TransformType::Pointer bsplineTransform = TransformType::New();
+  auto bsplineTransform = TransformType::New();
 
   typename TransformType::MeshSizeType           meshSize;
   typename TransformType::PhysicalDimensionsType physicalDimensions;
-  for (unsigned int d = 0; d < SpaceDimension; d++)
+  for (unsigned int d = 0; d < SpaceDimension; ++d)
   {
     physicalDimensions[d] = fixedSpacing[d] * static_cast<CoordinateRepType>(fixedSize[d] - 1);
     meshSize[d] = 4;
@@ -222,7 +214,7 @@ BSplineLinearTest(FixedImageReaderType * fixedImageReader, MovingImageReaderType
 
   ParametersType parameters(numberOfParameters);
 
-  typename InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   BasicTest(fixedImageReader, movingImageReader, interpolator.GetPointer(), bsplineTransform.GetPointer());
 }

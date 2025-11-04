@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,16 +18,74 @@
 
 #include "itkVTKPolyDataMeshIO.h"
 
-#include <itksys/SystemTools.hxx>
+#include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
+
+#include <double-conversion/string-to-double.h>
+
 #include <fstream>
+#include <limits>
 
 namespace itk
 {
+
+namespace
+{
+template <typename TFloatingPoint>
+void
+ReadFloatingPointsAsASCII(std::ifstream &        inputFile,
+                          TFloatingPoint * const buffer,
+                          const SizeValueType    numberOfFloatingPoints)
+{
+  std::string str;
+
+  for (SizeValueType i = 0; i < numberOfFloatingPoints; ++i)
+  {
+    buffer[i] = [&str, &inputFile] {
+      if (inputFile >> str)
+      {
+        using NumericLimits = std::numeric_limits<TFloatingPoint>;
+
+        if ((str == "NaN") || (str == "nan"))
+        {
+          return NumericLimits::quiet_NaN();
+        }
+        if (str == "Infinity")
+        {
+          return NumericLimits::infinity();
+        }
+        if (str == "-Infinity")
+        {
+          return -NumericLimits::infinity();
+        }
+
+        const int numberOfChars = Math::CastWithRangeCheck<int>(str.size());
+
+        constexpr auto                                   double_NaN = std::numeric_limits<double>::quiet_NaN();
+        int                                              processedCharCount{ 0 };
+        const double_conversion::StringToDoubleConverter converter(0, double_NaN, double_NaN, "inf", "nan");
+        const auto                                       conversionResult =
+          converter.StringTo<TFloatingPoint>(str.c_str(), numberOfChars, &processedCharCount);
+
+        if (processedCharCount == numberOfChars && !std::isnan(conversionResult))
+        {
+          return conversionResult;
+        }
+      }
+      itkGenericExceptionMacro("Failed to read a floating point component from the specified ASCII input file!"
+                               << (str.empty() ? "" : (" Read characters: \"" + str + "\"")));
+    }();
+  }
+}
+
+} // namespace
+
+
 // Constructor
-VTKPolyDataMeshIO ::VTKPolyDataMeshIO()
+VTKPolyDataMeshIO::VTKPolyDataMeshIO()
 {
   this->AddSupportedWriteExtension(".vtk");
-  this->m_ByteOrder = BigEndian;
+  this->m_ByteOrder = IOByteOrderEnum::BigEndian;
 
   MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
   EncapsulateMetaData<StringType>(metaDic, "pointScalarDataName", "PointScalarData");
@@ -40,16 +98,16 @@ VTKPolyDataMeshIO ::VTKPolyDataMeshIO()
   EncapsulateMetaData<StringType>(metaDic, "cellTensorDataName", "CellTensorData");
 }
 
-VTKPolyDataMeshIO ::~VTKPolyDataMeshIO() = default;
+VTKPolyDataMeshIO::~VTKPolyDataMeshIO() = default;
 
 
 int
-VTKPolyDataMeshIO ::GetNextLine(std::ifstream & ifs, std::string & line, bool lowerCase, SizeValueType count)
+VTKPolyDataMeshIO::GetNextLine(std::ifstream & ifs, std::string & line, bool lowerCase, SizeValueType count)
 {
   // The terminal condition for this recursive calls
   if (count > 5)
   {
-    itkExceptionMacro(<< "Error of GetNextLine due to consecutive 5 empty lines in the given .*vtk file ");
+    itkExceptionStringMacro("Error of GetNextLine due to consecutive 5 empty lines in the given .*vtk file ");
   }
 
   // Get a next line from a given *.vtk file
@@ -58,10 +116,10 @@ VTKPolyDataMeshIO ::GetNextLine(std::ifstream & ifs, std::string & line, bool lo
   // Check the End-of-File of the file
   if (ifs.eof())
   {
-    itkExceptionMacro(<< "Premature EOF in reading a line");
+    itkExceptionStringMacro("Premature EOF in reading a line");
   }
 
-  // Convert characters of the line to lowercas
+  // Convert characters of the line to lowercase
   if (lowerCase)
   {
     std::transform(line.begin(), line.end(), line.begin(), ::tolower);
@@ -78,7 +136,7 @@ VTKPolyDataMeshIO ::GetNextLine(std::ifstream & ifs, std::string & line, bool lo
 
 
 bool
-VTKPolyDataMeshIO ::CanReadFile(const char * fileName)
+VTKPolyDataMeshIO::CanReadFile(const char * fileName)
 {
   if (!itksys::SystemTools::FileExists(fileName, true))
   {
@@ -108,14 +166,12 @@ VTKPolyDataMeshIO ::CanReadFile(const char * fileName)
   {
     return true;
   }
-  else
-  {
-    return false;
-  }
+
+  return false;
 }
 
 bool
-VTKPolyDataMeshIO ::CanWriteFile(const char * fileName)
+VTKPolyDataMeshIO::CanWriteFile(const char * fileName)
 {
   if (itksys::SystemTools::GetFilenameLastExtension(fileName) != ".vtk")
   {
@@ -125,80 +181,80 @@ VTKPolyDataMeshIO ::CanWriteFile(const char * fileName)
   return true;
 }
 
-MeshIOBase::IOComponentType
+IOComponentEnum
 VTKPolyDataMeshIO::GetComponentTypeFromString(const std::string & pointType)
 {
-  IOComponentType compType;
+  IOComponentEnum compType;
   if (pointType == "unsigned_char")
   {
-    compType = UCHAR;
+    compType = IOComponentEnum::UCHAR;
   }
   else if (pointType == "char")
   {
-    compType = CHAR;
+    compType = IOComponentEnum::CHAR;
   }
   else if (pointType == "unsigned_short")
   {
-    compType = USHORT;
+    compType = IOComponentEnum::USHORT;
   }
   else if (pointType == "short")
   {
-    compType = SHORT;
+    compType = IOComponentEnum::SHORT;
   }
   else if (pointType == "unsigned_int")
   {
-    compType = UINT;
+    compType = IOComponentEnum::UINT;
   }
   else if (pointType == "int")
   {
-    compType = INT;
+    compType = IOComponentEnum::INT;
   }
   else if (pointType == "unsigned_long")
   {
-    compType = ULONG;
+    compType = IOComponentEnum::ULONG;
   }
   else if (pointType == "long")
   {
-    compType = LONG;
+    compType = IOComponentEnum::LONG;
   }
   else if (pointType == "unsigned_long_long" || pointType == "vtktypeuint64")
   {
-    compType = ULONGLONG;
+    compType = IOComponentEnum::ULONGLONG;
   }
   else if (pointType == "long_long" || pointType == "vtktypeint64")
   {
-    compType = LONGLONG;
+    compType = IOComponentEnum::LONGLONG;
   }
   else if (pointType == "float")
   {
-    compType = FLOAT;
+    compType = IOComponentEnum::FLOAT;
   }
   else if (pointType == "double")
   {
-    compType = DOUBLE;
+    compType = IOComponentEnum::DOUBLE;
   }
   else if (pointType == "long_double")
   {
-    compType = LDOUBLE; // not supported by standard vtk format
+    compType = IOComponentEnum::LDOUBLE; // not supported by standard vtk format
   }
   else
   {
-    compType = UNKNOWNCOMPONENTTYPE;
+    compType = IOComponentEnum::UNKNOWNCOMPONENTTYPE;
   }
   return compType;
 }
 
 void
-VTKPolyDataMeshIO ::ReadMeshInformation()
+VTKPolyDataMeshIO::ReadMeshInformation()
 {
   std::ifstream inputFile;
 
-  // Use default filetype
-  if (this->m_FileType == ASCII)
+  // Use default file type
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in | std::ios::binary);
   }
@@ -213,6 +269,32 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
   unsigned int numLine = 0;
   std::string  line;
 
+  std::getline(inputFile, line, '\n');
+  ++numLine;
+  const size_t versionPos = line.find("Version ");
+  if (versionPos != std::string::npos)
+  {
+    const std::string versionString = line.substr(versionPos + 8);
+    // Split the version string by "."
+    std::vector<std::string> versionTokens;
+    std::istringstream       iss(versionString);
+    std::string              token;
+    while (std::getline(iss, token, '.'))
+    {
+      versionTokens.push_back(token);
+    }
+
+    // Populate m_ReadMeshVersionMajor
+    if (!versionTokens.empty())
+    {
+      this->m_ReadMeshVersionMajor = std::stoi(versionTokens[0]);
+    }
+  }
+  else
+  {
+    itkExceptionStringMacro("Invalid VTK file format: missing Version");
+  }
+
   // Read vtk file header (the first 3 lines)
   while (!inputFile.eof() && numLine < 3)
   {
@@ -222,9 +304,9 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
   if (line.find("ASCII") != std::string::npos)
   {
-    if (this->m_FileType != ASCII)
+    if (this->m_FileType != IOFileEnum::ASCII)
     {
-      this->m_FileType = ASCII;
+      this->m_FileType = IOFileEnum::ASCII;
 #ifdef _WIN32
       inputFile.close();
       inputFile.open(this->m_FileName.c_str(), std::ios::in);
@@ -239,9 +321,9 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
   }
   else if (line.find("BINARY") != std::string::npos)
   {
-    if (this->m_FileType != BINARY)
+    if (this->m_FileType != IOFileEnum::BINARY)
     {
-      this->m_FileType = BINARY;
+      this->m_FileType = IOFileEnum::BINARY;
 #ifdef _WIN32
       inputFile.close();
       inputFile.open(this->m_FileName.c_str(), std::ios::in | std::ios::binary);
@@ -256,13 +338,13 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
   }
   else
   {
-    this->m_FileType = TYPENOTAPPLICABLE;
-    itkExceptionMacro("Unknown File store type");
+    this->m_FileType = IOFileEnum::TYPENOTAPPLICABLE;
+    itkExceptionStringMacro("Unknown File store type");
   }
 
   // Initialize number of cells
-  this->m_NumberOfCells = itk::NumericTraits<SizeValueType>::ZeroValue();
-  this->m_CellBufferSize = itk::NumericTraits<SizeValueType>::ZeroValue();
+  this->m_NumberOfCells = SizeValueType{};
+  this->m_CellBufferSize = SizeValueType{};
   MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
 
   // Searching the vtk file
@@ -284,15 +366,14 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
       // Get number of Points
       ss >> this->m_NumberOfPoints;
-      this->m_PointDimension = 3; // vtk only support 3 dimensional points
 
       // Get point component type
       StringType pointType;
       ss >> pointType;
       this->m_PointComponentType = this->GetComponentTypeFromString(pointType);
-      if (this->m_PointComponentType == UNKNOWNCOMPONENTTYPE)
+      if (this->m_PointComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
       {
-        itkExceptionMacro(<< "Unknown point component type");
+        itkExceptionStringMacro("Unknown point component type");
       }
 
       this->m_UpdatePoints = true;
@@ -307,31 +388,40 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
       ss >> item; // should be "VERTICES"
 
       // Get number of Points
-      unsigned int numberOfVertices;
-      unsigned int numberOfVertexIndices;
+      unsigned int numberOfVertices = 0;
+      unsigned int numberOfVertexIndices = 0;
       ss >> numberOfVertices;
       ss >> numberOfVertexIndices;
-      this->m_NumberOfCells += numberOfVertices;
-      this->m_CellBufferSize += numberOfVertexIndices;
-      EncapsulateMetaData<unsigned int>(metaDic, "numberOfVertices", numberOfVertices);
-      EncapsulateMetaData<unsigned int>(metaDic, "numberOfVertexIndices", numberOfVertexIndices);
+      if (this->m_ReadMeshVersionMajor >= 5)
+      {
+        this->m_NumberOfCells += numberOfVertices - 1;
+        this->m_CellBufferSize += numberOfVertexIndices + numberOfVertices - 1;
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfVertexOffsets", numberOfVertices);
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfVertexConnectivity", numberOfVertexIndices);
+      }
+      else
+      {
+        this->m_NumberOfCells += numberOfVertices;
+        this->m_CellBufferSize += numberOfVertexIndices;
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfVertices", numberOfVertices);
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfVertexIndices", numberOfVertexIndices);
+      }
 
       // Check whether numberOfVertices and numberOfVertexIndices are correct
       if (numberOfVertices < 1)
       {
-        itkExceptionMacro("ERROR: numberOfVertices < 1\n "
-                          << "numberOfVertices= " << numberOfVertices);
+        itkExceptionMacro("ERROR: numberOfVertices < 1\n numberOfVertices= " << numberOfVertices);
       }
 
       if (numberOfVertexIndices < numberOfVertices)
       {
         itkExceptionMacro("ERROR: numberOfVertexIndices < numberOfVertices\n"
-                          << "numberOfVertexIndices= " << numberOfVertexIndices << "\n"
+                          << "numberOfVertexIndices= " << numberOfVertexIndices << '\n'
                           << "numberOfVertices= " << numberOfVertices);
       }
 
       // Set cell component type
-      this->m_CellComponentType = UINT;
+      this->m_CellComponentType = IOComponentEnum::UINT;
       this->m_UpdateCells = true;
     }
     else if (line.find("LINES") != std::string::npos)
@@ -344,31 +434,40 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
       ss >> item; // should be "LINES"
 
       // Get number of Polylines
-      unsigned int numberOfLines;
-      unsigned int numberOfLineIndices;
+      unsigned int numberOfLines = 0;
+      unsigned int numberOfLineIndices = 0;
       ss >> numberOfLines;
       ss >> numberOfLineIndices;
-      this->m_NumberOfCells += numberOfLines;
-      this->m_CellBufferSize += numberOfLineIndices;
-      EncapsulateMetaData<unsigned int>(metaDic, "numberOfLines", numberOfLines);
-      EncapsulateMetaData<unsigned int>(metaDic, "numberOfLineIndices", numberOfLineIndices);
+      if (this->m_ReadMeshVersionMajor >= 5)
+      {
+        this->m_NumberOfCells += numberOfLines - 1;
+        this->m_CellBufferSize += numberOfLineIndices + numberOfLines - 1;
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfLinesOffsets", numberOfLines);
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfLinesConnectivity", numberOfLineIndices);
+      }
+      else
+      {
+        this->m_NumberOfCells += numberOfLines;
+        this->m_CellBufferSize += numberOfLineIndices;
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfLines", numberOfLines);
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfLineIndices", numberOfLineIndices);
+      }
 
       // Check whether numberOfPolylines and numberOfPolylineIndices are correct
       if (numberOfLines < 1)
       {
-        itkExceptionMacro("ERROR: numberOfLines < 1\n "
-                          << "numberOfLines= " << numberOfLines);
+        itkExceptionMacro("ERROR: numberOfLines < 1\n numberOfLines= " << numberOfLines);
       }
 
       if (numberOfLineIndices < numberOfLines)
       {
         itkExceptionMacro("ERROR: numberOfLineIndices < numberOfLines\n"
-                          << "numberOfLineIndices= " << numberOfLineIndices << "\n"
+                          << "numberOfLineIndices= " << numberOfLineIndices << '\n'
                           << "numberOfLines= " << numberOfLines);
       }
 
       // Set cell component type
-      this->m_CellComponentType = UINT;
+      this->m_CellComponentType = IOComponentEnum::UINT;
       this->m_UpdateCells = true;
     }
     else if (line.find("POLYGONS") != std::string::npos)
@@ -381,31 +480,40 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
       ss >> item; // should be "POLYGONS"
 
       // Get number of Polygons
-      unsigned int numberOfPolygons;
-      unsigned int numberOfPolygonIndices;
+      unsigned int numberOfPolygons = 0;
+      unsigned int numberOfPolygonIndices = 0;
       ss >> numberOfPolygons;
       ss >> numberOfPolygonIndices;
-      this->m_NumberOfCells += numberOfPolygons;
-      this->m_CellBufferSize += numberOfPolygonIndices;
-      EncapsulateMetaData<unsigned int>(metaDic, "numberOfPolygons", numberOfPolygons);
-      EncapsulateMetaData<unsigned int>(metaDic, "numberOfPolygonIndices", numberOfPolygonIndices);
+      if (this->m_ReadMeshVersionMajor >= 5)
+      {
+        this->m_NumberOfCells += numberOfPolygons - 1;
+        this->m_CellBufferSize += numberOfPolygonIndices + numberOfPolygons - 1;
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfPolygonsOffsets", numberOfPolygons);
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfPolygonsConnectivity", numberOfPolygonIndices);
+      }
+      else
+      {
+        this->m_NumberOfCells += numberOfPolygons;
+        this->m_CellBufferSize += numberOfPolygonIndices;
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfPolygons", numberOfPolygons);
+        EncapsulateMetaData<unsigned int>(metaDic, "numberOfPolygonIndices", numberOfPolygonIndices);
+      }
 
       // Check whether numberOfPolygons and numberOfPolygonIndices are correct
       if (numberOfPolygons < 1)
       {
-        itkExceptionMacro("ERROR: numberOfPolygons < 1\n "
-                          << "numberOfPolygons= " << numberOfPolygons);
+        itkExceptionMacro("ERROR: numberOfPolygons < 1\n numberOfPolygons= " << numberOfPolygons);
       }
 
       if (numberOfPolygonIndices < numberOfPolygons)
       {
         itkExceptionMacro("ERROR: numberOfPolygonIndices < numberOfPolygons\n"
-                          << "numberOfPolygonIndices= " << numberOfPolygonIndices << "\n"
+                          << "numberOfPolygonIndices= " << numberOfPolygonIndices << '\n'
                           << "numberOfPolygons= " << numberOfPolygons);
       }
 
       // Set cell component type
-      this->m_CellComponentType = UINT;
+      this->m_CellComponentType = IOComponentEnum::UINT;
       this->m_UpdateCells = true;
     }
     else if (line.find("POINT_DATA") != std::string::npos)
@@ -427,7 +535,7 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
       }
       else
       {
-        itkExceptionMacro("UnExpected end of line while trying to read POINT_DATA");
+        itkExceptionStringMacro("UnExpected end of line while trying to read POINT_DATA");
       }
 
       this->m_UpdatePointData = true;
@@ -452,14 +560,14 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
           // Set point pixel component type
           this->m_PointPixelComponentType = this->GetComponentTypeFromString(pointDataComponentType);
-          if (this->m_PointPixelComponentType == UNKNOWNCOMPONENTTYPE)
+          if (this->m_PointPixelComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
           {
-            itkExceptionMacro(<< "Unknown point data component type");
+            itkExceptionStringMacro("Unknown point data component type");
           }
 
           // Set point pixel type
-          this->m_PointPixelType = SCALAR;
-          this->m_NumberOfPointPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
+          this->m_PointPixelType = IOPixelEnum::SCALAR;
+          this->m_NumberOfPointPixelComponents = 1;
           this->m_UpdatePointData = true;
         }
       }
@@ -476,14 +584,14 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
         csss >> this->m_NumberOfPointPixelComponents;
 
         // Set point pixel type
-        this->m_PointPixelType = VARIABLELENGTHVECTOR;
-        if (this->m_FileType == ASCII)
+        this->m_PointPixelType = IOPixelEnum::VARIABLELENGTHVECTOR;
+        if (this->m_FileType == IOFileEnum::ASCII)
         {
-          this->m_PointPixelComponentType = FLOAT;
+          this->m_PointPixelComponentType = IOComponentEnum::FLOAT;
         }
         else
         {
-          this->m_PointPixelComponentType = UCHAR;
+          this->m_PointPixelComponentType = IOComponentEnum::UCHAR;
         }
 
         this->m_UpdatePointData = true;
@@ -506,13 +614,13 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
         // Set point pixel component type
         this->m_PointPixelComponentType = this->GetComponentTypeFromString(pointDataComponentType);
-        if (this->m_PointPixelComponentType == UNKNOWNCOMPONENTTYPE)
+        if (this->m_PointPixelComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
         {
-          itkExceptionMacro(<< "Unknown point vector component type");
+          itkExceptionStringMacro("Unknown point vector component type");
         }
 
         // Set point pixel type
-        this->m_PointPixelType = VECTOR;
+        this->m_PointPixelType = IOPixelEnum::VECTOR;
         this->m_NumberOfPointPixelComponents = this->m_PointDimension;
         this->m_UpdatePointData = true;
       }
@@ -532,13 +640,13 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
         // Set point pixel component type
         this->m_PointPixelComponentType = this->GetComponentTypeFromString(pointDataComponentType);
-        if (this->m_PointPixelComponentType == UNKNOWNCOMPONENTTYPE)
+        if (this->m_PointPixelComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
         {
-          itkExceptionMacro(<< "Unknown point SYMMETRICSECONDRANKTENSOR component type");
+          itkExceptionStringMacro("Unknown point SYMMETRICSECONDRANKTENSOR component type");
         }
 
         // Set point pixel type
-        this->m_PointPixelType = SYMMETRICSECONDRANKTENSOR;
+        this->m_PointPixelType = IOPixelEnum::SYMMETRICSECONDRANKTENSOR;
         this->m_NumberOfPointPixelComponents = this->m_PointDimension * (this->m_PointDimension + 1) / 2;
         this->m_UpdatePointData = true;
       }
@@ -562,7 +670,7 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
       }
       else
       {
-        itkExceptionMacro("UnExpected end of line while trying to read POINT_DATA");
+        itkExceptionStringMacro("UnExpected end of line while trying to read POINT_DATA");
       }
 
       this->m_UpdateCellData = true;
@@ -587,14 +695,14 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
           // Set point pixel component type
           this->m_CellPixelComponentType = this->GetComponentTypeFromString(cellDataComponentType);
-          if (this->m_CellPixelComponentType == UNKNOWNCOMPONENTTYPE)
+          if (this->m_CellPixelComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
           {
-            itkExceptionMacro(<< "Unknown cell component type");
+            itkExceptionStringMacro("Unknown cell component type");
           }
 
           // Set cell pixel type
-          this->m_CellPixelType = SCALAR;
-          this->m_NumberOfCellPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
+          this->m_CellPixelType = IOPixelEnum::SCALAR;
+          this->m_NumberOfCellPixelComponents = 1;
           this->m_UpdateCellData = true;
         }
       }
@@ -609,14 +717,14 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
         csss >> this->m_NumberOfCellPixelComponents;
 
         // Set cell pixel type
-        this->m_CellPixelType = VARIABLELENGTHVECTOR;
-        if (this->m_FileType == ASCII)
+        this->m_CellPixelType = IOPixelEnum::VARIABLELENGTHVECTOR;
+        if (this->m_FileType == IOFileEnum::ASCII)
         {
-          this->m_CellPixelComponentType = FLOAT;
+          this->m_CellPixelComponentType = IOComponentEnum::FLOAT;
         }
         else
         {
-          this->m_CellPixelComponentType = UCHAR;
+          this->m_CellPixelComponentType = IOComponentEnum::UCHAR;
         }
 
         this->m_UpdateCellData = true;
@@ -639,13 +747,13 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
         // Set cell pixel component type
         this->m_CellPixelComponentType = this->GetComponentTypeFromString(cellDataComponentType);
-        if (this->m_CellPixelComponentType == UNKNOWNCOMPONENTTYPE)
+        if (this->m_CellPixelComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
         {
-          itkExceptionMacro(<< "Unknown cell normal component type");
+          itkExceptionStringMacro("Unknown cell normal component type");
         }
 
         // Set cell pixel type
-        this->m_CellPixelType = VECTOR;
+        this->m_CellPixelType = IOPixelEnum::VECTOR;
         this->m_NumberOfCellPixelComponents = this->m_PointDimension;
         this->m_UpdateCellData = true;
       }
@@ -665,16 +773,42 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
 
         // Set cell pixel component type
         this->m_CellPixelComponentType = this->GetComponentTypeFromString(cellDataComponentType);
-        if (this->m_CellPixelComponentType == UNKNOWNCOMPONENTTYPE)
+        if (this->m_CellPixelComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
         {
-          itkExceptionMacro(<< "Unknown cell SYMMETRICSECONDRANKTENSOR component type");
+          itkExceptionStringMacro("Unknown cell SYMMETRICSECONDRANKTENSOR component type");
         }
 
         // Set cell pixel type
-        this->m_CellPixelType = SYMMETRICSECONDRANKTENSOR;
+        this->m_CellPixelType = IOPixelEnum::SYMMETRICSECONDRANKTENSOR;
         this->m_NumberOfCellPixelComponents = this->m_PointDimension * (this->m_PointDimension + 1) / 2;
         this->m_UpdateCellData = true;
       }
+    }
+    else if (line.find("OFFSETS") != std::string::npos)
+    {
+      // define string stream and put line into it
+      StringStreamType ss;
+      ss << line;
+
+      // Get each item
+      ss >> item; // "should be OFFSETS"
+      std::string offsetsType;
+      ss >> offsetsType;
+
+      EncapsulateMetaData<std::string>(metaDic, "offsetsType", offsetsType);
+    }
+    else if (line.find("CONNECTIVITY") != std::string::npos)
+    {
+      // define string stream and put line into it
+      StringStreamType ss;
+      ss << line;
+
+      // Get each item
+      ss >> item; // "should be CONNECTIVITY"
+      std::string connectivityType;
+      ss >> connectivityType;
+
+      EncapsulateMetaData<std::string>(metaDic, "connectivityType", connectivityType);
     }
   }
 
@@ -686,83 +820,83 @@ VTKPolyDataMeshIO ::ReadMeshInformation()
   inputFile.close();
 }
 
-#define CASE_INVOKE_BY_TYPE(function, param)                                                                           \
-  case UCHAR:                                                                                                          \
-  {                                                                                                                    \
-    function(param, static_cast<unsigned char *>(buffer));                                                             \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case CHAR:                                                                                                           \
-  {                                                                                                                    \
-    function(param, static_cast<char *>(buffer));                                                                      \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case USHORT:                                                                                                         \
-  {                                                                                                                    \
-    function(param, static_cast<unsigned short *>(buffer));                                                            \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case SHORT:                                                                                                          \
-  {                                                                                                                    \
-    function(param, static_cast<short *>(buffer));                                                                     \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case UINT:                                                                                                           \
-  {                                                                                                                    \
-    function(param, static_cast<unsigned int *>(buffer));                                                              \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case INT:                                                                                                            \
-  {                                                                                                                    \
-    function(param, static_cast<int *>(buffer));                                                                       \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case ULONG:                                                                                                          \
-  {                                                                                                                    \
-    function(param, static_cast<unsigned long *>(buffer));                                                             \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LONG:                                                                                                           \
-  {                                                                                                                    \
-    function(param, static_cast<long *>(buffer));                                                                      \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case ULONGLONG:                                                                                                      \
-  {                                                                                                                    \
-    function(param, static_cast<unsigned long long *>(buffer));                                                        \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LONGLONG:                                                                                                       \
-  {                                                                                                                    \
-    function(param, static_cast<long long *>(buffer));                                                                 \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case FLOAT:                                                                                                          \
-  {                                                                                                                    \
-    function(param, static_cast<float *>(buffer));                                                                     \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case DOUBLE:                                                                                                         \
-  {                                                                                                                    \
-    function(param, static_cast<double *>(buffer));                                                                    \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LDOUBLE:                                                                                                        \
-  {                                                                                                                    \
-    function(param, static_cast<long double *>(buffer));                                                               \
-    break;                                                                                                             \
+#define CASE_INVOKE_BY_TYPE(function, param)                    \
+  case IOComponentEnum::UCHAR:                                  \
+  {                                                             \
+    function(param, static_cast<unsigned char *>(buffer));      \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::SCHAR:                                  \
+  {                                                             \
+    function(param, static_cast<signed char *>(buffer));        \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::USHORT:                                 \
+  {                                                             \
+    function(param, static_cast<unsigned short *>(buffer));     \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::SHORT:                                  \
+  {                                                             \
+    function(param, static_cast<short *>(buffer));              \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::UINT:                                   \
+  {                                                             \
+    function(param, static_cast<unsigned int *>(buffer));       \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::INT:                                    \
+  {                                                             \
+    function(param, static_cast<int *>(buffer));                \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::ULONG:                                  \
+  {                                                             \
+    function(param, static_cast<unsigned long *>(buffer));      \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::LONG:                                   \
+  {                                                             \
+    function(param, static_cast<long *>(buffer));               \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::ULONGLONG:                              \
+  {                                                             \
+    function(param, static_cast<unsigned long long *>(buffer)); \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::LONGLONG:                               \
+  {                                                             \
+    function(param, static_cast<long long *>(buffer));          \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::FLOAT:                                  \
+  {                                                             \
+    function(param, static_cast<float *>(buffer));              \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::DOUBLE:                                 \
+  {                                                             \
+    function(param, static_cast<double *>(buffer));             \
+    break;                                                      \
+  }                                                             \
+  case IOComponentEnum::LDOUBLE:                                \
+  {                                                             \
+    function(param, static_cast<long double *>(buffer));        \
+    break;                                                      \
   }
 
 void
-VTKPolyDataMeshIO ::ReadPoints(void * buffer)
+VTKPolyDataMeshIO::ReadPoints(void * buffer)
 {
   std::ifstream inputFile;
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in | std::ios::binary);
   }
@@ -775,7 +909,7 @@ VTKPolyDataMeshIO ::ReadPoints(void * buffer)
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_PointComponentType)
     {
@@ -783,11 +917,11 @@ VTKPolyDataMeshIO ::ReadPoints(void * buffer)
 
       default:
       {
-        itkExceptionMacro(<< "Unknown point component type");
+        itkExceptionStringMacro("Unknown point component type");
       }
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_PointComponentType)
     {
@@ -795,51 +929,51 @@ VTKPolyDataMeshIO ::ReadPoints(void * buffer)
 
       default:
       {
-        itkExceptionMacro(<< "Unknown point component type");
+        itkExceptionStringMacro("Unknown point component type");
       }
     }
   }
   else
   {
-    itkExceptionMacro(<< "Invalid output file type(not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid output file type(not ASCII or BINARY)");
   }
 
   inputFile.close();
 }
 
 void
-VTKPolyDataMeshIO ::ReadCells(void * buffer)
+VTKPolyDataMeshIO::ReadCells(void * buffer)
 {
   std::ifstream inputFile;
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in | std::ios::binary);
   }
 
   if (!inputFile.is_open())
   {
-    itkExceptionMacro(<< "Unable to open file\n"
-                         "inputFilename= "
+    itkExceptionMacro("Unable to open file\n"
+                      "inputFilename= "
                       << this->m_FileName);
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     ReadCellsBufferAsASCII(inputFile, buffer);
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     ReadCellsBufferAsBINARY(inputFile, buffer);
   }
   else
   {
-    itkExceptionMacro(<< "Unkonw file type");
+    itkExceptionStringMacro("Unknown file type");
   }
 
   inputFile.close();
@@ -850,171 +984,577 @@ VTKPolyDataMeshIO::ReadCellsBufferAsASCII(std::ifstream & inputFile, void * buff
 {
   std::string   line;
   SizeValueType index = 0;
-  unsigned int  numPoints; // number of point in each cell
+  unsigned int  numPoints = 0; // number of point in each cell
 
-  MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
-  auto *               data = static_cast<unsigned int *>(buffer);
+  const MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
+  using GeometryIntegerType = unsigned int;
+  auto * data = static_cast<GeometryIntegerType *>(buffer);
 
-  while (!inputFile.eof())
+  if (this->m_ReadMeshVersionMajor >= 5)
   {
-    std::getline(inputFile, line, '\n');
-    if (line.find("VERTICES") != std::string::npos)
+    while (!inputFile.eof())
     {
-      unsigned int numberOfVertices = 0;
-      ExposeMetaData<unsigned int>(metaDic, "numberOfVertices", numberOfVertices);
-
-      for (unsigned int ii = 0; ii < numberOfVertices; ii++)
+      std::getline(inputFile, line, '\n');
+      if (line.find("VERTICES") != std::string::npos)
       {
-        inputFile >> numPoints;
-        data[index++] = MeshIOBase::VERTEX_CELL;
-        data[index++] = numPoints;
-        for (unsigned int jj = 0; jj < numPoints; jj++)
+        unsigned int numberOfVertexOffsets = 0;
+        unsigned int numberOfVertexConnectivity = 0;
+        ExposeMetaData<unsigned int>(metaDic, "numberOfVertexOffsets", numberOfVertexOffsets);
+        ExposeMetaData<unsigned int>(metaDic, "numberOfVertexConnectivity", numberOfVertexConnectivity);
+
+        std::vector<GeometryIntegerType> offsets(numberOfVertexOffsets);
+        std::vector<GeometryIntegerType> connectivity(numberOfVertexConnectivity);
+
+        std::getline(inputFile, line, '\n');
+        if (line.find("OFFSETS") == std::string::npos)
         {
-          inputFile >> data[index++];
+          itkExceptionStringMacro("Expected OFFSETS keyword in the VTK file");
+        }
+        GeometryIntegerType offset = 0;
+        for (unsigned int ii = 0; ii < numberOfVertexOffsets; ++ii)
+        {
+          inputFile >> offset;
+          offsets[ii] = offset;
+        }
+
+        std::getline(inputFile, line, '\n');
+        if (line.find("CONNECTIVITY") == std::string::npos)
+        {
+          std::getline(inputFile, line, '\n');
+        }
+        if (line.find("CONNECTIVITY") == std::string::npos)
+        {
+          itkExceptionStringMacro("Expected CONNECTIVITY keyword in the VTK file");
+        }
+        GeometryIntegerType connectivityValue = 0;
+        for (unsigned int ii = 0; ii < numberOfVertexConnectivity; ++ii)
+        {
+          inputFile >> connectivityValue;
+          connectivity[ii] = connectivityValue;
+        }
+
+        numPoints = 1;
+        for (unsigned int ii = 0; ii < numberOfVertexOffsets - 1; ++ii)
+        {
+          data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::VERTEX_CELL);
+          data[index++] = numPoints;
+          data[index++] = connectivity[offsets[ii]];
+        }
+      }
+      else if (line.find("LINES") != std::string::npos)
+      {
+        unsigned int numberOfLinesOffsets = 0;
+        unsigned int numberOfLinesConnectivity = 0;
+        ExposeMetaData<unsigned int>(metaDic, "numberOfLinesOffsets", numberOfLinesOffsets);
+        ExposeMetaData<unsigned int>(metaDic, "numberOfLinesConnectivity", numberOfLinesConnectivity);
+
+        std::vector<GeometryIntegerType> offsets(numberOfLinesOffsets);
+        std::vector<GeometryIntegerType> connectivity(numberOfLinesConnectivity);
+
+        std::getline(inputFile, line, '\n');
+        if (line.find("OFFSETS") == std::string::npos)
+        {
+          itkExceptionStringMacro("Expected OFFSETS keyword in the VTK file");
+        }
+        GeometryIntegerType offset = 0;
+        for (unsigned int ii = 0; ii < numberOfLinesOffsets; ++ii)
+        {
+          inputFile >> offset;
+          offsets[ii] = offset;
+        }
+
+        std::getline(inputFile, line, '\n');
+        if (line.find("CONNECTIVITY") == std::string::npos)
+        {
+          std::getline(inputFile, line, '\n');
+        }
+        if (line.find("CONNECTIVITY") == std::string::npos)
+        {
+          itkExceptionStringMacro("Expected CONNECTIVITY keyword in the VTK file");
+        }
+        GeometryIntegerType connectivityValue = 0;
+        for (unsigned int ii = 0; ii < numberOfLinesConnectivity; ++ii)
+        {
+          inputFile >> connectivityValue;
+          connectivity[ii] = connectivityValue;
+        }
+
+        for (unsigned int ii = 0; ii < numberOfLinesConnectivity - 1; ++ii)
+        {
+          numPoints = offsets[ii + 1] - offsets[ii];
+          if (numPoints == 2)
+          {
+            data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::LINE_CELL);
+          }
+          else
+          {
+            // Use POLYLINE_CELL when more than 2 points are present
+            data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::POLYLINE_CELL);
+          }
+          data[index++] = numPoints;
+          for (unsigned int jj = 0; jj < numPoints; ++jj)
+          {
+            data[index++] = connectivity[offsets[ii] + jj];
+          }
+        }
+      }
+      else if (line.find("POLYGONS") != std::string::npos)
+      {
+        unsigned int numberOfPolygonsOffsets = 0;
+        unsigned int numberOfPolygonsConnectivity = 0;
+        ExposeMetaData<unsigned int>(metaDic, "numberOfPolygonsOffsets", numberOfPolygonsOffsets);
+        ExposeMetaData<unsigned int>(metaDic, "numberOfPolygonsConnectivity", numberOfPolygonsConnectivity);
+
+        std::vector<GeometryIntegerType> offsets(numberOfPolygonsOffsets);
+        std::vector<GeometryIntegerType> connectivity(numberOfPolygonsConnectivity);
+
+        std::getline(inputFile, line, '\n');
+        if (line.find("OFFSETS") == std::string::npos)
+        {
+          itkExceptionStringMacro("Expected OFFSETS keyword in the VTK file");
+        }
+        GeometryIntegerType offset = 0;
+        for (unsigned int ii = 0; ii < numberOfPolygonsOffsets; ++ii)
+        {
+          inputFile >> offset;
+          offsets[ii] = offset;
+        }
+
+        std::getline(inputFile, line, '\n');
+        if (line.find("CONNECTIVITY") == std::string::npos)
+        {
+          std::getline(inputFile, line, '\n');
+        }
+        if (line.find("CONNECTIVITY") == std::string::npos)
+        {
+          itkExceptionStringMacro("Expected CONNECTIVITY keyword in the VTK file");
+        }
+        GeometryIntegerType connectivityValue = 0;
+        for (unsigned int ii = 0; ii < numberOfPolygonsConnectivity; ++ii)
+        {
+          inputFile >> connectivityValue;
+          connectivity[ii] = connectivityValue;
+        }
+
+        for (unsigned int ii = 0; ii < numberOfPolygonsOffsets - 1; ++ii)
+        {
+          numPoints = offsets[ii + 1] - offsets[ii];
+          data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::POLYGON_CELL);
+          data[index++] = numPoints;
+          for (unsigned int jj = 0; jj < numPoints; ++jj)
+          {
+            data[index++] = connectivity[offsets[ii] + jj];
+          }
         }
       }
     }
-    else if (line.find("LINES") != std::string::npos)
+  }
+  else
+  {
+    while (!inputFile.eof())
     {
-      unsigned int numberOfLines = 0;
-      ExposeMetaData<unsigned int>(metaDic, "numberOfLines", numberOfLines);
-
-      for (unsigned int ii = 0; ii < numberOfLines; ii++)
+      std::getline(inputFile, line, '\n');
+      if (line.find("VERTICES") != std::string::npos)
       {
-        inputFile >> numPoints;
-        data[index++] = MeshIOBase::LINE_CELL;
-        data[index++] = numPoints;
-        for (unsigned int jj = 0; jj < numPoints; jj++)
+        unsigned int numberOfVertices = 0;
+        ExposeMetaData<unsigned int>(metaDic, "numberOfVertices", numberOfVertices);
+
+        for (unsigned int ii = 0; ii < numberOfVertices; ++ii)
         {
-          inputFile >> data[index++];
+          inputFile >> numPoints;
+          data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::VERTEX_CELL);
+          data[index++] = numPoints;
+          for (unsigned int jj = 0; jj < numPoints; ++jj)
+          {
+            inputFile >> data[index++];
+          }
         }
       }
-    }
-    else if (line.find("POLYGONS") != std::string::npos)
-    {
-      unsigned int numberOfPolygons = 0;
-      ExposeMetaData<unsigned int>(metaDic, "numberOfPolygons", numberOfPolygons);
-
-      for (unsigned int ii = 0; ii < numberOfPolygons; ii++)
+      else if (line.find("LINES") != std::string::npos)
       {
-        inputFile >> numPoints;
+        unsigned int numberOfLines = 0;
+        ExposeMetaData<unsigned int>(metaDic, "numberOfLines", numberOfLines);
 
-        data[index++] = MeshIOBase::POLYGON_CELL;
-        data[index++] = numPoints;
-        for (unsigned int jj = 0; jj < numPoints; jj++)
+        for (unsigned int ii = 0; ii < numberOfLines; ++ii)
         {
-          inputFile >> data[index++];
+          inputFile >> numPoints;
+          if (numPoints == 2)
+          {
+            data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::LINE_CELL);
+          }
+          else
+          {
+            // Use POLYLINE_CELL when more than 2 points are present
+            data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::POLYLINE_CELL);
+          }
+          data[index++] = numPoints;
+          for (unsigned int jj = 0; jj < numPoints; ++jj)
+          {
+            inputFile >> data[index++];
+          }
+        }
+      }
+      else if (line.find("POLYGONS") != std::string::npos)
+      {
+        unsigned int numberOfPolygons = 0;
+        ExposeMetaData<unsigned int>(metaDic, "numberOfPolygons", numberOfPolygons);
+
+        for (unsigned int ii = 0; ii < numberOfPolygons; ++ii)
+        {
+          inputFile >> numPoints;
+
+          data[index++] = static_cast<GeometryIntegerType>(CellGeometryEnum::POLYGON_CELL);
+          data[index++] = numPoints;
+          for (unsigned int jj = 0; jj < numPoints; ++jj)
+          {
+            inputFile >> data[index++];
+          }
         }
       }
     }
   }
 }
 
+template <typename TOffset, typename TConnectivity>
 void
-VTKPolyDataMeshIO ::ReadCellsBufferAsBINARY(std::ifstream & inputFile, void * buffer)
+VTKPolyDataMeshIO::ReadCellsBufferAsBINARYConnectivityType(std::ifstream & inputFile, void * buffer)
+{
+  using OffsetType = TOffset;
+  using ConnectivityType = TConnectivity;
+  using GeometryIntegerType = unsigned int;
+
+  std::string                line;
+  const MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
+  unsigned int               numPoints = 0; // number of point in each cell
+
+  auto * outputBuffer = static_cast<unsigned int *>(buffer);
+  while (!inputFile.eof())
+  {
+    std::getline(inputFile, line, '\n');
+    if (line.find("VERTICES") != std::string::npos)
+    {
+      GeometryIntegerType numberOfVertexOffsets = 0;
+      GeometryIntegerType numberOfVertexConnectivity = 0;
+      ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfVertexOffsets", numberOfVertexOffsets);
+      ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfVertexConnectivity", numberOfVertexConnectivity);
+      // OFFSETS line
+      std::getline(inputFile, line, '\n');
+      const auto inputOffsetsBuffer = make_unique_for_overwrite<OffsetType[]>(numberOfVertexOffsets);
+      void *     pvOffsets = inputOffsetsBuffer.get();
+      auto *     startBufferOffsets = static_cast<char *>(pvOffsets);
+      inputFile.read(startBufferOffsets, numberOfVertexOffsets * sizeof(OffsetType));
+      auto * dataOffsets = static_cast<OffsetType *>(pvOffsets);
+      if constexpr (itk::ByteSwapper<OffsetType>::SystemIsLittleEndian())
+      {
+        itk::ByteSwapper<OffsetType>::SwapRangeFromSystemToBigEndian(dataOffsets, numberOfVertexOffsets);
+      }
+
+      // CONNECTIVITY line
+      std::getline(inputFile, line, '\n');
+      if (line.find("CONNECTIVITY") == std::string::npos)
+      {
+        std::getline(inputFile, line, '\n');
+      }
+      if (line.find("CONNECTIVITY") == std::string::npos)
+      {
+        itkExceptionStringMacro("Expected CONNECTIVITY keyword in the VTK file");
+      }
+      const auto inputConnectivityBuffer = make_unique_for_overwrite<ConnectivityType[]>(numberOfVertexConnectivity);
+      void *     pvConnectivity = inputOffsetsBuffer.get();
+      auto *     startBufferConnectivity = static_cast<char *>(pvConnectivity);
+      inputFile.read(startBufferConnectivity, numberOfVertexConnectivity * sizeof(ConnectivityType));
+      auto * dataConnectivity = static_cast<ConnectivityType *>(pvConnectivity);
+      if constexpr (itk::ByteSwapper<ConnectivityType>::SystemIsLittleEndian())
+      {
+        itk::ByteSwapper<ConnectivityType>::SwapRangeFromSystemToBigEndian(dataConnectivity,
+                                                                           numberOfVertexConnectivity);
+      }
+
+      numPoints = 1;
+      for (unsigned int ii = 0; ii < numberOfVertexOffsets - 1; ++ii)
+      {
+        *outputBuffer = static_cast<GeometryIntegerType>(CellGeometryEnum::VERTEX_CELL);
+        outputBuffer++;
+        *outputBuffer = numPoints;
+        outputBuffer++;
+        *outputBuffer = dataConnectivity[dataOffsets[ii]];
+        outputBuffer++;
+      }
+    }
+    else if (line.find("LINES") != std::string::npos)
+    {
+      GeometryIntegerType numberOfLinesOffsets = 0;
+      GeometryIntegerType numberOfLinesConnectivity = 0;
+      ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfLinesOffsets", numberOfLinesOffsets);
+      ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfLinesConnectivity", numberOfLinesConnectivity);
+      // OFFSETS line
+      std::getline(inputFile, line, '\n');
+      const auto inputOffsetsBuffer = make_unique_for_overwrite<OffsetType[]>(numberOfLinesOffsets);
+      void *     pvOffsets = inputOffsetsBuffer.get();
+      auto *     startBufferOffsets = static_cast<char *>(pvOffsets);
+      inputFile.read(startBufferOffsets, numberOfLinesOffsets * sizeof(OffsetType));
+      auto * dataOffsets = static_cast<OffsetType *>(pvOffsets);
+      if constexpr (itk::ByteSwapper<OffsetType>::SystemIsLittleEndian())
+      {
+        itk::ByteSwapper<OffsetType>::SwapRangeFromSystemToBigEndian(dataOffsets, numberOfLinesOffsets);
+      }
+
+      // CONNECTIVITY line
+      std::getline(inputFile, line, '\n');
+      if (line.find("CONNECTIVITY") == std::string::npos)
+      {
+        std::getline(inputFile, line, '\n');
+      }
+      if (line.find("CONNECTIVITY") == std::string::npos)
+      {
+        itkExceptionStringMacro("Expected CONNECTIVITY keyword in the VTK file");
+      }
+      const auto inputConnectivityBuffer = make_unique_for_overwrite<ConnectivityType[]>(numberOfLinesConnectivity);
+      void *     pvConnectivity = inputOffsetsBuffer.get();
+      auto *     startBufferConnectivity = static_cast<char *>(pvConnectivity);
+      inputFile.read(startBufferConnectivity, numberOfLinesConnectivity * sizeof(ConnectivityType));
+      auto * dataConnectivity = static_cast<ConnectivityType *>(pvConnectivity);
+      if constexpr (itk::ByteSwapper<ConnectivityType>::SystemIsLittleEndian())
+      {
+        itk::ByteSwapper<ConnectivityType>::SwapRangeFromSystemToBigEndian(dataConnectivity, numberOfLinesConnectivity);
+      }
+
+      numPoints = 2;
+      for (unsigned int ii = 0; ii < numberOfLinesConnectivity - 1; ++ii)
+      {
+        numPoints = dataOffsets[ii + 1] - dataOffsets[ii];
+        if (numPoints == 2)
+        {
+          *outputBuffer = static_cast<GeometryIntegerType>(CellGeometryEnum::LINE_CELL);
+          outputBuffer++;
+        }
+        else
+        {
+          // Use POLYLINE_CELL when more than 2 points are present
+          *outputBuffer = static_cast<GeometryIntegerType>(CellGeometryEnum::POLYLINE_CELL);
+          outputBuffer++;
+        }
+        *outputBuffer = numPoints;
+        outputBuffer++;
+        for (unsigned int jj = 0; jj < numPoints; ++jj)
+        {
+          *outputBuffer = dataConnectivity[dataOffsets[ii] + jj];
+          outputBuffer++;
+        }
+      }
+    }
+    else if (line.find("POLYGONS") != std::string::npos)
+    {
+      GeometryIntegerType numberOfPolygonsOffsets = 0;
+      GeometryIntegerType numberOfPolygonsConnectivity = 0;
+      ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfPolygonsOffsets", numberOfPolygonsOffsets);
+      ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfPolygonsConnectivity", numberOfPolygonsConnectivity);
+      // OFFSETS line
+      std::getline(inputFile, line, '\n');
+      const auto inputOffsetsBuffer = make_unique_for_overwrite<OffsetType[]>(numberOfPolygonsOffsets);
+      void *     pvOffsets = inputOffsetsBuffer.get();
+      auto *     startBufferOffsets = static_cast<char *>(pvOffsets);
+      inputFile.read(startBufferOffsets, numberOfPolygonsOffsets * sizeof(OffsetType));
+      auto * dataOffsets = static_cast<OffsetType *>(pvOffsets);
+      if constexpr (itk::ByteSwapper<OffsetType>::SystemIsLittleEndian())
+      {
+        itk::ByteSwapper<OffsetType>::SwapRangeFromSystemToBigEndian(dataOffsets, numberOfPolygonsOffsets);
+      }
+
+      // CONNECTIVITY line
+      std::getline(inputFile, line, '\n');
+      if (line.find("CONNECTIVITY") == std::string::npos)
+      {
+        std::getline(inputFile, line, '\n');
+      }
+      if (line.find("CONNECTIVITY") == std::string::npos)
+      {
+        itkExceptionStringMacro("Expected CONNECTIVITY keyword in the VTK file");
+      }
+      const auto inputConnectivityBuffer = make_unique_for_overwrite<ConnectivityType[]>(numberOfPolygonsConnectivity);
+      void *     pvConnectivity = inputConnectivityBuffer.get();
+      auto *     startBufferConnectivity = static_cast<char *>(pvConnectivity);
+      inputFile.read(startBufferConnectivity, numberOfPolygonsConnectivity * sizeof(ConnectivityType));
+      auto * dataConnectivity = static_cast<ConnectivityType *>(pvConnectivity);
+      if constexpr (itk::ByteSwapper<ConnectivityType>::SystemIsLittleEndian())
+      {
+        itk::ByteSwapper<ConnectivityType>::SwapRangeFromSystemToBigEndian(dataConnectivity,
+                                                                           numberOfPolygonsConnectivity);
+      }
+
+      numPoints = 1;
+      for (unsigned int ii = 0; ii < numberOfPolygonsOffsets - 1; ++ii)
+      {
+        numPoints = dataOffsets[ii + 1] - dataOffsets[ii];
+        *outputBuffer = static_cast<GeometryIntegerType>(CellGeometryEnum::POLYGON_CELL);
+        outputBuffer++;
+        *outputBuffer = numPoints;
+        outputBuffer++;
+        for (unsigned int jj = 0; jj < numPoints; ++jj)
+        {
+          *outputBuffer = dataConnectivity[dataOffsets[ii] + jj];
+          outputBuffer++;
+        }
+      }
+    }
+  }
+}
+
+template <typename TOffset>
+void
+VTKPolyDataMeshIO::ReadCellsBufferAsBINARYOffsetType(std::ifstream & inputFile, void * buffer)
+{
+  using OffsetType = TOffset;
+
+  const MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
+  std::string                connectivityType;
+  ExposeMetaData<std::string>(metaDic, "connectivityType", connectivityType);
+  const auto connectivityComponentType = this->GetComponentTypeFromString(connectivityType);
+  switch (connectivityComponentType)
+  {
+    case IOComponentEnum::INT:
+      ReadCellsBufferAsBINARYConnectivityType<OffsetType, int32_t>(inputFile, buffer);
+      break;
+    case IOComponentEnum::UINT:
+      ReadCellsBufferAsBINARYConnectivityType<OffsetType, uint32_t>(inputFile, buffer);
+      break;
+    case IOComponentEnum::ULONGLONG:
+      ReadCellsBufferAsBINARYConnectivityType<OffsetType, uint64_t>(inputFile, buffer);
+      break;
+    case IOComponentEnum::LONGLONG:
+      ReadCellsBufferAsBINARYConnectivityType<OffsetType, int64_t>(inputFile, buffer);
+      break;
+    default:
+      itkExceptionStringMacro("Unknown connectivity component type");
+  }
+}
+
+void
+VTKPolyDataMeshIO::ReadCellsBufferAsBINARY(std::ifstream & inputFile, void * buffer)
 {
   if (!this->m_CellBufferSize)
   {
     return;
   }
 
-  auto * inputBuffer = new unsigned int[this->m_CellBufferSize - this->m_NumberOfCells];
-  void * pv = inputBuffer;
-  auto * startBuffer = static_cast<char *>(pv);
-  auto * outputBuffer = static_cast<unsigned int *>(buffer);
+  using GeometryIntegerType = unsigned int;
+  const MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
 
-  std::string          line;
-  MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
-
-  while (!inputFile.eof())
+  if (this->m_ReadMeshVersionMajor >= 5)
   {
-    std::getline(inputFile, line, '\n');
-    if (line.find("VERTICES") != std::string::npos)
+    std::string offsetsType;
+    ExposeMetaData<std::string>(metaDic, "offsetsType", offsetsType);
+    const auto offsetComponentType = this->GetComponentTypeFromString(offsetsType);
+    switch (offsetComponentType)
     {
-      unsigned int numberOfVertices = 0;
-      unsigned int numberOfVertexIndices = 0;
-      ExposeMetaData<unsigned int>(metaDic, "numberOfVertices", numberOfVertices);
-      ExposeMetaData<unsigned int>(metaDic, "numberOfVertexIndices", numberOfVertexIndices);
-      inputFile.read(startBuffer, numberOfVertexIndices * sizeof(unsigned int));
-
-      pv = startBuffer;
-      auto * data = static_cast<unsigned int *>(pv);
-      if (itk::ByteSwapper<unsigned int>::SystemIsLittleEndian())
-      {
-        itk::ByteSwapper<unsigned int>::SwapRangeFromSystemToBigEndian(data, numberOfVertexIndices);
-      }
-      this->WriteCellsBuffer(data, outputBuffer, MeshIOBase::VERTEX_CELL, numberOfVertices);
-      startBuffer += numberOfVertexIndices * sizeof(unsigned int);
-      outputBuffer += (numberOfVertexIndices + numberOfVertices) * sizeof(unsigned int);
-    }
-    else if (line.find("LINES") != std::string::npos)
-    {
-      unsigned int numberOfLines = 0;
-      unsigned int numberOfLineIndices = 0;
-      ExposeMetaData<unsigned int>(metaDic, "numberOfLines", numberOfLines);
-      ExposeMetaData<unsigned int>(metaDic, "numberOfLineIndices", numberOfLineIndices);
-      inputFile.read(startBuffer, numberOfLineIndices * sizeof(unsigned int));
-
-      pv = startBuffer;
-      auto * data = static_cast<unsigned int *>(pv);
-      if (itk::ByteSwapper<unsigned int>::SystemIsLittleEndian())
-      {
-        itk::ByteSwapper<unsigned int>::SwapRangeFromSystemToBigEndian(data, numberOfLineIndices);
-      }
-      this->WriteCellsBuffer(data, outputBuffer, MeshIOBase::LINE_CELL, numberOfLines);
-      startBuffer += numberOfLineIndices * sizeof(unsigned int);
-      outputBuffer += (numberOfLineIndices + numberOfLines) * sizeof(unsigned int);
-    }
-    else if (line.find("POLYGONS") != std::string::npos)
-    {
-      unsigned int numberOfPolygons = 0;
-      unsigned int numberOfPolygonIndices = 0;
-      ExposeMetaData<unsigned int>(metaDic, "numberOfPolygons", numberOfPolygons);
-      ExposeMetaData<unsigned int>(metaDic, "numberOfPolygonIndices", numberOfPolygonIndices);
-      inputFile.read(startBuffer, numberOfPolygonIndices * sizeof(unsigned int));
-
-      pv = startBuffer;
-      auto * data = static_cast<unsigned int *>(pv);
-      if (itk::ByteSwapper<unsigned int>::SystemIsLittleEndian())
-      {
-        itk::ByteSwapper<unsigned int>::SwapRangeFromSystemToBigEndian(data, numberOfPolygonIndices);
-      }
-
-      this->WriteCellsBuffer(data, outputBuffer, MeshIOBase::POLYGON_CELL, numberOfPolygons);
-      startBuffer += numberOfPolygonIndices * sizeof(unsigned int);
-      outputBuffer += (numberOfPolygonIndices + numberOfPolygons) * sizeof(unsigned int);
+      case IOComponentEnum::INT:
+        ReadCellsBufferAsBINARYOffsetType<int32_t>(inputFile, buffer);
+        break;
+      case IOComponentEnum::UINT:
+        ReadCellsBufferAsBINARYOffsetType<uint32_t>(inputFile, buffer);
+        break;
+      case IOComponentEnum::ULONGLONG:
+        ReadCellsBufferAsBINARYOffsetType<uint64_t>(inputFile, buffer);
+        break;
+      case IOComponentEnum::LONGLONG:
+        ReadCellsBufferAsBINARYOffsetType<int64_t>(inputFile, buffer);
+        break;
+      default:
+        itkExceptionStringMacro("Unknown offset component type");
     }
   }
-
-  if (this->m_CellBufferSize)
+  else
   {
-    delete[] inputBuffer;
+    std::string line;
+    const auto  inputBuffer = make_unique_for_overwrite<unsigned int[]>(this->m_CellBufferSize - this->m_NumberOfCells);
+    void *      pv = inputBuffer.get();
+    auto *      startBuffer = static_cast<char *>(pv);
+    auto *      outputBuffer = static_cast<unsigned int *>(buffer);
+    while (!inputFile.eof())
+    {
+      std::getline(inputFile, line, '\n');
+      if (line.find("VERTICES") != std::string::npos)
+      {
+        GeometryIntegerType numberOfVertices = 0;
+        GeometryIntegerType numberOfVertexIndices = 0;
+        ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfVertices", numberOfVertices);
+        ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfVertexIndices", numberOfVertexIndices);
+        inputFile.read(startBuffer, numberOfVertexIndices * sizeof(GeometryIntegerType));
+
+        pv = startBuffer;
+        auto * data = static_cast<GeometryIntegerType *>(pv);
+        if constexpr (itk::ByteSwapper<GeometryIntegerType>::SystemIsLittleEndian())
+        {
+          itk::ByteSwapper<GeometryIntegerType>::SwapRangeFromSystemToBigEndian(data, numberOfVertexIndices);
+        }
+        this->WriteCellsBuffer(data, outputBuffer, CellGeometryEnum::VERTEX_CELL, numberOfVertices);
+        startBuffer += numberOfVertexIndices * sizeof(GeometryIntegerType);
+        outputBuffer += (numberOfVertexIndices + numberOfVertices) * sizeof(GeometryIntegerType);
+      }
+      else if (line.find("LINES") != std::string::npos)
+      {
+        GeometryIntegerType numberOfLines = 0;
+        GeometryIntegerType numberOfLineIndices = 0;
+        ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfLines", numberOfLines);
+        ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfLineIndices", numberOfLineIndices);
+        inputFile.read(startBuffer, numberOfLineIndices * sizeof(GeometryIntegerType));
+
+        pv = startBuffer;
+        auto * data = static_cast<GeometryIntegerType *>(pv);
+        if constexpr (itk::ByteSwapper<GeometryIntegerType>::SystemIsLittleEndian())
+        {
+          itk::ByteSwapper<GeometryIntegerType>::SwapRangeFromSystemToBigEndian(data, numberOfLineIndices);
+        }
+        this->WriteCellsBuffer(data, outputBuffer, CellGeometryEnum::LINE_CELL, numberOfLines);
+        startBuffer += numberOfLineIndices * sizeof(GeometryIntegerType);
+        outputBuffer += (numberOfLineIndices + numberOfLines) * sizeof(GeometryIntegerType);
+      }
+      else if (line.find("POLYGONS") != std::string::npos)
+      {
+        GeometryIntegerType numberOfPolygons = 0;
+        GeometryIntegerType numberOfPolygonIndices = 0;
+        ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfPolygons", numberOfPolygons);
+        ExposeMetaData<GeometryIntegerType>(metaDic, "numberOfPolygonIndices", numberOfPolygonIndices);
+        inputFile.read(startBuffer, numberOfPolygonIndices * sizeof(GeometryIntegerType));
+
+        pv = startBuffer;
+        auto * data = static_cast<GeometryIntegerType *>(pv);
+        if constexpr (itk::ByteSwapper<GeometryIntegerType>::SystemIsLittleEndian())
+        {
+          itk::ByteSwapper<GeometryIntegerType>::SwapRangeFromSystemToBigEndian(data, numberOfPolygonIndices);
+        }
+
+        this->WriteCellsBuffer(data, outputBuffer, CellGeometryEnum::POLYGON_CELL, numberOfPolygons);
+        startBuffer += numberOfPolygonIndices * sizeof(GeometryIntegerType);
+        outputBuffer += (numberOfPolygonIndices + numberOfPolygons) * sizeof(GeometryIntegerType);
+      }
+    }
   }
 }
 
 void
-VTKPolyDataMeshIO ::ReadPointData(void * buffer)
+VTKPolyDataMeshIO::ReadPointData(void * buffer)
 {
   std::ifstream inputFile;
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in | std::ios::binary);
   }
 
   if (!inputFile.is_open())
   {
-    itkExceptionMacro(<< "Unable to open file\n"
-                         "inputFilename= "
+    itkExceptionMacro("Unable to open file\n"
+                      "inputFilename= "
                       << this->m_FileName);
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_PointPixelComponentType)
     {
@@ -1022,11 +1562,11 @@ VTKPolyDataMeshIO ::ReadPointData(void * buffer)
 
       default:
       {
-        itkExceptionMacro(<< "Unknown point pixel component");
+        itkExceptionStringMacro("Unknown point pixel component");
       }
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_PointPixelComponentType)
     {
@@ -1034,41 +1574,41 @@ VTKPolyDataMeshIO ::ReadPointData(void * buffer)
 
       default:
       {
-        itkExceptionMacro(<< "Unknown point pixel component");
+        itkExceptionStringMacro("Unknown point pixel component");
       }
     }
   }
   else
   {
-    itkExceptionMacro(<< "Unkonw file type");
+    itkExceptionStringMacro("Unkonw file type");
   }
 
   inputFile.close();
 }
 
 void
-VTKPolyDataMeshIO ::ReadCellData(void * buffer)
+VTKPolyDataMeshIO::ReadCellData(void * buffer)
 {
   std::ifstream inputFile;
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     inputFile.open(this->m_FileName.c_str(), std::ios::in | std::ios::binary);
   }
 
   if (!inputFile.is_open())
   {
-    itkExceptionMacro(<< "Unable to open file\n"
-                         "inputFilename= "
+    itkExceptionMacro("Unable to open file\n"
+                      "inputFilename= "
                       << this->m_FileName);
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_CellPixelComponentType)
     {
@@ -1076,11 +1616,11 @@ VTKPolyDataMeshIO ::ReadCellData(void * buffer)
 
       default:
       {
-        itkExceptionMacro(<< "Unknown cell pixel component");
+        itkExceptionStringMacro("Unknown cell pixel component");
       }
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_CellPixelComponentType)
     {
@@ -1088,34 +1628,34 @@ VTKPolyDataMeshIO ::ReadCellData(void * buffer)
 
       default:
       {
-        itkExceptionMacro(<< "Unknown cell pixel component");
+        itkExceptionStringMacro("Unknown cell pixel component");
       }
     }
   }
   else
   {
-    itkExceptionMacro(<< "Unkonw file type");
+    itkExceptionStringMacro("Unkonw file type");
   }
 
   inputFile.close();
 }
 
 void
-VTKPolyDataMeshIO ::WriteMeshInformation()
+VTKPolyDataMeshIO::WriteMeshInformation()
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Define output file stream
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::out);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::out | std::ios::binary);
   }
@@ -1128,113 +1668,108 @@ VTKPolyDataMeshIO ::WriteMeshInformation()
   }
 
   // Write VTK header
-  outputFile << "# vtk DataFile Version 2.0"
-             << "\n";
-  outputFile << "File written by itkPolyDataMeshIO"
-             << "\n";
-  if (m_FileType == ASCII)
+  outputFile << "# vtk DataFile Version 2.0" << '\n';
+  outputFile << "File written by itkPolyDataMeshIO" << '\n';
+  if (m_FileType == IOFileEnum::ASCII)
   {
-    outputFile << "ASCII"
-               << "\n";
+    outputFile << "ASCII" << '\n';
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
-    outputFile << "BINARY"
-               << "\n";
+    outputFile << "BINARY" << '\n';
   }
   else
   {
-    itkExceptionMacro(<< "Invalid output file type (not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid output file type (not ASCII or BINARY)");
   }
 
-  outputFile << "DATASET POLYDATA"
-             << "\n";
+  outputFile << "DATASET POLYDATA" << '\n';
 
   outputFile.close();
 }
 
-#define CASE_INVOKE_WITH_COMPONENT_TYPE(function)                                                                      \
-  case UCHAR:                                                                                                          \
-  {                                                                                                                    \
-    function(outputFile, static_cast<unsigned char *>(buffer), " unsigned_char");                                      \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case CHAR:                                                                                                           \
-  {                                                                                                                    \
-    function(outputFile, static_cast<char *>(buffer), " char");                                                        \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case USHORT:                                                                                                         \
-  {                                                                                                                    \
-    function(outputFile, static_cast<unsigned short *>(buffer), " unsigned_short");                                    \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case SHORT:                                                                                                          \
-  {                                                                                                                    \
-    function(outputFile, static_cast<short *>(buffer), " short");                                                      \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case UINT:                                                                                                           \
-  {                                                                                                                    \
-    function(outputFile, static_cast<unsigned int *>(buffer), " unsigned_int");                                        \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case INT:                                                                                                            \
-  {                                                                                                                    \
-    function(outputFile, static_cast<int *>(buffer), " int");                                                          \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case ULONG:                                                                                                          \
-  {                                                                                                                    \
-    function(outputFile, static_cast<unsigned long *>(buffer), " unsigned_long");                                      \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LONG:                                                                                                           \
-  {                                                                                                                    \
-    function(outputFile, static_cast<long *>(buffer), " long");                                                        \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case ULONGLONG:                                                                                                      \
-  {                                                                                                                    \
-    function(outputFile, static_cast<unsigned long long *>(buffer), " vtktypeuint64");                                 \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LONGLONG:                                                                                                       \
-  {                                                                                                                    \
-    function(outputFile, static_cast<long long *>(buffer), " vtktypeint64");                                           \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case FLOAT:                                                                                                          \
-  {                                                                                                                    \
-    function(outputFile, static_cast<float *>(buffer), " float");                                                      \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case DOUBLE:                                                                                                         \
-  {                                                                                                                    \
-    function(outputFile, static_cast<double *>(buffer), " double");                                                    \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LDOUBLE:                                                                                                        \
-  {                                                                                                                    \
-    function(outputFile, static_cast<long double *>(buffer), " long_double");                                          \
-    break;                                                                                                             \
+#define CASE_INVOKE_WITH_COMPONENT_TYPE(function)                                      \
+  case IOComponentEnum::UCHAR:                                                         \
+  {                                                                                    \
+    function(outputFile, static_cast<unsigned char *>(buffer), " unsigned_char");      \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::SCHAR:                                                         \
+  {                                                                                    \
+    function(outputFile, static_cast<signed char *>(buffer), " char");                 \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::USHORT:                                                        \
+  {                                                                                    \
+    function(outputFile, static_cast<unsigned short *>(buffer), " unsigned_short");    \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::SHORT:                                                         \
+  {                                                                                    \
+    function(outputFile, static_cast<short *>(buffer), " short");                      \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::UINT:                                                          \
+  {                                                                                    \
+    function(outputFile, static_cast<unsigned int *>(buffer), " unsigned_int");        \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::INT:                                                           \
+  {                                                                                    \
+    function(outputFile, static_cast<int *>(buffer), " int");                          \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::ULONG:                                                         \
+  {                                                                                    \
+    function(outputFile, static_cast<unsigned long *>(buffer), " unsigned_long");      \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::LONG:                                                          \
+  {                                                                                    \
+    function(outputFile, static_cast<long *>(buffer), " long");                        \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::ULONGLONG:                                                     \
+  {                                                                                    \
+    function(outputFile, static_cast<unsigned long long *>(buffer), " vtktypeuint64"); \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::LONGLONG:                                                      \
+  {                                                                                    \
+    function(outputFile, static_cast<long long *>(buffer), " vtktypeint64");           \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::FLOAT:                                                         \
+  {                                                                                    \
+    function(outputFile, static_cast<float *>(buffer), " float");                      \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::DOUBLE:                                                        \
+  {                                                                                    \
+    function(outputFile, static_cast<double *>(buffer), " double");                    \
+    break;                                                                             \
+  }                                                                                    \
+  case IOComponentEnum::LDOUBLE:                                                       \
+  {                                                                                    \
+    function(outputFile, static_cast<long double *>(buffer), " long_double");          \
+    break;                                                                             \
   }
 
 void
-VTKPolyDataMeshIO ::WritePoints(void * buffer)
+VTKPolyDataMeshIO::WritePoints(void * buffer)
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app | std::ios::binary);
   }
@@ -1247,128 +1782,128 @@ VTKPolyDataMeshIO ::WritePoints(void * buffer)
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_PointComponentType)
     {
       CASE_INVOKE_WITH_COMPONENT_TYPE(WritePointsBufferAsASCII)
 
       default:
-        itkExceptionMacro(<< "Unknonwn point component type");
+        itkExceptionStringMacro("Unknown point component type");
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_PointComponentType)
     {
       CASE_INVOKE_WITH_COMPONENT_TYPE(WritePointsBufferAsBINARY)
 
       default:
-        itkExceptionMacro(<< "Unknonwn point component type");
+        itkExceptionStringMacro("Unknown point component type");
     }
   }
   else
   {
-    itkExceptionMacro(<< "Invalid output file type(not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid output file type(not ASCII or BINARY)");
   }
 
   outputFile.close();
 }
 
-#define CASE_UPDATE_AND_WRITE(function)                                                                                \
-  case UCHAR:                                                                                                          \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<unsigned char *>(buffer));                                                       \
-    function(outputFile, static_cast<unsigned char *>(buffer));                                                        \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case CHAR:                                                                                                           \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<char *>(buffer));                                                                \
-    function(outputFile, static_cast<char *>(buffer));                                                                 \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case USHORT:                                                                                                         \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<unsigned short *>(buffer));                                                      \
-    function(outputFile, static_cast<unsigned short *>(buffer));                                                       \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case SHORT:                                                                                                          \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<short *>(buffer));                                                               \
-    function(outputFile, static_cast<short *>(buffer));                                                                \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case UINT:                                                                                                           \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<unsigned int *>(buffer));                                                        \
-    function(outputFile, static_cast<unsigned int *>(buffer));                                                         \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case INT:                                                                                                            \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<int *>(buffer));                                                                 \
-    function(outputFile, static_cast<int *>(buffer));                                                                  \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case ULONG:                                                                                                          \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<unsigned long *>(buffer));                                                       \
-    function(outputFile, static_cast<unsigned long *>(buffer));                                                        \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LONG:                                                                                                           \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<long *>(buffer));                                                                \
-    function(outputFile, static_cast<long *>(buffer));                                                                 \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case ULONGLONG:                                                                                                      \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<unsigned long long *>(buffer));                                                  \
-    function(outputFile, static_cast<unsigned long long *>(buffer));                                                   \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LONGLONG:                                                                                                       \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<long long *>(buffer));                                                           \
-    function(outputFile, static_cast<long long *>(buffer));                                                            \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case FLOAT:                                                                                                          \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<float *>(buffer));                                                               \
-    function(outputFile, static_cast<float *>(buffer));                                                                \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case DOUBLE:                                                                                                         \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<double *>(buffer));                                                              \
-    function(outputFile, static_cast<double *>(buffer));                                                               \
-    break;                                                                                                             \
-  }                                                                                                                    \
-  case LDOUBLE:                                                                                                        \
-  {                                                                                                                    \
-    UpdateCellInformation(static_cast<long double *>(buffer));                                                         \
-    function(outputFile, static_cast<long double *>(buffer));                                                          \
-    break;                                                                                                             \
+#define CASE_UPDATE_AND_WRITE(function)                               \
+  case IOComponentEnum::UCHAR:                                        \
+  {                                                                   \
+    UpdateCellInformation(static_cast<unsigned char *>(buffer));      \
+    function(outputFile, static_cast<unsigned char *>(buffer));       \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::SCHAR:                                        \
+  {                                                                   \
+    UpdateCellInformation(static_cast<signed char *>(buffer));        \
+    function(outputFile, static_cast<signed char *>(buffer));         \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::USHORT:                                       \
+  {                                                                   \
+    UpdateCellInformation(static_cast<unsigned short *>(buffer));     \
+    function(outputFile, static_cast<unsigned short *>(buffer));      \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::SHORT:                                        \
+  {                                                                   \
+    UpdateCellInformation(static_cast<short *>(buffer));              \
+    function(outputFile, static_cast<short *>(buffer));               \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::UINT:                                         \
+  {                                                                   \
+    UpdateCellInformation(static_cast<unsigned int *>(buffer));       \
+    function(outputFile, static_cast<unsigned int *>(buffer));        \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::INT:                                          \
+  {                                                                   \
+    UpdateCellInformation(static_cast<int *>(buffer));                \
+    function(outputFile, static_cast<int *>(buffer));                 \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::ULONG:                                        \
+  {                                                                   \
+    UpdateCellInformation(static_cast<unsigned long *>(buffer));      \
+    function(outputFile, static_cast<unsigned long *>(buffer));       \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::LONG:                                         \
+  {                                                                   \
+    UpdateCellInformation(static_cast<long *>(buffer));               \
+    function(outputFile, static_cast<long *>(buffer));                \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::ULONGLONG:                                    \
+  {                                                                   \
+    UpdateCellInformation(static_cast<unsigned long long *>(buffer)); \
+    function(outputFile, static_cast<unsigned long long *>(buffer));  \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::LONGLONG:                                     \
+  {                                                                   \
+    UpdateCellInformation(static_cast<long long *>(buffer));          \
+    function(outputFile, static_cast<long long *>(buffer));           \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::FLOAT:                                        \
+  {                                                                   \
+    UpdateCellInformation(static_cast<float *>(buffer));              \
+    function(outputFile, static_cast<float *>(buffer));               \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::DOUBLE:                                       \
+  {                                                                   \
+    UpdateCellInformation(static_cast<double *>(buffer));             \
+    function(outputFile, static_cast<double *>(buffer));              \
+    break;                                                            \
+  }                                                                   \
+  case IOComponentEnum::LDOUBLE:                                      \
+  {                                                                   \
+    UpdateCellInformation(static_cast<long double *>(buffer));        \
+    function(outputFile, static_cast<long double *>(buffer));         \
+    break;                                                            \
   }
 
 void
-VTKPolyDataMeshIO ::WriteCells(void * buffer)
+VTKPolyDataMeshIO::WriteCells(void * buffer)
 {
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app | std::ios::binary);
   }
@@ -1381,49 +1916,49 @@ VTKPolyDataMeshIO ::WriteCells(void * buffer)
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_CellComponentType)
     {
       CASE_UPDATE_AND_WRITE(WriteCellsBufferAsASCII)
 
       default:
-        itkExceptionMacro(<< "Unknonwn cell component type");
+        itkExceptionStringMacro("Unknown cell component type");
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_CellComponentType)
     {
       CASE_UPDATE_AND_WRITE(WriteCellsBufferAsBINARY)
 
       default:
-        itkExceptionMacro(<< "Unknonwn cell component type");
+        itkExceptionStringMacro("Unknown cell component type");
     }
   }
   else
   {
-    itkExceptionMacro(<< "Invalid output file type(not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid output file type(not ASCII or BINARY)");
   }
 
   outputFile.close();
 }
 
 void
-VTKPolyDataMeshIO ::WritePointData(void * buffer)
+VTKPolyDataMeshIO::WritePointData(void * buffer)
 {
   // check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app | std::ios::binary);
   }
@@ -1436,48 +1971,48 @@ VTKPolyDataMeshIO ::WritePointData(void * buffer)
   }
 
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_PointPixelComponentType)
     {
       CASE_INVOKE_WITH_COMPONENT_TYPE(WritePointDataBufferAsASCII)
 
       default:
-        itkExceptionMacro(<< "Unknonwn point pixel component type");
+        itkExceptionStringMacro("Unknown point pixel component type");
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_PointPixelComponentType)
     {
       CASE_INVOKE_WITH_COMPONENT_TYPE(WritePointDataBufferAsBINARY)
 
       default:
-        itkExceptionMacro(<< "Unknonwn point pixel component type");
+        itkExceptionStringMacro("Unknown point pixel component type");
     }
   }
   else
   {
-    itkExceptionMacro(<< "Invalid output file type(not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid output file type(not ASCII or BINARY)");
   }
 
   outputFile.close();
 }
 
 void
-VTKPolyDataMeshIO ::WriteCellData(void * buffer)
+VTKPolyDataMeshIO::WriteCellData(void * buffer)
 {
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app | std::ios::binary);
   }
@@ -1489,40 +2024,40 @@ VTKPolyDataMeshIO ::WriteCellData(void * buffer)
                       << this->m_FileName);
   }
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_CellPixelComponentType)
     {
       CASE_INVOKE_WITH_COMPONENT_TYPE(WriteCellDataBufferAsASCII)
 
       default:
-        itkExceptionMacro(<< "Unknonwn cell pixel component type");
+        itkExceptionStringMacro("Unknown cell pixel component type");
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_CellPixelComponentType)
     {
       CASE_INVOKE_WITH_COMPONENT_TYPE(WriteCellDataBufferAsBINARY)
 
       default:
-        itkExceptionMacro(<< "Unknonwn cell pixel component type");
+        itkExceptionStringMacro("Unknown cell pixel component type");
     }
   }
   else
   {
-    itkExceptionMacro(<< "Invalid output file type(not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid output file type(not ASCII or BINARY)");
   }
 
   outputFile.close();
 }
 
 void
-VTKPolyDataMeshIO ::Write()
+VTKPolyDataMeshIO::Write()
 {}
 
 void
-VTKPolyDataMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
+VTKPolyDataMeshIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
@@ -1575,4 +2110,21 @@ VTKPolyDataMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
     os << indent << "cellTensorDataName : " << dataName << std::endl;
   }
 }
+
+void
+VTKPolyDataMeshIO::ReadComponentsAsASCII(std::ifstream &     inputFile,
+                                         float * const       buffer,
+                                         const SizeValueType numberOfComponents)
+{
+  ReadFloatingPointsAsASCII(inputFile, buffer, numberOfComponents);
+}
+
+void
+VTKPolyDataMeshIO::ReadComponentsAsASCII(std::ifstream &     inputFile,
+                                         double * const      buffer,
+                                         const SizeValueType numberOfComponents)
+{
+  ReadFloatingPointsAsASCII(inputFile, buffer, numberOfComponents);
+}
+
 } // end of namespace itk

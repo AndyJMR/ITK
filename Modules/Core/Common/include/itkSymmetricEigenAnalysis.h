@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,25 +33,25 @@ namespace itk
 namespace detail
 {
 /* Helper functions returning pointer to matrix data for different types.  */
-template <typename TValueType, unsigned int NRows, unsigned int NCols>
+template <typename TValueType, unsigned int VRows, unsigned int VColumns>
 const TValueType *
-GetPointerToMatrixData(const vnl_matrix_fixed<TValueType, NRows, NCols> & inputMatrix)
+GetPointerToMatrixData(const vnl_matrix_fixed<TValueType, VRows, VColumns> & inputMatrix)
 {
   return inputMatrix.data_block();
-};
+}
 template <typename TValueType>
 const TValueType *
 GetPointerToMatrixData(const vnl_matrix<TValueType> & inputMatrix)
 {
   return inputMatrix.data_block();
-};
+}
 
-template <typename TValueType, unsigned int NRows, unsigned int NCols>
+template <typename TValueType, unsigned int VRows, unsigned int VColumns>
 const TValueType *
-GetPointerToMatrixData(const itk::Matrix<TValueType, NRows, NCols> & inputMatrix)
+GetPointerToMatrixData(const itk::Matrix<TValueType, VRows, VColumns> & inputMatrix)
 {
   return inputMatrix.GetVnlMatrix().data_block();
-};
+}
 
 /** Sort input to be ordered by magnitude, and returns container with the
  * permutations required for the sorting.
@@ -75,10 +75,11 @@ sortEigenValuesByMagnitude(TArray & eigenValues, const unsigned int numberOfElem
   std::vector<int> indicesSortPermutations(numberOfElements, 0);
   std::iota(std::begin(indicesSortPermutations), std::end(indicesSortPermutations), 0);
 
-  std::sort(
-    std::begin(indicesSortPermutations),
-    std::end(indicesSortPermutations),
-    [&eigenValues](unsigned int a, unsigned int b) { return std::abs(eigenValues[a]) < std::abs(eigenValues[b]); });
+  std::sort(std::begin(indicesSortPermutations),
+            std::end(indicesSortPermutations),
+            [&eigenValues](unsigned int a, unsigned int b) {
+              return itk::Math::abs(eigenValues[a]) < itk::Math::abs(eigenValues[b]);
+            });
   auto tmpCopy = eigenValues;
   for (unsigned int i = 0; i < numberOfElements; ++i)
   {
@@ -109,18 +110,59 @@ permuteColumnsWithSortIndices(QMatrix & eigenVectors, const std::vector<int> & i
   // Apply it
   eigenVectors = eigenVectors * perm;
 }
+
 } // end namespace detail
 
-/** \class OrderType
+/** \class SymmetricEigenAnalysisEnums
+ * \brief This class contains all enum classes used by SymmetricEigenAnalysis class.
  * \ingroup ITKCommon
- * Order of eigen values
  */
-enum class OrderType : uint8_t
+class SymmetricEigenAnalysisEnums
 {
-  OrderByValue = 1,
-  OrderByMagnitude,
-  DoNotOrder
+public:
+  /**
+   * \ingroup ITKCommon
+   * Order of eigen values
+   * OrderByValue:      lambda_1 < lambda_2 < ....
+   * OrderByMagnitude:  |lambda_1| < |lambda_2| < .....
+   * DoNotOrder:        Default order of eigen values obtained after QL method
+   */
+  enum class EigenValueOrder : uint8_t
+  {
+    OrderByValue = 1,
+    OrderByMagnitude = 2,
+    DoNotOrder = 3
+  };
 };
+// Define how to print enumeration
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const SymmetricEigenAnalysisEnums::EigenValueOrder value);
+
+using EigenValueOrderEnum = SymmetricEigenAnalysisEnums::EigenValueOrder;
+
+inline EigenValueOrderEnum
+Int2EigenValueOrderEnum(const uint8_t value)
+{
+  switch (value)
+  {
+    case 1:
+      return EigenValueOrderEnum::OrderByValue;
+    case 2:
+      return EigenValueOrderEnum::OrderByMagnitude;
+    case 3:
+      return EigenValueOrderEnum::DoNotOrder;
+    default:
+      break;
+  }
+  itkGenericExceptionMacro("Error: Invalid value for conversion.");
+}
+
+#if !defined(ITK_LEGACY_REMOVE)
+/** Enables reverse compatibility for enumeration values */
+static constexpr EigenValueOrderEnum OrderByValue = EigenValueOrderEnum::OrderByValue;
+static constexpr EigenValueOrderEnum OrderByMagnitude = EigenValueOrderEnum::OrderByMagnitude;
+static constexpr EigenValueOrderEnum DoNotOrder = EigenValueOrderEnum::DoNotOrder;
+#endif
 
 /** \class SymmetricEigenAnalysis
  * \brief Find Eigen values of a real 2D symmetric matrix. It
@@ -150,10 +192,9 @@ enum class OrderType : uint8_t
  * netlib/tred1.c
  * netlib/tred2.c
  *
- * Reference:
- *     num. math. 11, 293-306(1968) by bowdler, martin, reinsch, and
- *     wilkinson.
- *     handbook for auto. comp., vol.ii-linear algebra, 227-240(1971).
+ * For algorithmic descriptions see \cite bowdler1968 and
+ * \cite bowdler1971.
+ *
  * \ingroup ITKCommon
  */
 
@@ -161,26 +202,17 @@ template <typename TMatrix, typename TVector, typename TEigenMatrix = TMatrix>
 class ITK_TEMPLATE_EXPORT SymmetricEigenAnalysis
 {
 public:
-  /** Enables reverse compatibility for enumeration values */
-  using EigenValueOrderType = OrderType;
+  using EigenValueOrderEnum = itk::EigenValueOrderEnum;
 #if !defined(ITK_LEGACY_REMOVE)
-  // We need to expose the enum values at the class level
-  // for backwards compatibility
-  static constexpr EigenValueOrderType OrderByValue = EigenValueOrderType::OrderByValue;
-  static constexpr EigenValueOrderType OrderByMagnitude = EigenValueOrderType::OrderByMagnitude;
-  static constexpr EigenValueOrderType DoNotOrder = EigenValueOrderType::DoNotOrder;
+  /** Enables reverse compatibility for enumeration values */
+  using EigenValueOrderType = EigenValueOrderEnum;
 #endif
 
-  SymmetricEigenAnalysis()
-    : m_OrderEigenValues(OrderType::OrderByValue)
-  {}
+  SymmetricEigenAnalysis() = default;
 
   SymmetricEigenAnalysis(const unsigned int dimension)
-    :
-
-    m_Dimension(dimension)
+    : m_Dimension(dimension)
     , m_Order(dimension)
-    , m_OrderEigenValues(OrderType::OrderByValue)
   {}
 
   ~SymmetricEigenAnalysis() = default;
@@ -203,7 +235,7 @@ public:
    * The matrix is not checked to see if it is symmetric.
    */
   unsigned int
-  ComputeEigenValues(const TMatrix & A, TVector & EigenValues) const;
+  ComputeEigenValues(const TMatrix & A, TVector & D) const;
 
   /** Compute Eigen values and vectors of A
    * A is any type that overloads the [][] operator and contains the
@@ -239,7 +271,7 @@ public:
   /** Get the Matrix order. Will be 0 unless explicitly set, or unless a
    * call to SetDimension has been made in which case it will be the
    * matrix dimension. */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetOrder() const
   {
     return m_Order;
@@ -248,46 +280,50 @@ public:
   /** Set/Get methods to order the eigen values in ascending order.
    * This is the default. ie lambda_1 < lambda_2 < ....
    */
+  /** @ITKStartGrouping */
   void
   SetOrderEigenValues(const bool b)
   {
     if (b)
     {
-      m_OrderEigenValues = OrderType::OrderByValue;
+      m_OrderEigenValues = EigenValueOrderEnum::OrderByValue;
     }
     else
     {
-      m_OrderEigenValues = OrderType::DoNotOrder;
+      m_OrderEigenValues = EigenValueOrderEnum::DoNotOrder;
     }
   }
 
-  bool
+  [[nodiscard]] bool
   GetOrderEigenValues() const
   {
-    return (m_OrderEigenValues == OrderType::OrderByValue);
+    return m_OrderEigenValues == EigenValueOrderEnum::OrderByValue;
   }
+  /** @ITKEndGrouping */
 
   /** Set/Get methods to order the eigen value magnitudes in ascending order.
    * In other words, |lambda_1| < |lambda_2| < .....
    */
+  /** @ITKStartGrouping */
   void
   SetOrderEigenMagnitudes(const bool b)
   {
     if (b)
     {
-      m_OrderEigenValues = OrderType::OrderByMagnitude;
+      m_OrderEigenValues = EigenValueOrderEnum::OrderByMagnitude;
     }
     else
     {
-      m_OrderEigenValues = OrderType::DoNotOrder;
+      m_OrderEigenValues = EigenValueOrderEnum::DoNotOrder;
     }
   }
 
-  bool
+  [[nodiscard]] bool
   GetOrderEigenMagnitudes() const
   {
-    return (m_OrderEigenValues == OrderType::OrderByMagnitude);
+    return m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude;
   }
+  /** @ITKEndGrouping */
 
   /** Set the dimension of the input matrix A. A is a square matrix of
    * size m_Dimension. */
@@ -303,13 +339,14 @@ public:
 
   /** Get Matrix dimension, Will be 0 unless explicitly set by a
    * call to SetDimension. */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetDimension() const
   {
     return m_Dimension;
   }
 
   /** Set/Get to use Eigen library instead of vnl/netlib. */
+  /** @ITKStartGrouping */
   void
   SetUseEigenLibrary(const bool input)
   {
@@ -325,17 +362,17 @@ public:
   {
     m_UseEigenLibrary = false;
   }
-  bool
+  [[nodiscard]] bool
   GetUseEigenLibrary() const
   {
     return m_UseEigenLibrary;
   }
-
+  /** @ITKEndGrouping */
 private:
   bool                m_UseEigenLibrary{ false };
   unsigned int        m_Dimension{ 0 };
   unsigned int        m_Order{ 0 };
-  EigenValueOrderType m_OrderEigenValues;
+  EigenValueOrderEnum m_OrderEigenValues{ EigenValueOrderEnum::OrderByValue };
 
   /** Reduces a real symmetric matrix to a symmetric tridiagonal matrix using
    *  orthogonal similarity transformations.
@@ -353,11 +390,10 @@ private:
    *  Function adapted from netlib/tred1.c.
    *  [Changed: remove static vars, enforce const correctness.
    *            Use vnl routines as necessary].
-   *  Reference:
-   *  num. math. 11, 181-195(1968) by martin, reinsch, and wilkinson.
-   *    handbook for auto. comp., vol.ii-linear algebra, 212-226(1971).    */
+   *  For algorithmic descriptions see \cite martin1968 and
+   *  \cite martin1971. */
   void
-  ReduceToTridiagonalMatrix(double * inputMatrix, double * d, double * e, double * e2) const;
+  ReduceToTridiagonalMatrix(double * a, double * d, double * e, double * e2) const;
 
   /** Reduces a real symmetric matrix to a symmetric tridiagonal matrix using
    *  and accumulating orthogonal similarity transformations.
@@ -377,14 +413,10 @@ private:
    *  Function adapted from netlib/tred2.c.
    *  [Changed: remove static vars, enforce const correctness.
    *            Use vnl routines as necessary].
-   *  Reference:
-   *  num. math. 11, 181-195(1968) by martin, reinsch, and wilkinson.
-   *    handbook for auto. comp., vol.ii-linear algebra, 212-226(1971).    */
+   *  For algorithmic descriptions see \cite martin1968 and
+   *  \cite martin1971. */
   void
-  ReduceToTridiagonalMatrixAndGetTransformation(double * inputMatrix,
-                                                double * diagonalElements,
-                                                double * subDiagonalElements,
-                                                double * transformMatrix) const;
+  ReduceToTridiagonalMatrixAndGetTransformation(const double * a, double * d, double * e, double * z) const;
 
   /** Finds the eigenvalues of a symmetric tridiagonal matrix by the ql method.
    *
@@ -404,9 +436,7 @@ private:
    *
    * Reference
    *  This subroutine is a translation of the algol procedure tql1,
-   *  num. math. 11, 293-306(1968) by bowdler, martin, reinsch, and
-   *  wilkinson.
-   *  handbook for auto. comp., vol.ii-linear algebra, 227-240(1971).
+   *  \cite bowdler1968 and \cite bowdler1971.
    *
    *  Questions and comments should be directed to Burton s. Garbow,
    *  Mathematics and Computer Science Div., Argonne National Laboratory.
@@ -443,9 +473,7 @@ private:
    *
    * Reference
    *  This subroutine is a translation of the algol procedure tql1,
-   *  num. math. 11, 293-306(1968) by bowdler, martin, reinsch, and
-   *  wilkinson.
-   *  handbook for auto. comp., vol.ii-linear algebra, 227-240(1971).
+   *  \cite bowdler1968 and \cite bowdler1971.
    *
    *  Questions and comments should be directed to Burton s. Garbow,
    *  Mathematics and Computer Science Div., Argonne National Laboratory.
@@ -462,7 +490,7 @@ private:
    * \sa ComputeEigenValues and \sa ComputeEigenValuesAndVectors
    */
   unsigned int
-  ComputeEigenValuesLegacy(const TMatrix & A, TVector & EigenValues) const;
+  ComputeEigenValuesLegacy(const TMatrix & A, TVector & D) const;
 
   unsigned int
   ComputeEigenValuesAndVectorsLegacy(const TMatrix & A, TVector & EigenValues, TEigenMatrix & EigenVectors) const;
@@ -482,7 +510,7 @@ private:
    * `TMatrix` (which is the case when `TMatrix` = `itk::Array2D`).
    */
   template <typename QMatrix = TMatrix>
-  auto
+  [[nodiscard]] auto
   GetMatrixValueType(bool) const -> typename QMatrix::element_type
   {
     return QMatrix::element_type();
@@ -514,7 +542,7 @@ private:
   ComputeEigenValuesAndVectorsWithEigenLibraryImpl(const QMatrix & A,
                                                    TVector &       EigenValues,
                                                    TEigenMatrix &  EigenVectors,
-                                                   long) const -> decltype(static_cast<unsigned int>(1))
+                                                   long) const -> decltype(1U)
   {
     using ValueType = decltype(GetMatrixValueType(true));
     using EigenLibMatrixType = Eigen::Matrix<ValueType, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
@@ -527,14 +555,14 @@ private:
       }
     }
     using EigenSolverType = Eigen::SelfAdjointEigenSolver<EigenLibMatrixType>;
-    EigenSolverType solver(inputMatrix); // Computes EigenValues and EigenVectors
-    const auto &    eigenValues = solver.eigenvalues();
+    const EigenSolverType solver(inputMatrix); // Computes EigenValues and EigenVectors
+    const auto &          eigenValues = solver.eigenvalues();
     /* Column  k  of the returned matrix is an eigenvector corresponding to
      * eigenvalue number $ k $ as returned by eigenvalues().
      * The eigenvectors are normalized to have (Euclidean) norm equal to one. */
     const auto & eigenVectors = solver.eigenvectors();
 
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       auto copyEigenValues = eigenValues;
       auto copyEigenVectors = eigenVectors;
@@ -566,7 +594,7 @@ private:
   }
 
 
-  /* Implementation detail using EigenLib that do not peform a copy.
+  /* Implementation detail using EigenLib that do not perform a copy.
    * It needs the existence of a pointer to matrix data. \sa GetPointerToMatrixData
    * If new types want to use this method, an appropriate overload of GetPointerToMatrixData
    * should be included.
@@ -580,13 +608,12 @@ private:
   ComputeEigenValuesAndVectorsWithEigenLibraryImpl(const QMatrix & A,
                                                    TVector &       EigenValues,
                                                    TEigenMatrix &  EigenVectors,
-                                                   bool) const
-    -> decltype(GetPointerToMatrixData(A), static_cast<unsigned int>(1))
+                                                   bool) const -> decltype(GetPointerToMatrixData(A), 1U)
   {
     auto pointerToData = GetPointerToMatrixData(A);
     using PointerType = decltype(pointerToData);
-    using ValueTypeCV = typename std::remove_pointer<PointerType>::type;
-    using ValueType = typename std::remove_cv<ValueTypeCV>::type;
+    using ValueTypeCV = std::remove_pointer_t<PointerType>;
+    using ValueType = std::remove_cv_t<ValueTypeCV>;
     using EigenLibMatrixType = Eigen::Matrix<ValueType, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
     using EigenConstMatrixMap = Eigen::Map<const EigenLibMatrixType>;
     EigenConstMatrixMap inputMatrix(pointerToData, m_Dimension, m_Dimension);
@@ -597,7 +624,7 @@ private:
      * eigenvalue number $ k $ as returned by eigenvalues().
      * The eigenvectors are normalized to have (Euclidean) norm equal to one. */
     const auto & eigenVectors = solver.eigenvectors();
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       auto copyEigenValues = eigenValues;
       auto copyEigenVectors = eigenVectors;
@@ -642,8 +669,7 @@ private:
    * @return an unsigned int with no information value (no error code in EigenLib) */
   template <typename QMatrix>
   auto
-  ComputeEigenValuesWithEigenLibraryImpl(const QMatrix & A, TVector & EigenValues, long) const
-    -> decltype(static_cast<unsigned int>(1))
+  ComputeEigenValuesWithEigenLibraryImpl(const QMatrix & A, TVector & EigenValues, long) const -> decltype(1U)
   {
     using ValueType = decltype(GetMatrixValueType(true));
     using EigenLibMatrixType = Eigen::Matrix<ValueType, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
@@ -656,9 +682,9 @@ private:
       }
     }
     using EigenSolverType = Eigen::SelfAdjointEigenSolver<EigenLibMatrixType>;
-    EigenSolverType solver(inputMatrix, Eigen::EigenvaluesOnly);
-    auto            eigenValues = solver.eigenvalues();
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    const EigenSolverType solver(inputMatrix, Eigen::EigenvaluesOnly);
+    auto                  eigenValues = solver.eigenvalues();
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       detail::sortEigenValuesByMagnitude(eigenValues, m_Dimension);
     }
@@ -671,7 +697,7 @@ private:
     return 1;
   }
 
-  /* Implementation detail using EigenLib that do not peform a copy.
+  /* Implementation detail using EigenLib that do not perform a copy.
    * It needs the existence of a pointer to matrix data. \sa GetPointerToMatrixData
    * If new types want to use this method, an appropriate overload of GetPointerToMatrixData
    * should be included.
@@ -683,19 +709,19 @@ private:
   template <typename QMatrix>
   auto
   ComputeEigenValuesWithEigenLibraryImpl(const QMatrix & A, TVector & EigenValues, bool) const
-    -> decltype(GetPointerToMatrixData(A), static_cast<unsigned int>(1))
+    -> decltype(GetPointerToMatrixData(A), 1U)
   {
     auto pointerToData = GetPointerToMatrixData(A);
     using PointerType = decltype(pointerToData);
-    using ValueTypeCV = typename std::remove_pointer<PointerType>::type;
-    using ValueType = typename std::remove_cv<ValueTypeCV>::type;
+    using ValueTypeCV = std::remove_pointer_t<PointerType>;
+    using ValueType = std::remove_cv_t<ValueTypeCV>;
     using EigenLibMatrixType = Eigen::Matrix<ValueType, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
     using EigenConstMatrixMap = Eigen::Map<const EigenLibMatrixType>;
     EigenConstMatrixMap inputMatrix(pointerToData, m_Dimension, m_Dimension);
     using EigenSolverType = Eigen::SelfAdjointEigenSolver<EigenLibMatrixType>;
     EigenSolverType solver(inputMatrix, Eigen::EigenvaluesOnly);
     auto            eigenValues = solver.eigenvalues();
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       detail::sortEigenValuesByMagnitude(eigenValues, m_Dimension);
     }
@@ -725,20 +751,17 @@ template <unsigned int VDimension, typename TMatrix, typename TVector, typename 
 class ITK_TEMPLATE_EXPORT SymmetricEigenAnalysisFixedDimension
 {
 public:
+#if !defined(ITK_LEGACY_REMOVE)
   /** Enables reverse compatibility for enumeration values */
-  using EigenValueOrderType = OrderType;
+  using EigenValueOrderType = EigenValueOrderEnum;
+#endif
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr EigenValueOrderType OrderByValue = EigenValueOrderType::OrderByValue;
-  static constexpr EigenValueOrderType OrderByMagnitude = EigenValueOrderType::OrderByMagnitude;
-  static constexpr EigenValueOrderType DoNotOrder = EigenValueOrderType::DoNotOrder;
+  static constexpr EigenValueOrderEnum OrderByValue = EigenValueOrderEnum::OrderByValue;
+  static constexpr EigenValueOrderEnum OrderByMagnitude = EigenValueOrderEnum::OrderByMagnitude;
+  static constexpr EigenValueOrderEnum DoNotOrder = EigenValueOrderEnum::DoNotOrder;
 #endif
-
-  SymmetricEigenAnalysisFixedDimension()
-    : m_OrderEigenValues(OrderType::OrderByValue)
-  {}
-  ~SymmetricEigenAnalysisFixedDimension() = default;
 
   using MatrixType = TMatrix;
   using EigenMatrixType = TEigenMatrix;
@@ -794,53 +817,53 @@ public:
   {
     if (b)
     {
-      m_OrderEigenValues = OrderType::OrderByValue;
+      m_OrderEigenValues = EigenValueOrderEnum::OrderByValue;
     }
     else
     {
-      m_OrderEigenValues = OrderType::DoNotOrder;
+      m_OrderEigenValues = EigenValueOrderEnum::DoNotOrder;
     }
   }
-  bool
+  [[nodiscard]] bool
   GetOrderEigenValues() const
   {
-    return (m_OrderEigenValues == OrderType::OrderByValue);
+    return m_OrderEigenValues == EigenValueOrderEnum::OrderByValue;
   }
   void
   SetOrderEigenMagnitudes(const bool b)
   {
     if (b)
     {
-      m_OrderEigenValues = OrderType::OrderByMagnitude;
+      m_OrderEigenValues = EigenValueOrderEnum::OrderByMagnitude;
     }
     else
     {
-      m_OrderEigenValues = OrderType::DoNotOrder;
+      m_OrderEigenValues = EigenValueOrderEnum::DoNotOrder;
     }
   }
-  bool
+  [[nodiscard]] bool
   GetOrderEigenMagnitudes() const
   {
-    return (m_OrderEigenValues == OrderType::OrderByMagnitude);
+    return m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude;
   }
-  constexpr unsigned int
+  [[nodiscard]] constexpr unsigned int
   GetOrder() const
   {
     return VDimension;
   }
-  constexpr unsigned int
+  [[nodiscard]] constexpr unsigned int
   GetDimension() const
   {
     return VDimension;
   }
-  constexpr bool
+  [[nodiscard]] constexpr bool
   GetUseEigenLibrary() const
   {
     return true;
   }
 
 private:
-  EigenValueOrderType m_OrderEigenValues;
+  EigenValueOrderEnum m_OrderEigenValues{ EigenValueOrderEnum::OrderByValue };
 
   /* Helper to get the matrix value type for EigenLibMatrix typename.
    *
@@ -857,13 +880,13 @@ private:
     return QMatrix::element_type();
   }
   template <typename QMatrix = TMatrix>
-  auto
+  [[nodiscard]] auto
   GetMatrixValueType(bool) const -> typename QMatrix::ValueType
   {
     return QMatrix::ValueType();
   }
 
-  /* Implementation detail using EigenLib that do not peform a copy.
+  /* Implementation detail using EigenLib that do not perform a copy.
    * It needs the existence of a pointer to matrix data. \sa GetPointerToMatrixData
    * If new types want to use this method, an appropriate overload of GetPointerToMatrixData
    * should be included.
@@ -877,13 +900,12 @@ private:
   ComputeEigenValuesAndVectorsWithEigenLibraryImpl(const QMatrix & A,
                                                    TVector &       EigenValues,
                                                    TEigenMatrix &  EigenVectors,
-                                                   bool) const
-    -> decltype(GetPointerToMatrixData(A), static_cast<unsigned int>(1))
+                                                   bool) const -> decltype(GetPointerToMatrixData(A), 1U)
   {
     auto pointerToData = GetPointerToMatrixData(A);
     using PointerType = decltype(pointerToData);
-    using ValueTypeCV = typename std::remove_pointer<PointerType>::type;
-    using ValueType = typename std::remove_cv<ValueTypeCV>::type;
+    using ValueTypeCV = std::remove_pointer_t<PointerType>;
+    using ValueType = std::remove_cv_t<ValueTypeCV>;
     using EigenLibMatrixType = Eigen::Matrix<ValueType, VDimension, VDimension, Eigen::RowMajor>;
     using EigenConstMatrixMap = Eigen::Map<const EigenLibMatrixType>;
     EigenConstMatrixMap inputMatrix(pointerToData);
@@ -894,7 +916,7 @@ private:
      * eigenvalue number $ k $ as returned by eigenvalues().
      * The eigenvectors are normalized to have (Euclidean) norm equal to one. */
     const auto & eigenVectors = solver.eigenvectors();
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       auto copyEigenValues = eigenValues;
       auto copyEigenVectors = eigenVectors;
@@ -935,7 +957,7 @@ private:
   ComputeEigenValuesAndVectorsWithEigenLibraryImpl(const QMatrix & A,
                                                    TVector &       EigenValues,
                                                    TEigenMatrix &  EigenVectors,
-                                                   long) const -> decltype(static_cast<unsigned int>(1))
+                                                   long) const -> decltype(1U)
   {
     using ValueType = decltype(GetMatrixValueType(true));
     using EigenLibMatrixType = Eigen::Matrix<ValueType, VDimension, VDimension, Eigen::RowMajor>;
@@ -948,14 +970,14 @@ private:
       }
     }
     using EigenSolverType = Eigen::SelfAdjointEigenSolver<EigenLibMatrixType>;
-    EigenSolverType solver(inputMatrix); // Computes EigenValues and EigenVectors
-    const auto &    eigenValues = solver.eigenvalues();
+    const EigenSolverType solver(inputMatrix); // Computes EigenValues and EigenVectors
+    const auto &          eigenValues = solver.eigenvalues();
     /* Column  k  of the returned matrix is an eigenvector corresponding to
      * eigenvalue number $ k $ as returned by eigenvalues().
      * The eigenvectors are normalized to have (Euclidean) norm equal to one. */
     const auto & eigenVectors = solver.eigenvectors();
 
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       auto copyEigenValues = eigenValues;
       auto copyEigenVectors = eigenVectors;
@@ -994,8 +1016,7 @@ private:
    * @return an unsigned int with no information value (no error code in EigenLib) */
   template <typename QMatrix>
   auto
-  ComputeEigenValuesWithEigenLibraryImpl(const QMatrix & A, TVector & EigenValues, long) const
-    -> decltype(static_cast<unsigned int>(1))
+  ComputeEigenValuesWithEigenLibraryImpl(const QMatrix & A, TVector & EigenValues, long) const -> decltype(1U)
   {
     using ValueType = decltype(GetMatrixValueType(true));
     using EigenLibMatrixType = Eigen::Matrix<ValueType, VDimension, VDimension, Eigen::RowMajor>;
@@ -1008,9 +1029,9 @@ private:
       }
     }
     using EigenSolverType = Eigen::SelfAdjointEigenSolver<EigenLibMatrixType>;
-    EigenSolverType solver(inputMatrix, Eigen::EigenvaluesOnly);
-    auto            eigenValues = solver.eigenvalues();
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    const EigenSolverType solver(inputMatrix, Eigen::EigenvaluesOnly);
+    auto                  eigenValues = solver.eigenvalues();
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       detail::sortEigenValuesByMagnitude(eigenValues, VDimension);
     }
@@ -1023,7 +1044,7 @@ private:
     return 1;
   }
 
-  /* Implementation detail using EigenLib that do not peform a copy.
+  /* Implementation detail using EigenLib that do not perform a copy.
    * It needs the existence of a pointer to matrix data. \sa GetPointerToMatrixData
    * If new types want to use this method, an appropriate overload of GetPointerToMatrixData
    * should be included.
@@ -1035,19 +1056,19 @@ private:
   template <typename QMatrix>
   auto
   ComputeEigenValuesWithEigenLibraryImpl(const QMatrix & A, TVector & EigenValues, bool) const
-    -> decltype(GetPointerToMatrixData(A), static_cast<unsigned int>(1))
+    -> decltype(GetPointerToMatrixData(A), 1U)
   {
     auto pointerToData = GetPointerToMatrixData(A);
     using PointerType = decltype(pointerToData);
-    using ValueTypeCV = typename std::remove_pointer<PointerType>::type;
-    using ValueType = typename std::remove_cv<ValueTypeCV>::type;
+    using ValueTypeCV = std::remove_pointer_t<PointerType>;
+    using ValueType = std::remove_cv_t<ValueTypeCV>;
     using EigenLibMatrixType = Eigen::Matrix<ValueType, VDimension, VDimension, Eigen::RowMajor>;
     using EigenConstMatrixMap = Eigen::Map<const EigenLibMatrixType>;
     EigenConstMatrixMap inputMatrix(pointerToData);
     using EigenSolverType = Eigen::SelfAdjointEigenSolver<EigenLibMatrixType>;
     EigenSolverType solver(inputMatrix, Eigen::EigenvaluesOnly);
     auto            eigenValues = solver.eigenvalues();
-    if (m_OrderEigenValues == OrderType::OrderByMagnitude)
+    if (m_OrderEigenValues == EigenValueOrderEnum::OrderByMagnitude)
     {
       detail::sortEigenValuesByMagnitude(eigenValues, VDimension);
     }

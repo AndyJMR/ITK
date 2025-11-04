@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,20 +32,20 @@ public:
   float
   operator()(double d, double)
   {
-    return (float)d;
+    return static_cast<float>(d);
   }
   void
   Visit(int, Bogus *)
   {}
-  int
+  itk::CellGeometryEnum
   GetCellTopologyId()
   {
-    return 1;
+    return itk::CellGeometryEnum::HEXAHEDRON_CELL;
   }
-  int
+  itk::CellGeometryEnum
   GetTopologyId()
   {
-    return 1;
+    return itk::CellGeometryEnum::HEXAHEDRON_CELL;
   }
   Bogus() = default;
   virtual ~Bogus() = default;
@@ -57,13 +57,14 @@ itkNewTest(int, char *[])
   // Call New and Print on as many classes as possible
 
   // CellInterfaceVisitorImplementation
-  itk::CellInterfaceVisitorImplementation<float, itk::Mesh<float>::CellTraits, Bogus, Bogus>::Pointer CIVI =
+  const itk::CellInterfaceVisitorImplementation<float, itk::Mesh<float>::CellTraits, Bogus, Bogus>::Pointer CIVI =
     itk::CellInterfaceVisitorImplementation<float, itk::Mesh<float>::CellTraits, Bogus, Bogus>::New();
   if (CIVI.IsNull())
   {
     return EXIT_FAILURE;
   }
 
+  // spell-check-disable
   // CreateObjectFunction
   // itk::CreateObjectFunction<itk::Mesh<int> >::Pointer COF = itk::CreateObjectFunction<itk::Mesh<int> >::New();
   // itk::Mesh<int>::Pointer B = COF->CreateObject();
@@ -75,12 +76,13 @@ itkNewTest(int, char *[])
   // BackwardDifferenceOperator
   // Bad
   // using iDHBO = itk::BackwardDifferenceOperator<double>;
-  // iDHBO::Pointer dhbo = iDHBO::New();
+  // auto dhbo = iDHBO::New();
 
   // ForwardDifferenceOperator
   // Bad
   // using iDHFO = itk::ForwardDifferenceOperator<double>;
-  // iDHFO::Pointer dhfo = iDHFO::New();
+  // auto dhfo = iDHFO::New();
+  // spell-check-enable
 
   return EXIT_SUCCESS;
 }

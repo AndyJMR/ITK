@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,9 +26,9 @@ public:
   using Self = TestObject;
   using AutoPointer = itk::AutoPointer<Self>;
   using ConstAutoPointer = itk::AutoPointer<const Self>;
-  TestObject() { std::cout << "TestObject Contructed" << std::endl; }
+  TestObject() { std::cout << "TestObject Constructed" << std::endl; }
   virtual ~TestObject() { std::cout << "TestObject Destructed" << std::endl; }
-  const char *
+  [[nodiscard]] const char *
   GetClassName() const
   {
     return "my Class name is TestObject";
@@ -83,7 +83,7 @@ itkAutoPointerTest(int, char *[])
   cptr1.TakeOwnership(new TestObject);
 
 
-  TestObject::ConstAutoPointer cptr2(cptr1);
+  const TestObject::ConstAutoPointer cptr2(cptr1);
 
 
   return EXIT_SUCCESS;

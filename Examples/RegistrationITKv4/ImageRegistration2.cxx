@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,9 +26,9 @@
 
 // Software Guide : BeginLatex
 //
-// The following simple example illustrates how multiple imaging modalities can
-// be registered using the ITK registration framework. The first difference
-// between this and previous examples is the use of the
+// The following simple example illustrates how multiple imaging modalities
+// can be registered using the ITK registration framework. The first
+// difference between this and previous examples is the use of the
 // \doxygen{MutualInformationImageToImageMetric} as the cost-function to be
 // optimized. The second difference is the use of the
 // \doxygen{GradientDescentOptimizer}. Due to the stochastic nature of the
@@ -198,14 +198,15 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using MetricType =
-    itk::MutualInformationImageToImageMetric<InternalImageType, InternalImageType>;
+    itk::MutualInformationImageToImageMetric<InternalImageType,
+                                             InternalImageType>;
   // Software Guide : EndCodeSnippet
 
 
-  TransformType::Pointer    transform = TransformType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto transform = TransformType::New();
+  auto optimizer = OptimizerType::New();
+  auto interpolator = InterpolatorType::New();
+  auto registration = RegistrationType::New();
 
   registration->SetOptimizer(optimizer);
   registration->SetTransform(transform);
@@ -220,7 +221,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
   registration->SetMetric(metric);
   // Software Guide : EndCodeSnippet
 
@@ -251,8 +252,8 @@ main(int argc, char * argv[])
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
@@ -272,10 +273,9 @@ main(int argc, char * argv[])
   using MovingNormalizeFilterType =
     itk::NormalizeImageFilter<MovingImageType, InternalImageType>;
 
-  FixedNormalizeFilterType::Pointer fixedNormalizer = FixedNormalizeFilterType::New();
+  auto fixedNormalizer = FixedNormalizeFilterType::New();
 
-  MovingNormalizeFilterType::Pointer movingNormalizer =
-    MovingNormalizeFilterType::New();
+  auto movingNormalizer = MovingNormalizeFilterType::New();
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -290,8 +290,8 @@ main(int argc, char * argv[])
   using GaussianFilterType =
     itk::DiscreteGaussianImageFilter<InternalImageType, InternalImageType>;
 
-  GaussianFilterType::Pointer fixedSmoother = GaussianFilterType::New();
-  GaussianFilterType::Pointer movingSmoother = GaussianFilterType::New();
+  auto fixedSmoother = GaussianFilterType::New();
+  auto movingSmoother = GaussianFilterType::New();
 
   fixedSmoother->SetVariance(2.0);
   movingSmoother->SetVariance(2.0);
@@ -319,7 +319,7 @@ main(int argc, char * argv[])
 
 
   fixedNormalizer->Update();
-  FixedImageType::RegionType fixedImageRegion =
+  const FixedImageType::RegionType fixedImageRegion =
     fixedNormalizer->GetOutput()->GetBufferedRegion();
   registration->SetFixedImageRegion(fixedImageRegion);
 
@@ -334,31 +334,31 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  We should now define the number of spatial samples to be considered in
-  //  the metric computation. Note that we were forced to postpone this setting
-  //  until we had done the preprocessing of the images because the number of
-  //  samples is usually defined as a fraction of the total number of pixels in
-  //  the fixed image.
+  //  the metric computation. Note that we were forced to postpone this
+  //  setting until we had done the preprocessing of the images because the
+  //  number of samples is usually defined as a fraction of the total number
+  //  of pixels in the fixed image.
   //
-  //  The number of spatial samples can usually be as low as $1\%$ of the total
-  //  number of pixels in the fixed image. Increasing the number of samples
-  //  improves the smoothness of the metric from one iteration to another and
-  //  therefore helps when this metric is used in conjunction with optimizers
-  //  that rely of the continuity of the metric values. The trade-off, of
-  //  course, is that a larger number of samples result in longer computation
-  //  times per every evaluation of the metric.
+  //  The number of spatial samples can usually be as low as $1\%$ of the
+  //  total number of pixels in the fixed image. Increasing the number of
+  //  samples improves the smoothness of the metric from one iteration to
+  //  another and therefore helps when this metric is used in conjunction with
+  //  optimizers that rely of the continuity of the metric values. The
+  //  trade-off, of course, is that a larger number of samples result in
+  //  longer computation times per every evaluation of the metric.
   //
   //  It has been demonstrated empirically that the number of samples is not a
   //  critical parameter for the registration process. When you start fine
   //  tuning your own registration process, you should start using high values
-  //  of number of samples, for example in the range of $20\%$ to $50\%$ of the
-  //  number of pixels in the fixed image. Once you have succeeded to register
-  //  your images you can then reduce the number of samples progressively until
-  //  you find a good compromise on the time it takes to compute one evaluation
-  //  of the Metric. Note that it is not useful to have very fast evaluations
-  //  of the Metric if the noise in their values results in more iterations
-  //  being required by the optimizer to converge. You must then study the
-  //  behavior of the metric values as the iterations progress, just as
-  //  illustrated in section~\ref{sec:MonitoringImageRegistration}.
+  //  of number of samples, for example in the range of $20\%$ to $50\%$ of
+  //  the number of pixels in the fixed image. Once you have succeeded to
+  //  register your images you can then reduce the number of samples
+  //  progressively until you find a good compromise on the time it takes to
+  //  compute one evaluation of the Metric. Note that it is not useful to have
+  //  very fast evaluations of the Metric if the noise in their values results
+  //  in more iterations being required by the optimizer to converge. You must
+  //  then study the behavior of the metric values as the iterations progress,
+  //  just as illustrated in section~\ref{sec:MonitoringImageRegistration}.
   //
   //  \index{itk::Mutual\-Information\-Image\-To\-Image\-Metric!SetNumberOfSpatialSamples()}
   //  \index{itk::Mutual\-Information\-Image\-To\-Image\-Metric!Trade-offs}
@@ -368,7 +368,8 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   const unsigned int numberOfPixels = fixedImageRegion.GetNumberOfPixels();
 
-  const auto numberOfSamples = static_cast<unsigned int>(numberOfPixels * 0.01);
+  const auto numberOfSamples =
+    static_cast<unsigned int>(numberOfPixels * 0.01);
 
   metric->SetNumberOfSpatialSamples(numberOfSamples);
   // Software Guide : EndCodeSnippet
@@ -408,21 +409,22 @@ main(int argc, char * argv[])
   // function. The easy way of fine tuning this parameter is to start with
   // small values, probably in the range of $\{5.0,10.0\}$. Once the other
   // registration parameters have been tuned for producing convergence, you
-  // may want to revisit the learning rate and start increasing its value until
-  // you observe that the optimization becomes unstable.  The ideal value for
-  // this parameter is the one that results in a minimum number of iterations
-  // while still keeping a stable path on the parametric space of the
-  // optimization. Keep in mind that this parameter is a multiplicative factor
-  // applied on the gradient of the Metric. Therefore, its effect on the
-  // optimizer step length is proportional to the Metric values themselves.
-  // Metrics with large values will require you to use smaller values for the
-  // learning rate in order to maintain a similar optimizer behavior.
+  // may want to revisit the learning rate and start increasing its value
+  // until you observe that the optimization becomes unstable.  The ideal
+  // value for this parameter is the one that results in a minimum number of
+  // iterations while still keeping a stable path on the parametric space of
+  // the optimization. Keep in mind that this parameter is a multiplicative
+  // factor applied on the gradient of the Metric. Therefore, its effect on
+  // the optimizer step length is proportional to the Metric values
+  // themselves. Metrics with large values will require you to use smaller
+  // values for the learning rate in order to maintain a similar optimizer
+  // behavior.
   //
   // Software Guide : EndLatex
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -433,7 +435,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
@@ -442,12 +444,12 @@ main(int argc, char * argv[])
 
   ParametersType finalParameters = registration->GetLastTransformParameters();
 
-  double TranslationAlongX = finalParameters[0];
-  double TranslationAlongY = finalParameters[1];
+  const double TranslationAlongX = finalParameters[0];
+  const double TranslationAlongY = finalParameters[1];
 
-  unsigned int numberOfIterations = optimizer->GetCurrentIteration();
+  const unsigned int numberOfIterations = optimizer->GetCurrentIteration();
 
-  double bestValue = optimizer->GetValue();
+  const double bestValue = optimizer->GetValue();
 
 
   // Print out results
@@ -475,9 +477,10 @@ main(int argc, char * argv[])
   //  \center
   //  \includegraphics[width=0.44\textwidth]{BrainT1SliceBorder20}
   //  \includegraphics[width=0.44\textwidth]{BrainProtonDensitySliceShifted13x17y}
-  //  \itkcaption[Multi-Modality Registration Inputs]{A T1 MRI (fixed image) and a
-  //  proton density MRI (moving image) are provided as input to the registration
-  //  method.} \label{fig:FixedMovingImageRegistration2} \end{figure}
+  //  \itkcaption[Multi-Modality Registration Inputs]{A T1 MRI (fixed image)
+  //  and a proton density MRI (moving image) are provided as input to the
+  //  registration method.} \label{fig:FixedMovingImageRegistration2}
+  //  \end{figure}
   //
   //  The second image is the result of intentionally translating the image
   //  \code{Brain\-Proton\-Density\-Slice\-Border20.png} by $(13,17)$
@@ -494,19 +497,20 @@ main(int argc, char * argv[])
   //
   //  Software Guide : EndLatex
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  TransformType::Pointer finalTransform = TransformType::New();
+  auto finalTransform = TransformType::New();
 
   finalTransform->SetParameters(finalParameters);
   finalTransform->SetFixedParameters(transform->GetFixedParameters());
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(finalTransform);
   resample->SetInput(movingImageReader->GetOutput());
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   resample->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resample->SetOutputOrigin(fixedImage->GetOrigin());
@@ -519,13 +523,14 @@ main(int argc, char * argv[])
 
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -540,7 +545,7 @@ main(int argc, char * argv[])
   //
   using CheckerBoardFilterType = itk::CheckerBoardImageFilter<FixedImageType>;
 
-  CheckerBoardFilterType::Pointer checker = CheckerBoardFilterType::New();
+  auto checker = CheckerBoardFilterType::New();
 
   checker->SetInput1(fixedImage);
   checker->SetInput2(resample->GetOutput());
@@ -549,7 +554,7 @@ main(int argc, char * argv[])
   writer->SetInput(caster->GetOutput());
 
   // Before registration
-  TransformType::Pointer identityTransform = TransformType::New();
+  auto identityTransform = TransformType::New();
   identityTransform->SetIdentity();
   resample->SetTransform(identityTransform);
 
@@ -576,10 +581,9 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.32\textwidth]{ImageRegistration2Output}
   // \includegraphics[width=0.32\textwidth]{ImageRegistration2CheckerboardBefore}
   // \includegraphics[width=0.32\textwidth]{ImageRegistration2CheckerboardAfter}
-  // \itkcaption[Multi-Modality Registration outputs]{Mapped moving image (left)
-  // and composition of fixed and moving images before (center) and after
-  // (right) registration.}
-  // \label{fig:ImageRegistration2Output}
+  // \itkcaption[Multi-Modality Registration outputs]{Mapped moving image
+  // (left) and composition of fixed and moving images before (center) and
+  // after (right) registration.} \label{fig:ImageRegistration2Output}
   // \end{figure}
   //
   //  The moving image after resampling is presented on the left
@@ -596,8 +600,8 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.44\textwidth]{ImageRegistration2TraceTranslations}
   // \includegraphics[width=0.44\textwidth]{ImageRegistration2TraceTranslations2}
   // \itkcaption[Multi-Modality Registration plot of translations]{Sequence of
-  // translations during the registration process. On the left are iterations 0 to
-  // 200. On the right are iterations 150 to 200.}
+  // translations during the registration process. On the left are iterations
+  // 0 to 200. On the right are iterations 150 to 200.}
   // \label{fig:ImageRegistration2TraceTranslations}
   // \end{figure}
   //
@@ -617,8 +621,8 @@ main(int argc, char * argv[])
   // \center
   // \includegraphics[width=0.44\textwidth]{ImageRegistration2TraceMetric}
   // \includegraphics[width=0.44\textwidth]{ImageRegistration2TraceMetric2}
-  // \itkcaption[Multi-Modality Registration plot of metrics]{The sequence of metric
-  // values produced during the registration process. On the left are
+  // \itkcaption[Multi-Modality Registration plot of metrics]{The sequence of
+  // metric values produced during the registration process. On the left are
   // iterations 0 to 200. On the right are iterations 150 to 200.}
   // \label{fig:ImageRegistration2TraceMetric}
   // \end{figure}
@@ -632,8 +636,8 @@ main(int argc, char * argv[])
   //  new sets of intensity samples are randomly taken from the image to
   //  compute the density and entropy estimates.  Even with the fluctuations,
   //  the measure initially increases overall with the number of iterations.
-  //  After about 150 iterations, the metric value merely oscillates without further
-  //  noticeable convergence.  The trace plots in Figure
+  //  After about 150 iterations, the metric value merely oscillates without
+  //  further noticeable convergence.  The trace plots in Figure
   //  \ref{fig:ImageRegistration2TraceMetric} highlight one of the
   //  difficulties associated with this particular metric: the stochastic
   //  oscillations make it difficult to determine convergence and limit the
@@ -658,7 +662,7 @@ main(int argc, char * argv[])
   //  Data for the plots was taken directly from the output that the
   //  Command/Observer in this example prints out to the console. The output
   //  was processed with the UNIX editor
-  //  \code{sed}\footnote{\url{http://www.gnu.org/software/sed/sed.html}} in
+  //  \code{sed}\footnote{\url{https://www.gnu.org/software/sed/sed.html}} in
   //  order to remove commas and brackets that were confusing for Gnuplot's
   //  parser. Both the shell script for running \code{sed} and for running
   //  {Gnuplot} are available in the directory indicated above. You may find
@@ -670,8 +674,8 @@ main(int argc, char * argv[])
   //  Open Science is not just an abstract concept. Open Science is something
   //  to be practiced every day with the simple gesture of sharing information
   //  with your peers, and by providing all the tools that they need for
-  //  replicating the results that you are reporting. In Open Science, the only
-  //  bad results are those that can not be
+  //  replicating the results that you are reporting. In Open Science, the
+  //  only bad results are those that can not be
   //  replicated\footnote{\url{http://science.creativecommons.org/}}. Science
   //  is dead when people blindly trust authorities~\footnote{For example:
   //  Reviewers of Scientific Journals.} instead of verifying their statements

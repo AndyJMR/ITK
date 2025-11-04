@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,11 +19,11 @@
 /**
  * This is a fully working example of SAX-based writer for the ITK object
  * itk::ParticleSwarmOptimizer. It performs the same function as
- * ParticleSwarmOptimizerDOMWriter; however, this writer directly generates the output
- * XML document, which is more complicated and error prone.
+ * ParticleSwarmOptimizerDOMWriter; however, this writer directly generates
+ * the output XML document, which is more complicated and error prone.
  *
- * Please see [ITK_HOME]/Testing/Data/InputXML/test.pso.xml for an example of our XML
- * format for the PSO object.
+ * Please see [ITK_HOME]/Testing/Data/InputXML/test.pso.xml for an example of
+ * our XML format for the PSO object.
  */
 
 #ifndef itkParticleSwarmOptimizerSAXWriter_h
@@ -35,10 +35,11 @@
 namespace itk
 {
 
-class ParticleSwarmOptimizerSAXWriter : public XMLWriterBase<ParticleSwarmOptimizer>
+class ParticleSwarmOptimizerSAXWriter
+  : public XMLWriterBase<ParticleSwarmOptimizer>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ParticleSwarmOptimizerSAXWriter);
+  ITK_DISALLOW_COPY_AND_MOVE(ParticleSwarmOptimizerSAXWriter);
 
   /** Standard class type aliases. */
   using Self = ParticleSwarmOptimizerSAXWriter;
@@ -50,7 +51,7 @@ public:
   itkNewMacro(Self);
 
   /** Run-time type information (and related methods). */
-  itkTypeMacro(ParticleSwarmOptimizerSAXWriter, XMLWriterBase);
+  itkOverrideGetNameOfClassMacro(ParticleSwarmOptimizerSAXWriter);
 
   /**
    * Virtual method defined in itk::XMLWriterBase.

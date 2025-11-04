@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkComposeDisplacementFieldsImageFilter_hxx
 #define itkComposeDisplacementFieldsImageFilter_hxx
 
-#include "itkComposeDisplacementFieldsImageFilter.h"
 
 #include "itkImageRegionConstIteratorWithIndex.h"
 #include "itkImageRegionIterator.h"
@@ -37,7 +36,7 @@ ComposeDisplacementFieldsImageFilter<InputImage, TOutputImage>::ComposeDisplacem
   this->DynamicMultiThreadingOn();
 
   using DefaultInterpolatorType = VectorLinearInterpolateImageFunction<InputFieldType, RealType>;
-  typename DefaultInterpolatorType::Pointer interpolator = DefaultInterpolatorType::New();
+  auto interpolator = DefaultInterpolatorType::New();
   this->m_Interpolator = interpolator;
 }
 
@@ -61,13 +60,13 @@ template <typename InputImage, typename TOutputImage>
 void
 ComposeDisplacementFieldsImageFilter<InputImage, TOutputImage>::BeforeThreadedGenerateData()
 {
-  VectorType zeroVector(0.0);
+  constexpr VectorType zeroVector{};
 
   this->GetOutput()->FillBuffer(zeroVector);
 
   if (!this->m_Interpolator->GetInputImage())
   {
-    itkExceptionMacro("Displacement field not set in interpolator.");
+    itkExceptionStringMacro("Displacement field not set in interpolator.");
   }
 }
 
@@ -75,8 +74,8 @@ template <typename InputImage, typename TOutputImage>
 void
 ComposeDisplacementFieldsImageFilter<InputImage, TOutputImage>::DynamicThreadedGenerateData(const RegionType & region)
 {
-  typename OutputFieldType::Pointer     output = this->GetOutput();
-  typename InputFieldType::ConstPointer warpingField = this->GetWarpingField();
+  const typename OutputFieldType::Pointer     output = this->GetOutput();
+  const typename InputFieldType::ConstPointer warpingField = this->GetWarpingField();
 
   ImageRegionConstIteratorWithIndex<InputFieldType> ItW(warpingField, region);
   ImageRegionIterator<OutputFieldType>              ItF(output, region);
@@ -93,18 +92,18 @@ ComposeDisplacementFieldsImageFilter<InputImage, TOutputImage>::DynamicThreadedG
 
     VectorType warpVector = ItW.Get();
 
-    for (unsigned int d = 0; d < ImageDimension; d++)
+    for (unsigned int d = 0; d < ImageDimension; ++d)
     {
       pointIn2[d] = pointIn1[d] + warpVector[d];
     }
 
-    typename InterpolatorType::OutputType displacement(0.0);
+    typename InterpolatorType::OutputType displacement{};
     if (this->m_Interpolator->IsInsideBuffer(pointIn2))
     {
       displacement = this->m_Interpolator->Evaluate(pointIn2);
     }
 
-    for (unsigned int d = 0; d < ImageDimension; d++)
+    for (unsigned int d = 0; d < ImageDimension; ++d)
     {
       pointIn3[d] = pointIn2[d] + displacement[d];
     }

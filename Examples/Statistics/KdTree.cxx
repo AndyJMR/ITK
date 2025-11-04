@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -51,14 +51,14 @@ main()
   using MeasurementVectorType = itk::Vector<float, 2>;
 
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
   sample->SetMeasurementVectorSize(2);
 
   MeasurementVectorType mv;
   for (unsigned int i = 0; i < 1000; ++i)
   {
-    mv[0] = (float)i;
-    mv[1] = (float)((1000 - i) / 2);
+    mv[0] = static_cast<float>(i);
+    mv[1] = static_cast<float>((1000 - i) / 2);
     sample->PushBack(mv);
   }
   // Software Guide : EndCodeSnippet
@@ -89,7 +89,7 @@ main()
 
   // Software Guide : BeginCodeSnippet
   using TreeGeneratorType = itk::Statistics::KdTreeGenerator<SampleType>;
-  TreeGeneratorType::Pointer treeGenerator = TreeGeneratorType::New();
+  auto treeGenerator = TreeGeneratorType::New();
 
   treeGenerator->SetSample(sample);
   treeGenerator->SetBucketSize(16);
@@ -98,8 +98,7 @@ main()
   using CentroidTreeGeneratorType =
     itk::Statistics::WeightedCentroidKdTreeGenerator<SampleType>;
 
-  CentroidTreeGeneratorType::Pointer centroidTreeGenerator =
-    CentroidTreeGeneratorType::New();
+  auto centroidTreeGenerator = CentroidTreeGeneratorType::New();
 
   centroidTreeGenerator->SetSample(sample);
   centroidTreeGenerator->SetBucketSize(16);
@@ -125,8 +124,8 @@ main()
   using TreeType = TreeGeneratorType::KdTreeType;
   using NodeType = TreeType::KdTreeNodeType;
 
-  TreeType::Pointer tree = treeGenerator->GetOutput();
-  TreeType::Pointer centroidTree = centroidTreeGenerator->GetOutput();
+  const TreeType::Pointer tree = treeGenerator->GetOutput();
+  const TreeType::Pointer centroidTree = centroidTreeGenerator->GetOutput();
 
   NodeType * root = tree->GetRoot();
 
@@ -150,8 +149,8 @@ main()
   std::cout << "Address of the left chile of the root node = " << root->Left()
             << std::endl;
 
-  std::cout << "Address of the right chile of the root node = " << root->Right()
-            << std::endl;
+  std::cout << "Address of the right chile of the root node = "
+            << root->Right() << std::endl;
 
   root = centroidTree->GetRoot();
   std::cout << "Number of the measurement vectors under the root node"
@@ -159,8 +158,8 @@ main()
 
   NodeType::CentroidType centroid;
   root->GetWeightedCentroid(centroid);
-  std::cout << "Sum of the measurement vectors under the root node = " << centroid
-            << std::endl;
+  std::cout << "Sum of the measurement vectors under the root node = "
+            << centroid << std::endl;
 
   std::cout << "Number of the measurement vectors under the left child"
             << " of the root node = " << root->Left()->Size() << std::endl;
@@ -194,7 +193,7 @@ main()
   // Software Guide : BeginCodeSnippet
   using DistanceMetricType =
     itk::Statistics::EuclideanDistanceMetric<MeasurementVectorType>;
-  DistanceMetricType::Pointer distanceMetric = DistanceMetricType::New();
+  auto distanceMetric = DistanceMetricType::New();
 
   DistanceMetricType::OriginType origin(2);
   for (unsigned int i = 0; i < sample->GetMeasurementVectorSize(); ++i)
@@ -213,19 +212,21 @@ main()
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  unsigned int                           numberOfNeighbors = 3;
+  constexpr unsigned int                 numberOfNeighbors = 3;
   TreeType::InstanceIdentifierVectorType neighbors;
   tree->Search(queryPoint, numberOfNeighbors, neighbors);
 
-  std::cout << "\n*** kd-tree knn search result using an Euclidean distance metric:"
-            << std::endl
-            << "query point = [" << queryPoint << "]" << std::endl
-            << "k = " << numberOfNeighbors << std::endl;
-  std::cout << "measurement vector : distance from querry point " << std::endl;
+  std::cout
+    << "\n*** kd-tree knn search result using an Euclidean distance metric:"
+    << std::endl
+    << "query point = [" << queryPoint << "]" << std::endl
+    << "k = " << numberOfNeighbors << std::endl;
+  std::cout << "measurement vector : distance from query point " << std::endl;
   std::vector<double> distances1(numberOfNeighbors);
   for (unsigned int i = 0; i < numberOfNeighbors; ++i)
   {
-    distances1[i] = distanceMetric->Evaluate(tree->GetMeasurementVector(neighbors[i]));
+    distances1[i] =
+      distanceMetric->Evaluate(tree->GetMeasurementVector(neighbors[i]));
     std::cout << "[" << tree->GetMeasurementVector(neighbors[i])
               << "] : " << distances1[i] << std::endl;
   }
@@ -233,9 +234,9 @@ main()
 
   // Software Guide : BeginLatex
   //
-  // Instead of using an Euclidean distance metric, Tree itself can also return
-  // the distance vector. Here we get the distance values from tree and compare
-  // them with previous values.
+  // Instead of using an Euclidean distance metric, Tree itself can also
+  // return the distance vector. Here we get the distance values from tree and
+  // compare them with previous values.
   //
   // Software Guide : EndLatex
 
@@ -243,10 +244,11 @@ main()
   std::vector<double> distances2;
   tree->Search(queryPoint, numberOfNeighbors, neighbors, distances2);
 
-  std::cout << "\n*** kd-tree knn search result directly from tree:" << std::endl
+  std::cout << "\n*** kd-tree knn search result directly from tree:"
+            << std::endl
             << "query point = [" << queryPoint << "]" << std::endl
             << "k = " << numberOfNeighbors << std::endl;
-  std::cout << "measurement vector : distance from querry point " << std::endl;
+  std::cout << "measurement vector : distance from query point " << std::endl;
   for (unsigned int i = 0; i < numberOfNeighbors; ++i)
   {
     std::cout << "[" << tree->GetMeasurementVector(neighbors[i])
@@ -272,22 +274,25 @@ main()
   centroidTree->Search(queryPoint, numberOfNeighbors, neighbors, distances3);
 
   centroidTree->Search(queryPoint, numberOfNeighbors, neighbors);
-  std::cout << "\n*** Weighted centroid kd-tree knn search result:" << std::endl
+  std::cout << "\n*** Weighted centroid kd-tree knn search result:"
+            << std::endl
             << "query point = [" << queryPoint << "]" << std::endl
             << "k = " << numberOfNeighbors << std::endl;
-  std::cout << "measurement vector : distance_by_distMetric : distance_by_tree"
-            << std::endl;
+  std::cout
+    << "measurement vector : distance_by_distMetric : distance_by_tree"
+    << std::endl;
   std::vector<double> distances4(numberOfNeighbors);
   for (unsigned int i = 0; i < numberOfNeighbors; ++i)
   {
-    distances4[i] =
-      distanceMetric->Evaluate(centroidTree->GetMeasurementVector(neighbors[i]));
+    distances4[i] = distanceMetric->Evaluate(
+      centroidTree->GetMeasurementVector(neighbors[i]));
     std::cout << "[" << centroidTree->GetMeasurementVector(neighbors[i])
               << "]       :       " << distances4[i] << "            :       "
               << distances3[i] << std::endl;
     if (itk::Math::NotAlmostEquals(distances2[i], distances1[i]))
     {
-      std::cerr << "Mismatched distance values by centroid tree." << std::endl;
+      std::cerr << "Mismatched distance values by centroid tree."
+                << std::endl;
       return EXIT_FAILURE;
     }
   }
@@ -303,11 +308,12 @@ main()
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  double radius = 437.0;
+  constexpr double radius = 437.0;
 
   tree->Search(queryPoint, radius, neighbors);
 
-  std::cout << "\nSearching points within a hyper-spherical kernel:" << std::endl;
+  std::cout << "\nSearching points within a hyper-spherical kernel:"
+            << std::endl;
   std::cout << "*** kd-tree radius search result:" << std::endl
             << "query point = [" << queryPoint << "]" << std::endl
             << "search radius = " << radius << std::endl;
@@ -315,7 +321,8 @@ main()
   for (auto neighbor : neighbors)
   {
     std::cout << "[" << tree->GetMeasurementVector(neighbor) << "] : "
-              << distanceMetric->Evaluate(tree->GetMeasurementVector(neighbor))
+              << distanceMetric->Evaluate(
+                   tree->GetMeasurementVector(neighbor))
               << std::endl;
   }
   // Software Guide : EndCodeSnippet
@@ -330,14 +337,16 @@ main()
 
   // Software Guide : BeginCodeSnippet
   centroidTree->Search(queryPoint, radius, neighbors);
-  std::cout << "\n*** Weighted centroid kd-tree radius search result:" << std::endl
+  std::cout << "\n*** Weighted centroid kd-tree radius search result:"
+            << std::endl
             << "query point = [" << queryPoint << "]" << std::endl
             << "search radius = " << radius << std::endl;
   std::cout << "measurement vector : distance" << std::endl;
   for (auto neighbor : neighbors)
   {
     std::cout << "[" << centroidTree->GetMeasurementVector(neighbor) << "] : "
-              << distanceMetric->Evaluate(centroidTree->GetMeasurementVector(neighbor))
+              << distanceMetric->Evaluate(
+                   centroidTree->GetMeasurementVector(neighbor))
               << std::endl;
   }
   // Software Guide : EndCodeSnippet

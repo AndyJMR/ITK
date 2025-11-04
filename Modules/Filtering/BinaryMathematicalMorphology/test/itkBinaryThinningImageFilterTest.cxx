@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,6 +27,7 @@ itkBinaryThinningImageFilterTest(int argc, char * argv[])
 {
   if (argc < 3)
   {
+    std::cerr << "Missing Parameters." << std::endl;
     std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
     std::cerr << " inputImageFile outputImageFile";
     std::cerr << std::endl;
@@ -40,39 +41,34 @@ itkBinaryThinningImageFilterTest(int argc, char * argv[])
   using OutputImageType = itk::Image<OutputPixelType, 2>;
 
   using ReaderType = itk::ImageFileReader<InputImageType>;
-  using ThinningType = itk::BinaryThinningImageFilter<InputImageType, InputImageType>;
-  using RescaleType = itk::RescaleIntensityImageFilter<InputImageType, OutputImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
+  auto reader = ReaderType::New();
 
-  ReaderType::Pointer   reader = ReaderType::New();
-  ThinningType::Pointer thinning = ThinningType::New();
-  RescaleType::Pointer  rescaler = RescaleType::New();
-  WriterType::Pointer   writer = WriterType::New();
-
-  // Set up the reader
   reader->SetFileName(argv[1]);
 
-  // Set up the filter parameters.
+  using ThinningType = itk::BinaryThinningImageFilter<InputImageType, InputImageType>;
+  auto thinning = ThinningType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(thinning, BinaryThinningImageFilter, ImageToImageFilter);
+
+
   thinning->SetInput(reader->GetOutput());
 
   // Rescale the image so that it can be seen.
+  using RescaleType = itk::RescaleIntensityImageFilter<InputImageType, OutputImageType>;
+  auto rescaler = RescaleType::New();
   rescaler->SetInput(thinning->GetOutput());
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   // Write out the test image
+  using WriterType = itk::ImageFileWriter<OutputImageType>;
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
   writer->SetInput(rescaler->GetOutput());
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excep)
-  {
-    std::cerr << "Exception caught !" << std::endl;
-    std::cerr << excep << std::endl;
-    return EXIT_FAILURE;
-  }
 
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -65,6 +65,8 @@ template <typename TImage>
 class ITK_TEMPLATE_EXPORT ImageIterator : public ImageConstIterator<TImage>
 {
 public:
+  ITK_DEFAULT_COPY_AND_MOVE(ImageIterator);
+
   /** Standard class type aliases. */
   using Self = ImageIterator;
 
@@ -78,16 +80,16 @@ public:
   using Superclass = ImageConstIterator<TImage>;
 
   /** Inherit types from the superclass */
-  using IndexType = typename Superclass::IndexType;
-  using SizeType = typename Superclass::SizeType;
-  using OffsetType = typename Superclass::OffsetType;
-  using RegionType = typename Superclass::RegionType;
-  using ImageType = typename Superclass::ImageType;
-  using PixelContainer = typename Superclass::PixelContainer;
-  using PixelContainerPointer = typename Superclass::PixelContainerPointer;
-  using InternalPixelType = typename Superclass::InternalPixelType;
-  using PixelType = typename Superclass::PixelType;
-  using AccessorType = typename Superclass::AccessorType;
+  using typename Superclass::IndexType;
+  using typename Superclass::SizeType;
+  using typename Superclass::OffsetType;
+  using typename Superclass::RegionType;
+  using typename Superclass::ImageType;
+  using typename Superclass::PixelContainer;
+  using typename Superclass::PixelContainerPointer;
+  using typename Superclass::InternalPixelType;
+  using typename Superclass::PixelType;
+  using typename Superclass::AccessorType;
 
   /** Default Constructor. Need to provide a default constructor since we
    * provide a copy constructor. */
@@ -96,18 +98,9 @@ public:
   /** Default Destructor */
   ~ImageIterator() override = default;
 
-  /** Copy Constructor. The copy constructor is provided to make sure the
-   * handle to the image is properly reference counted. */
-  ImageIterator(const Self & it);
-
-  /** Constructor establishes an iterator to walk a particular image and a
-   * particular region of that image. */
+  /** Constructor establishes an iterator to walk a particular image and a particular region of that image. Initializes
+   * the iterator at the begin of the region. */
   ImageIterator(TImage * ptr, const RegionType & region);
-
-  /** operator= is provided to make sure the handle to the image is properly
-   * reference counted. */
-  Self &
-  operator=(const Self & it);
 
   /** Set the pixel value */
   void
@@ -130,7 +123,7 @@ public:
   }
 
   /** Get the image that this iterator walks. */
-  ImageType *
+  [[nodiscard]] ImageType *
   GetImage() const
   {
     // const_cast is needed here because m_Image is declared as a const pointer
@@ -141,9 +134,11 @@ public:
 protected:
   /** This constructor is declared protected in order to enforce
     const-correctness */
+  /** @ITKStartGrouping */
   ImageIterator(const ImageConstIterator<TImage> & it);
   Self &
   operator=(const ImageConstIterator<TImage> & it);
+  /** @ITKEndGrouping */
 };
 } // end namespace itk
 

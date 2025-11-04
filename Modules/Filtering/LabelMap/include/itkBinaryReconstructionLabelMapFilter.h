@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class BinaryReconstructionLabelMapFilter
+/**
+ * \class BinaryReconstructionLabelMapFilter
  * \brief Mark the objects at least partially at the same position as the objects in a binary image
  *
  * The attribute is accessed through the accessor given with TAttributeAccessor.
@@ -35,8 +36,7 @@ namespace itk
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \ingroup ImageEnhancement  MathematicalMorphologyImageFilters
  * \ingroup ITKLabelMap
@@ -48,7 +48,7 @@ template <typename TImage,
 class ITK_TEMPLATE_EXPORT BinaryReconstructionLabelMapFilter : public InPlaceLabelMapFilter<TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BinaryReconstructionLabelMapFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(BinaryReconstructionLabelMapFilter);
 
   /** Standard class type aliases. */
   using Self = BinaryReconstructionLabelMapFilter;
@@ -77,35 +77,21 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(BinaryReconstructionLabelMapFilter, InPlaceLabelMapFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BinaryReconstructionLabelMapFilter);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   /*  itkConceptMacro(InputEqualityComparableCheck,
       (Concept::EqualityComparable<PixelType>));
     itkConceptMacro(IntConvertibleToInputCheck,
       (Concept::Convertible<int, PixelType>));
     itkConceptMacro(InputOStreamWritableCheck,
       (Concept::OStreamWritable<PixelType>));*/
-  // End concept checking
-#endif
 
-  /** Set the marker image */
-  void
-  SetMarkerImage(TMarkerImage * input)
-  {
-    // Process object is not const-correct so the const casting is required.
-    this->SetNthInput(1, const_cast<TMarkerImage *>(input));
-  }
-
-  /** Get the marker image */
-  MarkerImageType *
-  GetMarkerImage()
-  {
-    return static_cast<MarkerImageType *>(const_cast<DataObject *>(this->ProcessObject::GetInput(1)));
-  }
-
+  /** Set/Get the marker image */
+  /** @ITKStartGrouping */
+  itkSetInputMacro(MarkerImage, MarkerImageType);
+  itkGetInputMacro(MarkerImage, MarkerImageType);
+  /** @ITKEndGrouping */
   /** Set the input image */
   void
   SetInput1(TImage * input)
@@ -124,9 +110,10 @@ public:
    * Set/Get the value used as "foreground" in the output image.
    * Defaults to NumericTraits<MaskPixelType>::max().
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ForegroundValue, MarkerImagePixelType);
   itkGetConstMacro(ForegroundValue, MarkerImagePixelType);
-
+  /** @ITKEndGrouping */
 protected:
   BinaryReconstructionLabelMapFilter();
   ~BinaryReconstructionLabelMapFilter() override = default;
@@ -138,7 +125,7 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  MarkerImagePixelType m_ForegroundValue;
+  MarkerImagePixelType m_ForegroundValue{};
 
 }; // end of class
 

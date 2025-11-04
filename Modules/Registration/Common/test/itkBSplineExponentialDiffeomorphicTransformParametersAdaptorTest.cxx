@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,7 +22,7 @@
 int
 itkBSplineExponentialDiffeomorphicTransformParametersAdaptorTest(int, char *[])
 {
-  constexpr unsigned int SpaceDimension = 3;
+  constexpr unsigned int SpaceDimension{ 3 };
   using CoordinateRepType = double;
   using TransformType = itk::BSplineExponentialDiffeomorphicTransform<CoordinateRepType, SpaceDimension>;
 
@@ -30,39 +30,33 @@ itkBSplineExponentialDiffeomorphicTransformParametersAdaptorTest(int, char *[])
    * Define the transformation domain
    */
   using PointType = TransformType::PointType;
-  PointType origin;
-  origin.Fill(-5.0);
+  auto origin = itk::MakeFilled<PointType>(-5.0);
 
   using SizeType = TransformType::SizeType;
-  SizeType size;
-  size.Fill(65);
+  auto size = SizeType::Filled(65);
 
   using SpacingType = TransformType::SpacingType;
-  SpacingType spacing;
-  spacing.Fill(1.2);
+  auto spacing = itk::MakeFilled<SpacingType>(1.2);
 
   using DirectionType = TransformType::DirectionType;
   DirectionType direction;
   direction.SetIdentity();
 
   using DisplacementFieldType = TransformType::DisplacementFieldType;
-  DisplacementFieldType::Pointer displacementField = DisplacementFieldType::New();
+  auto displacementField = DisplacementFieldType::New();
   displacementField->SetOrigin(origin);
   displacementField->SetSpacing(spacing);
   displacementField->SetRegions(size);
   displacementField->SetDirection(direction);
   displacementField->Allocate();
 
-  TransformType::OutputVectorType zeroVector;
-  zeroVector.Fill(0);
+  constexpr TransformType::OutputVectorType zeroVector{};
   displacementField->FillBuffer(zeroVector);
 
 
-  TransformType::OutputVectorType nonzeroVector;
-  nonzeroVector.Fill(10.3);
+  auto nonzeroVector = itk::MakeFilled<TransformType::OutputVectorType>(10.3);
 
-  DisplacementFieldType::IndexType index;
-  index.Fill(40);
+  auto index = DisplacementFieldType::IndexType::Filled(40);
   displacementField->SetPixel(index, nonzeroVector);
 
   /**
@@ -70,16 +64,15 @@ itkBSplineExponentialDiffeomorphicTransformParametersAdaptorTest(int, char *[])
    */
   std::cout << "Initialize transform." << std::endl;
 
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   transform->SetConstantVelocityField(displacementField);
   transform->IntegrateVelocityField();
 
-  TransformType::InputPointType point;
-  point.Fill(50.0);
-  TransformType::OutputPointType outputPointBeforeAdapt = transform->TransformPoint(point);
+  auto                                 point = itk::MakeFilled<TransformType::InputPointType>(50.0);
+  const TransformType::OutputPointType outputPointBeforeAdapt = transform->TransformPoint(point);
 
-  SpacingType spacingBefore = transform->GetConstantVelocityField()->GetSpacing();
-  SizeType    sizeBefore = transform->GetConstantVelocityField()->GetLargestPossibleRegion().GetSize();
+  const SpacingType spacingBefore = transform->GetConstantVelocityField()->GetSpacing();
+  const SizeType    sizeBefore = transform->GetConstantVelocityField()->GetLargestPossibleRegion().GetSize();
 
   /**
    * Instantiate the adaptor
@@ -89,16 +82,15 @@ itkBSplineExponentialDiffeomorphicTransformParametersAdaptorTest(int, char *[])
 
   std::cout << "Instantiate adaptor." << std::endl;
 
-  SpacingType requiredSpacing;
-  requiredSpacing.Fill(0.6);
+  auto     requiredSpacing = itk::MakeFilled<SpacingType>(0.6);
   SizeType requiredSize;
-  for (unsigned int d = 0; d < SpaceDimension; d++)
+  for (unsigned int d = 0; d < SpaceDimension; ++d)
   {
     requiredSize[d] = static_cast<SizeType::SizeValueType>((spacing[d] * (size[d] - 1) / requiredSpacing[d]) + 1);
   }
 
   using AdaptorType = itk::BSplineExponentialDiffeomorphicTransformParametersAdaptor<TransformType>;
-  AdaptorType::Pointer adaptor = AdaptorType::New();
+  auto adaptor = AdaptorType::New();
   adaptor->SetTransform(transform);
   adaptor->SetRequiredSize(requiredSize);
   adaptor->SetRequiredSpacing(requiredSpacing);
@@ -124,13 +116,13 @@ itkBSplineExponentialDiffeomorphicTransformParametersAdaptorTest(int, char *[])
   }
 
 
-  SpacingType spacingAfter = transform->GetConstantVelocityField()->GetSpacing();
-  SizeType    sizeAfter = transform->GetConstantVelocityField()->GetLargestPossibleRegion().GetSize();
+  const SpacingType spacingAfter = transform->GetConstantVelocityField()->GetSpacing();
+  const SizeType    sizeAfter = transform->GetConstantVelocityField()->GetLargestPossibleRegion().GetSize();
 
   std::cout << "Spacing: " << spacingBefore << "(before), " << spacingAfter << "(after)." << std::endl;
   std::cout << "Size: " << sizeBefore << "(before), " << sizeAfter << "(after)." << std::endl;
 
-  TransformType::ParametersType fixedParameters = adaptor->GetRequiredFixedParameters();
+  const TransformType::ParametersType fixedParameters = adaptor->GetRequiredFixedParameters();
   std::cout << "Fixed parameters: " << fixedParameters << std::endl;
   adaptor->SetRequiredFixedParameters(fixedParameters);
 
@@ -166,7 +158,7 @@ itkBSplineExponentialDiffeomorphicTransformParametersAdaptorTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  TransformType::OutputPointType outputPointAfterAdapt = transform->TransformPoint(point);
+  const TransformType::OutputPointType outputPointAfterAdapt = transform->TransformPoint(point);
   std::cout << point << " to (before) " << outputPointBeforeAdapt << std::endl;
   std::cout << point << " to (after) " << outputPointAfterAdapt << std::endl;
 

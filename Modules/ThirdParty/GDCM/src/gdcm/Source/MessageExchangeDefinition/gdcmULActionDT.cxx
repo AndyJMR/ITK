@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -27,7 +27,6 @@ each class have its own file for the sake of brevity of the number of files.
 #include "gdcmARTIMTimer.h"
 #include "gdcmPDataTFPDU.h"
 
-#include "gdcmPDataTFPDU.h"
 #include "gdcmAttribute.h"
 #include "gdcmProgressEvent.h"
 #include "gdcmFile.h"
@@ -44,12 +43,12 @@ namespace gdcm
 {
 namespace network
   {
-#if USE_PROCESS_INPUT
+#if defined(USE_PROCESS_INPUT) && USE_PROCESS_INPUT
 static void process_input(iosockinet& sio)
 {
   uint8_t itemtype = 0x0;
   sio.read( (char*)&itemtype, 1 );
-  assert( itemtype == 0x1 );
+  gdcm_assert( itemtype == 0x1 );
 
   AAssociateRQPDU rqpdu;
   //rqpdu.SetCallingAETitle( "MOTESCU" );
@@ -83,7 +82,7 @@ static void process_input(iosockinet& sio)
   //std::cout << "done AAssociateACPDU !" << std::endl;
 
   sio.read( (char*)&itemtype, 1 );
-  assert( itemtype == 0x4 );
+  gdcm_assert( itemtype == 0x4 );
 
   PDataTFPDU pdata;
   pdata.Read( sio );
@@ -91,7 +90,7 @@ static void process_input(iosockinet& sio)
   // pick the first one:
   size_t n = pdata.GetNumPDVs();
 
-  assert( n == 1 );
+  gdcm_assert( n == 1 );
   PresentationDataValue const &input_pdv = pdata.GetPresentationDataValue(0);
 
   //std::cout << "done PDataTFPDU 1!" << std::endl;
@@ -105,7 +104,7 @@ static void process_input(iosockinet& sio)
   //at.SetFromDataSet( input_pdv.GetDataSet() );
   unsigned short commanddatasettype = at.GetValue();
   //std::cout << "CommandDataSetType: " << at.GetValue() << std::endl;
-  assert( messageheader == 3 );
+  gdcm_assert( messageheader == 3 );
 
   // C-STORE
   if( commanddatasettype == 0 )
@@ -118,7 +117,7 @@ static void process_input(iosockinet& sio)
       pdata2.ReadInto( sio, out );
       //pdata2.Print( std::cout );
       size_t n2 = pdata.GetNumPDVs();
-      assert( n2 == 1 );
+      gdcm_assert( n2 == 1 );
       PresentationDataValue const &pdv = pdata2.GetPresentationDataValue(0);
       messageheader = pdv.GetMessageHeader();
       //std::cout << "---------------- done PDataTFPDU: " << i << std::endl;
@@ -126,7 +125,7 @@ static void process_input(iosockinet& sio)
       ++i;
       }
     while( messageheader == 0 );
-    assert( messageheader == 2 ); // end of data
+    gdcm_assert( messageheader == 2 ); // end of data
     out.close();
 
     PresentationDataValue pdv;
@@ -156,7 +155,7 @@ static void process_input(iosockinet& sio)
     }
 
   //sio.read( (char*)&itemtype, 1 );
-  //assert( itemtype == 0x4 );
+  //gdcm_assert( itemtype == 0x4 );
   //AReleaseRQPDU rel0;
   //rel0.Read( sio );
 
@@ -255,11 +254,11 @@ EStateID ULActionDT1::PerformAction(Subject *s, ULEvent& inEvent, ULConnection& 
       }
     delete [] contents ;
     }
-  // When doing a C-MOVE we recevie the Requested DataSet over
-  // another chanel (technically this is send to an SCP)
+  // When doing a C-MOVE we receive the Requested DataSet over
+  // another channel (technically this is send to an SCP)
   // in our case we use another port to receive it.
 
-#if USE_PROCESS_INPUT
+#if defined(USE_PROCESS_INPUT) && USE_PROCESS_INPUT
   //wait for the user to try to send some data.
   sockinetbuf sin (sockbuf::sock_stream);
 

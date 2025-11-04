@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,15 +18,15 @@
 #ifndef itkZeroFluxNeumannBoundaryCondition_hxx
 #define itkZeroFluxNeumannBoundaryCondition_hxx
 
-#include "itkZeroFluxNeumannBoundaryCondition.h"
 
 namespace itk
 {
 template <typename TInputImage, typename TOutputImage>
-typename ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::OutputPixelType
+auto
 ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::operator()(const OffsetType &       point_index,
                                                                         const OffsetType &       boundary_offset,
                                                                         const NeighborhoodType * data) const
+  -> OutputPixelType
 {
   int linear_index = 0;
 
@@ -61,12 +61,12 @@ ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::operator()(const Of
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::OutputPixelType
+auto
 ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::operator()(
   const OffsetType &                      point_index,
   const OffsetType &                      boundary_offset,
   const NeighborhoodType *                data,
-  const NeighborhoodAccessorFunctorType & neighborhoodAccessorFunctor) const
+  const NeighborhoodAccessorFunctorType & neighborhoodAccessorFunctor) const -> OutputPixelType
 {
   int linear_index = 0;
 
@@ -81,10 +81,10 @@ ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::operator()(
 
 
 template <typename TInputImage, typename TOutputImage>
-typename ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::RegionType
+auto
 ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::GetInputRequestedRegion(
   const RegionType & inputLargestPossibleRegion,
-  const RegionType & outputRequestedRegion) const
+  const RegionType & outputRequestedRegion) const -> RegionType
 {
   IndexType inputIndex = inputLargestPossibleRegion.GetIndex();
   SizeType  inputSize = inputLargestPossibleRegion.GetSize();
@@ -92,11 +92,10 @@ ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::GetInputRequestedRe
   IndexType outputIndex = outputRequestedRegion.GetIndex();
   SizeType  outputSize = outputRequestedRegion.GetSize();
 
-  IndexType  requestIndex;
-  SizeType   requestSize;
-  RegionType requestRegion;
+  IndexType requestIndex;
+  SizeType  requestSize;
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     // Check if the output region is entirely below the low index of
     // the image region.
@@ -124,7 +123,7 @@ ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::GetInputRequestedRe
       if (requestIndex[i] < outputIndex[i])
       {
         // How much do we need to adjust
-        OffsetValueType crop = outputIndex[i] - requestIndex[i];
+        const OffsetValueType crop = outputIndex[i] - requestIndex[i];
 
         // Adjust the start index and the size of the current region
         requestIndex[i] += crop;
@@ -135,8 +134,8 @@ ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::GetInputRequestedRe
           outputIndex[i] + static_cast<OffsetValueType>(outputSize[i]))
       {
         // How much do we need to adjust
-        OffsetValueType crop = requestIndex[i] + static_cast<OffsetValueType>(requestSize[i]) - outputIndex[i] -
-                               static_cast<OffsetValueType>(outputSize[i]);
+        const OffsetValueType crop = requestIndex[i] + static_cast<OffsetValueType>(requestSize[i]) - outputIndex[i] -
+                                     static_cast<OffsetValueType>(outputSize[i]);
 
         // Adjust the size
         requestSize[i] -= static_cast<SizeValueType>(crop);
@@ -144,27 +143,28 @@ ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::GetInputRequestedRe
     }
   }
 
-  RegionType inputRequestedRegion(requestIndex, requestSize);
+  const RegionType inputRequestedRegion(requestIndex, requestSize);
 
   return inputRequestedRegion;
 }
 
 
 template <typename TInputImage, typename TOutputImage>
-typename ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::OutputPixelType
+auto
 ZeroFluxNeumannBoundaryCondition<TInputImage, TOutputImage>::GetPixel(const IndexType &   index,
                                                                       const TInputImage * image) const
+  -> OutputPixelType
 {
-  RegionType imageRegion = image->GetLargestPossibleRegion();
-  IndexType  imageIndex = imageRegion.GetIndex();
-  SizeType   imageSize = imageRegion.GetSize();
+  const RegionType imageRegion = image->GetLargestPossibleRegion();
+  IndexType        imageIndex = imageRegion.GetIndex();
+  SizeType         imageSize = imageRegion.GetSize();
 
   IndexType lookupIndex;
 
   for (unsigned int i = 0; i < ImageDimension; ++i)
   {
-    IndexValueType lowerIndex = imageIndex[i];
-    IndexValueType upperIndex = imageIndex[i] + static_cast<IndexValueType>(imageSize[i]) - 1;
+    const IndexValueType lowerIndex = imageIndex[i];
+    const IndexValueType upperIndex = imageIndex[i] + static_cast<IndexValueType>(imageSize[i]) - 1;
     if (index[i] < lowerIndex)
     {
       lookupIndex[i] = lowerIndex;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,10 @@
 #ifndef itkHessianToObjectnessMeasureImageFilter_hxx
 #define itkHessianToObjectnessMeasureImageFilter_hxx
 
-#include "itkHessianToObjectnessMeasureImageFilter.h"
 #include "itkImageRegionIterator.h"
 #include "itkSymmetricEigenAnalysis.h"
 #include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 
 #include "itkMath.h"
 
@@ -35,16 +35,17 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::HessianToObjec
 
 {
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TInputImage, typename TOutputImage>
 void
-HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::VerifyPreconditions() ITKv5_CONST
+HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::VerifyPreconditions() const
 {
   Superclass::VerifyPreconditions();
   if (m_ObjectDimension >= ImageDimension)
   {
-    itkExceptionMacro("ObjectDimension must be lower than ImageDimension.");
+    itkExceptionStringMacro("ObjectDimension must be lower than ImageDimension.");
   }
 }
 
@@ -56,16 +57,15 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
   OutputImageType *      output = this->GetOutput();
   const InputImageType * input = this->GetInput();
 
+  TotalProgressReporter progress(this, output->GetRequestedRegion().GetNumberOfPixels(), 1000);
+
   // Calculator for computation of the eigen values
   using CalculatorType = SymmetricEigenAnalysisFixedDimension<ImageDimension, InputPixelType, EigenValueArrayType>;
-  CalculatorType eigenCalculator;
+  const CalculatorType eigenCalculator;
 
   // Walk the region of eigen values and get the objectness measure
   ImageRegionConstIterator<InputImageType> it(input, outputRegionForThread);
   ImageRegionIterator<OutputImageType>     oit(output, outputRegionForThread);
-
-  oit.GoToBegin();
-  it.GoToBegin();
 
   while (!it.IsAtEnd())
   {
@@ -80,7 +80,7 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
 
     // Check whether eigenvalues have the right sign
     bool signConstraintsSatisfied = true;
-    for (unsigned int i = m_ObjectDimension; i < ImageDimension; i++)
+    for (unsigned int i = m_ObjectDimension; i < ImageDimension; ++i)
     {
       if ((m_BrightObject && sortedEigenValues[i] > 0.0) || (!m_BrightObject && sortedEigenValues[i] < 0.0))
       {
@@ -91,14 +91,15 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
 
     if (!signConstraintsSatisfied)
     {
-      oit.Set(NumericTraits<OutputPixelType>::ZeroValue());
+      oit.Set(OutputPixelType{});
       ++it;
       ++oit;
+      progress.CompletedPixel();
       continue;
     }
 
     EigenValueArrayType sortedAbsEigenValues;
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       sortedAbsEigenValues[i] = itk::Math::abs(sortedEigenValues[i]);
     }
@@ -111,13 +112,13 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
     {
       double rA = sortedAbsEigenValues[m_ObjectDimension];
       double rADenominatorBase = 1.0;
-      for (unsigned int j = m_ObjectDimension + 1; j < ImageDimension; j++)
+      for (unsigned int j = m_ObjectDimension + 1; j < ImageDimension; ++j)
       {
         rADenominatorBase *= sortedAbsEigenValues[j];
       }
-      if (std::fabs(rADenominatorBase) > 0.0)
+      if (itk::Math::abs(rADenominatorBase) > 0.0)
       {
-        if (std::fabs(m_Alpha) > 0.0)
+        if (itk::Math::abs(m_Alpha) > 0.0)
         {
           rA /= std::pow(rADenominatorBase, 1.0 / (ImageDimension - m_ObjectDimension - 1));
           objectnessMeasure *= 1.0 - std::exp(-0.5 * itk::Math::sqr(rA) / itk::Math::sqr(m_Alpha));
@@ -133,11 +134,11 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
     {
       double rB = sortedAbsEigenValues[m_ObjectDimension - 1];
       double rBDenominatorBase = 1.0;
-      for (unsigned int j = m_ObjectDimension; j < ImageDimension; j++)
+      for (unsigned int j = m_ObjectDimension; j < ImageDimension; ++j)
       {
         rBDenominatorBase *= sortedAbsEigenValues[j];
       }
-      if (std::fabs(rBDenominatorBase) > 0.0 && std::fabs(m_Beta) > 0.0)
+      if (itk::Math::abs(rBDenominatorBase) > 0.0 && itk::Math::abs(m_Beta) > 0.0)
       {
         rB /= std::pow(rBDenominatorBase, 1.0 / (ImageDimension - m_ObjectDimension));
 
@@ -149,10 +150,10 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
       }
     }
 
-    if (std::fabs(m_Gamma) > 0.0)
+    if (itk::Math::abs(m_Gamma) > 0.0)
     {
       double frobeniusNormSquared = 0.0;
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         frobeniusNormSquared += itk::Math::sqr(sortedAbsEigenValues[i]);
       }
@@ -169,6 +170,7 @@ HessianToObjectnessMeasureImageFilter<TInputImage, TOutputImage>::DynamicThreade
 
     ++it;
     ++oit;
+    progress.CompletedPixel();
   }
 }
 

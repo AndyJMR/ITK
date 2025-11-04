@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -65,9 +65,9 @@ public:
   using InternalType = unsigned char;
   using ExternalType = unsigned char;
 
-  ThresholdingPixelAccessor(){};
+  ThresholdingPixelAccessor() = default;
 
-  ExternalType
+  [[nodiscard]] ExternalType
   Get(const InternalType & input) const
   {
     return (input > m_Threshold) ? 1 : 0;
@@ -143,9 +143,10 @@ main(int argc, char * argv[])
 
 
   // Software Guide : BeginCodeSnippet
-  using ImageAdaptorType = itk::ImageAdaptor<ImageType, itk::ThresholdingPixelAccessor>;
+  using ImageAdaptorType =
+    itk::ImageAdaptor<ImageType, itk::ThresholdingPixelAccessor>;
 
-  ImageAdaptorType::Pointer adaptor = ImageAdaptorType::New();
+  auto adaptor = ImageAdaptorType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -175,7 +176,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
   reader->Update();
 
@@ -183,11 +184,12 @@ main(int argc, char * argv[])
   //  Software Guide : EndCodeSnippet
 
 
-  using RescalerType = itk::RescaleIntensityImageFilter<ImageAdaptorType, ImageType>;
+  using RescalerType =
+    itk::RescaleIntensityImageFilter<ImageAdaptorType, ImageType>;
 
-  RescalerType::Pointer rescaler = RescalerType::New();
+  auto rescaler = RescalerType::New();
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
 
   writer->SetFileName(argv[2]);
@@ -218,10 +220,10 @@ main(int argc, char * argv[])
   //  As before, we rescale the emulated scalar image before writing it
   //  out to file.
   //  Figure~\ref{fig:ImageAdaptorThresholding} illustrates the result of
-  //  applying the thresholding adaptor to a typical gray scale image using two
-  //  different threshold values. Note that the same effect could have been
-  //  achieved by using the \doxygen{BinaryThresholdImageFilter} but at the
-  //  price of holding an extra copy of the image in memory.
+  //  applying the thresholding adaptor to a typical gray scale image using
+  //  two different threshold values. Note that the same effect could have
+  //  been achieved by using the \doxygen{BinaryThresholdImageFilter} but at
+  //  the price of holding an extra copy of the image in memory.
   //
   // Software Guide : EndLatex
 

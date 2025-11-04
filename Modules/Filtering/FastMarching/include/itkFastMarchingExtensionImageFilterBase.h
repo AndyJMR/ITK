@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class FastMarchingExtensionImageFilterBase
+/**
+ * \class FastMarchingExtensionImageFilterBase
  * \brief Extend auxiliary variables smoothly using Fast Marching.
  *
  * Fast marching can be used to extend auxiliary variables smoothly
@@ -39,9 +40,7 @@ namespace itk
  * the value of the variables at the know points and on containing the
  * value of the variables at the trail points.
  *
- * Implementation of this class is based on Chapter 11 of
- * "Level Set Methods and Fast Marching Methods", J.A. Sethian,
- * Cambridge Press, Second edition, 1999.
+ * Implementation of this class is based on \cite sethian1999b.
  *
  * For an alternative implementation, see itk::FastMarchingExtensionImageFilter.
  *
@@ -57,20 +56,20 @@ template <typename TInput, typename TOutput, typename TAuxValue, unsigned int VA
 class ITK_TEMPLATE_EXPORT FastMarchingExtensionImageFilterBase : public FastMarchingImageFilterBase<TInput, TOutput>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FastMarchingExtensionImageFilterBase);
+  ITK_DISALLOW_COPY_AND_MOVE(FastMarchingExtensionImageFilterBase);
 
-  /** Standard class typdedefs. */
+  /** Standard class typedefs. */
   using Self = FastMarchingExtensionImageFilterBase;
   using Superclass = FastMarchingImageFilterBase<TInput, TOutput>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
-  using Traits = typename Superclass::Traits;
+  using typename Superclass::Traits;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(FastMarchingExtensionImageFilterBase, FastMarchingImageFilterBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FastMarchingExtensionImageFilterBase);
 
   /** The dimension of the level set. */
   static constexpr unsigned int ImageDimension = Superclass::ImageDimension;
@@ -81,7 +80,7 @@ public:
   /** AuxVarType type alias support */
   using AuxValueType = TAuxValue;
   using AuxValueVectorType = Vector<AuxValueType, AuxDimension>;
-  using AuxValueContainerType = VectorContainer<IdentifierType, AuxValueVectorType>;
+  using AuxValueContainerType = VectorContainer<AuxValueVectorType>;
 
   using AuxValueContainerPointer = typename AuxValueContainerType::Pointer;
   using AuxValueContainerConstIterator = typename AuxValueContainerType::ConstIterator;
@@ -91,38 +90,36 @@ public:
 
 
   /** Index type alias support */
-  using NodeType = typename Superclass::NodeType;
-  using NodePairType = typename Superclass::NodePairType;
+  using typename Superclass::NodeType;
+  using typename Superclass::NodePairType;
 
-  //  using NodeContainerType = typename Superclass::NodeContainerType;
-  //  using NodeContainerPointer = typename Superclass::NodeContainerPointer;
-  //  using NodeContainerConstIterator = typename Superclass::NodeContainerConstIterator;
+  //  using typename Superclass::NodeContainerType;
+  //  using typename Superclass::NodeContainerPointer;
+  //  using typename Superclass::NodeContainerConstIterator;
 
-  using NodePairContainerType = typename Superclass::NodePairContainerType;
-  using NodePairContainerPointer = typename Superclass::NodePairContainerPointer;
-  using NodePairContainerConstIterator = typename Superclass::NodePairContainerConstIterator;
+  using typename Superclass::NodePairContainerType;
+  using typename Superclass::NodePairContainerPointer;
+  using typename Superclass::NodePairContainerConstIterator;
 
-  using OutputImageType = typename Superclass::OutputImageType;
-  using OutputPixelType = typename Superclass::OutputPixelType;
-  using InternalNodeStructure = typename Superclass::InternalNodeStructure;
+  using typename Superclass::OutputImageType;
+  using typename Superclass::OutputPixelType;
+  using typename Superclass::InternalNodeStructure;
 
   /** Get one of the extended auxiliary variable image. */
   AuxImageType *
-  GetAuxiliaryImage(const unsigned int & idx);
+  GetAuxiliaryImage(const unsigned int idx);
 
   /** Set the container auxiliary values at the initial alive points. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(AuxiliaryAliveValues, AuxValueContainerType);
   itkGetModifiableObjectMacro(AuxiliaryAliveValues, AuxValueContainerType);
-
+  /** @ITKEndGrouping */
   /** Set the container of auxiliary values at the initial trial points. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(AuxiliaryTrialValues, AuxValueContainerType);
   itkGetModifiableObjectMacro(AuxiliaryTrialValues, AuxValueContainerType);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(AuxValueHasNumericTraitsCheck, (Concept::HasNumericTraits<TAuxValue>));
-  // End concept checking
-#endif
 
 protected:
   FastMarchingExtensionImageFilterBase();
@@ -134,7 +131,7 @@ protected:
   InitializeOutput(OutputImageType *) override;
 
   void
-  UpdateValue(OutputImageType * oImage, const NodeType & iValue) override;
+  UpdateValue(OutputImageType * oImage, const NodeType & iNode) override;
 
   /** Generate the output image meta information */
   void
@@ -143,11 +140,11 @@ protected:
   void
   EnlargeOutputRequestedRegion(DataObject * output) override;
 
-  AuxValueContainerPointer m_AuxiliaryAliveValues;
-  AuxValueContainerPointer m_AuxiliaryTrialValues;
+  AuxValueContainerPointer m_AuxiliaryAliveValues{};
+  AuxValueContainerPointer m_AuxiliaryTrialValues{};
 
 private:
-  AuxImageType * m_AuxImages[VAuxDimension];
+  AuxImageType * m_AuxImages[VAuxDimension]{};
 };
 } // namespace itk
 

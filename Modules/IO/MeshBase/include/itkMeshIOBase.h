@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,14 +33,18 @@
 #include "itkVariableSizeMatrix.h"
 #include "itkVector.h"
 #include "itkNumberToString.h"
+#include "itkCommonEnums.h"
+#include "itkMakeUniqueForOverwrite.h"
 
 #include <string>
+#include <type_traits> // For is_same_v.
 #include <complex>
 #include <fstream>
 
 namespace itk
 {
-/** \class MeshIOBase
+/**
+ * \class MeshIOBase
  * \brief Abstract superclass defines mesh IO interface.
  *
  * MeshIOBase is a class that reads and/or writes Mesh / QuadEdgeMesh data
@@ -56,7 +60,7 @@ namespace itk
  * to be registered (even at run time) without having to modify the
  * code in this class.
  *
- * \author Wanlin Zhu. Uviversity of New South Wales, Australia.
+ * \author Wanlin Zhu. University of New South Wales, Australia.
  *
  * \sa MeshFileWriter
  * \sa MeshFileReader
@@ -69,7 +73,7 @@ namespace itk
 class ITKIOMeshBase_EXPORT MeshIOBase : public LightProcessObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MeshIOBase);
+  ITK_DISALLOW_COPY_AND_MOVE(MeshIOBase);
 
   /** Standard class type aliases. */
   using Self = MeshIOBase;
@@ -85,357 +89,372 @@ public:
 
   using SizeValueType = IdentifierType;
 
+#ifndef ITK_LEGACY_REMOVE
   /**
    * \class UnknownType
-   * Used to return information when types are unknown.
+   * \deprecated This class is intended to be removed from ITK 6.
    * \ingroup ITKIOMeshBase
    */
-  class UnknownType
+  class [[deprecated("This class is intended to be removed from ITK 6.")]] UnknownType
   {};
+#endif
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MeshIOBase, LightProcessObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MeshIOBase);
 
   /** Set/Get the name of the file to be read. */
+  /** @ITKStartGrouping */
   itkSetStringMacro(FileName);
   itkGetStringMacro(FileName);
+  /** @ITKEndGrouping */
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr IOPixelEnum UNKNOWNPIXELTYPE = IOPixelEnum::UNKNOWNPIXELTYPE;
+  static constexpr IOPixelEnum SCALAR = IOPixelEnum::SCALAR;
+  static constexpr IOPixelEnum RGB = IOPixelEnum::RGB;
+  static constexpr IOPixelEnum RGBA = IOPixelEnum::RGBA;
+  static constexpr IOPixelEnum OFFSET = IOPixelEnum::OFFSET;
+  static constexpr IOPixelEnum VECTOR = IOPixelEnum::VECTOR;
+  static constexpr IOPixelEnum POINT = IOPixelEnum::POINT;
+  static constexpr IOPixelEnum COVARIANTVECTOR = IOPixelEnum::COVARIANTVECTOR;
+  static constexpr IOPixelEnum SYMMETRICSECONDRANKTENSOR = IOPixelEnum::SYMMETRICSECONDRANKTENSOR;
+  static constexpr IOPixelEnum DIFFUSIONTENSOR3D = IOPixelEnum::DIFFUSIONTENSOR3D;
+  static constexpr IOPixelEnum COMPLEX = IOPixelEnum::COMPLEX;
+  static constexpr IOPixelEnum FIXEDARRAY = IOPixelEnum::FIXEDARRAY;
+  static constexpr IOPixelEnum ARRAY = IOPixelEnum::ARRAY;
+  static constexpr IOPixelEnum MATRIX = IOPixelEnum::MATRIX;
+  static constexpr IOPixelEnum VARIABLELENGTHVECTOR = IOPixelEnum::VARIABLELENGTHVECTOR;
+  static constexpr IOPixelEnum VARIABLESIZEMATRIX = IOPixelEnum::VARIABLESIZEMATRIX;
+#endif
 
-  /** Enums used to manipulate the point/cell pixel type. The pixel type provides
-   * context for automatic data conversions (for instance, RGB to
-   * SCALAR, VECTOR to SCALAR). */
-  typedef enum
-  {
-    UNKNOWNPIXELTYPE,
-    SCALAR,
-    RGB,
-    RGBA,
-    OFFSET,
-    VECTOR,
-    POINT,
-    COVARIANTVECTOR,
-    SYMMETRICSECONDRANKTENSOR,
-    DIFFUSIONTENSOR3D,
-    COMPLEX,
-    FIXEDARRAY,
-    ARRAY,
-    MATRIX,
-    VARIABLELENGTHVECTOR,
-    VARIABLESIZEMATRIX
-  } IOPixelType;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr IOComponentEnum UNKNOWNCOMPONENTTYPE = IOComponentEnum::UNKNOWNCOMPONENTTYPE;
+  static constexpr IOComponentEnum UCHAR = IOComponentEnum::UCHAR;
+  static constexpr IOComponentEnum CHAR = IOComponentEnum::CHAR;
+  static constexpr IOComponentEnum USHORT = IOComponentEnum::USHORT;
+  static constexpr IOComponentEnum SHORT = IOComponentEnum::SHORT;
+  static constexpr IOComponentEnum UINT = IOComponentEnum::UINT;
+  static constexpr IOComponentEnum INT = IOComponentEnum::INT;
+  static constexpr IOComponentEnum ULONG = IOComponentEnum::ULONG;
+  static constexpr IOComponentEnum LONG = IOComponentEnum::LONG;
+  static constexpr IOComponentEnum ULONGLONG = IOComponentEnum::ULONGLONG;
+  static constexpr IOComponentEnum LONGLONG = IOComponentEnum::LONGLONG;
+  static constexpr IOComponentEnum FLOAT = IOComponentEnum::FLOAT;
+  static constexpr IOComponentEnum DOUBLE = IOComponentEnum::DOUBLE;
+  static constexpr IOComponentEnum LDOUBLE = IOComponentEnum::LDOUBLE;
+#endif
 
-  /** Enums used to manipulate the component type. The component type
-   * refers to the actual storage class associated with either a
-   * SCALAR pixel type or elements of a compound pixel. */
-  typedef enum
-  {
-    UNKNOWNCOMPONENTTYPE,
-    UCHAR,
-    CHAR,
-    USHORT,
-    SHORT,
-    UINT,
-    INT,
-    ULONG,
-    LONG,
-    LONGLONG,
-    ULONGLONG,
-    FLOAT,
-    DOUBLE,
-    LDOUBLE
-  } IOComponentType;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr IOFileEnum ASCII = IOFileEnum::ASCII;
+  static constexpr IOFileEnum BINARY = IOFileEnum::BINARY;
+  static constexpr IOFileEnum TYPENOTAPPLICABLE = IOFileEnum::TYPENOTAPPLICABLE;
+#endif
 
-  /** Enums used to specify write style: whether binary or ASCII. Some
-   * subclasses use this, some ignore it. */
-  typedef enum
-  {
-    ASCII,
-    BINARY,
-    TYPENOTAPPLICABLE
-  } FileType;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr IOByteOrderEnum BigEndian = IOByteOrderEnum::BigEndian;
+  static constexpr IOByteOrderEnum LittleEndian = IOByteOrderEnum::LittleEndian;
+  static constexpr IOByteOrderEnum OrderNotApplicable = IOByteOrderEnum::OrderNotApplicable;
+#endif
 
-  /** Enums used to specify byte order; whether Big Endian or Little Endian.
-   * Some subclasses use this, some ignore it. */
-  typedef enum
-  {
-    BigEndian,
-    LittleEndian,
-    OrderNotApplicable
-  } ByteOrder;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr IOFileModeEnum ReadMode = IOFileModeEnum::ReadMode;
+  static constexpr IOFileModeEnum WriteMode = IOFileModeEnum::WriteMode;
+#endif
 
-  /** Enums used to specify cell type */
-  typedef enum
-  {
-    VERTEX_CELL = 0,
-    LINE_CELL,
-    TRIANGLE_CELL,
-    QUADRILATERAL_CELL,
-    POLYGON_CELL,
-    TETRAHEDRON_CELL,
-    HEXAHEDRON_CELL,
-    QUADRATIC_EDGE_CELL,
-    QUADRATIC_TRIANGLE_CELL,
-    LAST_ITK_CELL,
-    MAX_ITK_CELLS = 255
-  } CellGeometryType;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr CellGeometryEnum VERTEX_CELL = CellGeometryEnum::VERTEX_CELL;
+  static constexpr CellGeometryEnum LINE_CELL = CellGeometryEnum::LINE_CELL;
+  static constexpr CellGeometryEnum TRIANGLE_CELL = CellGeometryEnum::TRIANGLE_CELL;
+  static constexpr CellGeometryEnum QUADRILATERAL_CELL = CellGeometryEnum::QUADRILATERAL_CELL;
+  static constexpr CellGeometryEnum POLYGON_CELL = CellGeometryEnum::POLYGON_CELL;
+  static constexpr CellGeometryEnum TETRAHEDRON_CELL = CellGeometryEnum::TETRAHEDRON_CELL;
+  static constexpr CellGeometryEnum HEXAHEDRON_CELL = CellGeometryEnum::HEXAHEDRON_CELL;
+  static constexpr CellGeometryEnum QUADRATIC_EDGE_CELL = CellGeometryEnum::QUADRATIC_EDGE_CELL;
+  static constexpr CellGeometryEnum QUADRATIC_TRIANGLE_CELL = CellGeometryEnum::QUADRATIC_TRIANGLE_CELL;
+  static constexpr CellGeometryEnum LAST_ITK_CELL = CellGeometryEnum::LAST_ITK_CELL;
+  static constexpr CellGeometryEnum MAX_ITK_CELLS = CellGeometryEnum::MAX_ITK_CELLS;
+#endif
 
   /** Set/Get the type of the point/cell pixel. The PixelTypes provides context
    * to the IO mechanisms for data conversions.  PixelTypes can be
    * SCALAR, RGB, RGBA, VECTOR, COVARIANTVECTOR, POINT, INDEX. If
    * the PIXELTYPE is SCALAR, then the NumberOfComponents should be 1.
    * Any other of PIXELTYPE will have more than one component. */
-  itkSetEnumMacro(PointPixelType, IOPixelType);
-  itkGetEnumMacro(PointPixelType, IOPixelType);
-  itkSetEnumMacro(CellPixelType, IOPixelType);
-  itkGetEnumMacro(CellPixelType, IOPixelType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(PointPixelType, itk::CommonEnums::IOPixel);
+  itkGetEnumMacro(PointPixelType, itk::CommonEnums::IOPixel);
+  itkSetEnumMacro(CellPixelType, itk::CommonEnums::IOPixel);
+  itkGetEnumMacro(CellPixelType, itk::CommonEnums::IOPixel);
+  /** @ITKEndGrouping */
   /** Set/Get the component type of the point, cell, point data and cell data.
     This is always a native type. */
-  itkSetEnumMacro(PointComponentType, IOComponentType);
-  itkGetEnumMacro(PointComponentType, IOComponentType);
-  itkSetEnumMacro(CellComponentType, IOComponentType);
-  itkGetEnumMacro(CellComponentType, IOComponentType);
-  itkSetEnumMacro(PointPixelComponentType, IOComponentType);
-  itkGetEnumMacro(PointPixelComponentType, IOComponentType);
-  itkSetEnumMacro(CellPixelComponentType, IOComponentType);
-  itkGetEnumMacro(CellPixelComponentType, IOComponentType);
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(PointComponentType, itk::CommonEnums::IOComponent);
+  itkGetEnumMacro(PointComponentType, itk::CommonEnums::IOComponent);
+  itkSetEnumMacro(CellComponentType, itk::CommonEnums::IOComponent);
+  itkGetEnumMacro(CellComponentType, itk::CommonEnums::IOComponent);
+  itkSetEnumMacro(PointPixelComponentType, itk::CommonEnums::IOComponent);
+  itkGetEnumMacro(PointPixelComponentType, itk::CommonEnums::IOComponent);
+  itkSetEnumMacro(CellPixelComponentType, itk::CommonEnums::IOComponent);
+  itkGetEnumMacro(CellPixelComponentType, itk::CommonEnums::IOComponent);
+  /** @ITKEndGrouping */
 
-  template <typename T>
+  template <typename TComponent>
   struct MapComponentType
   {
-    static constexpr IOComponentType CType = UNKNOWNCOMPONENTTYPE;
+    static constexpr IOComponentEnum CType =
+      std::is_same_v<TComponent, unsigned char>        ? IOComponentEnum::UCHAR
+      : std::is_same_v<TComponent, char>               ? IOComponentEnum::CHAR
+      : std::is_same_v<TComponent, short>              ? IOComponentEnum::SHORT
+      : std::is_same_v<TComponent, unsigned short>     ? IOComponentEnum::USHORT
+      : std::is_same_v<TComponent, int>                ? IOComponentEnum::INT
+      : std::is_same_v<TComponent, unsigned int>       ? IOComponentEnum::UINT
+      : std::is_same_v<TComponent, long>               ? IOComponentEnum::LONG
+      : std::is_same_v<TComponent, unsigned long>      ? IOComponentEnum::ULONG
+      : std::is_same_v<TComponent, long long>          ? IOComponentEnum::LONGLONG
+      : std::is_same_v<TComponent, unsigned long long> ? IOComponentEnum::ULONGLONG
+      : std::is_same_v<TComponent, float>              ? IOComponentEnum::FLOAT
+      : std::is_same_v<TComponent, double>             ? IOComponentEnum::DOUBLE
+      : std::is_same_v<TComponent, long double>        ? IOComponentEnum::LDOUBLE
+                                                       : IOComponentEnum::UNKNOWNCOMPONENTTYPE;
   };
 
   template <typename T>
   void
-  SetPixelType(const T & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const T & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(1);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(SCALAR);
+      SetPointPixelType(IOPixelEnum::SCALAR);
     }
     else
     {
       SetNumberOfCellPixelComponents(1);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(SCALAR);
+      SetCellPixelType(IOPixelEnum::SCALAR);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const RGBPixel<T> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const RGBPixel<T> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(3);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(RGB);
+      SetPointPixelType(IOPixelEnum::RGB);
     }
     else
     {
       SetNumberOfCellPixelComponents(3);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(RGB);
+      SetCellPixelType(IOPixelEnum::RGB);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const RGBAPixel<T> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const RGBAPixel<T> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(4);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(RGBA);
+      SetPointPixelType(IOPixelEnum::RGBA);
     }
     else
     {
       SetNumberOfCellPixelComponents(4);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(RGBA);
+      SetCellPixelType(IOPixelEnum::RGBA);
     }
   }
 
   template <typename T, unsigned int VLength>
   void
-  SetPixelType(const Vector<T, VLength> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const Vector<T, VLength> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(VLength);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(VECTOR);
+      SetPointPixelType(IOPixelEnum::VECTOR);
     }
     else
     {
       SetNumberOfCellPixelComponents(VLength);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(VECTOR);
+      SetCellPixelType(IOPixelEnum::VECTOR);
     }
   }
 
   template <typename T, unsigned int VLength>
   void
-  SetPixelType(const CovariantVector<T, VLength> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const CovariantVector<T, VLength> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(VLength);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(COVARIANTVECTOR);
+      SetPointPixelType(IOPixelEnum::COVARIANTVECTOR);
     }
     else
     {
       SetNumberOfCellPixelComponents(VLength);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(COVARIANTVECTOR);
+      SetCellPixelType(IOPixelEnum::COVARIANTVECTOR);
     }
   }
 
   template <typename T, unsigned int VLength>
   void
-  SetPixelType(const FixedArray<T, VLength> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const FixedArray<T, VLength> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(VLength);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(FIXEDARRAY);
+      SetPointPixelType(IOPixelEnum::FIXEDARRAY);
     }
     else
     {
       SetNumberOfCellPixelComponents(VLength);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(FIXEDARRAY);
+      SetCellPixelType(IOPixelEnum::FIXEDARRAY);
     }
   }
 
   template <typename T, unsigned int VLength>
   void
-  SetPixelType(const SymmetricSecondRankTensor<T, VLength> itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const SymmetricSecondRankTensor<T, VLength> itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(VLength * (VLength + 1) / 2);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(SYMMETRICSECONDRANKTENSOR);
+      SetPointPixelType(IOPixelEnum::SYMMETRICSECONDRANKTENSOR);
     }
     else
     {
       SetNumberOfCellPixelComponents(VLength * (VLength + 1) / 2);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(SYMMETRICSECONDRANKTENSOR);
+      SetCellPixelType(IOPixelEnum::SYMMETRICSECONDRANKTENSOR);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const DiffusionTensor3D<T> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const DiffusionTensor3D<T> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(6);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(DIFFUSIONTENSOR3D);
+      SetPointPixelType(IOPixelEnum::DIFFUSIONTENSOR3D);
     }
     else
     {
       SetNumberOfCellPixelComponents(6);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(DIFFUSIONTENSOR3D);
+      SetCellPixelType(IOPixelEnum::DIFFUSIONTENSOR3D);
     }
   }
 
-  template <typename T, unsigned int NR, unsigned int NC>
+  template <typename T, unsigned int VRows, unsigned int VColumns>
   void
-  SetPixelType(const Matrix<T, NR, NC> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const Matrix<T, VRows, VColumns> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
-      SetNumberOfPointPixelComponents(NR * NC);
+      SetNumberOfPointPixelComponents(VRows * VColumns);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(MATRIX);
+      SetPointPixelType(IOPixelEnum::MATRIX);
     }
     else
     {
-      SetNumberOfCellPixelComponents(NR * NC);
+      SetNumberOfCellPixelComponents(VRows * VColumns);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(MATRIX);
+      SetCellPixelType(IOPixelEnum::MATRIX);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const std::complex<T> & itkNotUsed(dummy), bool UsePointPixel = true)
+  SetPixelType(const std::complex<T> & itkNotUsed(dummy), bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(2);
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(COMPLEX);
+      SetPointPixelType(IOPixelEnum::COMPLEX);
     }
     else
     {
       SetNumberOfCellPixelComponents(2);
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(COMPLEX);
+      SetCellPixelType(IOPixelEnum::COMPLEX);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const Array<T> & array, bool UsePointPixel = true)
+  SetPixelType(const Array<T> & array, bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(array.Size());
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(ARRAY);
+      SetPointPixelType(IOPixelEnum::ARRAY);
     }
     else
     {
       SetNumberOfCellPixelComponents(array.Size());
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(ARRAY);
+      SetCellPixelType(IOPixelEnum::ARRAY);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const VariableLengthVector<T> & vector, bool UsePointPixel = true)
+  SetPixelType(const VariableLengthVector<T> & vector, bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(vector.Size());
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(VARIABLELENGTHVECTOR);
+      SetPointPixelType(IOPixelEnum::VARIABLELENGTHVECTOR);
     }
     else
     {
       SetNumberOfCellPixelComponents(vector.Size());
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(VARIABLELENGTHVECTOR);
+      SetCellPixelType(IOPixelEnum::VARIABLELENGTHVECTOR);
     }
   }
 
   template <typename T>
   void
-  SetPixelType(const VariableSizeMatrix<T> & matrix, bool UsePointPixel = true)
+  SetPixelType(const VariableSizeMatrix<T> & matrix, bool usePointPixel = true)
   {
-    if (UsePointPixel)
+    if (usePointPixel)
     {
       SetNumberOfPointPixelComponents(matrix.Rows() * matrix.Cols());
       SetPointPixelComponentType(MapComponentType<T>::CType);
-      SetPointPixelType(VARIABLESIZEMATRIX);
+      SetPointPixelType(IOPixelEnum::VARIABLESIZEMATRIX);
     }
     else
     {
       SetNumberOfCellPixelComponents(matrix.Rows() * matrix.Cols());
       SetCellPixelComponentType(MapComponentType<T>::CType);
-      SetCellPixelType(VARIABLESIZEMATRIX);
+      SetCellPixelType(IOPixelEnum::VARIABLESIZEMATRIX);
     }
   }
 
@@ -443,6 +462,7 @@ public:
    * be set by the reading process. For SCALAR pixel types,
    * NumberOfComponents will be 1.  For other pixel types,
    * NumberOfComponents will be greater than or equal to one. */
+  /** @ITKStartGrouping */
   itkSetMacro(NumberOfPointPixelComponents, unsigned int);
   itkGetConstMacro(NumberOfPointPixelComponents, unsigned int);
   itkSetMacro(NumberOfCellPixelComponents, unsigned int);
@@ -461,39 +481,44 @@ public:
   itkGetConstMacro(CellBufferSize, SizeValueType);
   itkSetMacro(UpdatePoints, bool);
   itkGetConstMacro(UpdatePoints, bool);
+  itkBooleanMacro(UpdatePoints);
   itkSetMacro(UpdateCells, bool);
   itkGetConstMacro(UpdateCells, bool);
+  itkBooleanMacro(UpdateCells);
   itkSetMacro(UpdatePointData, bool);
   itkGetConstMacro(UpdatePointData, bool);
+  itkBooleanMacro(UpdatePointData);
   itkSetMacro(UpdateCellData, bool);
   itkGetConstMacro(UpdateCellData, bool);
-
+  itkBooleanMacro(UpdateCellData);
+  /** @ITKEndGrouping */
   unsigned int
-  GetComponentSize(IOComponentType componentType) const;
+  GetComponentSize(IOComponentEnum componentType) const;
 
-  /** Convenience method returns the IOComponentType as a string. This can be
+  /** Convenience method returns the IOComponentEnum as a string. This can be
    * used for writing output files. */
-  std::string GetComponentTypeAsString(IOComponentType) const;
+  static std::string GetComponentTypeAsString(IOComponentEnum);
 
-  /** Convenience method returns the IOPixelType as a string. This can be
+  /** Convenience method returns the IOPixelEnum as a string. This can be
    * used for writing output files. */
-  std::string GetPixelTypeAsString(IOPixelType) const;
+  static std::string GetPixelTypeAsString(IOPixelEnum);
 
   /** These methods control whether the file is written binary or ASCII.
    * Many file formats (i.e., subclasses) ignore this flag. */
-  itkSetEnumMacro(FileType, FileType);
-  itkGetEnumMacro(FileType, FileType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(FileType, IOFileEnum);
+  itkGetEnumMacro(FileType, IOFileEnum);
+  /** @ITKEndGrouping */
   void
   SetFileTypeToASCII()
   {
-    this->SetFileType(ASCII);
+    this->SetFileType(IOFileEnum::ASCII);
   }
 
   void
   SetFileTypeToBinary()
   {
-    this->SetFileType(BINARY);
+    this->SetFileType(IOFileEnum::BINARY);
   }
 
   /** These methods indicate the byte ordering of the file you are
@@ -507,33 +532,35 @@ public:
    * a VAX or PC, SetByteOrderToLittleEndian() otherwise
    * SetByteOrderToBigEndian().  Some MeshIOBase subclasses
    * ignore these methods. */
-  itkSetEnumMacro(ByteOrder, ByteOrder);
-  itkGetEnumMacro(ByteOrder, ByteOrder);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(ByteOrder, IOByteOrderEnum);
+  itkGetEnumMacro(ByteOrder, IOByteOrderEnum);
+  /** @ITKEndGrouping */
   void
   SetByteOrderToBigEndian()
   {
-    this->SetByteOrder(BigEndian);
+    this->SetByteOrder(IOByteOrderEnum::BigEndian);
   }
 
   void
   SetByteOrderToLittleEndian()
   {
-    this->SetByteOrder(LittleEndian);
+    this->SetByteOrder(IOByteOrderEnum::LittleEndian);
   }
 
   /** Set/Get a boolean to use the compression or not. */
+  /** @ITKStartGrouping */
   itkSetMacro(UseCompression, bool);
   itkGetConstMacro(UseCompression, bool);
   itkBooleanMacro(UseCompression);
-
-  /** Convenience method returns the FileType as a string. This can be
+  /** @ITKEndGrouping */
+  /** Convenience method returns the IOFileEnum as a string. This can be
    * used for writing output files. */
-  std::string GetFileTypeAsString(FileType) const;
+  std::string GetFileTypeAsString(IOFileEnum) const;
 
-  /** Convenience method returns the ByteOrder as a string. This can be
+  /** Convenience method returns the IOByteOrderEnum as a string. This can be
    * used for writing output files. */
-  std::string GetByteOrderAsString(ByteOrder) const;
+  std::string GetByteOrderAsString(IOByteOrderEnum) const;
 
   /*-------- This part of the interfaces deals with reading data ----- */
   /** Determine the file type. Returns true if this MeshIO can read the
@@ -541,7 +568,7 @@ public:
   virtual bool
   CanReadFile(const char *) = 0;
 
-  /** Determin the required information and whether need to ReadPoints,
+  /** Determine the required information and whether need to ReadPoints,
     ReadCells, ReadPointData and ReadCellData */
   virtual void
   ReadMeshInformation() = 0;
@@ -618,7 +645,7 @@ protected:
   void
   ReadBufferAsAscii(T * buffer, std::ifstream & inputFile, SizeValueType numberOfComponents)
   {
-    for (SizeValueType i = 0; i < numberOfComponents; i++)
+    for (SizeValueType i = 0; i < numberOfComponents; ++i)
     {
       inputFile >> buffer[i];
     }
@@ -631,16 +658,16 @@ protected:
   {
     inputFile.read(reinterpret_cast<char *>(buffer), numberOfComponents * sizeof(T));
 
-    if (m_ByteOrder == BigEndian)
+    if (m_ByteOrder == IOByteOrderEnum::BigEndian)
     {
-      if (itk::ByteSwapper<T>::SystemIsLittleEndian())
+      if constexpr (itk::ByteSwapper<T>::SystemIsLittleEndian())
       {
         itk::ByteSwapper<T>::SwapRangeFromSystemToBigEndian(buffer, numberOfComponents);
       }
     }
-    else if (m_ByteOrder == LittleEndian)
+    else if (m_ByteOrder == IOByteOrderEnum::LittleEndian)
     {
-      if (itk::ByteSwapper<T>::SystemIsBigEndian())
+      if constexpr (itk::ByteSwapper<T>::SystemIsBigEndian())
       {
         itk::ByteSwapper<T>::SwapRangeFromSystemToLittleEndian(buffer, numberOfComponents);
       }
@@ -655,12 +682,11 @@ protected:
                      SizeValueType   numberOfLines,
                      SizeValueType   numberOfComponents)
   {
-    NumberToString<T> convert;
-    for (SizeValueType ii = 0; ii < numberOfLines; ii++)
+    for (SizeValueType ii = 0; ii < numberOfLines; ++ii)
     {
-      for (SizeValueType jj = 0; jj < numberOfComponents; jj++)
+      for (SizeValueType jj = 0; jj < numberOfComponents; ++jj)
       {
-        outputFile << convert(buffer[ii * numberOfComponents + jj]) << "  ";
+        outputFile << ConvertNumberToString(buffer[ii * numberOfComponents + jj]) << "  ";
       }
       outputFile << '\n';
     }
@@ -673,11 +699,11 @@ protected:
   {
     if (typeid(TInput) == typeid(TOutput))
     {
-      if (m_ByteOrder == BigEndian && itk::ByteSwapper<TInput>::SystemIsLittleEndian())
+      if (m_ByteOrder == IOByteOrderEnum::BigEndian && itk::ByteSwapper<TInput>::SystemIsLittleEndian())
       {
         itk::ByteSwapper<TInput>::SwapRangeFromSystemToBigEndian(buffer, numberOfComponents);
       }
-      else if (m_ByteOrder == LittleEndian && itk::ByteSwapper<TInput>::SystemIsBigEndian())
+      else if (m_ByteOrder == IOByteOrderEnum::LittleEndian && itk::ByteSwapper<TInput>::SystemIsBigEndian())
       {
         itk::ByteSwapper<TInput>::SwapRangeFromSystemToLittleEndian(buffer, numberOfComponents);
       }
@@ -686,27 +712,26 @@ protected:
     }
     else
     {
-      auto * data = new TOutput[numberOfComponents];
-      for (SizeValueType ii = 0; ii < numberOfComponents; ii++)
+      const auto data = make_unique_for_overwrite<TOutput[]>(numberOfComponents);
+      for (SizeValueType ii = 0; ii < numberOfComponents; ++ii)
       {
         data[ii] = static_cast<TOutput>(buffer[ii]);
       }
 
-      if (m_ByteOrder == BigEndian && itk::ByteSwapper<TOutput>::SystemIsLittleEndian())
+      if (m_ByteOrder == IOByteOrderEnum::BigEndian && itk::ByteSwapper<TOutput>::SystemIsLittleEndian())
       {
-        itk::ByteSwapper<TOutput>::SwapRangeFromSystemToBigEndian(data, numberOfComponents);
+        itk::ByteSwapper<TOutput>::SwapRangeFromSystemToBigEndian(data.get(), numberOfComponents);
       }
-      else if (m_ByteOrder == LittleEndian && itk::ByteSwapper<TOutput>::SystemIsBigEndian())
+      else if (m_ByteOrder == IOByteOrderEnum::LittleEndian && itk::ByteSwapper<TOutput>::SystemIsBigEndian())
       {
-        itk::ByteSwapper<TOutput>::SwapRangeFromSystemToLittleEndian(data, numberOfComponents);
+        itk::ByteSwapper<TOutput>::SwapRangeFromSystemToLittleEndian(data.get(), numberOfComponents);
       }
 
-      outputFile.write(reinterpret_cast<char *>(data), numberOfComponents);
-      delete[] data;
+      outputFile.write(reinterpret_cast<char *>(data.get()), numberOfComponents);
     }
   }
 
-  /** Read cells from a data buffer, used when writting cells. This function
+  /** Read cells from a data buffer, used when writing cells. This function
     write all kind of cells as it is stored in cells container. It is used when
     cells container have only one kind of cells */
   template <typename TInput, typename TOutput>
@@ -715,13 +740,13 @@ protected:
   {
     if (input && output)
     {
-      SizeValueType inputIndex = NumericTraits<SizeValueType>::ZeroValue();
-      SizeValueType outputIndex = NumericTraits<SizeValueType>::ZeroValue();
-      for (SizeValueType ii = 0; ii < m_NumberOfCells; ii++)
+      SizeValueType inputIndex{};
+      SizeValueType outputIndex{};
+      for (SizeValueType ii = 0; ii < m_NumberOfCells; ++ii)
       {
-        inputIndex++; // ignore the cell type
+        ++inputIndex; // ignore the cell type
         auto numberOfPoints = static_cast<unsigned int>(input[inputIndex++]);
-        for (unsigned int jj = 0; jj < numberOfPoints; jj++)
+        for (unsigned int jj = 0; jj < numberOfPoints; ++jj)
         {
           output[outputIndex++] = static_cast<TOutput>(input[inputIndex++]);
         }
@@ -729,26 +754,26 @@ protected:
     }
   }
 
-  /** Read cells from input buffer, used when Writting cells. This function only
+  /** Read cells from input buffer, used when Writing cells. This function only
     write specified type of cells(used when input cells container composes
     multiple type of cells and only want to write a specified cell type */
   template <typename TInput, typename TOutput>
   void
-  ReadCellsBuffer(TInput * input, TOutput * output, MeshIOBase::CellGeometryType type)
+  ReadCellsBuffer(TInput * input, TOutput * output, CellGeometryEnum type)
   {
     if (input && output)
     {
-      SizeValueType inputIndex = itk::NumericTraits<SizeValueType>::ZeroValue();
-      SizeValueType outputIndex = itk::NumericTraits<SizeValueType>::ZeroValue();
+      SizeValueType inputIndex{};
+      SizeValueType outputIndex{};
 
-      for (SizeValueType ii = 0; ii < m_NumberOfCells; ii++)
+      for (SizeValueType ii = 0; ii < m_NumberOfCells; ++ii)
       {
-        auto cellType = static_cast<MeshIOBase::CellGeometryType>(input[inputIndex++]);
+        auto cellType = static_cast<CellGeometryEnum>(input[inputIndex++]);
         auto nn = static_cast<unsigned int>(input[inputIndex++]);
         if (cellType == type)
         {
           output[outputIndex++] = nn;
-          for (unsigned int jj = 0; jj < nn; jj++)
+          for (unsigned int jj = 0; jj < nn; ++jj)
           {
             output[outputIndex++] = static_cast<TOutput>(input[inputIndex++]);
           }
@@ -761,25 +786,25 @@ protected:
     }
   }
 
-  /** Write cells to a data buffer, used when readding mesh, used for cellType
+  /** Write cells to a data buffer, used when reading a mesh. Used for cellType
     with constant number of points */
   template <typename TInput, typename TOutput>
   void
   WriteCellsBuffer(TInput *         input,
                    TOutput *        output,
-                   CellGeometryType cellType,
+                   CellGeometryEnum cellType,
                    unsigned int     numberOfPoints,
                    SizeValueType    numberOfCells)
   {
     if (input && output)
     {
-      SizeValueType inputIndex = NumericTraits<SizeValueType>::ZeroValue();
-      SizeValueType outputIndex = NumericTraits<SizeValueType>::ZeroValue();
-      for (SizeValueType ii = 0; ii < numberOfCells; ii++)
+      SizeValueType inputIndex{};
+      SizeValueType outputIndex{};
+      for (SizeValueType ii = 0; ii < numberOfCells; ++ii)
       {
         output[outputIndex++] = static_cast<TOutput>(cellType);
         output[outputIndex++] = static_cast<TOutput>(numberOfPoints);
-        for (unsigned int jj = 0; jj < numberOfPoints; jj++)
+        for (unsigned int jj = 0; jj < numberOfPoints; ++jj)
         {
           output[outputIndex++] = static_cast<TOutput>(input[inputIndex++]);
         }
@@ -787,22 +812,30 @@ protected:
     }
   }
 
-  /** Write cells to a data buffer, used when readding mesh, used for cellType
+  /** Write cells to a data buffer, used when reading mesh, used for cellType
     with non-constant number of points */
   template <typename TInput, typename TOutput>
   void
-  WriteCellsBuffer(TInput * input, TOutput * output, CellGeometryType cellType, SizeValueType numberOfCells)
+  WriteCellsBuffer(TInput * input, TOutput * output, CellGeometryEnum cellType, SizeValueType numberOfCells)
   {
     if (input && output)
     {
-      SizeValueType inputIndex = NumericTraits<SizeValueType>::ZeroValue();
-      SizeValueType outputIndex = NumericTraits<SizeValueType>::ZeroValue();
-      for (SizeValueType ii = 0; ii < numberOfCells; ii++)
+      SizeValueType inputIndex{};
+      SizeValueType outputIndex{};
+      for (SizeValueType ii = 0; ii < numberOfCells; ++ii)
       {
         auto numberOfPoints = static_cast<unsigned int>(input[inputIndex++]);
-        output[outputIndex++] = static_cast<TOutput>(cellType);
+        if (numberOfPoints > 2 && cellType == CellGeometryEnum::LINE_CELL)
+        {
+          output[outputIndex++] = static_cast<TOutput>(CellGeometryEnum::POLYLINE_CELL);
+        }
+        else
+        {
+          output[outputIndex++] = static_cast<TOutput>(cellType);
+        }
         output[outputIndex++] = static_cast<TOutput>(numberOfPoints);
-        for (unsigned int jj = 0; jj < numberOfPoints; jj++)
+
+        for (unsigned int jj = 0; jj < numberOfPoints; ++jj)
         {
           output[outputIndex++] = static_cast<TOutput>(input[inputIndex++]);
         }
@@ -812,24 +845,24 @@ protected:
 
 protected:
   /** Big or Little Endian, and the type of the file. (May be ignored.) */
-  ByteOrder m_ByteOrder{ OrderNotApplicable };
-  FileType  m_FileType{ ASCII };
+  IOByteOrderEnum m_ByteOrder{ IOByteOrderEnum::OrderNotApplicable };
+  IOFileEnum      m_FileType{ IOFileEnum::ASCII };
 
   /** Filename to read */
-  std::string m_FileName;
+  std::string m_FileName{};
 
   /** Should we compress the data? */
   bool m_UseCompression{ false };
 
   /** Used internally to keep track of the type of the component. */
-  IOComponentType m_PointComponentType{ UNKNOWNCOMPONENTTYPE };
-  IOComponentType m_CellComponentType{ UNKNOWNCOMPONENTTYPE };
-  IOComponentType m_PointPixelComponentType{ UNKNOWNCOMPONENTTYPE };
-  IOComponentType m_CellPixelComponentType{ UNKNOWNCOMPONENTTYPE };
+  IOComponentEnum m_PointComponentType{ IOComponentEnum::UNKNOWNCOMPONENTTYPE };
+  IOComponentEnum m_CellComponentType{ IOComponentEnum::UNKNOWNCOMPONENTTYPE };
+  IOComponentEnum m_PointPixelComponentType{ IOComponentEnum::UNKNOWNCOMPONENTTYPE };
+  IOComponentEnum m_CellPixelComponentType{ IOComponentEnum::UNKNOWNCOMPONENTTYPE };
 
   /** Used internally to keep track of the type of the pixel. */
-  IOPixelType m_PointPixelType{ SCALAR };
-  IOPixelType m_CellPixelType{ SCALAR };
+  IOPixelEnum m_PointPixelType{ IOPixelEnum::SCALAR };
+  IOPixelEnum m_CellPixelType{ IOPixelEnum::SCALAR };
 
   /** Stores the number of components per pixel. This will be 1 for
    * grayscale images, 3 for RGBPixel images, and 4 for RGBPixelA images. */
@@ -840,13 +873,13 @@ protected:
   unsigned int m_PointDimension{ 3 };
 
   /** The number of points and cells */
-  SizeValueType m_NumberOfPoints;
-  SizeValueType m_NumberOfCells;
-  SizeValueType m_NumberOfPointPixels;
-  SizeValueType m_NumberOfCellPixels;
+  SizeValueType m_NumberOfPoints{};
+  SizeValueType m_NumberOfCells{};
+  SizeValueType m_NumberOfPointPixels{};
+  SizeValueType m_NumberOfCellPixels{};
 
   /** The buffer size of cells */
-  SizeValueType m_CellBufferSize;
+  SizeValueType m_CellBufferSize{};
 
   /** Flags indicate whether read or write points, cells, point data and cell
     data */
@@ -856,30 +889,9 @@ protected:
   bool m_UpdateCellData{ false };
 
 private:
-  ArrayOfExtensionsType m_SupportedReadExtensions;
-  ArrayOfExtensionsType m_SupportedWriteExtensions;
+  ArrayOfExtensionsType m_SupportedReadExtensions{};
+  ArrayOfExtensionsType m_SupportedWriteExtensions{};
 };
-#define MESHIOBASE_TYPEMAP(type, ctype)                                                                                \
-  template <>                                                                                                          \
-  struct MeshIOBase::MapComponentType<type>                                                                            \
-  {                                                                                                                    \
-    static constexpr IOComponentType CType = ctype;                                                                    \
-  }
-
-MESHIOBASE_TYPEMAP(unsigned char, UCHAR);
-MESHIOBASE_TYPEMAP(char, CHAR);
-MESHIOBASE_TYPEMAP(unsigned short, USHORT);
-MESHIOBASE_TYPEMAP(short, SHORT);
-MESHIOBASE_TYPEMAP(unsigned int, UINT);
-MESHIOBASE_TYPEMAP(int, INT);
-MESHIOBASE_TYPEMAP(unsigned long, ULONG);
-MESHIOBASE_TYPEMAP(long, LONG);
-MESHIOBASE_TYPEMAP(unsigned long long, ULONGLONG);
-MESHIOBASE_TYPEMAP(long long, LONGLONG);
-MESHIOBASE_TYPEMAP(float, FLOAT);
-MESHIOBASE_TYPEMAP(double, DOUBLE);
-MESHIOBASE_TYPEMAP(long double, LDOUBLE);
-#undef MESHIOBASE_TYPEMAP
 } // end namespace itk
 
 #endif

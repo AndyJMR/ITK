@@ -1,9 +1,12 @@
-set(DOCUMENTATTION "This modules contains classes related to
-superpixel segmentation and clustering algorithms.")
-
+set(
+  DOCUMENTATTION
+  "This modules contains classes related to
+superpixel segmentation and clustering algorithms."
+)
 
 # define the dependencies of the include module and the tests
-itk_module(ITKSuperPixel
+itk_module(
+  ITKSuperPixel
   DEPENDS
     ITKCommon
     ITKStatistics
@@ -14,6 +17,5 @@ itk_module(ITKSuperPixel
     ITKTestKernel
     ITKGoogleTest
     ITKMetaIO
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

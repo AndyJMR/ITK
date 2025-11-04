@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,10 +21,61 @@
 #include "itkSymmetricSecondRankTensor.h"
 #include "itkSymmetricEigenAnalysisImageFilter.h"
 #include "itkTestingMacros.h"
+#include "itkImageRegionIterator.h"
 
+/**
+ * Function to convert image of double precision vector pixels to a
+ * representation of scalar values that are easy to view and test.
+ * NOTE: Similar function in itkBSplineScatteredDataPointSetToImageFilterTest5.cxx
+ */
+template <typename InternalImageType>
+static void
+makeTestableScalarImage(typename InternalImageType::Pointer internalImage, std::string outputFilename)
+{ // using OutputPixelType = unsigned char;
+  using OutputPixelType = uint8_t;
+  using OutputImageType = itk::Image<OutputPixelType, 3>;
+
+  const OutputImageType::Pointer outputImage = OutputImageType::New();
+  outputImage->CopyInformation(internalImage);
+  outputImage->SetRegions(internalImage->GetBufferedRegion());
+  outputImage->AllocateInitialized();
+
+  auto myiterator = itk::ImageRegionConstIterator<InternalImageType>(internalImage, internalImage->GetBufferedRegion());
+  auto myOutiterator = itk::ImageRegionIterator<OutputImageType>(outputImage, outputImage->GetBufferedRegion());
+
+  // Convert vector image to magnitude and scale to use range of png values
+  float max_magnitude_value = 0.0;
+  while (!myiterator.IsAtEnd())
+  {
+    const auto arr = myiterator.Get();
+    const auto magvalue = std::sqrt(arr[0] * arr[0] + arr[1] * arr[1] + arr[2] * arr[2]);
+    max_magnitude_value = std::max<float>(max_magnitude_value, magvalue);
+    ++myiterator;
+  }
+  const float scale_factor = 255.0 / ceil(max_magnitude_value);
+  myOutiterator.GoToBegin();
+  myiterator.GoToBegin();
+  while (!myOutiterator.IsAtEnd())
+  {
+    // Convert vector image to magnitude and scale to use range of png values
+    const auto arr = myiterator.Get();
+    const auto magvalue = std::sqrt(arr[0] * arr[0] + arr[1] * arr[1] + arr[2] * arr[2]);
+    myOutiterator.Set(magvalue * scale_factor);
+    ++myiterator;
+    ++myOutiterator;
+  }
+
+  // Write the result image
+  using WriterType = itk::ImageFileWriter<OutputImageType>;
+  auto writer = WriterType::New();
+  writer->SetFileName(outputFilename);
+  writer->SetInput(outputImage);
+  writer->Update();
+}
 
 namespace itk
 {
+
 
 template <typename TInputImage, typename TInternalImage, typename TOutputImage>
 class SymmetricEigenAnalysisImageFilterHelper : public SymmetricEigenAnalysisImageFilter<TInputImage, TInternalImage>
@@ -39,21 +90,16 @@ public:
 
   using InputImageType = TInputImage;
   using InternalImageType = TInternalImage;
-  using OutputImageType = TOutputImage;
 
-
-  itkTypeMacro(SymmetricEigenAnalysisImageFilterHelper, SymmetricEigenAnalysisImageFilter);
+  itkOverrideGetNameOfClassMacro(SymmetricEigenAnalysisImageFilterHelper);
 
   itkNewMacro(Self);
 
   static int
-  Exercise(typename Superclass::FunctorType::EigenValueOrderType order, std::string outputFilename)
+  Exercise(itk::EigenValueOrderEnum order, const std::string & outputFilename)
   {
 
     using SymmetricEigenAnalysisImageFilterType = SymmetricEigenAnalysisImageFilter<InputImageType, InternalImageType>;
-
-    // Declare the type of the index to access images
-    using IndexType = itk::Index<InputImageType::ImageDimension>;
 
     // Declare the type of the size
     using SizeType = itk::Size<InputImageType::ImageDimension>;
@@ -62,32 +108,18 @@ public:
     using RegionType = itk::ImageRegion<InputImageType::ImageDimension>;
 
     // Create the input image
-    typename InputImageType::Pointer inputImage = InputImageType::New();
+    auto inputImage = InputImageType::New();
 
     // Define its size, and start index
-    SizeType size;
-    size[0] = 8;
-    size[1] = 8;
-    size[2] = 8;
-
-    IndexType start;
-    start.Fill(0);
-
-    RegionType region;
-    region.SetIndex(start);
-    region.SetSize(size);
+    SizeType   size{ 8, 8, 8 };
+    RegionType region{ size };
 
     // Initialize the input image
-    inputImage->SetLargestPossibleRegion(region);
-    inputImage->SetBufferedRegion(region);
-    inputImage->SetRequestedRegion(region);
+    inputImage->SetRegions(region);
     inputImage->Allocate();
 
     // Declare Iterator type for the input image
     using IteratorType = itk::ImageRegionIteratorWithIndex<InputImageType>;
-
-    // Create one iterator for the input image (this is a light object)
-    IteratorType it(inputImage, inputImage->GetRequestedRegion());
 
     typename InputImageType::PixelType tensorValue;
 
@@ -98,8 +130,8 @@ public:
     tensorValue(1, 2) = 37.0;
     tensorValue(2, 2) = 39.0;
 
-    it.GoToBegin();
-
+    // Create one iterator for the input image (this is a light object)
+    IteratorType it(inputImage, inputImage->GetRequestedRegion());
     // Initialize the content of the input image
     while (!it.IsAtEnd())
     {
@@ -107,11 +139,11 @@ public:
       ++it;
     }
 
-
     // Create the filter
-    typename SymmetricEigenAnalysisImageFilterType::Pointer filter = SymmetricEigenAnalysisImageFilterType::New();
+    auto filter = SymmetricEigenAnalysisImageFilterType::New();
 
-    filter->SetDimension(InputImageType::ImageDimension);
+    // Dimension should be initialized to the input image dimension
+    ITK_TEST_EXPECT_EQUAL(filter->GetDimension(), InputImageType::ImageDimension);
     ITK_TEST_SET_GET_VALUE(InputImageType::ImageDimension, filter->GetDimension());
 
     // Set the input image
@@ -120,6 +152,8 @@ public:
     filter->SetFunctor(filter->GetFunctor());
 
     filter->OrderEigenValuesBy(order);
+    filter->SetOrderEigenValuesBy(order);
+    ITK_TEST_SET_GET_VALUE(order, filter->GetOrderEigenValuesBy());
 
     // Execute the filter
     ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
@@ -128,32 +162,15 @@ public:
     // It is important to do it AFTER the filter is Updated
     // Because the object connected to the output may be changed
     // by another during GenerateData() call
-    typename InternalImageType::Pointer internalImage = filter->GetOutput();
+    const typename InternalImageType::Pointer internalImage = filter->GetOutput();
+    ITK_TRY_EXPECT_NO_EXCEPTION(makeTestableScalarImage<InternalImageType>(internalImage, outputFilename));
 
-    // Get the output image to a writable format
-    using CastImageFilterType = itk::CastImageFilter<InternalImageType, OutputImageType>;
-
-    typename CastImageFilterType::Pointer roundImageFilter = CastImageFilterType::New();
-
-    roundImageFilter->SetInput(internalImage);
-
-    ITK_TRY_EXPECT_NO_EXCEPTION(roundImageFilter->Update());
-
-    // Write the result image
-    using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-    typename WriterType::Pointer writer = WriterType::New();
-
-    writer->SetFileName(outputFilename);
-
-    writer->SetInput(roundImageFilter->GetOutput());
-
-    ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
     std::cout << "Test succeeded." << std::endl;
     return EXIT_SUCCESS;
   }
 };
+
 
 template <unsigned int TMatrixDimension, typename TInputImage, typename TInternalImage, typename TOutputImage>
 class SymmetricEigenAnalysisFixedDimensionImageFilterHelper
@@ -166,25 +183,19 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-
   using InputImageType = TInputImage;
   using InternalImageType = TInternalImage;
   using OutputImageType = TOutputImage;
 
-
-  itkTypeMacro(SymmetricEigenAnalysisFixedDimensionImageFilterHelper, SymmetricEigenAnalysisFixedDimensionImageFilter);
-
+  itkOverrideGetNameOfClassMacro(SymmetricEigenAnalysisFixedDimensionImageFilterHelper);
   itkNewMacro(Self);
 
   static int
-  Exercise(typename Superclass::FunctorType::EigenValueOrderType order, std::string outputFilename)
+  Exercise(itk::EigenValueOrderEnum order, const std::string & outputFilename)
   {
 
     using SymmetricEigenAnalysisFixedDimensionImageFilterType =
       SymmetricEigenAnalysisFixedDimensionImageFilter<TMatrixDimension, InputImageType, InternalImageType>;
-
-    // Declare the type of the index to access images
-    using IndexType = itk::Index<InputImageType::ImageDimension>;
 
     // Declare the type of the size
     using SizeType = itk::Size<InputImageType::ImageDimension>;
@@ -193,7 +204,7 @@ public:
     using RegionType = itk::ImageRegion<InputImageType::ImageDimension>;
 
     // Create the input image
-    typename InputImageType::Pointer inputImage = InputImageType::New();
+    auto inputImage = InputImageType::New();
 
     // Define its size, and start index
     SizeType size;
@@ -201,24 +212,14 @@ public:
     size[1] = 8;
     size[2] = 8;
 
-    IndexType start;
-    start.Fill(0);
-
-    RegionType region;
-    region.SetIndex(start);
-    region.SetSize(size);
+    RegionType region{ size };
 
     // Initialize the input image
-    inputImage->SetLargestPossibleRegion(region);
-    inputImage->SetBufferedRegion(region);
-    inputImage->SetRequestedRegion(region);
+    inputImage->SetRegions(region);
     inputImage->Allocate();
 
     // Declare Iterator type for the input image
     using IteratorType = itk::ImageRegionIteratorWithIndex<InputImageType>;
-
-    // Create one iterator for the input image (this is a light object)
-    IteratorType it(inputImage, inputImage->GetRequestedRegion());
 
     typename InputImageType::PixelType tensorValue;
 
@@ -229,8 +230,8 @@ public:
     tensorValue(1, 2) = 37.0;
     tensorValue(2, 2) = 39.0;
 
-    it.GoToBegin();
-
+    // Create one iterator for the input image (this is a light object)
+    IteratorType it(inputImage, inputImage->GetRequestedRegion());
     // Initialize the content of the input image
     while (!it.IsAtEnd())
     {
@@ -239,14 +240,12 @@ public:
     }
 
     // Create the filter
-    typename SymmetricEigenAnalysisFixedDimensionImageFilterType::Pointer filter =
+    const typename SymmetricEigenAnalysisFixedDimensionImageFilterType::Pointer filter =
       SymmetricEigenAnalysisFixedDimensionImageFilterType::New();
 
     // Set the input image
     filter->SetInput(inputImage);
-
     filter->SetFunctor(filter->GetFunctor());
-
     filter->OrderEigenValuesBy(order);
 
     // Execute the filter
@@ -256,27 +255,8 @@ public:
     // It is important to do it AFTER the filter is Updated
     // Because the object connected to the output may be changed
     // by another during GenerateData() call
-    typename InternalImageType::Pointer internalImage = filter->GetOutput();
-
-    // Get the output image to a writable format
-    using CastImageFilterType = itk::CastImageFilter<InternalImageType, OutputImageType>;
-
-    typename CastImageFilterType::Pointer roundImageFilter = CastImageFilterType::New();
-
-    roundImageFilter->SetInput(internalImage);
-
-    ITK_TRY_EXPECT_NO_EXCEPTION(roundImageFilter->Update());
-
-    // Write the result image
-    using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-    typename WriterType::Pointer writer = WriterType::New();
-
-    writer->SetFileName(outputFilename);
-
-    writer->SetInput(roundImageFilter->GetOutput());
-
-    ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+    const typename InternalImageType::Pointer internalImage = filter->GetOutput();
+    ITK_TRY_EXPECT_NO_EXCEPTION(makeTestableScalarImage<InternalImageType>(internalImage, outputFilename));
 
     std::cout << "Test succeeded." << std::endl;
     return EXIT_SUCCESS;
@@ -298,7 +278,7 @@ itkSymmetricEigenAnalysisImageFilterTest(int argc, char * argv[])
   bool testPassed = true;
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Declare the pixel type
   using InputPixelType = float;
@@ -323,19 +303,19 @@ itkSymmetricEigenAnalysisImageFilterTest(int argc, char * argv[])
   using FilterType = itk::SymmetricEigenAnalysisImageFilter<InputImageType, InternalImageType>;
 
   // Create an instance to exercise basic object methods
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, SymmetricEigenAnalysisImageFilter, UnaryFunctorImageFilter);
 
 
   // Get the input arguments
-  auto order = static_cast<FilterType::FunctorType::EigenValueOrderType>(std::stoi(argv[2]));
+  auto order = static_cast<itk::EigenValueOrderEnum>(std::stoi(argv[2]));
 
-  std::string outputFilename = argv[1];
+  const std::string outputFilename = argv[1];
 
 
   // Test the filter
-  int testResult =
+  const int testResult =
     itk::SymmetricEigenAnalysisImageFilterHelper<InputImageType, InternalImageType, OutputImageType>::Exercise(
       order, outputFilename);
 
@@ -349,15 +329,14 @@ itkSymmetricEigenAnalysisImageFilterTest(int argc, char * argv[])
   using FilterFixedDimensionType =
     itk::SymmetricEigenAnalysisFixedDimensionImageFilter<Dimension, InputImageType, InternalImageType>;
 
-  auto orderFixedDimension =
-    static_cast<FilterFixedDimensionType::FunctorType::EigenValueOrderType>(std::stoi(argv[2]));
-  std::string outputFilenameFixedDimension = argv[3];
+  auto              orderFixedDimension = static_cast<itk::EigenValueOrderEnum>(std::stoi(argv[2]));
+  const std::string outputFilenameFixedDimension = argv[3];
   // Create an instance to exercise basic object methods
   auto filterFixedDimension = FilterFixedDimensionType::New();
   ITK_EXERCISE_BASIC_OBJECT_METHODS(
     filterFixedDimension, SymmetricEigenAnalysisFixedDimensionImageFilter, UnaryFunctorImageFilter);
 
-  int testFixedDimensionResult =
+  const int testFixedDimensionResult =
     itk::SymmetricEigenAnalysisFixedDimensionImageFilterHelper<Dimension,
                                                                InputImageType,
                                                                InternalImageType,
@@ -375,8 +354,6 @@ itkSymmetricEigenAnalysisImageFilterTest(int argc, char * argv[])
   {
     return EXIT_SUCCESS;
   }
-  else
-  {
-    return EXIT_FAILURE;
-  }
+
+  return EXIT_FAILURE;
 }

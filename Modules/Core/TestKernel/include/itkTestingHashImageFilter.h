@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,16 +22,34 @@
 #include "itkSimpleDataObjectDecorator.h"
 #include "itkInPlaceImageFilter.h"
 
-namespace itk
+namespace itk::Testing
 {
-namespace Testing
+/** \class HashImageFilterEnums
+ * \brief Enum classes for HashImageFilter
+ * \ingroup ITKTestKernel
+ * */
+class HashImageFilterEnums
 {
+public:
+  /**
+   * \ingroup ITKTestKernel
+   * Describes the hash function
+   */
+  enum class HashFunction : uint8_t
+  {
+    MD5
+  };
+};
+// Define how to print enumeration
+extern std::ostream &
+operator<<(std::ostream & out, HashImageFilterEnums::HashFunction value);
 
-/** \class HashImageFilter
+/**
+ * \class HashImageFilter
  * \brief Generates a md5 hash string from an image.
  *
- * \note This class utlizes low level buffer pointer access, to work
- * with itk::Image and itk::VectorImage. It is modelled after the access
+ * \note This class utilizes low level buffer pointer access, to work
+ * with itk::Image and itk::VectorImage. It is modeled after the access
  * an ImageFileWriter provides to an ImageIO.
  *
  * \warning The output is not very useful. This filter is derived from
@@ -45,7 +63,7 @@ template <typename TImageType>
 class ITK_TEMPLATE_EXPORT HashImageFilter : public InPlaceImageFilter<TImageType, TImageType>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HashImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(HashImageFilter);
 
   /** Standard Self type alias */
   using Self = HashImageFilter;
@@ -58,8 +76,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(HashImageFilter, CastImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(HashImageFilter);
 
   /** Smart Pointer type to a DataObject. */
   using DataObjectPointer = typename DataObject::Pointer;
@@ -68,7 +86,7 @@ public:
   using HashObjectType = SimpleDataObjectDecorator<std::string>;
 
   /** Get the computed Hash values */
-  std::string
+  [[nodiscard]] std::string
   GetHash() const
   {
     return this->GetHashOutput()->Get();
@@ -78,7 +96,7 @@ public:
   {
     return static_cast<HashObjectType *>(this->ProcessObject::GetOutput(1));
   }
-  const HashObjectType *
+  [[nodiscard]] const HashObjectType *
   GetHashOutput() const
   {
     return static_cast<const HashObjectType *>(this->ProcessObject::GetOutput(1));
@@ -91,16 +109,17 @@ public:
   DataObjectPointer
   MakeOutput(DataObjectPointerArraySizeType idx) override;
 
-  enum HashFunction
-  {
-    MD5
-  };
+  using HashFunctionEnum = HashImageFilterEnums::HashFunction;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr HashFunctionEnum MD5 = HashFunctionEnum::MD5;
+#endif
 
   /** Set/Get The hash function type. Currently only MD5 is supported
    * and this value is ignores.
    */
-  itkSetMacro(HashFunction, HashFunction);
-  itkGetMacro(HashFunction, HashFunction);
+  itkSetEnumMacro(HashFunction, HashFunctionEnum);
+  itkGetMacro(HashFunction, HashFunctionEnum);
 
 protected:
   HashImageFilter();
@@ -132,11 +151,10 @@ protected:
   EnlargeOutputRequestedRegion(DataObject * data) override;
 
 private:
-  HashFunction m_HashFunction;
+  HashFunctionEnum m_HashFunction{ HashFunctionEnum::MD5 };
 };
 
-} // end namespace Testing
-} // end namespace itk
+} // namespace itk::Testing
 
 
 #include "itkTestingHashImageFilter.hxx"

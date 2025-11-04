@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,10 @@
 #ifndef itkHalfToFullHermitianImageFilter_hxx
 #define itkHalfToFullHermitianImageFilter_hxx
 
-#include "itkHalfToFullHermitianImageFilter.h"
 
 #include "itkImageAlgorithm.h"
 #include "itkImageRegionIteratorWithIndex.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 
 namespace itk
 {
@@ -32,6 +31,7 @@ HalfToFullHermitianImageFilter<TInputImage>::HalfToFullHermitianImageFilter()
 {
   this->ActualXDimensionIsOddOff();
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TInputImage>
@@ -42,8 +42,8 @@ HalfToFullHermitianImageFilter<TInputImage>::GenerateOutputInformation()
   Superclass::GenerateOutputInformation();
 
   // Get pointers to the input and output
-  typename InputImageType::ConstPointer inputPtr = this->GetInput();
-  typename OutputImageType::Pointer     outputPtr = this->GetOutput();
+  const typename InputImageType::ConstPointer inputPtr = this->GetInput();
+  const typename OutputImageType::Pointer     outputPtr = this->GetOutput();
 
   if (!inputPtr || !outputPtr)
   {
@@ -56,7 +56,7 @@ HalfToFullHermitianImageFilter<TInputImage>::GenerateOutputInformation()
   typename OutputImageType::SizeType  outputSize;
   typename OutputImageType::IndexType outputStartIndex;
 
-  for (unsigned int i = 0; i < OutputImageType::ImageDimension; i++)
+  for (unsigned int i = 0; i < OutputImageType::ImageDimension; ++i)
   {
     outputSize[i] = inputSize[i];
     outputStartIndex[i] = inputStartIndex[i];
@@ -67,9 +67,7 @@ HalfToFullHermitianImageFilter<TInputImage>::GenerateOutputInformation()
     outputSize[0]++;
   }
 
-  typename OutputImageType::RegionType outputLargestPossibleRegion;
-  outputLargestPossibleRegion.SetSize(outputSize);
-  outputLargestPossibleRegion.SetIndex(outputStartIndex);
+  const typename OutputImageType::RegionType outputLargestPossibleRegion(outputStartIndex, outputSize);
 
   outputPtr->SetLargestPossibleRegion(outputLargestPossibleRegion);
 }
@@ -81,7 +79,7 @@ HalfToFullHermitianImageFilter<TInputImage>::GenerateInputRequestedRegion()
   Superclass::GenerateInputRequestedRegion();
 
   // Get pointers to the input and output
-  typename InputImageType::Pointer inputPtr = const_cast<InputImageType *>(this->GetInput());
+  const typename InputImageType::Pointer inputPtr = const_cast<InputImageType *>(this->GetInput());
   if (inputPtr)
   {
     inputPtr->SetRequestedRegionToLargestPossibleRegion();
@@ -93,32 +91,37 @@ void
 HalfToFullHermitianImageFilter<TInputImage>::DynamicThreadedGenerateData(
   const OutputImageRegionType & outputRegionForThread)
 {
-  typename InputImageType::ConstPointer inputPtr = this->GetInput();
-  typename OutputImageType::Pointer     outputPtr = this->GetOutput();
+  const typename InputImageType::ConstPointer inputPtr = this->GetInput();
+  const typename OutputImageType::Pointer     outputPtr = this->GetOutput();
 
   if (!inputPtr || !outputPtr)
   {
     return;
   }
 
-  InputImageRegionType        inputRegion = inputPtr->GetLargestPossibleRegion();
+  const InputImageRegionType  inputRegion = inputPtr->GetLargestPossibleRegion();
   const InputImageIndexType & inputRegionIndex = inputRegion.GetIndex();
   const InputImageSizeType &  inputRegionSize = inputRegion.GetSize();
   InputImageIndexType         inputRegionMaximumIndex = inputRegionIndex + inputRegionSize;
 
   // Copy the non-reflected region.
   OutputImageRegionType copyRegion(outputRegionForThread);
-  bool                  copy = copyRegion.Crop(inputRegion);
+  const bool            copy = copyRegion.Crop(inputRegion);
+
+  // Set up the ProgressReporter.
+  TotalProgressReporter progress(this, outputPtr->GetRequestedRegion().GetNumberOfPixels());
+
   if (copy)
   {
     ImageAlgorithm::Copy(inputPtr.GetPointer(), outputPtr.GetPointer(), copyRegion, copyRegion);
+    progress.Completed(copyRegion.GetNumberOfPixels());
   }
 
   // Now copy the redundant complex conjugate region, if there is one
   // in this thread's output region.
-  OutputImageIndexType outputRegionIndex = outputRegionForThread.GetIndex();
-  OutputImageSizeType  outputRegionSize = outputRegionForThread.GetSize();
-  OutputImageIndexType outputRegionMaximumIndex = outputRegionIndex + outputRegionSize;
+  OutputImageIndexType      outputRegionIndex = outputRegionForThread.GetIndex();
+  const OutputImageSizeType outputRegionSize = outputRegionForThread.GetSize();
+  OutputImageIndexType      outputRegionMaximumIndex = outputRegionIndex + outputRegionSize;
 
   if (outputRegionMaximumIndex[0] > inputRegionMaximumIndex[0])
   {
@@ -126,7 +129,7 @@ HalfToFullHermitianImageFilter<TInputImage>::DynamicThreadedGenerateData(
     conjugateRegionIndex[0] = std::max(outputRegionIndex[0], inputRegionMaximumIndex[0]);
     OutputImageSizeType conjugateRegionSize(outputRegionSize);
     conjugateRegionSize[0] = outputRegionMaximumIndex[0] - conjugateRegionIndex[0];
-    OutputImageRegionType conjugateRegion(conjugateRegionIndex, conjugateRegionSize);
+    const OutputImageRegionType conjugateRegion(conjugateRegionIndex, conjugateRegionSize);
 
     ImageRegionIteratorWithIndex<OutputImageType> oIt(outputPtr, conjugateRegion);
     for (oIt.GoToBegin(); !oIt.IsAtEnd(); ++oIt)
@@ -137,9 +140,9 @@ HalfToFullHermitianImageFilter<TInputImage>::DynamicThreadedGenerateData(
       OutputImageIndexType index(conjugateIndex);
       for (unsigned int i = 0; i < ImageDimension; ++i)
       {
-        OutputImageRegionType outputLargestPossibleRegion = outputPtr->GetLargestPossibleRegion();
-        OutputImageIndexType  outputLargestPossibleRegionIndex = outputLargestPossibleRegion.GetIndex();
-        OutputImageSizeType   outputLargestPossibleRegionSize = outputLargestPossibleRegion.GetSize();
+        const OutputImageRegionType outputLargestPossibleRegion = outputPtr->GetLargestPossibleRegion();
+        OutputImageIndexType        outputLargestPossibleRegionIndex = outputLargestPossibleRegion.GetIndex();
+        OutputImageSizeType         outputLargestPossibleRegionSize = outputLargestPossibleRegion.GetSize();
         if (conjugateIndex[i] != outputLargestPossibleRegionIndex[i])
         {
           index[i] = outputLargestPossibleRegionSize[i] - conjugateIndex[i] + 2 * outputLargestPossibleRegionIndex[i];
@@ -147,6 +150,7 @@ HalfToFullHermitianImageFilter<TInputImage>::DynamicThreadedGenerateData(
       }
 
       oIt.Set(std::conj(inputPtr->GetPixel(index)));
+      progress.CompletedPixel();
     }
   }
 }

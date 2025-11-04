@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -79,7 +79,7 @@ template <typename TTransform>
 unsigned
 TransformTest()
 {
-  typename itk::MultiThreaderBase::Pointer threader = itk::MultiThreaderBase::New();
+  const typename itk::MultiThreaderBase::Pointer threader = itk::MultiThreaderBase::New();
 
   ThreadData<TTransform> td;
   td.m_Transform = TTransform::New();
@@ -91,7 +91,7 @@ TransformTest()
   {
     threader->SingleMethodExecute();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "ITK Exception " << excp.what() << std::endl;
     return 1;
@@ -106,8 +106,7 @@ TransformTest()
 int
 itkTestTransformGetInverse(int, char *[])
 {
-  unsigned errorCount;
-  errorCount = TransformTest<itk::AffineTransform<double, 3>>();
+  unsigned int errorCount = TransformTest<itk::AffineTransform<double, 3>>();
   errorCount += TransformTest<itk::AzimuthElevationToCartesianTransform<double, 3>>();
   errorCount += TransformTest<itk::BSplineTransform<double, 3>>();
   errorCount += TransformTest<itk::CenteredAffineTransform<double, 3>>();

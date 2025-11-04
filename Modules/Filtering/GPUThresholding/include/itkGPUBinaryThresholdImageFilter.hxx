@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,13 +18,10 @@
 #ifndef itkGPUBinaryThresholdImageFilter_hxx
 #define itkGPUBinaryThresholdImageFilter_hxx
 
-#include "itkGPUBinaryThresholdImageFilter.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TInputImage, typename TOutputImage>
 GPUBinaryThresholdImageFilter<TInputImage, TOutputImage>::GPUBinaryThresholdImageFilter()
 {
@@ -32,26 +29,25 @@ GPUBinaryThresholdImageFilter<TInputImage, TOutputImage>::GPUBinaryThresholdImag
 
   if (TInputImage::ImageDimension > 3)
   {
-    itkExceptionMacro("GPUBinaryThresholdImageFilter supports 1/2/3D image.");
+    itkExceptionStringMacro("GPUBinaryThresholdImageFilter supports 1/2/3D image.");
   }
 
   std::vector<std::string> validTypes;
-  validTypes.push_back("unsigned char");
-  validTypes.push_back("unsigned short");
-  validTypes.push_back("char");
-  validTypes.push_back("int");
-  validTypes.push_back("unsigned int");
-  validTypes.push_back("float");
-  validTypes.push_back("double");
+  validTypes.emplace_back("unsigned char");
+  validTypes.emplace_back("unsigned short");
+  validTypes.emplace_back("char");
+  validTypes.emplace_back("int");
+  validTypes.emplace_back("unsigned int");
+  validTypes.emplace_back("float");
+  validTypes.emplace_back("double");
 
-  defines << "#define DIM_" << TInputImage::ImageDimension << "\n";
+  defines << "#define DIM_" << TInputImage::ImageDimension << '\n';
 
   std::string validTypeName;
   bool        isValid = GetValidTypename(typeid(typename TInputImage::PixelType), validTypes, validTypeName);
   if (isValid)
   {
-    defines << "#define InPixelType " << validTypeName << "\n";
-    defines << "#define OutPixelType " << validTypeName << "\n";
+    defines << "#define InPixelType " << validTypeName << '\n' << "#define OutPixelType " << validTypeName << '\n';
 #ifdef __APPLE__
     // This is to work around a bug in the OpenCL compiler on Mac OS 10.6 and 10.7 with NVidia drivers
     // where the compiler was not handling unsigned char arguments correctly.
@@ -60,17 +56,15 @@ GPUBinaryThresholdImageFilter<TInputImage, TOutputImage>::GPUBinaryThresholdImag
     // is a known workaround to this problem.
     if (validTypeName == "unsigned char")
     {
-      defines << "#define InArgType unsigned short\n";
-      defines << "#define OutArgType unsigned short\n";
+      defines << "#define InArgType unsigned short\n"
+              << "#define OutArgType unsigned short\n";
     }
     else
     {
-      defines << "#define InArgType " << validTypeName << "\n";
-      defines << "#define OutArgType " << validTypeName << "\n";
+      defines << "#define InArgType " << validTypeName << '\n' << "#define OutArgType " << validTypeName << '\n';
     }
 #else
-    defines << "#define InArgType " << validTypeName << "\n";
-    defines << "#define OutArgType " << validTypeName << "\n";
+    defines << "#define InArgType " << validTypeName << '\n' << "#define OutArgType " << validTypeName << '\n';
 #endif
   }
   else
@@ -82,7 +76,7 @@ GPUBinaryThresholdImageFilter<TInputImage, TOutputImage>::GPUBinaryThresholdImag
     {
       if (ii < sz - 1)
       {
-        excpMsg << " " << validTypes[ii] << ",";
+        excpMsg << ' ' << validTypes[ii] << ',';
       }
       else
       {
@@ -92,7 +86,6 @@ GPUBinaryThresholdImageFilter<TInputImage, TOutputImage>::GPUBinaryThresholdImag
     itkExceptionMacro(<< excpMsg.str().c_str());
   }
 
-  std::cout << "Defines: " << defines.str() << std::endl;
   const char * GPUSource = GPUBinaryThresholdImageFilter::GetOpenCLSource();
 
   // load and build program
@@ -112,7 +105,7 @@ GPUBinaryThresholdImageFilter<TInputImage, TOutputImage>::GPUGenerateData()
 
   if (lowerThreshold->Get() > upperThreshold->Get())
   {
-    itkExceptionMacro(<< "Lower threshold cannot be greater than upper threshold.");
+    itkExceptionStringMacro("Lower threshold cannot be greater than upper threshold.");
   }
 
   // Setup up the functor

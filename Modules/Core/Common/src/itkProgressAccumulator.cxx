@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,30 +19,23 @@
 
 namespace itk
 {
-ProgressAccumulator ::ProgressAccumulator()
+ProgressAccumulator::ProgressAccumulator()
+  : m_MiniPipelineFilter(nullptr)
+// Initialize the progress values
 {
-  m_MiniPipelineFilter = nullptr;
-
-  // Initialize the progress values
-  m_AccumulatedProgress = 0.0f;
-  m_BaseAccumulatedProgress = 0.0f;
-
   // Create a member command
   m_CallbackCommand = CommandType::New();
   m_CallbackCommand->SetCallbackFunction(this, &Self::ReportProgress);
 }
 
-ProgressAccumulator ::~ProgressAccumulator()
-{
-  UnregisterAllFilters();
-}
+ProgressAccumulator::~ProgressAccumulator() { UnregisterAllFilters(); }
 
 void
-ProgressAccumulator ::RegisterInternalFilter(GenericFilterType * filter, float weight)
+ProgressAccumulator::RegisterInternalFilter(GenericFilterType * filter, float weight)
 {
   // Observe the filter
-  unsigned long progressTag = filter->AddObserver(ProgressEvent(), m_CallbackCommand);
-  unsigned long startTag = filter->AddObserver(StartEvent(), m_CallbackCommand);
+  const unsigned long progressTag = filter->AddObserver(ProgressEvent(), m_CallbackCommand);
+  const unsigned long startTag = filter->AddObserver(StartEvent(), m_CallbackCommand);
 
   // Create a record for the filter
   struct FilterRecord record;
@@ -57,15 +50,14 @@ ProgressAccumulator ::RegisterInternalFilter(GenericFilterType * filter, float w
 }
 
 void
-ProgressAccumulator ::UnregisterAllFilters()
+ProgressAccumulator::UnregisterAllFilters()
 {
   // The filters should no longer be observing us
-  FilterRecordVector::iterator it;
 
-  for (it = m_FilterRecord.begin(); it != m_FilterRecord.end(); ++it)
+  for (auto & it : m_FilterRecord)
   {
-    it->Filter->RemoveObserver(it->ProgressObserverTag);
-    it->Filter->RemoveObserver(it->StartObserverTag);
+    it.Filter->RemoveObserver(it.ProgressObserverTag);
+    it.Filter->RemoveObserver(it.StartObserverTag);
   }
 
   // Clear the filter array
@@ -78,34 +70,33 @@ ProgressAccumulator ::UnregisterAllFilters()
 
 #if !defined(ITK_LEGACY_REMOVE)
 void
-ProgressAccumulator ::ResetProgress()
+ProgressAccumulator::ResetProgress()
 {
   // Reset the accumulated progress
   m_AccumulatedProgress = 0.0f;
   m_BaseAccumulatedProgress = 0.0f;
 
-  // Reset each of the individial progress meters
-  FilterRecordVector::iterator it;
-  for (it = m_FilterRecord.begin(); it != m_FilterRecord.end(); ++it)
+  // Reset each of the individual progress meters
+  for (auto & record : m_FilterRecord)
   {
-    it->Filter->UpdateProgress(0.0f);
+    record.Filter->UpdateProgress(0.0f);
   }
 }
 #endif
 
 #if !defined(ITK_LEGACY_REMOVE)
 void
-ProgressAccumulator ::ResetFilterProgressAndKeepAccumulatedProgress()
+ProgressAccumulator::ResetFilterProgressAndKeepAccumulatedProgress()
 {
   // Do nothing.  After all, this method is deprecated.
 }
 #endif
 
 void
-ProgressAccumulator ::ReportProgress(Object * who, const EventObject & event)
+ProgressAccumulator::ReportProgress(Object * who, const EventObject & event)
 {
-  ProgressEvent pe;
-  StartEvent    se;
+  const ProgressEvent pe;
+  const StartEvent    se;
 
   if (typeid(event) == typeid(pe))
   {
@@ -113,10 +104,15 @@ ProgressAccumulator ::ReportProgress(Object * who, const EventObject & event)
     m_AccumulatedProgress = m_BaseAccumulatedProgress;
 
     // Add up the new progress from different filters.
-    FilterRecordVector::iterator it;
-    for (it = m_FilterRecord.begin(); it != m_FilterRecord.end(); ++it)
+    for (auto & it : m_FilterRecord)
     {
-      m_AccumulatedProgress += it->Filter->GetProgress() * it->Weight;
+      const float progress = it.Filter->GetProgress();
+      if (progress != it.AccumulatedProgress)
+      {
+        m_AccumulatedProgress += progress * it.Weight;
+        it.AccumulatedProgress = 0.0; // this filter is now active
+      }
+      // else skip this filter, as it has finished
     }
 
     // Update the progress of the client mini-pipeline filter
@@ -126,12 +122,11 @@ ProgressAccumulator ::ReportProgress(Object * who, const EventObject & event)
     if (m_MiniPipelineFilter->GetAbortGenerateData())
     {
       // Abort the filter that is reporting progress
-      FilterRecordVector::iterator fit;
-      for (fit = m_FilterRecord.begin(); fit != m_FilterRecord.end(); ++fit)
+      for (auto & fit : m_FilterRecord)
       {
-        if (who == fit->Filter)
+        if (who == fit.Filter)
         {
-          fit->Filter->AbortGenerateDataOn();
+          fit.Filter->AbortGenerateDataOn();
         }
       }
     }
@@ -145,23 +140,23 @@ ProgressAccumulator ::ReportProgress(Object * who, const EventObject & event)
     // By capturing the start event, it is no longer necessary for filters that use the ProgressAccumulator
     // to explicitly call ResetFilterProgressAndKeepAccumulatedProgress().
 
-    FilterRecordVector::iterator it;
-    for (it = m_FilterRecord.begin(); it != m_FilterRecord.end(); ++it)
+    for (auto & it : m_FilterRecord)
     {
-      if (who == it->Filter)
+      if (who == it.Filter)
       {
         // On a start event, we need to capture the accumulated progress for this filter
         // and then reset this filter's progress.
         // It is not necessary to call UpdateProgress(0.0f) explicitly on the filter because this is done
         // automatically when the filter is restarted.
-        m_BaseAccumulatedProgress += it->Filter->GetProgress() * it->Weight;
+        it.AccumulatedProgress = it.Filter->GetProgress();
+        m_BaseAccumulatedProgress += it.AccumulatedProgress * it.Weight;
       }
     }
   }
 }
 
 void
-ProgressAccumulator ::PrintSelf(std::ostream & os, Indent indent) const
+ProgressAccumulator::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 

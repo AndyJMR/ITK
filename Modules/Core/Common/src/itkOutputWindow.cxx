@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,20 +27,26 @@
  *=========================================================================*/
 #include "itkOutputWindow.h"
 #include "itkObjectFactory.h"
+#include "itkSingleton.h"
+#include <mutex>
 
 namespace itk
 {
-OutputWindow::Pointer OutputWindow::m_Instance = nullptr;
+
+struct OutputWindowGlobals
+{
+  OutputWindow::Pointer m_Instance{ nullptr };
+  std::recursive_mutex  m_StaticInstanceLock;
+};
 
 /**
  * Prompting off by default
  */
-OutputWindow ::OutputWindow()
-{
-  m_PromptUser = false;
-}
+OutputWindow::OutputWindow()
+  : m_PromptUser(false)
+{}
 
-OutputWindow ::~OutputWindow() = default;
+OutputWindow::~OutputWindow() = default;
 
 void
 OutputWindowDisplayText(const char * message)
@@ -73,11 +79,49 @@ OutputWindowDisplayDebugText(const char * message)
 }
 
 void
-OutputWindow ::PrintSelf(std::ostream & os, Indent indent) const
+OutputWindowDisplayDebugText(const char * file,
+                             unsigned int line,
+                             const char * className,
+                             const void * objectAddress,
+                             const char * message)
 {
+  OutputWindow::GetInstance()->DisplayDebugText(file, line, className, objectAddress, message);
+}
+
+void
+OutputWindowDisplayWarningText(const char * file,
+                               unsigned int line,
+                               const char * className,
+                               const void * objectAddress,
+                               const char * message)
+{
+  OutputWindow::GetInstance()->DisplayWarningText(file, line, className, objectAddress, message);
+}
+
+void
+OutputWindowDisplayErrorText(const char * file,
+                             unsigned int line,
+                             const char * className,
+                             const void * objectAddress,
+                             const char * message)
+{
+  OutputWindow::GetInstance()->DisplayErrorText(file, line, className, objectAddress, message);
+}
+
+
+void
+OutputWindowDisplayGenericOutputText(const char * file, unsigned int line, const char * message)
+{
+  OutputWindow::GetInstance()->DisplayGenericOutputText(file, line, message);
+}
+
+void
+OutputWindow::PrintSelf(std::ostream & os, Indent indent) const
+{
+  itkInitGlobalsMacro(PimplGlobals);
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "OutputWindow (single instance): " << (void *)OutputWindow::m_Instance << std::endl;
+  os << indent << "OutputWindow (single instance): " << (void *)m_PimplGlobals->m_Instance << std::endl;
 
   os << indent << "Prompt User: " << (m_PromptUser ? "On\n" : "Off\n");
 }
@@ -86,8 +130,9 @@ OutputWindow ::PrintSelf(std::ostream & os, Indent indent) const
  * default implementation outputs to cerr only
  */
 void
-OutputWindow ::DisplayText(const char * txt)
+OutputWindow::DisplayText(const char * txt)
 {
+  const std::lock_guard<std::mutex> lockGuard(m_cerrMutex);
   std::cerr << txt;
   if (m_PromptUser)
   {
@@ -101,45 +146,101 @@ OutputWindow ::DisplayText(const char * txt)
   }
 }
 
+void
+OutputWindow::DisplayDebugText(const char * file,
+                               unsigned int line,
+                               const char * className,
+                               const void * objectAddress,
+                               const char * message)
+{
+  std::ostringstream formattedMessage;
+  formattedMessage << "Debug: In " << file << ", line " << line << '\n'
+                   << className << " (" << objectAddress << "): " << message << "\n\n";
+  this->DisplayDebugText(formattedMessage.str().c_str());
+}
+
+void
+OutputWindow::DisplayWarningText(const char * file,
+                                 unsigned int line,
+                                 const char * className,
+                                 const void * objectAddress,
+                                 const char * message)
+{
+  std::ostringstream formattedMessage;
+  formattedMessage << "WARNING: In " << file << ", line " << line << '\n'
+                   << className << " (" << objectAddress << "): " << message << "\n\n";
+  this->DisplayWarningText(formattedMessage.str().c_str());
+}
+
+void
+OutputWindow::DisplayErrorText(const char * file,
+                               unsigned int line,
+                               const char * className,
+                               const void * objectAddress,
+                               const char * message)
+{
+  std::ostringstream formattedMessage;
+  formattedMessage << "ERROR: In " << file << ", line " << line << '\n'
+                   << className << " (" << objectAddress << "): " << message << "\n\n";
+  this->DisplayWarningText(formattedMessage.str().c_str());
+}
+
+void
+OutputWindow::DisplayGenericOutputText(const char * file, unsigned int line, const char * message)
+{
+  std::ostringstream formattedMessage;
+  formattedMessage << "INFO: In " << file << ", line " << line << "\n" << message << "\n\n";
+  this->DisplayGenericOutputText(formattedMessage.str().c_str());
+}
+
 /**
  * Return the single instance of the OutputWindow
  */
 OutputWindow::Pointer
-OutputWindow ::GetInstance()
+OutputWindow::GetInstance()
 {
-  if (!OutputWindow::m_Instance)
+  itkInitGlobalsMacro(PimplGlobals);
+  const std::lock_guard<std::recursive_mutex> lockGuard(m_PimplGlobals->m_StaticInstanceLock);
+  if (!m_PimplGlobals->m_Instance)
   {
     // Try the factory first
-    OutputWindow::m_Instance = ObjectFactory<Self>::Create();
+    m_PimplGlobals->m_Instance = ObjectFactory<Self>::Create();
     // if the factory did not provide one, then create it here
-    if (!OutputWindow::m_Instance)
+    if (!m_PimplGlobals->m_Instance)
     {
-      OutputWindow::m_Instance = new OutputWindow;
+      m_PimplGlobals->m_Instance = new OutputWindow;
       // Remove extra reference from construction.
-      OutputWindow::m_Instance->UnRegister();
+      m_PimplGlobals->m_Instance->UnRegister();
     }
   }
   /**
    * return the instance
    */
-  return OutputWindow::m_Instance;
+  return m_PimplGlobals->m_Instance;
 }
 
+itkGetGlobalSimpleMacro(OutputWindow, OutputWindowGlobals, PimplGlobals);
+
+OutputWindowGlobals * OutputWindow::m_PimplGlobals;
+
 void
-OutputWindow ::SetInstance(OutputWindow * instance)
+OutputWindow::SetInstance(OutputWindow * instance)
 {
-  if (OutputWindow::m_Instance == instance)
+  itkInitGlobalsMacro(PimplGlobals);
+
+  const std::lock_guard<std::recursive_mutex> lockGuard(m_PimplGlobals->m_StaticInstanceLock);
+  if (m_PimplGlobals->m_Instance == instance)
   {
     return;
   }
-  OutputWindow::m_Instance = instance;
+  m_PimplGlobals->m_Instance = instance;
 }
 
 /**
  * This just calls GetInstance
  */
 OutputWindow::Pointer
-OutputWindow ::New()
+OutputWindow::New()
 {
   return GetInstance();
 }

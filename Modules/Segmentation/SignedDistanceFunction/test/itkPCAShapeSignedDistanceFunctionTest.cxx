@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,47 +36,41 @@
 int
 itkPCAShapeSignedDistanceFunctionTest(int, char *[])
 {
-  unsigned int i;
   using CoordRep = double;
-  constexpr unsigned int Dimension = 2;
-  constexpr unsigned int ImageWidth = 3;
-  constexpr unsigned int ImageHeight = 2;
-  constexpr unsigned int NumberOfPCs = 3;
+  constexpr unsigned int Dimension{ 2 };
+  constexpr unsigned int ImageWidth{ 3 };
+  constexpr unsigned int ImageHeight{ 2 };
+  constexpr unsigned int NumberOfPCs{ 3 };
 
 
   // define a pca shape function
   using ShapeFunction = itk::PCAShapeSignedDistanceFunction<CoordRep, Dimension>;
-  ShapeFunction::Pointer shape = ShapeFunction::New();
+  auto shape = ShapeFunction::New();
   //  shape->DebugOn();
   shape->SetNumberOfPrincipalComponents(NumberOfPCs);
 
 
   // set up the transform
   using transformType = itk::Euler2DTransform<double>;
-  transformType::Pointer transform = transformType::New();
+  auto transform = transformType::New();
   shape->SetTransform(transform);
 
 
   // prepare for image creation
   using ImageType = ShapeFunction::ImageType;
 
-  ImageType::SizeType imageSize = { { ImageWidth, ImageHeight } };
+  constexpr ImageType::SizeType imageSize{ ImageWidth, ImageHeight };
 
-  ImageType::IndexType startIndex;
-  startIndex.Fill(0);
+  constexpr ImageType::IndexType startIndex{};
 
-  ImageType::RegionType region;
-  region.SetSize(imageSize);
-  region.SetIndex(startIndex);
+  const ImageType::RegionType region{ startIndex, imageSize };
 
 
   // set up the random number generator
   vnl_sample_reseed();
-  ImageType::PixelType randomPixel;
-
 
   // set up the mean image
-  ImageType::Pointer meanImage = ImageType::New();
+  auto meanImage = ImageType::New();
   meanImage->SetRegions(region);
   meanImage->Allocate();
 
@@ -85,7 +79,7 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
 
   for (meanImageIt.GoToBegin(); !meanImageIt.IsAtEnd(); ++meanImageIt)
   {
-    randomPixel = vnl_sample_normal(0, 1);
+    ImageType::PixelType randomPixel = vnl_sample_normal(0, 1);
     meanImageIt.Set(randomPixel);
   }
 
@@ -97,7 +91,7 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   using ImageIteratorVector = std::vector<ImageIterator>;
   ImageIteratorVector pcImageIts(NumberOfPCs);
 
-  for (i = 0; i < NumberOfPCs; i++)
+  for (unsigned int i = 0; i < NumberOfPCs; ++i)
   {
     pcImages[i] = ImageType::New();
     pcImages[i]->SetRegions(region);
@@ -107,7 +101,7 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
 
     for (pcImageIts[i].GoToBegin(); !pcImageIts[i].IsAtEnd(); ++pcImageIts[i])
     {
-      randomPixel = vnl_sample_normal(0, 1);
+      ImageType::PixelType randomPixel = vnl_sample_normal(0, 1);
       pcImageIts[i].Set(randomPixel);
     }
   }
@@ -118,7 +112,7 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   // set up the standard deviation for each principal component images
   ShapeFunction::ParametersType pcStandardDeviations(NumberOfPCs);
 
-  for (i = 0; i < NumberOfPCs; i++)
+  for (unsigned int i = 0; i < NumberOfPCs; ++i)
   {
     pcStandardDeviations[i] = vnl_sample_normal(0, 1);
   }
@@ -127,12 +121,12 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
 
 
   // set up the parameters
-  unsigned int                  numberOfShapeParameters = shape->GetNumberOfShapeParameters();
-  unsigned int                  numberOfPoseParameters = shape->GetNumberOfPoseParameters();
-  unsigned int                  numberOfParameters = numberOfShapeParameters + numberOfPoseParameters;
+  const unsigned int            numberOfShapeParameters = shape->GetNumberOfShapeParameters();
+  const unsigned int            numberOfPoseParameters = shape->GetNumberOfPoseParameters();
+  const unsigned int            numberOfParameters = numberOfShapeParameters + numberOfPoseParameters;
   ShapeFunction::ParametersType parameters(numberOfParameters);
 
-  for (i = 0; i < numberOfParameters; i++)
+  for (unsigned int i = 0; i < numberOfParameters; ++i)
   {
     parameters[i] = vnl_sample_normal(0, 1);
   }
@@ -144,14 +138,11 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   shape->Initialize();
 
   // check pca shape calculation
-  ShapeFunction::PointType  point;
-  ImageType::IndexType      index;
-  ShapeFunction::OutputType output;
-  ShapeFunction::OutputType expected;
+  ShapeFunction::PointType point;
 
   std::cout << "check results:" << std::endl;
-  unsigned int numberOfRotationParameters = Dimension * (Dimension - 1) / 2;
-  unsigned int startIndexOfTranslationParameters = numberOfShapeParameters + numberOfRotationParameters;
+  constexpr unsigned int numberOfRotationParameters = Dimension * (Dimension - 1) / 2;
+  const unsigned int     startIndexOfTranslationParameters = numberOfShapeParameters + numberOfRotationParameters;
 
   ShapeFunction::TransformType::InputPointType p;
   ShapeFunction::TransformType::InputPointType q;
@@ -159,23 +150,23 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   for (meanImageIt.GoToBegin(); !meanImageIt.IsAtEnd(); ++meanImageIt)
   {
     // from index to physical point
-    index = meanImageIt.GetIndex();
+    ImageType::IndexType index = meanImageIt.GetIndex();
     meanImage->TransformIndexToPhysicalPoint(index, point);
 
     // inverse Euler2DTransform: first translation then rotation
     p[0] = point[0] - parameters[startIndexOfTranslationParameters];
     p[1] = point[1] - parameters[startIndexOfTranslationParameters + 1];
 
-    double angle = parameters[numberOfShapeParameters];
+    const double angle = parameters[numberOfShapeParameters];
     q[0] = p[0] * std::cos(-angle) - p[1] * std::sin(-angle);
     q[1] = p[0] * std::sin(-angle) + p[1] * std::cos(-angle);
 
     // evaluate shape function
-    output = shape->Evaluate(q);
+    ShapeFunction::OutputType output = shape->Evaluate(q);
 
     // calculate expected function value
-    expected = meanImage->GetPixel(index);
-    for (i = 0; i < NumberOfPCs; i++)
+    ShapeFunction::OutputType expected = meanImage->GetPixel(index);
+    for (unsigned int i = 0; i < NumberOfPCs; ++i)
     {
       expected += pcImages[i]->GetPixel(index) * pcStandardDeviations[i] * parameters[i];
     }
@@ -193,7 +184,7 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   // Evaluate at a point outside the image domain
   std::cout << "Evaluate at point outside image domain" << std::endl;
   q.Fill(5.0);
-  output = shape->Evaluate(q);
+  ShapeFunction::OutputType output = shape->Evaluate(q);
   std::cout << "f(" << q << ") = " << output << std::endl;
 
   // Exercise other methods for test coverage
@@ -207,28 +198,29 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   std::cout << "Parameters: " << shape->GetParameters() << std::endl;
 
   // Exercise error testing
-  bool pass;
+  bool pass = false;
 
-#define TEST_INITIALIZATION_ERROR(ComponentName, badComponent, goodComponent)                                          \
-  shape->Set##ComponentName(badComponent);                                                                             \
-  try                                                                                                                  \
-  {                                                                                                                    \
-    pass = false;                                                                                                      \
-    shape->Initialize();                                                                                               \
-  }                                                                                                                    \
-  catch (itk::ExceptionObject & err)                                                                                   \
-  {                                                                                                                    \
-    std::cout << "Caught expected ExceptionObject" << std::endl;                                                       \
-    std::cout << err << std::endl;                                                                                     \
-    pass = true;                                                                                                       \
-  }                                                                                                                    \
-  shape->Set##ComponentName(goodComponent);                                                                            \
-                                                                                                                       \
-  if (!pass)                                                                                                           \
-  {                                                                                                                    \
-    std::cout << "Test failed." << std::endl;                                                                          \
-    return EXIT_FAILURE;                                                                                               \
-  }
+#define TEST_INITIALIZATION_ERROR(ComponentName, badComponent, goodComponent) \
+  shape->Set##ComponentName(badComponent);                                    \
+  try                                                                         \
+  {                                                                           \
+    pass = false;                                                             \
+    shape->Initialize();                                                      \
+  }                                                                           \
+  catch (const itk::ExceptionObject & err)                                    \
+  {                                                                           \
+    std::cout << "Caught expected ExceptionObject" << std::endl;              \
+    std::cout << err << std::endl;                                            \
+    pass = true;                                                              \
+  }                                                                           \
+  shape->Set##ComponentName(goodComponent);                                   \
+                                                                              \
+  if (!pass)                                                                  \
+  {                                                                           \
+    std::cout << "Test failed." << std::endl;                                 \
+    return EXIT_FAILURE;                                                      \
+  }                                                                           \
+  ITK_MACROEND_NOOP_STATEMENT
 
   // nullptr MeanImage
   TEST_INITIALIZATION_ERROR(MeanImage, nullptr, meanImage);
@@ -247,13 +239,11 @@ itkPCAShapeSignedDistanceFunctionTest(int, char *[])
   TEST_INITIALIZATION_ERROR(PrincipalComponentImages, badPCImages, pcImages);
 
   // A PC image of the wrong size
-  ImageType::SizeType badSize;
-  badSize.Fill(1);
-  ImageType::RegionType badRegion(badSize);
+  auto                        badSize = ImageType::SizeType::Filled(1);
+  const ImageType::RegionType badRegion(badSize);
   badPCImages[1] = ImageType::New();
   badPCImages[1]->SetRegions(badRegion);
-  badPCImages[1]->Allocate();
-  badPCImages[1]->FillBuffer(0.0);
+  badPCImages[1]->AllocateInitialized();
 
   TEST_INITIALIZATION_ERROR(PrincipalComponentImages, badPCImages, pcImages);
 
