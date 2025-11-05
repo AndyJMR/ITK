@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,7 +37,7 @@
     takes N metrics and assigns a weight to each metric's result.
  */
 
-constexpr unsigned int ObjectToObjectMultiMetricv4TestDimension = 2;
+constexpr unsigned int ObjectToObjectMultiMetricv4TestDimension{ 2 };
 using ObjectToObjectMultiMetricv4TestMultiMetricType =
   itk::ObjectToObjectMultiMetricv4<ObjectToObjectMultiMetricv4TestDimension, ObjectToObjectMultiMetricv4TestDimension>;
 
@@ -53,12 +53,13 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
   // Setup weights
   MultiMetricType::WeightsArrayType origMetricWeights(multiVariateMetric->GetNumberOfMetrics());
   MultiMetricType::WeightValueType  weightSum = 0;
-  for (itk::SizeValueType n = 0; n < multiVariateMetric->GetNumberOfMetrics(); n++)
+  for (itk::SizeValueType n = 0; n < multiVariateMetric->GetNumberOfMetrics(); ++n)
   {
     origMetricWeights[n] = static_cast<MultiMetricType::WeightValueType>(n + 1);
     weightSum += origMetricWeights[n];
   }
   multiVariateMetric->SetMetricWeights(origMetricWeights);
+  ITK_TEST_SET_GET_VALUE(origMetricWeights, multiVariateMetric->GetMetricWeights());
 
   // Initialize. This initializes all the component metrics.
   std::cout << "Initialize" << std::endl;
@@ -73,7 +74,7 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
   {
     multiVariateMetric->GetValueAndDerivative(measure, DerivResultOfGetValueAndDerivative);
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught during call to GetValueAndDerivative:" << std::endl;
     std::cerr << exp << std::endl;
@@ -88,9 +89,9 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
   // Test GetDerivative
   MultiMetricType::DerivativeType ResultOfGetDerivative;
   multiVariateMetric->GetDerivative(ResultOfGetDerivative);
-  for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); p++)
+  for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); ++p)
   {
-    // When accumulation is done accross multiple threads, the accumulations can be done
+    // When accumulation is done across multiple threads, the accumulations can be done
     // in different orders resulting in slightly different numerical results.
     // The FloatAlmostEqual is used to address the multi-threaded accumulation differences
     if (!itk::Math::FloatAlmostEqual(ResultOfGetDerivative[p], DerivResultOfGetValueAndDerivative[p], 8, 1e-15))
@@ -109,7 +110,7 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
   {
     measure2 = multiVariateMetric->GetValue();
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught during call to GetValue:" << std::endl;
     std::cerr << exp << std::endl;
@@ -123,17 +124,17 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
   }
 
   // Evaluate individually
-  MeasureType                     metricValue = itk::NumericTraits<MeasureType>::ZeroValue();
-  MeasureType                     weightedMetricValue = itk::NumericTraits<MeasureType>::ZeroValue();
-  MultiMetricType::DerivativeType metricDerivative;
-  MultiMetricType::DerivativeType DerivResultOfGetValueAndDerivativeTruth(multiVariateMetric->GetNumberOfParameters());
-  DerivResultOfGetValueAndDerivativeTruth.Fill(itk::NumericTraits<MultiMetricType::DerivativeValueType>::ZeroValue());
-  MultiMetricType::DerivativeValueType totalMagnitude =
-    itk::NumericTraits<MultiMetricType::DerivativeValueType>::ZeroValue();
+  MeasureType metricValue{};
+  MeasureType weightedMetricValue{};
 
-  for (itk::SizeValueType i = 0; i < multiVariateMetric->GetNumberOfMetrics(); i++)
+  MultiMetricType::DerivativeType DerivResultOfGetValueAndDerivativeTruth(multiVariateMetric->GetNumberOfParameters());
+  DerivResultOfGetValueAndDerivativeTruth.Fill(MultiMetricType::DerivativeValueType{});
+  MultiMetricType::DerivativeValueType totalMagnitude{};
+
+  for (itk::SizeValueType i = 0; i < multiVariateMetric->GetNumberOfMetrics(); ++i)
   {
     std::cout << "GetValueAndDerivative on component metrics" << std::endl;
+    MultiMetricType::DerivativeType metricDerivative;
     multiVariateMetric->GetMetricQueue()[i]->GetValueAndDerivative(metricValue, metricDerivative);
     std::cout << " Metric " << i << " value : " << metricValue << std::endl;
     if (!useDisplacementTransform)
@@ -148,7 +149,7 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
       testStatus = EXIT_FAILURE;
     }
     weightedMetricValue += metricValue * origMetricWeights[i] / weightSum;
-    for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); p++)
+    for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); ++p)
     {
       DerivResultOfGetValueAndDerivativeTruth[p] +=
         metricDerivative[p] * (origMetricWeights[i] / weightSum) / metricDerivative.magnitude();
@@ -156,22 +157,22 @@ itkObjectToObjectMultiMetricv4TestEvaluate(ObjectToObjectMultiMetricv4TestMultiM
     totalMagnitude += metricDerivative.magnitude();
   }
   totalMagnitude /= multiVariateMetric->GetNumberOfMetrics();
-  for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); p++)
+  for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); ++p)
   {
     DerivResultOfGetValueAndDerivativeTruth[p] *= totalMagnitude;
   }
 
-  if (std::fabs(weightedMetricValue - multiVariateMetric->GetWeightedValue()) > 1e-6)
+  if (itk::Math::abs(weightedMetricValue - multiVariateMetric->GetWeightedValue()) > 1e-6)
   {
     std::cerr << "Computed weighted metric value " << weightedMetricValue << " does match returned value "
               << multiVariateMetric->GetWeightedValue() << std::endl;
     testStatus = EXIT_FAILURE;
   }
 
-  for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); p++)
+  for (MultiMetricType::NumberOfParametersType p = 0; p < multiVariateMetric->GetNumberOfParameters(); ++p)
   {
     auto tolerance = static_cast<MultiMetricType::DerivativeValueType>(1e-6);
-    if (std::fabs(DerivResultOfGetValueAndDerivativeTruth[p] - DerivResultOfGetValueAndDerivative[p]) > tolerance)
+    if (itk::Math::abs(DerivResultOfGetValueAndDerivativeTruth[p] - DerivResultOfGetValueAndDerivative[p]) > tolerance)
     {
       std::cerr << "Error: DerivResultOfGetValueAndDerivative does not match expected result." << std::endl;
       if (useDisplacementTransform)
@@ -200,7 +201,7 @@ int
 itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
 {
   // Create two simple images
-  const unsigned int Dimension = ObjectToObjectMultiMetricv4TestDimension;
+  constexpr unsigned int Dimension{ ObjectToObjectMultiMetricv4TestDimension };
   using PixelType = double;
   using CoordinateRepresentationType = double;
 
@@ -212,10 +213,10 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
   using FixedImageSourceType = itk::GaussianImageSource<FixedImageType>;
 
   // Note: the following declarations are classical arrays
-  FixedImageType::SizeValueType    fixedImageSize[] = { 100, 100 };
-  FixedImageType::SpacingValueType fixedImageSpacing[] = { 1.0f, 1.0f };
-  FixedImageType::PointValueType   fixedImageOrigin[] = { 0.0f, 0.0f };
-  FixedImageSourceType::Pointer    fixedImageSource = FixedImageSourceType::New();
+  FixedImageType::SizeValueType            fixedImageSize[] = { 100, 100 };
+  FixedImageType::SpacingValueType         fixedImageSpacing[] = { 1.0f, 1.0f };
+  constexpr FixedImageType::PointValueType fixedImageOrigin[]{ 0.0f, 0.0f };
+  auto                                     fixedImageSource = FixedImageSourceType::New();
 
   fixedImageSource->SetSize(fixedImageSize);
   fixedImageSource->SetOrigin(fixedImageOrigin);
@@ -223,18 +224,27 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
   fixedImageSource->SetNormalized(false);
   fixedImageSource->SetScale(1.0f);
   fixedImageSource->Update(); // Force the filter to run
-  FixedImageType::Pointer fixedImage = fixedImageSource->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageSource->GetOutput();
 
   using ShiftScaleFilterType = itk::ShiftScaleImageFilter<FixedImageType, MovingImageType>;
-  ShiftScaleFilterType::Pointer shiftFilter = ShiftScaleFilterType::New();
+  auto shiftFilter = ShiftScaleFilterType::New();
   shiftFilter->SetInput(fixedImage);
   shiftFilter->SetShift(2.0);
   shiftFilter->Update();
-  MovingImageType::Pointer movingImage = shiftFilter->GetOutput();
+  const MovingImageType::Pointer movingImage = shiftFilter->GetOutput();
 
   // Set up the metric.
   using MultiMetricType = ObjectToObjectMultiMetricv4TestMultiMetricType;
-  MultiMetricType::Pointer multiVariateMetric = MultiMetricType::New();
+  auto multiVariateMetric = MultiMetricType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(multiVariateMetric, ObjectToObjectMultiMetricv4, ObjectToObjectMetric);
+
+
+  // Exercise exceptions
+  auto object = MultiMetricType::ObjectType::New();
+  ITK_TRY_EXPECT_EXCEPTION(multiVariateMetric->SetFixedObject(object.GetPointer()));
+
+  ITK_TRY_EXPECT_EXCEPTION(multiVariateMetric->SetMovingObject(object.GetPointer()));
 
   // Instantiate and Add metrics to the queue
   using JointHistorgramMetrictype =
@@ -244,10 +254,10 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
     itk::MattesMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType>;
   using ANTSNCMetricType = itk::ANTSNeighborhoodCorrelationImageToImageMetricv4<FixedImageType, MovingImageType>;
 
-  MeanSquaresMetricType::Pointer             m1 = MeanSquaresMetricType::New();
-  MattesMutualInformationMetricType::Pointer m2 = MattesMutualInformationMetricType::New();
-  JointHistorgramMetrictype::Pointer         m3 = JointHistorgramMetrictype::New();
-  ANTSNCMetricType::Pointer                  m4 = ANTSNCMetricType::New();
+  auto m1 = MeanSquaresMetricType::New();
+  auto m2 = MattesMutualInformationMetricType::New();
+  auto m3 = JointHistorgramMetrictype::New();
+  auto m4 = ANTSNCMetricType::New();
 
   // Set up a transform
   using TransformType = itk::Transform<CoordinateRepresentationType, Dimension, Dimension>;
@@ -260,23 +270,22 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
     using FieldType = DisplacementTransformType::DisplacementFieldType;
     using VectorType = itk::Vector<double, Dimension>;
 
-    VectorType zero;
-    zero.Fill(0.0);
+    constexpr VectorType zero{};
 
-    FieldType::Pointer field = FieldType::New();
+    auto field = FieldType::New();
     field->SetRegions(fixedImage->GetBufferedRegion());
     field->SetSpacing(fixedImage->GetSpacing());
     field->SetOrigin(fixedImage->GetOrigin());
     field->Allocate();
     field->FillBuffer(zero);
 
-    DisplacementTransformType::Pointer displacementTransform = DisplacementTransformType::New();
+    auto displacementTransform = DisplacementTransformType::New();
     displacementTransform->SetDisplacementField(field);
     transform = displacementTransform;
   }
   else
   {
-    TranslationTransformType::Pointer translationTransform = TranslationTransformType::New();
+    auto translationTransform = TranslationTransformType::New();
     translationTransform->SetIdentity();
     transform = translationTransform;
   }
@@ -325,7 +334,7 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
     return EXIT_FAILURE;
   }
   multiVariateMetric->SetMovingTransform(nullptr);
-  for (itk::SizeValueType n = 0; n < multiVariateMetric->GetNumberOfMetrics(); n++)
+  for (itk::SizeValueType n = 0; n < multiVariateMetric->GetNumberOfMetrics(); ++n)
   {
     if (multiVariateMetric->GetMovingTransform() != nullptr ||
         multiVariateMetric->GetMetricQueue()[n]->GetMovingTransform() != nullptr)
@@ -338,7 +347,7 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
     }
   }
   multiVariateMetric->SetMovingTransform(transform);
-  for (itk::SizeValueType n = 0; n < multiVariateMetric->GetNumberOfMetrics(); n++)
+  for (itk::SizeValueType n = 0; n < multiVariateMetric->GetNumberOfMetrics(); ++n)
   {
     if (multiVariateMetric->GetMovingTransform() != transform.GetPointer() ||
         multiVariateMetric->GetMetricQueue()[0]->GetMovingTransform() != transform.GetPointer())
@@ -360,14 +369,14 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
   }
 
   std::cout << "*** Test with mismatched transforms *** " << std::endl;
-  TranslationTransformType::Pointer transform2 = TranslationTransformType::New();
+  auto transform2 = TranslationTransformType::New();
   m4->SetMovingTransform(transform2);
   ITK_TRY_EXPECT_EXCEPTION(multiVariateMetric->Initialize());
   m4->SetMovingTransform(transform);
 
   std::cout << "*** Test with proper CompositeTransform ***" << std::endl;
   using CompositeTransformType = itk::CompositeTransform<CoordinateRepresentationType, Dimension>;
-  CompositeTransformType::Pointer compositeTransform = CompositeTransformType::New();
+  auto compositeTransform = CompositeTransformType::New();
   compositeTransform->AddTransform(transform2);
   compositeTransform->AddTransform(transform);
   compositeTransform->SetOnlyMostRecentTransformToOptimizeOn();
@@ -394,13 +403,13 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
   // Test with adding point set metrics
   //
   using PointSetType = itk::PointSet<float, Dimension>;
-  PointSetType::Pointer fixedPoints = PointSetType::New();
-  PointSetType::Pointer movingPoints = PointSetType::New();
+  auto fixedPoints = PointSetType::New();
+  auto movingPoints = PointSetType::New();
   fixedPoints->Initialize();
   movingPoints->Initialize();
 
   PointSetType::PointType point;
-  for (itk::SizeValueType n = 0; n < 100; n++)
+  for (itk::SizeValueType n = 0; n < 100; ++n)
   {
     point[0] = n * 1.0;
     point[1] = n * 2.0;
@@ -412,8 +421,8 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
 
   using ExpectationPointSetMetricType = itk::ExpectationBasedPointSetToPointSetMetricv4<PointSetType>;
   using EuclideanPointSetMetricType = itk::EuclideanDistancePointSetToPointSetMetricv4<PointSetType>;
-  ExpectationPointSetMetricType::Pointer expectationPointSetMetric = ExpectationPointSetMetricType::New();
-  EuclideanPointSetMetricType::Pointer   euclideanPointSetMetric = EuclideanPointSetMetricType::New();
+  auto expectationPointSetMetric = ExpectationPointSetMetricType::New();
+  auto euclideanPointSetMetric = EuclideanPointSetMetricType::New();
 
   expectationPointSetMetric->SetFixedPointSet(fixedPoints);
   expectationPointSetMetric->SetMovingPointSet(movingPoints);
@@ -427,7 +436,7 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
 
 
   // Expect return false because of point set metrics
-  if (multiVariateMetric->SupportsArbitraryVirtualDomainSamples() == true)
+  if (multiVariateMetric->SupportsArbitraryVirtualDomainSamples())
   {
     std::cerr << "Expected SupportsArbitraryVirtualDomainSamples() to return true, but got false. " << std::endl;
     return EXIT_FAILURE;
@@ -444,7 +453,7 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
   // Exercise basic operation with a scales estimator
   //
   using ScalesEstimatorMultiType = itk::RegistrationParameterScalesFromPhysicalShift<MultiMetricType>;
-  ScalesEstimatorMultiType::Pointer shiftScaleEstimator = ScalesEstimatorMultiType::New();
+  auto shiftScaleEstimator = ScalesEstimatorMultiType::New();
   shiftScaleEstimator->SetMetric(multiVariateMetric);
   // Have to assign virtual domain sampling points when using a point set with scales estimator
   shiftScaleEstimator->SetVirtualDomainPointSet(expectationPointSetMetric->GetVirtualTransformedPointSet());
@@ -453,62 +462,63 @@ itkObjectToObjectMultiMetricv4TestRun(bool useDisplacementTransform)
   shiftScaleEstimator->EstimateScales(scales);
   std::cout << "Estimated scales: " << scales << std::endl;
 
-  ScalesEstimatorMultiType::FloatType      stepScale;
   ScalesEstimatorMultiType::ParametersType step;
   step.SetSize(multiVariateMetric->GetNumberOfParameters());
   step.Fill(itk::NumericTraits<ScalesEstimatorMultiType::ParametersType::ValueType>::OneValue());
-  stepScale = shiftScaleEstimator->EstimateStepScale(step);
+  ScalesEstimatorMultiType::FloatType stepScale = shiftScaleEstimator->EstimateStepScale(step);
   std::cout << "Estimated stepScale: " << stepScale << std::endl;
 
   //
   // Test that we get the same scales/step estimation
   // with a single metric and the same metric twice in a multimetric
   //
-  ScalesEstimatorMultiType::ScalesType singleScales, multiSingleScales, multiDoubleScales;
-  ScalesEstimatorMultiType::FloatType  singleStep, multiSingleStep, multiDoubleStep;
   step.SetSize(m1->GetNumberOfParameters());
   step.Fill(itk::NumericTraits<ScalesEstimatorMultiType::ParametersType::ValueType>::OneValue());
 
   using ScalesEstimatorMeanSquaresType = itk::RegistrationParameterScalesFromPhysicalShift<MeanSquaresMetricType>;
-  ScalesEstimatorMeanSquaresType::Pointer singleShiftScaleEstimator = ScalesEstimatorMeanSquaresType::New();
+  auto singleShiftScaleEstimator = ScalesEstimatorMeanSquaresType::New();
   singleShiftScaleEstimator->SetMetric(m1);
   m1->Initialize();
+  ScalesEstimatorMultiType::ScalesType singleScales;
   singleShiftScaleEstimator->EstimateScales(singleScales);
   std::cout << "Single metric estimated scales: " << singleScales << std::endl;
-  singleStep = singleShiftScaleEstimator->EstimateStepScale(step);
+  const ScalesEstimatorMultiType::FloatType singleStep = singleShiftScaleEstimator->EstimateStepScale(step);
   std::cout << "Single metric estimated stepScale: " << singleStep << std::endl;
 
-  MultiMetricType::Pointer multiSingleMetric = MultiMetricType::New();
+  auto multiSingleMetric = MultiMetricType::New();
   multiSingleMetric->AddMetric(m1);
   multiSingleMetric->Initialize();
   shiftScaleEstimator->SetMetric(multiSingleMetric);
+  ScalesEstimatorMultiType::ScalesType multiSingleScales;
   shiftScaleEstimator->EstimateScales(multiSingleScales);
   std::cout << "multi-single estimated scales: " << multiSingleScales << std::endl;
-  multiSingleStep = shiftScaleEstimator->EstimateStepScale(step);
+  const ScalesEstimatorMultiType::FloatType multiSingleStep = shiftScaleEstimator->EstimateStepScale(step);
   std::cout << "multi-single estimated stepScale: " << multiSingleStep << std::endl;
 
-  MultiMetricType::Pointer multiDoubleMetric = MultiMetricType::New();
+  auto multiDoubleMetric = MultiMetricType::New();
   multiDoubleMetric->AddMetric(m1);
   multiDoubleMetric->AddMetric(m1);
   multiDoubleMetric->Initialize();
   shiftScaleEstimator->SetMetric(multiDoubleMetric);
+  ScalesEstimatorMultiType::ScalesType multiDoubleScales;
   shiftScaleEstimator->EstimateScales(multiDoubleScales);
   std::cout << "multi-double estimated scales: " << multiDoubleScales << std::endl;
-  multiDoubleStep = shiftScaleEstimator->EstimateStepScale(step);
+  const ScalesEstimatorMultiType::FloatType multiDoubleStep = shiftScaleEstimator->EstimateStepScale(step);
   std::cout << "multi-double estimated stepScale: " << multiDoubleStep << std::endl;
 
   // Check that results are the same for all three estimations
   bool passedEstimation = true;
   auto tolerance = static_cast<ScalesEstimatorMultiType::FloatType>(1e-6);
-  if (std::fabs(singleStep - multiSingleStep) > tolerance || std::fabs(singleStep - multiDoubleStep) > tolerance)
+  if (itk::Math::abs(singleStep - multiSingleStep) > tolerance ||
+      itk::Math::abs(singleStep - multiDoubleStep) > tolerance)
   {
     std::cerr << "Steps do not match as expected between estimation on same metric." << std::endl;
     passedEstimation = false;
   }
-  if (std::fabs(singleScales[0] - multiSingleScales[0]) > tolerance ||
-      std::fabs(singleScales[1] - multiSingleScales[1]) > tolerance ||
-      std::fabs(singleScales[0] - multiDoubleScales[0]) > tolerance ||
-      std::fabs(singleScales[1] - multiDoubleScales[1]) > tolerance)
+  if (itk::Math::abs(singleScales[0] - multiSingleScales[0]) > tolerance ||
+      itk::Math::abs(singleScales[1] - multiSingleScales[1]) > tolerance ||
+      itk::Math::abs(singleScales[0] - multiDoubleScales[0]) > tolerance ||
+      itk::Math::abs(singleScales[1] - multiDoubleScales[1]) > tolerance)
   {
     std::cerr << "Scales do not match as expected between estimation on same metric." << std::endl;
     passedEstimation = false;

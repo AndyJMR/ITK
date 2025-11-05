@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,8 @@
 namespace itk
 {
 
-/** \class VideoFileReader
+/**
+ * \class VideoFileReader
  * \brief Reader that creates a VideoStream
  *
  * This class is responsible for reading video information from files. It is a
@@ -41,7 +42,7 @@ template <typename TOutputVideoStream>
 class ITK_TEMPLATE_EXPORT VideoFileReader : public VideoSource<TOutputVideoStream>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(VideoFileReader);
+  ITK_DISALLOW_COPY_AND_MOVE(VideoFileReader);
 
   /** Standard class type aliases. */
   using Self = VideoFileReader;
@@ -71,19 +72,22 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(VideoFileReader, VideoSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(VideoFileReader);
 
 
   /** Specify the file to read. This is forwarded to the IO instance. */
+  /** @ITKStartGrouping */
   itkSetStringMacro(FileName);
   itkGetStringMacro(FileName);
-
+  /** @ITKEndGrouping */
   /** Get/Set IFrameSafe. If true, the last IFrame will be reported as the last
    * frame for the largest possible temporal region */
+  /** @ITKStartGrouping */
   itkSetMacro(IFrameSafe, bool);
   itkGetMacro(IFrameSafe, bool);
-
+  itkBooleanMacro(IFrameSafe);
+  /** @ITKEndGrouping */
   /** Set up the output information */
   void
   UpdateOutputInformation() override;
@@ -125,7 +129,7 @@ protected:
 
   /** Convert buffer for output */
   void
-  DoConvertBuffer(void * inputData, FrameOffsetType frameNumber);
+  DoConvertBuffer(const void * inputData, FrameOffsetType frameNumber);
 
   /** Set up the VideoIO using VideoIOFactory
    * Warning: this will overwrite any currently set VideoIO */
@@ -134,18 +138,18 @@ protected:
 
 private:
   /** The file to read */
-  std::string m_FileName;
+  std::string m_FileName{};
 
   /** VideoIOBase used to retrieve images. This may be changed if more
    * hierarchy is added to support general ImageSet sources. */
-  VideoIOBase::Pointer m_VideoIO;
+  VideoIOBase::Pointer m_VideoIO{};
 
   /** Flag to store whether or not the pixel type needs to be converted. */
-  bool m_PixelConversionNeeded;
+  bool m_PixelConversionNeeded{};
 
   /** Flag to indicate whether to report the last frame as the last IFrame. On
    * by default. */
-  bool m_IFrameSafe;
+  bool m_IFrameSafe{};
 };
 
 } // end namespace itk

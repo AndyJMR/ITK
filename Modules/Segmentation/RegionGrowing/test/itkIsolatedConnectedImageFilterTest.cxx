@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,108 +21,90 @@
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
 #include "itkSimpleFilterWatcher.h"
+#include "itkTestingMacros.h"
 
 int
-itkIsolatedConnectedImageFilterTest(int ac, char * av[])
+itkIsolatedConnectedImageFilterTest(int argc, char * argv[])
 {
-  if (ac < 8)
+  if (argc < 8)
   {
-    std::cerr << "Usage: " << av[0]
-              << " InputImage OutputImage FindUpper(true,false) seed1_x seed1_y seed2_x seed2_y [seed1_x2 seed1_y2 "
-                 "seed2_x2 seed2_y2]*\n";
-    return -1;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr
+      << "Usage: " << itkNameOfTestExecutableMacro(argv)
+      << " InputImage OutputImage FindUpper seed1_x seed1_y seed2_x seed2_y [seed1_x2 seed1_y2 seed2_x2 seed2_y2]"
+      << std::endl;
+    return EXIT_FAILURE;
   }
 
   using PixelType = unsigned char;
   using myImage = itk::Image<PixelType, 2>;
-  itk::ImageFileReader<myImage>::Pointer input = itk::ImageFileReader<myImage>::New();
-  input->SetFileName(av[1]);
+  const itk::ImageFileReader<myImage>::Pointer input = itk::ImageFileReader<myImage>::New();
+  input->SetFileName(argv[1]);
 
   // Create a filter
   using FilterType = itk::IsolatedConnectedImageFilter<myImage, myImage>;
 
-  FilterType::Pointer      filter = FilterType::New();
-  itk::SimpleFilterWatcher watcher(filter);
+  auto                           filter = FilterType::New();
+  const itk::SimpleFilterWatcher watcher(filter);
 
   filter->SetInput(input->GetOutput());
 
   FilterType::IndexType seed1;
 
 #if !defined(ITK_LEGACY_REMOVE)
-  seed1[0] = std::stoi(av[4]);
-  seed1[1] = std::stoi(av[5]);
+  seed1[0] = std::stoi(argv[4]);
+  seed1[1] = std::stoi(argv[5]);
   filter->SetSeed1(seed1); // deprecated method
 
-  seed1[0] = std::stoi(av[6]);
-  seed1[1] = std::stoi(av[7]);
+  seed1[0] = std::stoi(argv[6]);
+  seed1[1] = std::stoi(argv[7]);
   filter->SetSeed2(seed1); // deprecated method
 #endif
 
   // Clear the seeds and then add all of the seeds
   filter->ClearSeeds1();
   filter->ClearSeeds2();
-  for (int i = 4; i < ac; i += 4)
+  for (int i = 4; i < argc; i += 4)
   {
-    seed1[0] = std::stoi(av[i]);
-    seed1[1] = std::stoi(av[i + 1]);
+    seed1[0] = std::stoi(argv[i]);
+    seed1[1] = std::stoi(argv[i + 1]);
     filter->AddSeed1(seed1);
 
-    seed1[0] = std::stoi(av[i + 2]);
-    seed1[1] = std::stoi(av[i + 3]);
+    seed1[0] = std::stoi(argv[i + 2]);
+    seed1[1] = std::stoi(argv[i + 3]);
     filter->AddSeed2(seed1);
   }
 
   // The min and max values for a .png image
-  filter->SetLower(0);
+  constexpr FilterType::InputImagePixelType lower{ 0 };
+  filter->SetLower(lower);
+  ITK_TEST_SET_GET_VALUE(lower, filter->GetLower());
+
 #if !defined(ITK_LEGACY_REMOVE)
-  filter->SetUpperValueLimit(255); // deprecated method
+  constexpr FilterType::InputImagePixelType upperValueLimit{ 255 };
+  filter->SetUpperValueLimit(upperValueLimit);
+  ITK_TEST_SET_GET_VALUE(upperValueLimit, filter->GetUpperValueLimit());
 #endif
-  filter->SetUpper(255);
-  filter->SetReplaceValue(255);
+  constexpr FilterType::InputImagePixelType upper{ 255 };
+  filter->SetUpper(upper);
+  ITK_TEST_SET_GET_VALUE(upper, filter->GetUpper());
 
-  // Test SetMacro
-  filter->SetIsolatedValueTolerance(1);
+  constexpr FilterType::OutputImagePixelType replaceValue{ 255 };
+  filter->SetReplaceValue(replaceValue);
+  ITK_TEST_SET_GET_VALUE(replaceValue, filter->GetReplaceValue());
 
-  // Test SetMacro
-  std::string findUpper = av[3];
-  if (findUpper == "true")
-  {
-    filter->FindUpperThresholdOn();
-  }
-  else
-  {
-    filter->FindUpperThresholdOff();
-  }
+  constexpr FilterType::InputImagePixelType isolatedValueTolerance{ 1 };
+  filter->SetIsolatedValueTolerance(isolatedValueTolerance);
+  ITK_TEST_SET_GET_VALUE(isolatedValueTolerance, filter->GetIsolatedValueTolerance());
 
-  // Test GetMacros
-  PixelType lower = filter->GetLower();
-  std::cout << "filter->GetLower(): " << static_cast<itk::NumericTraits<PixelType>::PrintType>(lower) << std::endl;
-  PixelType isolatedValueTolerance = filter->GetIsolatedValueTolerance();
-  std::cout << "filter->GetIsolatedValueTolerance(): "
-            << static_cast<itk::NumericTraits<PixelType>::PrintType>(isolatedValueTolerance) << std::endl;
-#if !defined(ITK_LEGACY_REMOVE)
-  PixelType upperValueLimit = filter->GetUpperValueLimit();
-  std::cout << "filter->GetUpperValueLimit(): "
-            << static_cast<itk::NumericTraits<PixelType>::PrintType>(upperValueLimit) << std::endl;
-#endif
-  PixelType upper = filter->GetUpper();
-  std::cout << "filter->GetUpper(): " << static_cast<itk::NumericTraits<PixelType>::PrintType>(upper) << std::endl;
-  PixelType replaceValue = filter->GetReplaceValue();
-  std::cout << "filter->GetReplaceValue(): " << static_cast<itk::NumericTraits<PixelType>::PrintType>(replaceValue)
-            << std::endl;
-  bool findUpperThreshold = filter->GetFindUpperThreshold();
-  std::cout << "filter->GetFindUpperThreshold(): " << findUpperThreshold << std::endl;
+  auto findUpperThreshold = static_cast<bool>(std::stoi(argv[3]));
+  ITK_TEST_SET_GET_BOOLEAN(filter, FindUpperThreshold, findUpperThreshold);
 
-  try
-  {
-    input->Update();
-    filter->Update();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception detected: " << e.GetDescription();
-    return -1;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(input->Update());
+
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
+
 
   bool thresholdingFailed = filter->GetThresholdingFailed();
 
@@ -136,32 +118,18 @@ itkIsolatedConnectedImageFilterTest(int ac, char * av[])
   }
 
   // Generate test image
-  itk::ImageFileWriter<myImage>::Pointer writer;
-  writer = itk::ImageFileWriter<myImage>::New();
+  const itk::ImageFileWriter<myImage>::Pointer writer = itk::ImageFileWriter<myImage>::New();
   writer->SetInput(filter->GetOutput());
-  writer->SetFileName(av[2]);
-  writer->Update();
+  writer->SetFileName(argv[2]);
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
 
   // Now flip the mode to test whether it fails
-  if (findUpper == "true")
-  {
-    filter->FindUpperThresholdOff();
-  }
-  else
-  {
-    filter->FindUpperThresholdOn();
-  }
+  ITK_TEST_SET_GET_BOOLEAN(filter, FindUpperThreshold, !findUpperThreshold);
 
-  try
-  {
-    filter->Update();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception detected: " << e.GetDescription();
-    return -1;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
+
 
   thresholdingFailed = filter->GetThresholdingFailed();
 
@@ -175,5 +143,6 @@ itkIsolatedConnectedImageFilterTest(int ac, char * av[])
   }
 
 
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

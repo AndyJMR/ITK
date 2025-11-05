@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,10 +25,7 @@
 #include "itkFEMScatteredDataPointSetToImageFilter.h"
 #include "itkConceptChecking.h"
 
-
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 
 /** \class PhysicsBasedNonRigidRegistrationMethod
@@ -43,9 +40,7 @@ namespace fem
  * Based Non-Rigid Registration. It computes feature points from the
  * moving image, then computes displacements of the feature points in the
  * fixed image via block-matching, then computes deformation field of a
- * whole image using linear elastic model[ M. Bierling, Displacement
- * estimation by hierarchical block matching, Proc. SPIE Vis. Comm. and
- * Image Proc., vol. 1001, pp. 942-951, 1988. ].
+ * whole image using linear elastic model \cite bierling1988.
  *
  * The filter is templated over fixed image, moving image, mask, mesh and
  * deformation field image.
@@ -62,7 +57,7 @@ class ITK_TEMPLATE_EXPORT PhysicsBasedNonRigidRegistrationMethod
   : public ImageToImageFilter<TMovingImage, TDeformationField>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PhysicsBasedNonRigidRegistrationMethod);
+  ITK_DISALLOW_COPY_AND_MOVE(PhysicsBasedNonRigidRegistrationMethod);
 
   using Self = PhysicsBasedNonRigidRegistrationMethod;
   using Superclass = ImageToImageFilter<TMovingImage, TDeformationField>;
@@ -72,8 +67,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods) */
-  itkTypeMacro(PhysicsBasedNonRigidRegistrationMethod, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PhysicsBasedNonRigidRegistrationMethod);
 
   using MovingImageType = TMovingImage;
   using FixedImageType = TFixedImage;
@@ -142,8 +137,6 @@ public:
   /** get FEMFilter */
   itkGetConstObjectMacro(FEMFilter, FEMFilterType);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   /* Currently only the 3D implementation is available due to a narrow
      definition of the filter in the original proposal
      and lack of available resources. */
@@ -153,8 +146,6 @@ public:
   itkConceptMacro(MeshDimensionShouldBe3, (Concept::SameDimension<TMesh::PointType::PointDimension, 3u>));
   itkConceptMacro(DeformationFieldImageDimensionShouldBe3,
                   (Concept::SameDimension<TDeformationField::ImageDimension, 3u>));
-  // End concept checking
-#endif
 
 protected:
   PhysicsBasedNonRigidRegistrationMethod();
@@ -165,19 +156,18 @@ protected:
   GenerateData() override;
 
 private:
-  double        m_SelectFraction;
-  unsigned int  m_NonConnectivity;
-  ImageSizeType m_BlockRadius;
-  ImageSizeType m_SearchRadius;
-  unsigned int  m_ApproximationSteps;
-  unsigned int  m_OutlierRejectionSteps;
+  double        m_SelectFraction{ 0.1 };
+  unsigned int  m_NonConnectivity{ 0 };
+  ImageSizeType m_BlockRadius{};
+  ImageSizeType m_SearchRadius{};
+  unsigned int  m_ApproximationSteps{ 10 };
+  unsigned int  m_OutlierRejectionSteps{ 10 };
 
-  typename FeatureSelectionFilterType::Pointer m_FeatureSelectionFilter;
-  typename BlockMatchingFilterType::Pointer    m_BlockMatchingFilter;
-  typename FEMFilterType::Pointer              m_FEMFilter;
+  typename FeatureSelectionFilterType::Pointer m_FeatureSelectionFilter{};
+  typename BlockMatchingFilterType::Pointer    m_BlockMatchingFilter{};
+  typename FEMFilterType::Pointer              m_FEMFilter{};
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkPhysicsBasedNonRigidRegistrationMethod.hxx"

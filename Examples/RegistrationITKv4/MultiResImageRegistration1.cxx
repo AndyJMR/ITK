@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -40,7 +40,8 @@
 // This a great advantage over the previous versions of ITK, as
 // in ITKv3 we had to use a different filter
 // (\doxygen{MultiResolutionImageRegistrationMethod})
-// to run a multi-resolution process. Also, we had to use image pyramids filters
+// to run a multi-resolution process. Also, we had to use image pyramids
+// filters
 // (\doxygen{MultiResolutionPyramidImageFilter}) for creating the sequence of
 // downsampled images. Hence, you can see how ITKv4 framework is
 // more user-friendly in more complex situations.
@@ -81,8 +82,8 @@
 // \center
 // \includegraphics[width=\textwidth]{MultiResRegistrationConcept}
 // \itkcaption[Conceptual representation of Multi-Resolution
-// registration]{Conceptual representation of the multi-resolution registration
-// process.} \label{fig:MultiResRegistrationConcept} \end{figure}
+// registration]{Conceptual representation of the multi-resolution
+// registration process.} \label{fig:MultiResRegistrationConcept} \end{figure}
 //
 // Software Guide : EndLatex
 
@@ -100,8 +101,8 @@
 // where ImageRegistrationMethodv4 invokes a
 // \code{MultiResolutionIterationEvent()}. The registration components can
 // be changed by implementing a \doxygen{Command} which responds to the
-// event. A brief description of the interaction between events and commands was
-// previously presented in Section \ref{sec:MonitoringImageRegistration}.
+// event. A brief description of the interaction between events and commands
+// was previously presented in Section \ref{sec:MonitoringImageRegistration}.
 //
 // We will illustrate this mechanism by changing the parameters of the
 // optimizer between each resolution level by way of a simple interface
@@ -208,9 +209,10 @@ public:
       static_cast<OptimizerPointer>(registration->GetModifiableOptimizer());
     // Software Guide : EndCodeSnippet
 
-    unsigned int currentLevel = registration->GetCurrentLevel();
-    typename RegistrationType::ShrinkFactorsPerDimensionContainerType shrinkFactors =
-      registration->GetShrinkFactorsPerDimension(currentLevel);
+    const unsigned int currentLevel = registration->GetCurrentLevel();
+    const typename RegistrationType::ShrinkFactorsPerDimensionContainerType
+      shrinkFactors =
+        registration->GetShrinkFactorsPerDimension(currentLevel);
     typename RegistrationType::SmoothingSigmasArrayType smoothingSigmas =
       registration->GetSmoothingSigmasPerLevel();
 
@@ -224,15 +226,16 @@ public:
     // Software Guide : BeginLatex
     //
     // If this is the first resolution level we set the learning rate
-    // (representing the first step size) and the minimum step length (representing
-    // the convergence criterion) to large values.  At each subsequent resolution
-    // level, we will reduce the minimum step length by a factor of 5 in order to
-    // allow the optimizer to focus on progressively smaller regions. The learning
-    // rate is set up to the current step length. In this way, when the
-    // optimizer is reinitialized at the beginning of the registration process for
-    // the next level, the step length will simply start with the last value used
-    // for the previous level. This will guarantee the continuity of the path
-    // taken by the optimizer through the parameter space.
+    // (representing the first step size) and the minimum step length
+    // (representing the convergence criterion) to large values.  At each
+    // subsequent resolution level, we will reduce the minimum step length by
+    // a factor of 5 in order to allow the optimizer to focus on progressively
+    // smaller regions. The learning rate is set up to the current step
+    // length. In this way, when the optimizer is reinitialized at the
+    // beginning of the registration process for the next level, the step
+    // length will simply start with the last value used for the previous
+    // level. This will guarantee the continuity of the path taken by the
+    // optimizer through the parameter space.
     //
     // Software Guide : EndLatex
 
@@ -245,7 +248,8 @@ public:
     else
     {
       optimizer->SetLearningRate(optimizer->GetCurrentStepLength());
-      optimizer->SetMinimumStepLength(optimizer->GetMinimumStepLength() * 0.2);
+      optimizer->SetMinimumStepLength(optimizer->GetMinimumStepLength() *
+                                      0.2);
     }
     // Software Guide : EndCodeSnippet
   }
@@ -253,8 +257,9 @@ public:
   // Software Guide : BeginLatex
   //
   // Another version of the \code{Execute()} method accepting a \code{const}
-  // input object is also required since this method is defined as pure virtual
-  // in the base class.  This version simply returns without taking any action.
+  // input object is also required since this method is defined as pure
+  // virtual in the base class.  This version simply returns without taking
+  // any action.
   //
   // Software Guide : EndLatex
 
@@ -279,7 +284,7 @@ public:
   itkNewMacro(Self);
 
 protected:
-  CommandIterationUpdate(){};
+  CommandIterationUpdate() = default;
 
 public:
   using OptimizerType = itk::RegularStepGradientDescentOptimizerv4<double>;
@@ -308,10 +313,10 @@ public:
 private:
   unsigned int m_CumulativeIterationIndex{ 0 };
 };
-
-
+namespace
+{
 int
-main(int argc, const char * argv[])
+ExampleMain(int argc, const char * const argv[])
 {
   if (argc < 4)
   {
@@ -330,7 +335,7 @@ main(int argc, const char * argv[])
   const std::string fixedImageFile = argv[1];
   const std::string movingImageFile = argv[2];
   const std::string outImagefile = argv[3];
-  const PixelType   backgroundGrayLevel = (argc > 4) ? std::stoi(argv[4]) : 100;
+  const PixelType backgroundGrayLevel = (argc > 4) ? std::stoi(argv[4]) : 100;
   const std::string checkerBoardBefore = (argc > 5) ? argv[5] : "";
   const std::string checkerBoardAfter = (argc > 6) ? argv[6] : "";
   const int         numberOfBins = (argc > 7) ? std::stoi(argv[7]) : 0;
@@ -356,32 +361,27 @@ main(int argc, const char * argv[])
   using OptimizerType = itk::RegularStepGradientDescentOptimizerv4<double>;
 
   using MetricType =
-    itk::MattesMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType>;
-  using RegistrationType =
-    itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
+    itk::MattesMutualInformationImageToImageMetricv4<FixedImageType,
+                                                     MovingImageType>;
+  using RegistrationType = itk::
+    ImageRegistrationMethodv4<FixedImageType, MovingImageType, TransformType>;
 
   //  All the components are instantiated using their \code{New()} method
   //  and connected to the registration object as in previous example.
   //
-  TransformType::Pointer    transform = TransformType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  MetricType::Pointer       metric = MetricType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto transform = TransformType::New();
+  auto optimizer = OptimizerType::New();
+  auto metric = MetricType::New();
+  auto registration = RegistrationType::New();
 
   registration->SetOptimizer(optimizer);
   registration->SetMetric(metric);
 
-  using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
-  using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
+  const auto fixedImage = itk::ReadImage<FixedImageType>(fixedImageFile);
+  const auto movingImage = itk::ReadImage<MovingImageType>(movingImageFile);
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
-
-  fixedImageReader->SetFileName(fixedImageFile);
-  movingImageReader->SetFileName(movingImageFile);
-
-  registration->SetFixedImage(fixedImageReader->GetOutput());
-  registration->SetMovingImage(movingImageReader->GetOutput());
+  registration->SetFixedImage(fixedImage);
+  registration->SetMovingImage(movingImage);
 
 
   using ParametersType = OptimizerType::ParametersType;
@@ -399,15 +399,15 @@ main(int argc, const char * argv[])
 
   if (argc > 7)
   {
-    // optionally, override the values with numbers taken from the command line
-    // arguments.
+    // optionally, override the values with numbers taken from the command
+    // line arguments.
     metric->SetNumberOfHistogramBins(numberOfBins);
   }
 
   //  Software Guide : BeginLatex
   //
   //  To set the optimizer parameters, note that \emph{LearningRate}
-  //  and \emph{MinimumStepLength} are set in the obsever at the begining
+  //  and \emph{MinimumStepLength} are set in the observer at the beginning
   //  of each resolution level. The other optimizer parameters are set
   //  as follows.
   //
@@ -420,7 +420,7 @@ main(int argc, const char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -470,7 +470,7 @@ main(int argc, const char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using CommandType = RegistrationInterfaceCommand<RegistrationType>;
-  CommandType::Pointer command = CommandType::New();
+  auto command = CommandType::New();
 
   registration->AddObserver(itk::MultiResolutionIterationEvent(), command);
   // Software Guide : EndCodeSnippet
@@ -481,28 +481,21 @@ main(int argc, const char * argv[])
   //
   //  Software Guide : EndLatex
 
-  try
-  {
-    registration->Update();
-    std::cout << "Optimizer stop condition: "
-              << registration->GetOptimizer()->GetStopConditionDescription()
-              << std::endl;
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cout << "ExceptionObject caught !" << std::endl;
-    std::cout << err << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  registration->Update();
+  std::cout << "Optimizer stop condition: "
+            << registration->GetOptimizer()->GetStopConditionDescription()
+            << std::endl;
+
 
   ParametersType finalParameters = transform->GetParameters();
 
-  double TranslationAlongX = finalParameters[0];
-  double TranslationAlongY = finalParameters[1];
+  const double TranslationAlongX = finalParameters[0];
+  const double TranslationAlongY = finalParameters[1];
 
-  unsigned int numberOfIterations = optimizer->GetCurrentIteration();
+  const unsigned int numberOfIterations = optimizer->GetCurrentIteration();
 
-  double bestValue = optimizer->GetValue();
+  const double bestValue = optimizer->GetValue();
 
 
   // Print out results
@@ -556,15 +549,13 @@ main(int argc, const char * argv[])
   //
   //  Software Guide : EndLatex
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(transform);
-  resample->SetInput(movingImageReader->GetOutput());
-
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
-
+  resample->SetInput(movingImage);
 
   resample->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resample->SetOutputOrigin(fixedImage->GetOrigin());
@@ -577,39 +568,29 @@ main(int argc, const char * argv[])
 
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
-
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
-
-
-  writer->SetFileName(outImagefile);
-
-
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
+  auto caster = CastFilterType::New();
   caster->SetInput(resample->GetOutput());
-  writer->SetInput(caster->GetOutput());
-  writer->Update();
+
+  itk::WriteImage(caster->GetOutput(), outImagefile);
 
   //
   // Generate checkerboards before and after registration
   //
   using CheckerBoardFilterType = itk::CheckerBoardImageFilter<FixedImageType>;
 
-  CheckerBoardFilterType::Pointer checker = CheckerBoardFilterType::New();
+  auto checker = CheckerBoardFilterType::New();
 
   checker->SetInput1(fixedImage);
   checker->SetInput2(resample->GetOutput());
 
   caster->SetInput(checker->GetOutput());
-  writer->SetInput(caster->GetOutput());
 
   resample->SetDefaultPixelValue(0);
 
   // Before registration
-  TransformType::Pointer identityTransform = TransformType::New();
+  auto identityTransform = TransformType::New();
   identityTransform->SetIdentity();
   resample->SetTransform(identityTransform);
 
@@ -619,8 +600,7 @@ main(int argc, const char * argv[])
   }
   if (checkerBoardBefore != std::string(""))
   {
-    writer->SetFileName(checkerBoardBefore);
-    writer->Update();
+    itk::WriteImage(caster->GetOutput(), checkerBoardBefore);
   }
 
 
@@ -628,8 +608,7 @@ main(int argc, const char * argv[])
   resample->SetTransform(transform);
   if (checkerBoardAfter != std::string(""))
   {
-    writer->SetFileName(checkerBoardAfter);
-    writer->Update();
+    itk::WriteImage(caster->GetOutput(), checkerBoardAfter);
   }
 
   //  Software Guide : BeginLatex
@@ -639,9 +618,9 @@ main(int argc, const char * argv[])
   // \includegraphics[width=0.32\textwidth]{MultiResImageRegistration1Output}
   // \includegraphics[width=0.32\textwidth]{MultiResImageRegistration1CheckerboardBefore}
   // \includegraphics[width=0.32\textwidth]{MultiResImageRegistration1CheckerboardAfter}
-  // \itkcaption[Multi-Resolution registration input images]{Mapped moving image
-  // (left) and composition of fixed and moving images before (center) and
-  // after (right) registration.}
+  // \itkcaption[Multi-Resolution registration input images]{Mapped moving
+  // image (left) and composition of fixed and moving images before (center)
+  // and after (right) registration.}
   // \label{fig:MultiResImageRegistration1Output}
   // \end{figure}
   //
@@ -679,4 +658,26 @@ main(int argc, const char * argv[])
 
 
   return EXIT_SUCCESS;
+}
+} // namespace
+int
+main(int argc, char * argv[])
+{
+  try
+  {
+    return ExampleMain(argc, argv);
+  }
+  catch (const itk::ExceptionObject & exceptionObject)
+  {
+    std::cerr << "ITK exception caught:\n" << exceptionObject << '\n';
+  }
+  catch (const std::exception & stdException)
+  {
+    std::cerr << "std exception caught:\n" << stdException.what() << '\n';
+  }
+  catch (...)
+  {
+    std::cerr << "Unhandled exception!\n";
+  }
+  return EXIT_FAILURE;
 }

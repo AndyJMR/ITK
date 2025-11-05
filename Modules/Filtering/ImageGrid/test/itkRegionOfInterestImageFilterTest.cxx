@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@ int
 itkRegionOfInterestImageFilterTest(int, char *[])
 {
 
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
   using PixelType = itk::Index<Dimension>;
 
   using ImageType = itk::Image<PixelType, Dimension>;
@@ -40,23 +40,14 @@ itkRegionOfInterestImageFilterTest(int, char *[])
 
   using IteratorType = itk::ImageRegionIterator<ImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, RegionOfInterestImageFilter, ImageToImageFilter);
 
-  ImageType::Pointer image = ImageType::New();
+  auto image = ImageType::New();
 
-  IndexType start;
-  start.Fill(0);
-
-  SizeType size;
-  size[0] = 40;
-  size[1] = 40;
-  size[2] = 40;
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  constexpr SizeType size{ 40, 40, 40 };
+  RegionType         region{ size };
 
   image->SetRegions(region);
   image->Allocate();
@@ -83,21 +74,11 @@ itkRegionOfInterestImageFilterTest(int, char *[])
 
   filter->SetInput(image);
 
-  SizeType roiSize;
-  roiSize[0] = 20;
-  roiSize[1] = 20;
-  roiSize[2] = 20;
+  constexpr SizeType  roiSize{ 20, 20, 20 };
+  constexpr IndexType roiStart{ 9, 9, 9 };
+  RegionType          regionOfInterest{ roiStart, roiSize };
 
-  IndexType roiStart;
-  roiStart[0] = 9;
-  roiStart[1] = 9;
-  roiStart[2] = 9;
-
-  RegionType regionOfInterest;
-  regionOfInterest.SetIndex(roiStart);
-  regionOfInterest.SetSize(roiSize);
-
-  itk::SimpleFilterWatcher watcher(filter);
+  const itk::SimpleFilterWatcher watcher(filter);
 
   filter->SetRegionOfInterest(regionOfInterest);
   ITK_TEST_SET_GET_VALUE(regionOfInterest, filter->GetRegionOfInterest());

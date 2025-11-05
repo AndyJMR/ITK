@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkPointSetToImageFilter_hxx
 #define itkPointSetToImageFilter_hxx
 
-#include "itkPointSetToImageFilter.h"
 
 #include "itkBoundingBox.h"
 #include "itkImageRegionIteratorWithIndex.h"
@@ -30,14 +29,14 @@ namespace itk
 
 template <typename TInputPointSet, typename TOutputImage>
 PointSetToImageFilter<TInputPointSet, TOutputImage>::PointSetToImageFilter()
+  : m_InsideValue(NumericTraits<ValueType>::OneValue())
+  , m_OutsideValue(ValueType{})
 {
   this->SetNumberOfRequiredInputs(1);
   this->m_Size.Fill(0);
   this->m_Origin.Fill(0.0);
   this->m_Spacing.Fill(1.0);
   this->m_Direction.SetIdentity();
-  this->m_InsideValue = NumericTraits<ValueType>::OneValue();
-  this->m_OutsideValue = NumericTraits<ValueType>::ZeroValue();
 }
 
 template <typename TInputPointSet, typename TOutputImage>
@@ -59,16 +58,16 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::SetInput(unsigned int index
 
 /** Get the input point-set */
 template <typename TInputPointSet, typename TOutputImage>
-const typename PointSetToImageFilter<TInputPointSet, TOutputImage>::InputPointSetType *
-PointSetToImageFilter<TInputPointSet, TOutputImage>::GetInput()
+auto
+PointSetToImageFilter<TInputPointSet, TOutputImage>::GetInput() -> const InputPointSetType *
 {
   return itkDynamicCastInDebugMode<const TInputPointSet *>(this->GetPrimaryInput());
 }
 
 /** Get the input point-set */
 template <typename TInputPointSet, typename TOutputImage>
-const typename PointSetToImageFilter<TInputPointSet, TOutputImage>::InputPointSetType *
-PointSetToImageFilter<TInputPointSet, TOutputImage>::GetInput(unsigned int idx)
+auto
+PointSetToImageFilter<TInputPointSet, TOutputImage>::GetInput(unsigned int idx) -> const InputPointSetType *
 {
   return itkDynamicCastInDebugMode<const TInputPointSet *>(this->ProcessObject::GetInput(idx));
 }
@@ -108,30 +107,27 @@ template <typename TInputPointSet, typename TOutputImage>
 void
 PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
 {
-  unsigned int i;
-
-  itkDebugMacro(<< "PointSetToImageFilter::Update() called");
+  itkDebugMacro("PointSetToImageFilter::Update() called");
 
   // Get the input and output pointers
   const InputPointSetType * InputPointSet = this->GetInput();
-  OutputImagePointer        OutputImage = this->GetOutput();
+  const OutputImagePointer  OutputImage = this->GetOutput();
+
+  using BoundingBoxType = BoundingBox<typename InputPointSetType::PointIdentifier,
+                                      InputPointSetDimension,
+                                      typename InputPointSetType::CoordinateType,
+                                      typename InputPointSetType::PointsContainer>;
+  auto bb = BoundingBoxType::New();
+  bb->SetPoints(InputPointSet->GetPoints());
+  bb->ComputeBoundingBox();
 
   // Generate the image
   double   origin[InputPointSetDimension];
   SizeType size;
-
-  using BoundingBoxType = BoundingBox<typename InputPointSetType::PointIdentifier,
-                                      InputPointSetDimension,
-                                      typename InputPointSetType::CoordRepType,
-                                      typename InputPointSetType::PointsContainer>;
-  typename BoundingBoxType::Pointer bb = BoundingBoxType::New();
-  bb->SetPoints(InputPointSet->GetPoints());
-  bb->ComputeBoundingBox();
-
-  for (i = 0; i < InputPointSetDimension; i++)
+  for (unsigned int i = 0; i < InputPointSetDimension; ++i)
   {
     size[i] = static_cast<SizeValueType>(bb->GetBounds()[2 * i + 1] - bb->GetBounds()[2 * i]);
-    origin[i] = 0; // bb->GetBounds()[2*i];
+    origin[i] = bb->GetBounds()[2 * i];
   }
 
   typename OutputImageType::RegionType region;
@@ -142,9 +138,9 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
   // PointSet's bounding box will be used as default.
 
   bool specified = false;
-  for (i = 0; i < OutputImageDimension; i++)
+  for (unsigned int i = 0; i < OutputImageDimension; ++i)
   {
-    if (m_Size[i] != NumericTraits<SizeValueType>::ZeroValue())
+    if (m_Size[i] != SizeValueType{})
     {
       specified = true;
       break;
@@ -168,10 +164,9 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
   // the point-set is used as default.
 
   specified = false;
-  for (i = 0; i < OutputImageDimension; i++)
+  for (unsigned int i = 0; i < OutputImageDimension; ++i)
   {
-    if (Math::NotExactlyEquals(m_Spacing[i],
-                               NumericTraits<typename NumericTraits<SpacingType>::ValueType>::ZeroValue()))
+    if (Math::NotExactlyEquals(m_Spacing[i], typename NumericTraits<SpacingType>::ValueType{}))
     {
       specified = true;
       break;
@@ -184,9 +179,9 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
   }
 
   specified = false;
-  for (i = 0; i < OutputImageDimension; i++)
+  for (unsigned int i = 0; i < OutputImageDimension; ++i)
   {
-    if (Math::NotExactlyEquals(m_Origin[i], NumericTraits<typename NumericTraits<PointType>::ValueType>::ZeroValue()))
+    if (Math::NotExactlyEquals(m_Origin[i], typename NumericTraits<PointType>::ValueType{}))
     {
       specified = true;
       break;
@@ -195,7 +190,7 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
 
   if (specified)
   {
-    for (i = 0; i < OutputImageDimension; i++)
+    for (unsigned int i = 0; i < OutputImageDimension; ++i)
     {
       origin[i] = m_Origin[i]; // set origin
     }
@@ -207,8 +202,8 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
   OutputImage->FillBuffer(m_OutsideValue);
 
   using PointIterator = typename InputPointSetType::PointsContainer::ConstIterator;
-  PointIterator pointItr = InputPointSet->GetPoints()->Begin();
-  PointIterator pointEnd = InputPointSet->GetPoints()->End();
+  PointIterator       pointItr = InputPointSet->GetPoints()->Begin();
+  const PointIterator pointEnd = InputPointSet->GetPoints()->End();
 
   typename OutputImageType::IndexType index;
 
@@ -221,7 +216,7 @@ PointSetToImageFilter<TInputPointSet, TOutputImage>::GenerateData()
     ++pointItr;
   }
 
-  itkDebugMacro(<< "PointSetToImageFilter::Update() finished");
+  itkDebugMacro("PointSetToImageFilter::Update() finished");
 } // end update function
 
 template <typename TInputPointSet, typename TOutputImage>

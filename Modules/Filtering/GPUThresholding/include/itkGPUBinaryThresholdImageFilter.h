@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,11 +37,11 @@ public:
   {
     m_LowerThreshold = NumericTraits<TInput>::NonpositiveMin();
     m_UpperThreshold = NumericTraits<TInput>::max();
-    m_OutsideValue = NumericTraits<TOutput>::ZeroValue();
+    m_OutsideValue = TOutput{};
     m_InsideValue = NumericTraits<TOutput>::max();
   }
 
-  ~GPUBinaryThreshold() {}
+  ~GPUBinaryThreshold() override = default;
 
   void
   SetLowerThreshold(const TInput & thresh)
@@ -67,20 +67,20 @@ public:
   /** Setup GPU kernel arguments for this functor.
    * Returns current argument index to set additional arguments in the GPU kernel */
   int
-  SetGPUKernelArguments(GPUKernelManager::Pointer KernelManager, int KernelHandle)
+  SetGPUKernelArguments(GPUKernelManager::Pointer KernelManager, int KernelHandle) override
   {
-    KernelManager->SetKernelArg(KernelHandle, 0, sizeof(TInput), &(m_LowerThreshold));
-    KernelManager->SetKernelArg(KernelHandle, 1, sizeof(TInput), &(m_UpperThreshold));
-    KernelManager->SetKernelArg(KernelHandle, 2, sizeof(TOutput), &(m_InsideValue));
-    KernelManager->SetKernelArg(KernelHandle, 3, sizeof(TOutput), &(m_OutsideValue));
+    KernelManager->SetKernelArg(KernelHandle, 0, sizeof(TInput), &m_LowerThreshold);
+    KernelManager->SetKernelArg(KernelHandle, 1, sizeof(TInput), &m_UpperThreshold);
+    KernelManager->SetKernelArg(KernelHandle, 2, sizeof(TOutput), &m_InsideValue);
+    KernelManager->SetKernelArg(KernelHandle, 3, sizeof(TOutput), &m_OutsideValue);
     return 4;
   }
 
 private:
-  TInput  m_LowerThreshold;
-  TInput  m_UpperThreshold;
-  TOutput m_InsideValue;
-  TOutput m_OutsideValue;
+  TInput  m_LowerThreshold{};
+  TInput  m_UpperThreshold{};
+  TOutput m_InsideValue{};
+  TOutput m_OutsideValue{};
 };
 } // end of namespace Functor
 
@@ -103,7 +103,7 @@ class ITK_TEMPLATE_EXPORT GPUBinaryThresholdImageFilter
       BinaryThresholdImageFilter<TInputImage, TOutputImage>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GPUBinaryThresholdImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(GPUBinaryThresholdImageFilter);
 
   /** Standard class type aliases. */
   using Self = GPUBinaryThresholdImageFilter;
@@ -119,8 +119,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GPUBinaryThresholdImageFilter, GPUUnaryFunctorImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GPUBinaryThresholdImageFilter);
 
   /** Pixel types. */
   using InputPixelType = typename TInputImage::PixelType;
@@ -134,7 +134,7 @@ public:
 
 protected:
   GPUBinaryThresholdImageFilter();
-  ~GPUBinaryThresholdImageFilter() override {}
+  ~GPUBinaryThresholdImageFilter() override = default;
 
   /** This method is used to set the state of the filter before
    * multi-threading. */
@@ -155,7 +155,7 @@ protected:
 class GPUBinaryThresholdImageFilterFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GPUBinaryThresholdImageFilterFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(GPUBinaryThresholdImageFilterFactory);
 
   using Self = GPUBinaryThresholdImageFilterFactory;
   using Superclass = ObjectFactoryBase;
@@ -163,6 +163,7 @@ public:
   using ConstPointer = SmartPointer<const Self>;
 
   /** Class methods used to interface with the registered factories. */
+  /** @ITKStartGrouping */
   const char *
   GetITKSourceVersion() const override
   {
@@ -173,34 +174,36 @@ public:
   {
     return "A Factory for GPUBinaryThresholdImageFilter";
   }
+  /** @ITKEndGrouping */
 
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GPUBinaryThresholdImageFilterFactory, itk::ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GPUBinaryThresholdImageFilterFactory);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    GPUBinaryThresholdImageFilterFactory::Pointer factory = GPUBinaryThresholdImageFilterFactory::New();
+    auto factory = GPUBinaryThresholdImageFilterFactory::New();
 
     itk::ObjectFactoryBase::RegisterFactory(factory);
   }
 
 private:
-#define OverrideThresholdFilterTypeMacro(ipt, opt, dm)                                                                 \
-  {                                                                                                                    \
-    using InputImageType = itk::Image<ipt, dm>;                                                                        \
-    using OutputImageType = itk::Image<opt, dm>;                                                                       \
-    this->RegisterOverride(                                                                                            \
-      typeid(itk::BinaryThresholdImageFilter<InputImageType, OutputImageType>).name(),                                 \
-      typeid(itk::GPUBinaryThresholdImageFilter<InputImageType, OutputImageType>).name(),                              \
-      "GPU Binary Threshold Image Filter Override",                                                                    \
-      true,                                                                                                            \
-      itk::CreateObjectFunction<GPUBinaryThresholdImageFilter<InputImageType, OutputImageType>>::New());               \
-  }
+#define OverrideThresholdFilterTypeMacro(ipt, opt, dm)                                                   \
+  {                                                                                                      \
+    using InputImageType = itk::Image<ipt, dm>;                                                          \
+    using OutputImageType = itk::Image<opt, dm>;                                                         \
+    this->RegisterOverride(                                                                              \
+      typeid(itk::BinaryThresholdImageFilter<InputImageType, OutputImageType>).name(),                   \
+      typeid(itk::GPUBinaryThresholdImageFilter<InputImageType, OutputImageType>).name(),                \
+      "GPU Binary Threshold Image Filter Override",                                                      \
+      true,                                                                                              \
+      itk::CreateObjectFunction<GPUBinaryThresholdImageFilter<InputImageType, OutputImageType>>::New()); \
+  }                                                                                                      \
+  ITK_MACROEND_NOOP_STATEMENT
 
   GPUBinaryThresholdImageFilterFactory()
   {

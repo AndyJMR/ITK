@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,7 @@
 #ifndef itkJointHistogramMutualInformationGetValueAndDerivativeThreader_hxx
 #define itkJointHistogramMutualInformationGetValueAndDerivativeThreader_hxx
 
-#include "itkJointHistogramMutualInformationGetValueAndDerivativeThreader.h"
+#include "itkMakeUniqueForOverwrite.h"
 
 namespace itk
 {
@@ -34,16 +34,6 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
 
 
 template <typename TDomainPartitioner, typename TImageToImageMetric, typename TJointHistogramMetric>
-JointHistogramMutualInformationGetValueAndDerivativeThreader<
-  TDomainPartitioner,
-  TImageToImageMetric,
-  TJointHistogramMetric>::~JointHistogramMutualInformationGetValueAndDerivativeThreader()
-{
-  delete[] this->m_JointHistogramMIPerThreadVariables;
-}
-
-
-template <typename TDomainPartitioner, typename TImageToImageMetric, typename TJointHistogramMetric>
 void
 JointHistogramMutualInformationGetValueAndDerivativeThreader<TDomainPartitioner,
                                                              TImageToImageMetric,
@@ -55,14 +45,14 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<TDomainPartitioner,
   this->m_JointAssociate = dynamic_cast<TJointHistogramMetric *>(this->m_Associate);
   if (this->m_JointAssociate == nullptr)
   {
-    itkExceptionMacro("Dynamic casting of associate pointer failed.");
+    itkExceptionStringMacro("Dynamic casting of associate pointer failed.");
   }
 
-  const ThreadIdType numThreadsUsed = this->GetNumberOfWorkUnitsUsed();
-  delete[] this->m_JointHistogramMIPerThreadVariables;
-  this->m_JointHistogramMIPerThreadVariables = new AlignedJointHistogramMIPerThreadStruct[numThreadsUsed];
+  const ThreadIdType numWorkUnitsUsed = this->GetNumberOfWorkUnitsUsed();
+  this->m_JointHistogramMIPerThreadVariables =
+    make_unique_for_overwrite<AlignedJointHistogramMIPerThreadStruct[]>(numWorkUnitsUsed);
 
-  for (ThreadIdType i = 0; i < numThreadsUsed; ++i)
+  for (ThreadIdType i = 0; i < numWorkUnitsUsed; ++i)
   {
     if (this->m_JointHistogramMIPerThreadVariables[i].JointPDFInterpolator.IsNull())
     {
@@ -127,13 +117,12 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
   {
     return false;
   }
-  else if (movingImageValue > this->m_JointAssociate->m_MovingImageTrueMax)
+  if (movingImageValue > this->m_JointAssociate->m_MovingImageTrueMax)
   {
     return false;
   }
   /** the scalingfactor is the MI specific scaling of the image gradient and jacobian terms */
-  InternalComputationValueType scalingfactor =
-    NumericTraits<InternalComputationValueType>::ZeroValue(); // for scaling the jacobian terms
+  InternalComputationValueType scalingfactor{}; // for scaling the jacobian terms
 
   JointPDFPointType jointPDFpoint;
   this->m_JointAssociate->ComputeJointPDFPoint(fixedImageValue, movingImageValue, jointPDFpoint);
@@ -142,17 +131,17 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
   {
     return false;
   }
-  InternalComputationValueType jointPDFValue =
+  const InternalComputationValueType jointPDFValue =
     this->m_JointHistogramMIPerThreadVariables[threadId].JointPDFInterpolator->Evaluate(jointPDFpoint);
-  SizeValueType                       ind = 1;
-  InternalComputationValueType        dJPDF = this->ComputeJointPDFDerivative(jointPDFpoint, threadId, ind);
+  const SizeValueType                 ind = 1;
+  const InternalComputationValueType  dJPDF = this->ComputeJointPDFDerivative(jointPDFpoint, threadId, ind);
   typename MarginalPDFType::PointType mind;
   mind[0] = jointPDFpoint[ind];
-  InternalComputationValueType movingImagePDFValue =
+  const InternalComputationValueType movingImagePDFValue =
     this->m_JointHistogramMIPerThreadVariables[threadId].MovingImageMarginalPDFInterpolator->Evaluate(mind);
-  InternalComputationValueType dMmPDF = this->ComputeMovingImageMarginalPDFDerivative(mind, threadId);
+  const InternalComputationValueType dMmPDF = this->ComputeMovingImageMarginalPDFDerivative(mind, threadId);
 
-  const InternalComputationValueType eps = 1.e-16;
+  constexpr InternalComputationValueType eps{ 1.e-16 };
   if (jointPDFValue > eps && movingImagePDFValue > eps)
   {
     const InternalComputationValueType   pRatio = std::log(jointPDFValue) - std::log(movingImagePDFValue);
@@ -163,7 +152,7 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
   } // end if-block to check non-zero bin contribution
   else
   {
-    scalingfactor = NumericTraits<InternalComputationValueType>::ZeroValue();
+    scalingfactor = InternalComputationValueType{};
   }
 
   /* Use a pre-allocated jacobian object for efficiency */
@@ -176,10 +165,10 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
   this->m_JointAssociate->GetMovingTransform()->ComputeJacobianWithRespectToParametersCachedTemporaries(
     virtualPoint, jacobian, jacobianPositional);
 
-  for (NumberOfParametersType par = 0; par < this->GetCachedNumberOfLocalParameters(); par++)
+  for (NumberOfParametersType par = 0; par < this->GetCachedNumberOfLocalParameters(); ++par)
   {
-    InternalComputationValueType sum = NumericTraits<InternalComputationValueType>::ZeroValue();
-    for (SizeValueType dim = 0; dim < TImageToImageMetric::MovingImageDimension; dim++)
+    InternalComputationValueType sum{};
+    for (SizeValueType dim = 0; dim < TImageToImageMetric::MovingImageDimension; ++dim)
     {
       sum += scalingfactor * jacobian(dim, par) * movingImageGradient[dim];
     }
@@ -222,17 +211,15 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
     rightpoint[0] = 1.0;
   }
   InternalComputationValueType delta = rightpoint[0] - leftpoint[0];
-  if (delta > NumericTraits<InternalComputationValueType>::ZeroValue())
+  if (delta > InternalComputationValueType{})
   {
     InternalComputationValueType deriv =
       this->m_ThreaderFixedImageMarginalPDFInterpolator[threadId]->Evaluate(rightpoint) -
       this->m_ThreaderFixedImageMarginalPDFInterpolator[threadId]->Evaluate(leftpoint);
     return deriv / delta;
   }
-  else
-  {
-    return NumericTraits<InternalComputationValueType>::ZeroValue();
-  }
+
+  return InternalComputationValueType{};
 }
 
 template <typename TDomainPartitioner, typename TImageToImageMetric, typename TJointHistogramMetric>
@@ -246,9 +233,9 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
   TJointHistogramMetric>::ComputeMovingImageMarginalPDFDerivative(const MarginalPDFPointType & margPDFpoint,
                                                                   const ThreadIdType           threadId) const
 {
-  InternalComputationValueType offset = 0.5 * this->m_JointAssociate->m_JointPDFSpacing[0];
-  InternalComputationValueType eps = this->m_JointAssociate->m_JointPDFSpacing[0];
-  MarginalPDFPointType         leftpoint = margPDFpoint;
+  const InternalComputationValueType offset = 0.5 * this->m_JointAssociate->m_JointPDFSpacing[0];
+  const InternalComputationValueType eps = this->m_JointAssociate->m_JointPDFSpacing[0];
+  MarginalPDFPointType               leftpoint = margPDFpoint;
   leftpoint[0] -= offset;
   MarginalPDFPointType rightpoint = margPDFpoint;
   rightpoint[0] += offset;
@@ -268,18 +255,16 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
   {
     rightpoint[0] = 1.0;
   }
-  InternalComputationValueType delta = rightpoint[0] - leftpoint[0];
-  if (delta > NumericTraits<InternalComputationValueType>::ZeroValue())
+  const InternalComputationValueType delta = rightpoint[0] - leftpoint[0];
+  if (delta > InternalComputationValueType{})
   {
-    InternalComputationValueType deriv =
+    const InternalComputationValueType deriv =
       this->m_JointHistogramMIPerThreadVariables[threadId].MovingImageMarginalPDFInterpolator->Evaluate(rightpoint) -
       this->m_JointHistogramMIPerThreadVariables[threadId].MovingImageMarginalPDFInterpolator->Evaluate(leftpoint);
     return deriv / delta;
   }
-  else
-  {
-    return NumericTraits<InternalComputationValueType>::ZeroValue();
-  }
+
+  return InternalComputationValueType{};
 }
 
 template <typename TDomainPartitioner, typename TImageToImageMetric, typename TJointHistogramMetric>
@@ -294,9 +279,9 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
                                                     const ThreadIdType        threadId,
                                                     const SizeValueType       ind) const
 {
-  InternalComputationValueType offset = 0.5 * this->m_JointAssociate->m_JointPDFSpacing[ind];
-  InternalComputationValueType eps = this->m_JointAssociate->m_JointPDFSpacing[ind];
-  JointPDFPointType            leftpoint = jointPDFpoint;
+  const InternalComputationValueType offset = 0.5 * this->m_JointAssociate->m_JointPDFSpacing[ind];
+  const InternalComputationValueType eps = this->m_JointAssociate->m_JointPDFSpacing[ind];
+  JointPDFPointType                  leftpoint = jointPDFpoint;
   leftpoint[ind] -= offset;
   JointPDFPointType rightpoint = jointPDFpoint;
   rightpoint[ind] += offset;
@@ -321,9 +306,9 @@ JointHistogramMutualInformationGetValueAndDerivativeThreader<
     rightpoint[ind] = 1.0;
   }
 
-  InternalComputationValueType delta = rightpoint[ind] - leftpoint[ind];
-  InternalComputationValueType deriv = NumericTraits<InternalComputationValueType>::ZeroValue();
-  if (delta > NumericTraits<InternalComputationValueType>::ZeroValue())
+  const InternalComputationValueType delta = rightpoint[ind] - leftpoint[ind];
+  InternalComputationValueType       deriv{};
+  if (delta > InternalComputationValueType{})
   {
     deriv = this->m_JointHistogramMIPerThreadVariables[threadId].JointPDFInterpolator->Evaluate(rightpoint) -
             this->m_JointHistogramMIPerThreadVariables[threadId].JointPDFInterpolator->Evaluate(leftpoint);

@@ -85,6 +85,11 @@ class argument_t(object):
     def __lt__(self, other):
         if not isinstance(other, self.__class__):
             return self.__class__.__name__ < other.__class__.__name__
+        if other.default_value is None:
+            return False
+        if self.default_value is None:
+            return self.name < other.name \
+                and self.decl_type < other.decl_type
         return self.name < other.name \
             and self.default_value < other.default_value \
             and self.decl_type < other.decl_type
@@ -160,6 +165,7 @@ class calldef_t(declaration.declaration_t):
         self._calling_convention = None
         self._has_inline = None
         self._mangled = mangled
+        self._overrides = None
 
     def _get__cmp__call_items(self):
         """
@@ -236,6 +242,16 @@ class calldef_t(declaration.declaration_t):
         """list of all optional arguments, the arguments that have default
         value"""
         return self.arguments[len(self.required_args):]
+
+    @property
+    def overrides(self):
+        """If a function is marked as an overrides, contains
+        the declaration which this function overrides."""
+        return self._overrides
+
+    @overrides.setter
+    def overrides(self, overrides):
+        self._overrides = overrides
 
     @property
     def does_throw(self):

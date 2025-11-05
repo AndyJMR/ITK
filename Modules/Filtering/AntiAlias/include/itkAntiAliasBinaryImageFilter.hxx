@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkAntiAliasBinaryImageFilter_hxx
 #define itkAntiAliasBinaryImageFilter_hxx
 
-#include "itkAntiAliasBinaryImageFilter.h"
 #include "itkMinimumMaximumImageCalculator.h"
 #include "itkMath.h"
 
@@ -28,10 +27,10 @@ namespace itk
 template <typename TInputImage, typename TOutputImage>
 AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::AntiAliasBinaryImageFilter()
   : m_UpperBinaryValue(NumericTraits<BinaryValueType>::OneValue())
-  , m_LowerBinaryValue(NumericTraits<BinaryValueType>::ZeroValue())
+  , m_LowerBinaryValue(BinaryValueType{})
+  , m_CurvatureFunction(CurvatureFunctionType::New())
   , m_InputImage(nullptr)
 {
-  m_CurvatureFunction = CurvatureFunctionType::New();
   this->SetDifferenceFunction(m_CurvatureFunction);
 
   if (TInputImage::ImageDimension == 2)
@@ -56,11 +55,11 @@ AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::AntiAliasBinaryImageFilte
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::ValueType
+auto
 AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::CalculateUpdateValue(const IndexType &    idx,
                                                                             const TimeStepType & dt,
                                                                             const ValueType &    value,
-                                                                            const ValueType &    change)
+                                                                            const ValueType &    change) -> ValueType
 {
   // This method introduces the constraint on the flow of the surface.
 
@@ -71,10 +70,8 @@ AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::CalculateUpdateValue(cons
   {
     return (std::max(new_value, this->GetValueZero()));
   }
-  else
-  {
-    return (std::min(new_value, this->GetValueZero()));
-  }
+
+  return (std::min(new_value, this->GetValueZero()));
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -94,8 +91,7 @@ AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::GenerateData()
   // Find the minimum and maximum of the input image and use these values to
   // set m_UpperBinaryValue, m_LowerBinaryValue, and m_IsoSurfaceValue in the
   // parent class.
-  typename itk::MinimumMaximumImageCalculator<InputImageType>::Pointer minmax =
-    itk::MinimumMaximumImageCalculator<InputImageType>::New();
+  auto minmax = itk::MinimumMaximumImageCalculator<InputImageType>::New();
   minmax->SetImage(m_InputImage);
   minmax->ComputeMinimum();
   minmax->ComputeMaximum();
@@ -125,8 +121,12 @@ AntiAliasBinaryImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostream & 
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "m_UpperBinaryValue = " << m_UpperBinaryValue << std::endl;
-  os << indent << "m_LowerBinaryValue = " << m_LowerBinaryValue << std::endl;
+  os << indent
+     << "UpperBinaryValue: " << static_cast<typename NumericTraits<BinaryValueType>::PrintType>(m_UpperBinaryValue)
+     << std::endl;
+  os << indent
+     << "LowerBinaryValue: " << static_cast<typename NumericTraits<BinaryValueType>::PrintType>(m_LowerBinaryValue)
+     << std::endl;
 
   itkPrintSelfObjectMacro(InputImage);
 }

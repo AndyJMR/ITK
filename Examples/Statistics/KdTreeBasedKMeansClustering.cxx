@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -144,7 +144,7 @@ main()
   // Software Guide : BeginCodeSnippet
   using MeasurementVectorType = itk::Vector<double, 1>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
   sample->SetMeasurementVectorSize(1);
   // Software Guide : EndCodeSnippet
 
@@ -168,8 +168,8 @@ main()
   // \begin{figure}
   //   \center
   //   \includegraphics[width=0.8\textwidth]{TwoNormalDensityFunctionPlot}
-  //   \itkcaption[Two normal distributions plot]{Two normal distributions' probability
-  //   density plot
+  //   \itkcaption[Two normal distributions plot]{Two normal distributions'
+  //   probability density plot
   // (The means are 100 and 200, and the standard deviation is 30 )}
   //  \protect\label{fig:TwoNormalDensityFunctionPlot}
   // \end{figure}
@@ -178,7 +178,7 @@ main()
 
   // Software Guide : BeginCodeSnippet
   using NormalGeneratorType = itk::Statistics::NormalVariateGenerator;
-  NormalGeneratorType::Pointer normalGenerator = NormalGeneratorType::New();
+  auto normalGenerator = NormalGeneratorType::New();
 
   normalGenerator->Initialize(101);
 
@@ -212,7 +212,7 @@ main()
   // Software Guide : BeginCodeSnippet
   using TreeGeneratorType =
     itk::Statistics::WeightedCentroidKdTreeGenerator<SampleType>;
-  TreeGeneratorType::Pointer treeGenerator = TreeGeneratorType::New();
+  auto treeGenerator = TreeGeneratorType::New();
 
   treeGenerator->SetSample(sample);
   treeGenerator->SetBucketSize(16);
@@ -250,7 +250,7 @@ main()
   // Software Guide : BeginCodeSnippet
   using TreeType = TreeGeneratorType::KdTreeType;
   using EstimatorType = itk::Statistics::KdTreeBasedKmeansEstimator<TreeType>;
-  EstimatorType::Pointer estimator = EstimatorType::New();
+  auto estimator = EstimatorType::New();
 
   EstimatorType::ParametersType initialMeans(2);
   initialMeans[0] = 0.0;
@@ -303,28 +303,29 @@ main()
 
   // Software Guide : BeginCodeSnippet
   using MembershipFunctionType =
-    itk::Statistics::DistanceToCentroidMembershipFunction<MeasurementVectorType>;
+    itk::Statistics::DistanceToCentroidMembershipFunction<
+      MeasurementVectorType>;
   using DecisionRuleType = itk::Statistics::MinimumDecisionRule;
-  DecisionRuleType::Pointer decisionRule = DecisionRuleType::New();
+  auto decisionRule = DecisionRuleType::New();
 
   using ClassifierType = itk::Statistics::SampleClassifierFilter<SampleType>;
-  ClassifierType::Pointer classifier = ClassifierType::New();
+  auto classifier = ClassifierType::New();
 
   classifier->SetDecisionRule(decisionRule);
   classifier->SetInput(sample);
   classifier->SetNumberOfClasses(2);
 
-  using ClassLabelVectorObjectType = ClassifierType::ClassLabelVectorObjectType;
+  using ClassLabelVectorObjectType =
+    ClassifierType::ClassLabelVectorObjectType;
   using ClassLabelVectorType = ClassifierType::ClassLabelVectorType;
   using ClassLabelType = ClassifierType::ClassLabelType;
 
-  ClassLabelVectorObjectType::Pointer classLabelsObject =
-    ClassLabelVectorObjectType::New();
+  auto classLabelsObject = ClassLabelVectorObjectType::New();
   ClassLabelVectorType & classLabelsVector = classLabelsObject->Get();
 
-  ClassLabelType class1 = 200;
+  constexpr ClassLabelType class1 = 200;
   classLabelsVector.push_back(class1);
-  ClassLabelType class2 = 100;
+  constexpr ClassLabelType class2 = 100;
   classLabelsVector.push_back(class2);
 
   classifier->SetClassLabels(classLabelsObject);
@@ -338,10 +339,10 @@ main()
   //
   // In this example, the two clusters are modeled by two Euclidean distance
   // functions. The distance function (model) has only one parameter, its mean
-  // (centroid) set by the \code{SetCentroid()} method. To plug-in two distance
-  // functions, we create a MembershipFunctionVectorObject that contains a
-  // MembershipFunctionVector with two components and add it using the
-  // \code{SetMembershipFunctions} method. Then invocation of the
+  // (centroid) set by the \code{SetCentroid()} method. To plug-in two
+  // distance functions, we create a MembershipFunctionVectorObject that
+  // contains a MembershipFunctionVector with two components and add it using
+  // the \code{SetMembershipFunctions} method. Then invocation of the
   // \code{Update()} method will perform the classification.
   //
   // Software Guide : EndLatex
@@ -350,24 +351,26 @@ main()
 
   using MembershipFunctionVectorObjectType =
     ClassifierType::MembershipFunctionVectorObjectType;
-  using MembershipFunctionVectorType = ClassifierType::MembershipFunctionVectorType;
+  using MembershipFunctionVectorType =
+    ClassifierType::MembershipFunctionVectorType;
 
-  MembershipFunctionVectorObjectType::Pointer membershipFunctionVectorObject =
+  auto membershipFunctionVectorObject =
     MembershipFunctionVectorObjectType::New();
   MembershipFunctionVectorType & membershipFunctionVector =
     membershipFunctionVectorObject->Get();
 
   int index = 0;
-  for (unsigned int i = 0; i < 2; i++)
+  for (unsigned int i = 0; i < 2; ++i)
   {
-    MembershipFunctionType::Pointer membershipFunction = MembershipFunctionType::New();
-    MembershipFunctionType::CentroidType centroid(sample->GetMeasurementVectorSize());
-    for (unsigned int j = 0; j < sample->GetMeasurementVectorSize(); j++)
+    auto membershipFunction = MembershipFunctionType::New();
+    MembershipFunctionType::CentroidType centroid(
+      sample->GetMeasurementVectorSize());
+    for (unsigned int j = 0; j < sample->GetMeasurementVectorSize(); ++j)
     {
       centroid[j] = estimatedMeans[index++];
     }
     membershipFunction->SetCentroid(centroid);
-    membershipFunctionVector.push_back(membershipFunction);
+    membershipFunctionVector.emplace_back(membershipFunction);
   }
   classifier->SetMembershipFunctions(membershipFunctionVectorObject);
 
@@ -384,7 +387,8 @@ main()
   // Software Guide : BeginCodeSnippet
   const ClassifierType::MembershipSampleType * membershipSample =
     classifier->GetOutput();
-  ClassifierType::MembershipSampleType::ConstIterator iter = membershipSample->Begin();
+  ClassifierType::MembershipSampleType::ConstIterator iter =
+    membershipSample->Begin();
 
   while (iter != membershipSample->End())
   {

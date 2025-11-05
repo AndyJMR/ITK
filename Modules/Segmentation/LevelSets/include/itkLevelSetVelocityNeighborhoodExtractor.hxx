@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkLevelSetVelocityNeighborhoodExtractor_hxx
 #define itkLevelSetVelocityNeighborhoodExtractor_hxx
 
-#include "itkLevelSetVelocityNeighborhoodExtractor.h"
 #include "itkMath.h"
 
 namespace itk
@@ -28,9 +27,9 @@ namespace itk
  */
 template <typename TLevelSet, typename TAuxValue, unsigned int VAuxDimension>
 LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::LevelSetVelocityNeighborhoodExtractor()
+  : m_AuxInsideValues(nullptr)
+  , m_AuxOutsideValues(nullptr)
 {
-  m_AuxInsideValues = nullptr;
-  m_AuxOutsideValues = nullptr;
   for (unsigned int i = 0; i < VAuxDimension; ++i)
   {
     m_AuxImage[i] = nullptr;
@@ -47,12 +46,12 @@ LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::Prin
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "Input aux image: [";
-  unsigned int j;
-  for (j = 0; j + 1 < VAuxDimension; j++)
+  unsigned int j = 0;
+  for (; j + 1 < VAuxDimension; ++j)
   {
     os << m_AuxImage[j].GetPointer() << ", ";
   }
-  os << m_AuxImage[j].GetPointer() << "]" << std::endl;
+  os << m_AuxImage[j].GetPointer() << ']' << std::endl;
   os << indent << "AuxInsideValues: " << m_AuxInsideValues.GetPointer() << std::endl;
   os << indent << "AuxOutsideValues: " << m_AuxOutsideValues.GetPointer() << std::endl;
 }
@@ -78,7 +77,7 @@ template <typename TLevelSet, typename TAuxValue, unsigned int VAuxDimension>
 double
 LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::CalculateDistance(Index & index)
 {
-  double distance = this->Superclass::CalculateDistance(index);
+  const double distance = this->Superclass::CalculateDistance(index);
 
   if (distance >= this->GetLargeValue())
   {
@@ -89,16 +88,16 @@ LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::Calc
   AuxValueType       auxPixel;
   AuxValueVectorType auxVector;
 
-  for (unsigned int k = 0; k < VAuxDimension; k++)
+  for (unsigned int k = 0; k < VAuxDimension; ++k)
   {
     auxPixel = m_AuxImage[k]->GetPixel(index);
-    centerValue[k] = (double)auxPixel;
+    centerValue[k] = static_cast<double>(auxPixel);
   }
 
   // if distance is zero, insert point in inside container
   if (this->GetLastPointIsInside())
   {
-    for (unsigned int k = 0; k < VAuxDimension; k++)
+    for (unsigned int k = 0; k < VAuxDimension; ++k)
     {
       auxVector[k] = centerValue[k];
     }
@@ -112,12 +111,12 @@ LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::Calc
   double                        numer[VAuxDimension];
   typename Superclass::NodeType neighNode;
 
-  for (unsigned int k = 0; k < VAuxDimension; k++)
+  for (unsigned int k = 0; k < VAuxDimension; ++k)
   {
     numer[k] = 0.0;
   }
 
-  // The extend velcoity value is a weighted value of
+  // The extend velocity value is a weighted value of
   // the speed values at point used in the computation
   // of the distance by the superclass.
   //
@@ -125,7 +124,7 @@ LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::Calc
   // of distance along the grid line to the zero set
   // crossing.
 
-  for (unsigned int j = 0; j < SetDimension; j++)
+  for (unsigned int j = 0; j < SetDimension; ++j)
   {
     neighNode = this->GetNodeUsedInCalculation(j);
     if (neighNode.GetValue() >= this->GetLargeValue())
@@ -133,15 +132,15 @@ LevelSetVelocityNeighborhoodExtractor<TLevelSet, TAuxValue, VAuxDimension>::Calc
       break;
     }
 
-    denom += 1.0 / itk::Math::sqr((double)neighNode.GetValue());
-    for (unsigned int k = 0; k < VAuxDimension; k++)
+    denom += 1.0 / itk::Math::sqr(static_cast<double>(neighNode.GetValue()));
+    for (unsigned int k = 0; k < VAuxDimension; ++k)
     {
       auxPixel = m_AuxImage[k]->GetPixel(neighNode.GetIndex());
-      numer[k] += (double)(auxPixel) / itk::Math::sqr((double)neighNode.GetValue());
+      numer[k] += static_cast<double>(auxPixel) / itk::Math::sqr(static_cast<double>(neighNode.GetValue()));
     }
   }
 
-  for (unsigned int k = 0; k < VAuxDimension; k++)
+  for (unsigned int k = 0; k < VAuxDimension; ++k)
   {
     numer[k] /= denom;
     auxVector[k] = numer[k];

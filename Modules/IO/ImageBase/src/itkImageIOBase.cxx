@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,11 +25,7 @@
 
 namespace itk
 {
-ImageIOBase::ImageIOBase()
-
-{
-  Reset(false);
-}
+ImageIOBase::ImageIOBase() { Reset(false); }
 
 void
 ImageIOBase::Reset(const bool)
@@ -37,7 +33,7 @@ ImageIOBase::Reset(const bool)
   m_Initialized = false;
   m_FileName = "";
   m_NumberOfComponents = 1;
-  for (unsigned int i = 0; i < m_NumberOfDimensions; i++)
+  for (unsigned int i = 0; i < m_NumberOfDimensions; ++i)
   {
     m_Dimensions[i] = 0;
     m_Strides[i] = 0;
@@ -68,13 +64,25 @@ ImageIOBase::GetSupportedReadExtensions() const
 void
 ImageIOBase::AddSupportedReadExtension(const char * extension)
 {
-  this->m_SupportedReadExtensions.push_back(extension);
+  this->m_SupportedReadExtensions.emplace_back(extension);
 }
 
 void
 ImageIOBase::AddSupportedWriteExtension(const char * extension)
 {
-  this->m_SupportedWriteExtensions.push_back(extension);
+  this->m_SupportedWriteExtensions.emplace_back(extension);
+}
+
+void
+ImageIOBase::SetSupportedReadExtensions(const ArrayOfExtensionsType & extensions)
+{
+  this->m_SupportedReadExtensions = extensions;
+}
+
+void
+ImageIOBase::SetSupportedWriteExtensions(const ArrayOfExtensionsType & extensions)
+{
+  this->m_SupportedWriteExtensions = extensions;
 }
 
 void
@@ -83,7 +91,7 @@ ImageIOBase::Resize(const unsigned int numDimensions, const unsigned int * dimen
   m_NumberOfDimensions = numDimensions;
   if (dimensions != nullptr)
   {
-    for (unsigned int i = 0; i < m_NumberOfDimensions; i++)
+    for (unsigned int i = 0; i < m_NumberOfDimensions; ++i)
     {
       m_Dimensions[i] = dimensions[i];
     }
@@ -96,7 +104,6 @@ ImageIOBase::SetDimensions(unsigned int i, SizeValueType dim)
 {
   if (i >= m_Dimensions.size())
   {
-    itkWarningMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Dimensions.size());
     itkExceptionMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Dimensions.size());
   }
   this->Modified();
@@ -108,7 +115,6 @@ ImageIOBase::SetOrigin(unsigned int i, double origin)
 {
   if (i >= m_Origin.size())
   {
-    itkWarningMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Origin.size());
     itkExceptionMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Origin.size());
   }
   this->Modified();
@@ -120,7 +126,6 @@ ImageIOBase::SetSpacing(unsigned int i, double spacing)
 {
   if (i >= m_Spacing.size())
   {
-    itkWarningMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Spacing.size());
     itkExceptionMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Spacing.size());
   }
   this->Modified();
@@ -132,7 +137,6 @@ ImageIOBase::SetDirection(unsigned int i, const std::vector<double> & direction)
 {
   if (i >= m_Direction.size())
   {
-    itkWarningMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Direction.size());
     itkExceptionMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Direction.size());
   }
   this->Modified();
@@ -144,61 +148,64 @@ ImageIOBase::SetDirection(unsigned int i, const vnl_vector<double> & direction)
 {
   if (i >= m_Direction.size())
   {
-    itkWarningMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Direction.size());
     itkExceptionMacro("Index: " << i << " is out of bounds, expected maximum is " << m_Direction.size());
   }
   this->Modified();
   std::vector<double> v;
   v.resize(m_Direction.size());
   // Note: direction.size() <= v.size().
-  for (unsigned int j = 0; j < direction.size(); j++)
+  for (unsigned int j = 0; j < direction.size(); ++j)
   {
     v[j] = direction[j];
   }
   m_Direction[i] = v;
 }
 
+
+#ifndef ITK_LEGACY_REMOVE
 const std::type_info &
 ImageIOBase::GetComponentTypeInfo() const
 {
   switch (m_ComponentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
       return typeid(unsigned char);
-    case CHAR:
+    case IOComponentEnum::SCHAR:
       return typeid(char);
-    case USHORT:
+    case IOComponentEnum::USHORT:
       return typeid(unsigned short);
-    case SHORT:
+    case IOComponentEnum::SHORT:
       return typeid(short);
-    case UINT:
+    case IOComponentEnum::UINT:
       return typeid(unsigned int);
-    case INT:
+    case IOComponentEnum::INT:
       return typeid(int);
-    case ULONG:
+    case IOComponentEnum::ULONG:
       return typeid(unsigned long);
-    case LONG:
+    case IOComponentEnum::LONG:
       return typeid(long);
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
       return typeid(unsigned long long);
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
       return typeid(long long);
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
       return typeid(float);
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
       return typeid(double);
-    case UNKNOWNCOMPONENTTYPE:
+    case IOComponentEnum::UNKNOWNCOMPONENTTYPE:
     default:
       itkExceptionMacro("Unknown component type: " << m_ComponentType);
   }
 }
+#endif
+
 
 void
 ImageIOBase::ComputeStrides()
 {
   m_Strides[0] = this->GetComponentSize();
   m_Strides[1] = m_NumberOfComponents * m_Strides[0];
-  for (unsigned int i = 2; i <= (m_NumberOfDimensions + 1); i++)
+  for (unsigned int i = 2; i <= (m_NumberOfDimensions + 1); ++i)
   {
     m_Strides[i] = static_cast<SizeType>(m_Dimensions[i - 2]) * m_Strides[i - 1];
   }
@@ -206,12 +213,10 @@ ImageIOBase::ComputeStrides()
 
 // Calculates the image size in PIXELS
 ImageIOBase::SizeType
-ImageIOBase ::GetImageSizeInPixels() const
+ImageIOBase::GetImageSizeInPixels() const
 {
-  unsigned int i;
-  SizeType     numPixels = 1;
-
-  for (i = 0; i < m_NumberOfDimensions; i++)
+  SizeType numPixels = 1;
+  for (unsigned int i = 0; i < m_NumberOfDimensions; ++i)
   {
     numPixels *= m_Dimensions[i];
   }
@@ -220,37 +225,37 @@ ImageIOBase ::GetImageSizeInPixels() const
 }
 
 ImageIOBase::SizeType
-ImageIOBase ::GetImageSizeInComponents() const
+ImageIOBase::GetImageSizeInComponents() const
 {
-  return (this->GetImageSizeInPixels() * m_NumberOfComponents);
+  return this->GetImageSizeInPixels() * m_NumberOfComponents;
 }
 
 ImageIOBase::SizeType
-ImageIOBase ::GetImageSizeInBytes() const
+ImageIOBase::GetImageSizeInBytes() const
 {
-  return (this->GetImageSizeInComponents() * this->GetComponentSize());
+  return this->GetImageSizeInComponents() * this->GetComponentSize();
 }
 
 ImageIOBase::SizeType
-ImageIOBase ::GetComponentStride() const
+ImageIOBase::GetComponentStride() const
 {
   return m_Strides[0];
 }
 
 ImageIOBase::SizeType
-ImageIOBase ::GetPixelStride() const
+ImageIOBase::GetPixelStride() const
 {
   return m_Strides[1];
 }
 
 ImageIOBase::SizeType
-ImageIOBase ::GetRowStride() const
+ImageIOBase::GetRowStride() const
 {
   return m_Strides[2];
 }
 
 ImageIOBase::SizeType
-ImageIOBase ::GetSliceStride() const
+ImageIOBase::GetSliceStride() const
 {
   return m_Strides[3];
 }
@@ -268,9 +273,9 @@ ImageIOBase::SetNumberOfDimensions(unsigned int dim)
     m_Dimensions.resize(dim);
     m_Direction.resize(dim);
     std::vector<double> axis(dim);
-    for (unsigned int i = 0; i < dim; i++)
+    for (unsigned int i = 0; i < dim; ++i)
     {
-      for (unsigned int j = 0; j < dim; j++)
+      for (unsigned int j = 0; j < dim; ++j)
       {
         if (i == j)
         {
@@ -290,7 +295,7 @@ ImageIOBase::SetNumberOfDimensions(unsigned int dim)
 }
 
 bool
-ImageIOBase ::ReadBufferAsBinary(std::istream & is, void * buffer, ImageIOBase::SizeType num)
+ImageIOBase::ReadBufferAsBinary(std::istream & is, void * buffer, ImageIOBase::SizeType num)
 {
   const auto numberOfBytesToBeRead = Math::CastWithRangeCheck<std::streamsize>(num);
 
@@ -298,12 +303,7 @@ ImageIOBase ::ReadBufferAsBinary(std::istream & is, void * buffer, ImageIOBase::
 
   const std::streamsize numberOfBytesRead = is.gcount();
 
-#ifdef __APPLE_CC__
-  // fail() is broken in the Mac. It returns true when reaches eof().
-  if (numberOfBytesRead != numberOfBytesToBeRead)
-#else
   if ((numberOfBytesRead != numberOfBytesToBeRead) || is.fail())
-#endif
   {
     return false; // read failed
   }
@@ -314,9 +314,9 @@ ImageIOBase ::ReadBufferAsBinary(std::istream & is, void * buffer, ImageIOBase::
 unsigned int
 ImageIOBase::GetPixelSize() const
 {
-  if (m_ComponentType == UNKNOWNCOMPONENTTYPE || m_PixelType == UNKNOWNPIXELTYPE)
+  if (m_ComponentType == IOComponentEnum::UNKNOWNCOMPONENTTYPE || m_PixelType == IOPixelEnum::UNKNOWNPIXELTYPE)
   {
-    itkExceptionMacro("Unknown pixel or component type: (" << m_PixelType << ", " << m_ComponentType << ")");
+    itkExceptionMacro("Unknown pixel or component type: (" << m_PixelType << ", " << m_ComponentType << ')');
   }
 
   return this->GetComponentSize() * this->GetNumberOfComponents();
@@ -346,7 +346,7 @@ ImageIOBase::SetMaximumCompressionLevel(int _MaximumCompressionLevel)
 void
 ImageIOBase::InternalSetCompressor(const std::string & _compressor)
 {
-  if (_compressor != "")
+  if (!_compressor.empty())
   {
     itkWarningMacro("Unknown compressor: \"" << _compressor << "\", setting to default.");
     this->SetCompressor("");
@@ -356,252 +356,228 @@ ImageIOBase::InternalSetCompressor(const std::string & _compressor)
 unsigned int
 ImageIOBase::GetComponentSize() const
 {
-  switch (m_ComponentType)
+  if (const unsigned int sizeOfComponent = GetComponentTypeTraits(m_ComponentType).sizeOfComponent; sizeOfComponent > 0)
   {
-    case UCHAR:
-      return sizeof(unsigned char);
-    case CHAR:
-      return sizeof(char);
-    case USHORT:
-      return sizeof(unsigned short);
-    case SHORT:
-      return sizeof(short);
-    case UINT:
-      return sizeof(unsigned int);
-    case INT:
-      return sizeof(int);
-    case ULONG:
-      return sizeof(unsigned long);
-    case LONG:
-      return sizeof(long);
-    case ULONGLONG:
-      return sizeof(unsigned long long);
-    case LONGLONG:
-      return sizeof(long long);
-    case FLOAT:
-      return sizeof(float);
-    case DOUBLE:
-      return sizeof(double);
-    case UNKNOWNCOMPONENTTYPE:
-    default:
-      itkExceptionMacro("Unknown component type: " << m_ComponentType);
+    return sizeOfComponent;
   }
+
+  itkExceptionMacro("Unknown component type: " << m_ComponentType);
 }
 
 std::string
-ImageIOBase::GetFileTypeAsString(FileType t) const
+ImageIOBase::GetFileTypeAsString(IOFileEnum t) const
 {
   switch (t)
   {
-    case ASCII:
-      return std::string("ASCII");
-    case Binary:
-      return std::string("Binary");
-    case TypeNotApplicable:
+    case IOFileEnum::ASCII:
+      return { "ASCII" };
+    case IOFileEnum::Binary:
+      return { "Binary" };
+    case IOFileEnum::TypeNotApplicable:
     default:
-      return std::string("TypeNotApplicable");
+      return { "TypeNotApplicable" };
   }
   // Not reachable return s = "TypeNotApplicable";
 }
 
 std::string
-ImageIOBase::GetByteOrderAsString(ByteOrder t) const
+ImageIOBase::GetByteOrderAsString(IOByteOrderEnum t) const
 {
   switch (t)
   {
-    case BigEndian:
-      return std::string("BigEndian");
-    case LittleEndian:
-      return std::string("LittleEndian");
-    case OrderNotApplicable:
+    case IOByteOrderEnum::BigEndian:
+      return { "BigEndian" };
+    case IOByteOrderEnum::LittleEndian:
+      return { "LittleEndian" };
+    case IOByteOrderEnum::OrderNotApplicable:
     default:
-      return std::string("OrderNotApplicable");
+      return { "OrderNotApplicable" };
   }
 }
 
 std::string
-ImageIOBase::GetComponentTypeAsString(IOComponentType t)
+ImageIOBase::GetComponentTypeAsString(IOComponentEnum t)
 {
   switch (t)
   {
-    case UCHAR:
-      return std::string("unsigned_char");
-    case CHAR:
-      return std::string("char");
-    case USHORT:
-      return std::string("unsigned_short");
-    case SHORT:
-      return std::string("short");
-    case UINT:
-      return std::string("unsigned_int");
-    case INT:
-      return std::string("int");
-    case ULONG:
-      return std::string("unsigned_long");
-    case LONG:
-      return std::string("long");
-    case ULONGLONG:
-      return std::string("unsigned_long_long");
-    case LONGLONG:
-      return std::string("long_long");
-    case FLOAT:
-      return std::string("float");
-    case DOUBLE:
-      return std::string("double");
-    case UNKNOWNCOMPONENTTYPE:
-      return std::string("unknown");
+    case IOComponentEnum::UCHAR:
+      return { "unsigned_char" };
+    case IOComponentEnum::SCHAR:
+      return { "char" };
+    case IOComponentEnum::USHORT:
+      return { "unsigned_short" };
+    case IOComponentEnum::SHORT:
+      return { "short" };
+    case IOComponentEnum::UINT:
+      return { "unsigned_int" };
+    case IOComponentEnum::INT:
+      return { "int" };
+    case IOComponentEnum::ULONG:
+      return { "unsigned_long" };
+    case IOComponentEnum::LONG:
+      return { "long" };
+    case IOComponentEnum::ULONGLONG:
+      return { "unsigned_long_long" };
+    case IOComponentEnum::LONGLONG:
+      return { "long_long" };
+    case IOComponentEnum::FLOAT:
+      return { "float" };
+    case IOComponentEnum::DOUBLE:
+      return { "double" };
+    case IOComponentEnum::UNKNOWNCOMPONENTTYPE:
+      return { "unknown" };
     default:
-      return std::string("unknown");
+      return { "unknown" };
   }
 }
 
-ImageIOBase::IOComponentType
+IOComponentEnum
 ImageIOBase::GetComponentTypeFromString(const std::string & typeString)
 {
   if (typeString.compare("unsigned_char") == 0)
   {
-    return UCHAR;
+    return IOComponentEnum::UCHAR;
   }
-  else if (typeString.compare("char") == 0)
+  if (typeString.compare("char") == 0)
   {
-    return CHAR;
+    return IOComponentEnum::CHAR;
   }
   else if (typeString.compare("unsigned_short") == 0)
   {
-    return USHORT;
+    return IOComponentEnum::USHORT;
   }
   else if (typeString.compare("short") == 0)
   {
-    return SHORT;
+    return IOComponentEnum::SHORT;
   }
   else if (typeString.compare("unsigned_int") == 0)
   {
-    return UINT;
+    return IOComponentEnum::UINT;
   }
   else if (typeString.compare("int") == 0)
   {
-    return INT;
+    return IOComponentEnum::INT;
   }
   else if (typeString.compare("unsigned_long") == 0)
   {
-    return ULONG;
+    return IOComponentEnum::ULONG;
   }
   else if (typeString.compare("long") == 0)
   {
-    return LONG;
+    return IOComponentEnum::LONG;
   }
   else if (typeString.compare("unsigned_long_long") == 0)
   {
-    return ULONGLONG;
+    return IOComponentEnum::ULONGLONG;
   }
   else if (typeString.compare("long_long") == 0)
   {
-    return LONGLONG;
+    return IOComponentEnum::LONGLONG;
   }
   else if (typeString.compare("float") == 0)
   {
-    return FLOAT;
+    return IOComponentEnum::FLOAT;
   }
   else if (typeString.compare("double") == 0)
   {
-    return DOUBLE;
+    return IOComponentEnum::DOUBLE;
   }
   else
   {
-    return UNKNOWNCOMPONENTTYPE;
+    return IOComponentEnum::UNKNOWNCOMPONENTTYPE;
   }
 }
 
 std::string
-ImageIOBase::GetPixelTypeAsString(IOPixelType t)
+ImageIOBase::GetPixelTypeAsString(IOPixelEnum t)
 {
   switch (t)
   {
-    case SCALAR:
-      return std::string("scalar");
-    case VECTOR:
-      return std::string("vector");
-    case COVARIANTVECTOR:
-      return std::string("covariant_vector");
-    case POINT:
-      return std::string("point");
-    case OFFSET:
-      return std::string("offset");
-    case RGB:
-      return std::string("rgb");
-    case RGBA:
-      return std::string("rgba");
-    case SYMMETRICSECONDRANKTENSOR:
-      return std::string("symmetric_second_rank_tensor");
-    case DIFFUSIONTENSOR3D:
-      return std::string("diffusion_tensor_3D");
-    case COMPLEX:
-      return std::string("complex");
-    case FIXEDARRAY:
-      return std::string("fixed_array");
-    case MATRIX:
-      return std::string("matrix");
-    case UNKNOWNPIXELTYPE:
-      return std::string("unknown");
+    case IOPixelEnum::SCALAR:
+      return { "scalar" };
+    case IOPixelEnum::VECTOR:
+      return { "vector" };
+    case IOPixelEnum::COVARIANTVECTOR:
+      return { "covariant_vector" };
+    case IOPixelEnum::POINT:
+      return { "point" };
+    case IOPixelEnum::OFFSET:
+      return { "offset" };
+    case IOPixelEnum::RGB:
+      return { "rgb" };
+    case IOPixelEnum::RGBA:
+      return { "rgba" };
+    case IOPixelEnum::SYMMETRICSECONDRANKTENSOR:
+      return { "symmetric_second_rank_tensor" };
+    case IOPixelEnum::DIFFUSIONTENSOR3D:
+      return { "diffusion_tensor_3D" };
+    case IOPixelEnum::COMPLEX:
+      return { "complex" };
+    case IOPixelEnum::FIXEDARRAY:
+      return { "fixed_array" };
+    case IOPixelEnum::MATRIX:
+      return { "matrix" };
+    case IOPixelEnum::UNKNOWNPIXELTYPE:
+      return { "unknown" };
     default:
-      return std::string("unknown");
+      return { "unknown" };
   }
 }
 
-ImageIOBase::IOPixelType
+IOPixelEnum
 ImageIOBase::GetPixelTypeFromString(const std::string & pixelString)
 {
   if (pixelString.compare("scalar") == 0)
   {
-    return SCALAR;
+    return IOPixelEnum::SCALAR;
   }
-  else if (pixelString.compare("vector") == 0)
+  if (pixelString.compare("vector") == 0)
   {
-    return VECTOR;
+    return IOPixelEnum::VECTOR;
   }
   else if (pixelString.compare("covariant_vector") == 0)
   {
-    return COVARIANTVECTOR;
+    return IOPixelEnum::COVARIANTVECTOR;
   }
   else if (pixelString.compare("point") == 0)
   {
-    return POINT;
+    return IOPixelEnum::POINT;
   }
   else if (pixelString.compare("offset") == 0)
   {
-    return OFFSET;
+    return IOPixelEnum::OFFSET;
   }
   else if (pixelString.compare("rgb") == 0)
   {
-    return RGB;
+    return IOPixelEnum::RGB;
   }
   else if (pixelString.compare("rgba") == 0)
   {
-    return RGBA;
+    return IOPixelEnum::RGBA;
   }
   else if (pixelString.compare("symmetric_second_rank_tensor") == 0)
   {
-    return SYMMETRICSECONDRANKTENSOR;
+    return IOPixelEnum::SYMMETRICSECONDRANKTENSOR;
   }
   else if (pixelString.compare("diffusion_tensor_3D") == 0)
   {
-    return DIFFUSIONTENSOR3D;
+    return IOPixelEnum::DIFFUSIONTENSOR3D;
   }
   else if (pixelString.compare("complex") == 0)
   {
-    return COMPLEX;
+    return IOPixelEnum::COMPLEX;
   }
   else if (pixelString.compare("fixed_array") == 0)
   {
-    return FIXEDARRAY;
+    return IOPixelEnum::FIXEDARRAY;
   }
   else if (pixelString.compare("matrix") == 0)
   {
-    return MATRIX;
+    return IOPixelEnum::MATRIX;
   }
   else
   {
-    return UNKNOWNPIXELTYPE;
+    return IOPixelEnum::UNKNOWNPIXELTYPE;
   }
 }
 
@@ -611,7 +587,7 @@ ImageIOBase::OpenFileForReading(std::ifstream & inputStream, const std::string &
   // Make sure that we have a file to
   if (filename.empty())
   {
-    itkExceptionMacro(<< "A FileName must be specified.");
+    itkExceptionStringMacro("A FileName must be specified.");
   }
 
   // Close file from any previous image
@@ -621,7 +597,7 @@ ImageIOBase::OpenFileForReading(std::ifstream & inputStream, const std::string &
   }
 
   // Open the new file for reading
-  itkDebugMacro(<< "Opening file for reading: " << filename);
+  itkDebugMacro("Opening file for reading: " << filename);
 
   std::ios::openmode mode = std::ios::in;
   if (!ascii)
@@ -629,12 +605,17 @@ ImageIOBase::OpenFileForReading(std::ifstream & inputStream, const std::string &
     mode |= std::ios::binary;
   }
 
+#ifdef _MSC_VER
+  const std::wstring uncpath = itksys::SystemTools::ConvertToWindowsExtendedPath(filename.c_str());
+  inputStream.open(uncpath.c_str(), std::ios::binary);
+#else
   inputStream.open(filename.c_str(), mode);
+#endif
 
   if (!inputStream.is_open() || inputStream.fail())
   {
-    itkExceptionMacro(<< "Could not open file: " << filename << " for reading." << std::endl
-                      << "Reason: " << itksys::SystemTools::GetLastSystemError());
+    itkExceptionMacro("Could not open file: " << filename << " for reading." << std::endl
+                                              << "Reason: " << itksys::SystemTools::GetLastSystemError());
   }
 }
 
@@ -644,7 +625,7 @@ ImageIOBase::OpenFileForWriting(std::ofstream & outputStream, const std::string 
   // Make sure that we have a file to
   if (filename.empty())
   {
-    itkExceptionMacro(<< "A FileName must be specified.");
+    itkExceptionStringMacro("A FileName must be specified.");
   }
 
   // Close file from any previous image
@@ -654,7 +635,7 @@ ImageIOBase::OpenFileForWriting(std::ofstream & outputStream, const std::string 
   }
 
   // Open the new file for writing
-  itkDebugMacro(<< "Opening file for writing: " << filename);
+  itkDebugMacro("Opening file for writing: " << filename);
 
   std::ios::openmode mode = std::ios::out;
   if (truncate)
@@ -668,7 +649,7 @@ ImageIOBase::OpenFileForWriting(std::ofstream & outputStream, const std::string 
     // opening a nonexistent file for reading + writing is not allowed on some platforms
     if (!itksys::SystemTools::FileExists(filename.c_str()))
     {
-      itksys::SystemTools::Touch(filename.c_str(), true);
+      itksys::SystemTools::Touch(filename, true);
       // don't worry about failure here, errors should be detected later when the file
       // is "actually" opened, unless there is a race condition
     }
@@ -682,8 +663,8 @@ ImageIOBase::OpenFileForWriting(std::ofstream & outputStream, const std::string 
 
   if (!outputStream.is_open() || outputStream.fail())
   {
-    itkExceptionMacro(<< "Could not open file: " << filename << " for writing." << std::endl
-                      << "Reason: " << itksys::SystemTools::GetLastSystemError());
+    itkExceptionMacro("Could not open file: " << filename << " for writing." << std::endl
+                                              << "Reason: " << itksys::SystemTools::GetLastSystemError());
   }
 }
 
@@ -696,32 +677,32 @@ WriteBuffer(std::ostream & os, const TComponent * buffer, ImageIOBase::SizeType 
   const TComponent * ptr = buffer;
 
   using PrintType = typename itk::NumericTraits<TComponent>::PrintType;
-  for (ImageIOBase::SizeType i = 0; i < num; i++)
+  for (ImageIOBase::SizeType i = 0; i < num; ++i)
   {
     if (!(i % 6) && i)
     {
-      os << "\n";
+      os << '\n';
     }
-    os << PrintType(*ptr++) << " ";
+    os << PrintType(*ptr++) << ' ';
   }
 }
 } // namespace
 void
 ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
                                 const void *          buffer,
-                                IOComponentType       ctype,
+                                IOComponentEnum       ctype,
                                 ImageIOBase::SizeType numComp)
 {
   switch (ctype)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       using Type = const unsigned char *;
       auto buf = static_cast<Type>(buffer);
       WriteBuffer(os, buf, numComp);
     }
     break;
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
       using Type = const char *;
       auto buf = static_cast<Type>(buffer);
@@ -729,7 +710,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       using Type = const unsigned short *;
       auto buf = static_cast<Type>(buffer);
@@ -737,7 +718,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       using Type = const short *;
       auto buf = static_cast<Type>(buffer);
@@ -745,7 +726,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       using Type = const unsigned int *;
       auto buf = static_cast<Type>(buffer);
@@ -753,7 +734,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case INT:
+    case IOComponentEnum::INT:
     {
       using Type = const int *;
       auto buf = static_cast<Type>(buffer);
@@ -761,7 +742,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       using Type = const unsigned long *;
       auto buf = static_cast<Type>(buffer);
@@ -769,7 +750,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       using Type = const long *;
       auto buf = static_cast<Type>(buffer);
@@ -777,7 +758,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       using Type = const unsigned long long *;
       auto buf = static_cast<Type>(buffer);
@@ -785,7 +766,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       using Type = const long long *;
       auto buf = static_cast<Type>(buffer);
@@ -793,7 +774,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       using Type = const float *;
       auto buf = static_cast<Type>(buffer);
@@ -801,7 +782,7 @@ ImageIOBase::WriteBufferAsASCII(std::ostream &        os,
     }
     break;
 
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       using Type = const double *;
       auto buf = static_cast<Type>(buffer);
@@ -831,87 +812,87 @@ ReadBuffer(std::istream & is, TComponent * buffer, ImageIOBase::SizeType num)
 }
 } // namespace
 void
-ImageIOBase::ReadBufferAsASCII(std::istream & is, void * buffer, IOComponentType ctype, ImageIOBase::SizeType numComp)
+ImageIOBase::ReadBufferAsASCII(std::istream & is, void * buffer, IOComponentEnum ctype, ImageIOBase::SizeType numComp)
 {
   switch (ctype)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
     {
       auto * buf = static_cast<unsigned char *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
-    case CHAR:
+    case IOComponentEnum::SCHAR:
     {
-      auto * buf = static_cast<char *>(buffer);
+      auto * buf = static_cast<signed char *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case USHORT:
+    case IOComponentEnum::USHORT:
     {
       auto * buf = static_cast<unsigned short *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case SHORT:
+    case IOComponentEnum::SHORT:
     {
       auto * buf = static_cast<short *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case UINT:
+    case IOComponentEnum::UINT:
     {
       auto * buf = static_cast<unsigned int *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case INT:
+    case IOComponentEnum::INT:
     {
       auto * buf = static_cast<int *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case ULONG:
+    case IOComponentEnum::ULONG:
     {
       auto * buf = static_cast<unsigned long *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case LONG:
+    case IOComponentEnum::LONG:
     {
       auto * buf = static_cast<long *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
     {
       auto * buf = static_cast<unsigned long long *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
     {
       auto * buf = static_cast<long long *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
     {
       auto * buf = static_cast<float *>(buffer);
       ReadBuffer(is, buf, numComp);
     }
     break;
 
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
     {
       auto * buf = static_cast<double *>(buffer);
       ReadBuffer(is, buf, numComp);
@@ -925,7 +906,7 @@ ImageIOBase::ReadBufferAsASCII(std::istream & is, void * buffer, IOComponentType
 
 namespace
 {
-std::mutex                       ioDefaultSplitterLock;
+std::mutex                       ioDefaultSplitterMutex;
 ImageRegionSplitterBase::Pointer ioDefaultSplitter;
 
 } // namespace
@@ -937,7 +918,7 @@ ImageIOBase::GetImageRegionSplitter() const
   {
     // thread safe lazy initialization,  prevent race condition on
     // setting, with an atomic set if null.
-    std::lock_guard<std::mutex> lock(ioDefaultSplitterLock);
+    const std::lock_guard<std::mutex> lockGuard(ioDefaultSplitterMutex);
     if (ioDefaultSplitter.IsNull())
     {
       ioDefaultSplitter = ImageRegionSplitterSlowDimension::New().GetPointer();
@@ -1067,7 +1048,7 @@ ImageIOBase::GetSplitRegionForWriting(unsigned int          ithPiece,
  * smaller than the LargestPossibleRegion and greater or equal to the
  * RequestedRegion */
 ImageIORegion
-ImageIOBase ::GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requested) const
+ImageIOBase::GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requested) const
 {
   //
   // The default implementations determines that the streamable region is
@@ -1096,21 +1077,21 @@ ImageIOBase ::GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegio
   }
 
   // dimension size we use to represent the region
-  unsigned int maxDimension =
+  const unsigned int maxDimension =
     minIODimension > requested.GetImageDimension() ? minIODimension : requested.GetImageDimension();
 
   // First: allocate with the correct dimensions
   ImageIORegion streamableRegion(maxDimension);
 
   // Second: copy only the number of dimension that the file has.
-  for (unsigned int i = 0; i < minIODimension; i++)
+  for (unsigned int i = 0; i < minIODimension; ++i)
   {
     streamableRegion.SetSize(i, this->m_Dimensions[i]);
     streamableRegion.SetIndex(i, 0);
   }
 
   // Third: set the rest to the default : start = 0, size = 1
-  for (unsigned int j = minIODimension; j < streamableRegion.GetImageDimension(); j++)
+  for (unsigned int j = minIODimension; j < streamableRegion.GetImageDimension(); ++j)
   {
     streamableRegion.SetSize(j, 1);
     streamableRegion.SetIndex(j, 0);
@@ -1124,7 +1105,7 @@ ImageIOBase ::GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegio
  *  in the case the recipient image dimension is smaller than the dimension
  *  of the image in file. */
 std::vector<double>
-ImageIOBase ::GetDefaultDirection(unsigned int k) const
+ImageIOBase::GetDefaultDirection(unsigned int k) const
 {
   std::vector<double> axis;
   axis.resize(this->GetNumberOfDimensions());
@@ -1148,13 +1129,13 @@ ImageIOBase::PrintSelf(std::ostream & os, Indent indent) const
   Superclass::PrintSelf(os, indent);
 
   os << indent << "FileName: " << m_FileName << std::endl;
-  os << indent << "FileType: " << this->GetFileTypeAsString(m_FileType) << std::endl;
-  os << indent << "ByteOrder: " << this->GetByteOrderAsString(m_ByteOrder) << std::endl;
+  os << indent << "IOFileEnum: " << this->GetFileTypeAsString(m_FileType) << std::endl;
+  os << indent << "IOByteOrderEnum: " << this->GetByteOrderAsString(m_ByteOrder) << std::endl;
   os << indent << "IORegion: " << std::endl;
   m_IORegion.Print(os, indent.GetNextIndent());
-  os << indent << "Number of Components/Pixel: " << m_NumberOfComponents << "\n";
-  os << indent << "Pixel Type: " << this->GetPixelTypeAsString(m_PixelType) << std::endl;
-  os << indent << "Component Type: " << this->GetComponentTypeAsString(m_ComponentType) << std::endl;
+  os << indent << "NumberOfComponents/Pixel: " << m_NumberOfComponents << std::endl;
+  os << indent << "PixeType: " << Self::GetPixelTypeAsString(m_PixelType) << std::endl;
+  os << indent << "ComponentType: " << Self::GetComponentTypeAsString(m_ComponentType) << std::endl;
   os << indent << "Dimensions: " << m_Dimensions << std::endl;
   os << indent << "Origin: " << m_Origin << std::endl;
   os << indent << "Spacing: " << m_Spacing << std::endl;
@@ -1163,57 +1144,15 @@ ImageIOBase::PrintSelf(std::ostream & os, Indent indent) const
   {
     os << indent << direction << std::endl;
   }
-  if (m_UseCompression)
-  {
-    os << indent << "UseCompression: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "UseCompression: Off" << std::endl;
-  }
+  itkPrintSelfBooleanMacro(UseCompression);
   os << indent << "CompressionLevel: " << m_CompressionLevel << std::endl;
   os << indent << "MaximumCompressionLevel: " << m_MaximumCompressionLevel << std::endl;
   os << indent << "Compressor: " << m_Compressor << std::endl;
-  if (m_UseStreamedReading)
-  {
-    os << indent << "UseStreamedReading: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "UseStreamedReading: Off" << std::endl;
-  }
-  if (m_UseStreamedWriting)
-  {
-    os << indent << "UseStreamedWriting: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "UseStreamedWriting: Off" << std::endl;
-  }
-  if (m_ExpandRGBPalette)
-  {
-    os << indent << "ExpandRGBPalette: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "ExpandRGBPalette: Off" << std::endl;
-  }
-  if (m_IsReadAsScalarPlusPalette)
-  {
-    os << indent << "IsReadAsScalarPlusPalette: True" << std::endl;
-  }
-  else
-  {
-    os << indent << "IsReadAsScalarPlusPalette: False" << std::endl;
-  }
-  if (m_WritePalette)
-  {
-    os << indent << "WritePalette: On" << std::endl;
-  }
-  else
-  {
-    os << indent << "WritePalette: Off" << std::endl;
-  }
+  itkPrintSelfBooleanMacro(UseStreamedReading);
+  itkPrintSelfBooleanMacro(UseStreamedWriting);
+  itkPrintSelfBooleanMacro(ExpandRGBPalette);
+  itkPrintSelfBooleanMacro(IsReadAsScalarPlusPalette);
+  itkPrintSelfBooleanMacro(WritePalette);
 }
 
 } // namespace itk

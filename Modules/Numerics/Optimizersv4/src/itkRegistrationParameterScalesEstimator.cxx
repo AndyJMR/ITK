@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,31 +19,26 @@
 
 namespace itk
 {
-/** Define how to print enumerations */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const StrategyTypeForSampling value)
+operator<<(std::ostream & out, const RegistrationParameterScalesEstimatorEnums::SamplingStrategy value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case StrategyTypeForSampling::FullDomainSampling:
-      s = "StrategyTypeForSampling::FullDomainSampling";
-      break;
-    case StrategyTypeForSampling::CornerSampling:
-      s = "StrategyTypeForSampling::CornerSampling";
-      break;
-    case StrategyTypeForSampling::RandomSampling:
-      s = "StrategyTypeForSampling::RandomSampling";
-      break;
-    case StrategyTypeForSampling::CentralRegionSampling:
-      s = "StrategyTypeForSampling::CentralRegionSampling";
-      break;
-    case StrategyTypeForSampling::VirtualDomainPointSetSampling:
-      s = "StrategyTypeForSampling::VirtualDomainPointSetSampling";
-      break;
-    default:
-      s = "INVALID VALUE FOR StrategyTypeForSampling";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case RegistrationParameterScalesEstimatorEnums::SamplingStrategy::FullDomainSampling:
+        return "itk::RegistrationParameterScalesEstimatorEnums::SamplingStrategy::FullDomainSampling";
+      case RegistrationParameterScalesEstimatorEnums::SamplingStrategy::CornerSampling:
+        return "itk::RegistrationParameterScalesEstimatorEnums::SamplingStrategy::CornerSampling";
+      case RegistrationParameterScalesEstimatorEnums::SamplingStrategy::RandomSampling:
+        return "itk::RegistrationParameterScalesEstimatorEnums::SamplingStrategy::RandomSampling";
+      case RegistrationParameterScalesEstimatorEnums::SamplingStrategy::CentralRegionSampling:
+        return "itk::RegistrationParameterScalesEstimatorEnums::SamplingStrategy::CentralRegionSampling";
+      case RegistrationParameterScalesEstimatorEnums::SamplingStrategy::VirtualDomainPointSetSampling:
+        return "itk::RegistrationParameterScalesEstimatorEnums::SamplingStrategy::VirtualDomainPointSetSampling";
+      default:
+        return "INVALID VALUE FOR itk::RegistrationParameterScalesEstimatorEnums::SamplingStrategy";
+    }
+  }();
 }
 } // namespace itk

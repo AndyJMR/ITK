@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,6 @@
  *=========================================================================*/
 #ifndef itkRobustAutomaticThresholdCalculator_hxx
 #define itkRobustAutomaticThresholdCalculator_hxx
-#include "itkRobustAutomaticThresholdCalculator.h"
 
 #include "itkImageRegionConstIteratorWithIndex.h"
 #include "itkImageRegionConstIterator.h"
@@ -27,9 +26,7 @@ namespace itk
 {
 template <typename TInputImage, typename TGradientImage>
 RobustAutomaticThresholdCalculator<TInputImage, TGradientImage>::RobustAutomaticThresholdCalculator()
-  : m_Valid(false)
-  , m_Pow(1)
-  , m_Output(NumericTraits<InputPixelType>::ZeroValue())
+  : m_Output(InputPixelType{})
 {}
 
 template <typename TInputImage, typename TGradientImage>
@@ -38,7 +35,7 @@ RobustAutomaticThresholdCalculator<TInputImage, TGradientImage>::Compute()
 {
   if (!m_Input || !m_Gradient)
   {
-    itkExceptionMacro(<< "Input or gradient image(s) not set.");
+    itkExceptionStringMacro("Input or gradient image(s) not set.");
   }
 
   ImageRegionConstIteratorWithIndex<InputImageType> iIt(m_Input, m_Input->GetRequestedRegion());
@@ -64,12 +61,12 @@ RobustAutomaticThresholdCalculator<TInputImage, TGradientImage>::Compute()
 }
 
 template <typename TInputImage, typename TGradientImage>
-const typename RobustAutomaticThresholdCalculator<TInputImage, TGradientImage>::InputPixelType &
-RobustAutomaticThresholdCalculator<TInputImage, TGradientImage>::GetOutput() const
+auto
+RobustAutomaticThresholdCalculator<TInputImage, TGradientImage>::GetOutput() const -> const InputPixelType &
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetOutput() invoked, but the output has not been computed. Call Compute() first.");
+    itkExceptionStringMacro("GetOutput() invoked, but the output has not been computed. Call Compute() first.");
   }
   return m_Output;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,14 +26,14 @@ itkImageRandomIteratorTest(int, char *[])
 {
   std::cout << "Creating an image of indices" << std::endl;
 
-  constexpr unsigned int ImageDimension = 3;
+  constexpr unsigned int ImageDimension{ 3 };
 
   using PixelType = itk::Index<ImageDimension>;
 
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
-  ImageType::Pointer      myImage = ImageType::New();
-  ImageType::ConstPointer myConstImage = myImage;
+  auto                          myImage = ImageType::New();
+  const ImageType::ConstPointer myConstImage = myImage;
 
   ImageType::SizeType size0;
 
@@ -41,18 +41,13 @@ itkImageRandomIteratorTest(int, char *[])
   size0[1] = 100;
   size0[2] = 100;
 
-  unsigned long numberOfSamples = 10;
+  constexpr unsigned long numberOfSamples{ 10 };
 
-  ImageType::IndexType start0;
-  start0.Fill(0);
+  constexpr ImageType::IndexType start0{};
 
-  ImageType::RegionType region0;
-  region0.SetIndex(start0);
-  region0.SetSize(size0);
+  const ImageType::RegionType region0{ start0, size0 };
 
-  myImage->SetLargestPossibleRegion(region0);
-  myImage->SetBufferedRegion(region0);
-  myImage->SetRequestedRegion(region0);
+  myImage->SetRegions(region0);
   myImage->Allocate();
 
   using IteratorType = itk::ImageRegionIteratorWithIndex<ImageType>;
@@ -222,9 +217,7 @@ itkImageRandomIteratorTest(int, char *[])
     size[1] = 12;
     size[2] = 13;
 
-    ImageType::RegionType region;
-    region.SetIndex(start);
-    region.SetSize(size);
+    const ImageType::RegionType region{ start, size };
 
     RandomIteratorType cbot(myImage, region);
 
@@ -233,8 +226,8 @@ itkImageRandomIteratorTest(int, char *[])
 
     while (!cbot.IsAtEnd())
     {
-      ImageType::IndexType index = cbot.GetIndex();
-      ImageType::PixelType pixel = cbot.Get();
+      const ImageType::IndexType index = cbot.GetIndex();
+      const ImageType::PixelType pixel = cbot.Get();
 
       if (index != pixel)
       {
@@ -270,9 +263,7 @@ itkImageRandomIteratorTest(int, char *[])
     size[1] = 12;
     size[2] = 13;
 
-    ImageType::RegionType region;
-    region.SetIndex(start);
-    region.SetSize(size);
+    const ImageType::RegionType region{ start, size };
 
     RandomConstIteratorType cbot(myImage, region);
 
@@ -281,8 +272,8 @@ itkImageRandomIteratorTest(int, char *[])
 
     while (!cbot.IsAtEnd())
     {
-      ImageType::IndexType index = cbot.GetIndex();
-      ImageType::PixelType pixel = cbot.Get();
+      const ImageType::IndexType index = cbot.GetIndex();
+      const ImageType::PixelType pixel = cbot.Get();
 
       if (index != pixel)
       {

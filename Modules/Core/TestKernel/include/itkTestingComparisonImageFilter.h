@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,12 +21,12 @@
 #include "itkArray.h"
 #include "itkNumericTraits.h"
 #include "itkImageToImageFilter.h"
+#include <mutex>
 
-namespace itk
+namespace itk::Testing
 {
-namespace Testing
-{
-/** \class ComparisonImageFilter
+/**
+ * \class ComparisonImageFilter
  * \brief Implements comparison between two images.
  *
  * This filter is used by the testing system to compute the difference between
@@ -42,7 +42,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT ComparisonImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ComparisonImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ComparisonImageFilter);
 
   /** Standard class type aliases. */
   using Self = ComparisonImageFilter;
@@ -53,8 +53,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ComparisonImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ComparisonImageFilter);
 
   /** Some convenient type alias. */
   using InputImageType = TInputImage;
@@ -92,6 +92,7 @@ public:
    *    Default = false */
   itkSetMacro(IgnoreBoundaryPixels, bool);
   itkGetConstMacro(IgnoreBoundaryPixels, bool);
+  itkBooleanMacro(IgnoreBoundaryPixels);
 
   /** Get statistical attributes for those pixels which exceed the
    * tolerance and radius parameters */
@@ -108,23 +109,11 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
-  /** ComparisonImageFilter can be implemented as a multithreaded
-   * filter.  Therefore, this implementation provides a
-   * ThreadedGenerateData() routine which is called for each
-   * processing thread. The output image data is allocated
-   * automatically by the superclass prior to calling
-   * ThreadedGenerateData().  ThreadedGenerateData can only write to
-   * the portion of the output image specified by the parameter
-   * "outputRegionForThread"
+  /** ComparisonImageFilter can be implemented as a multithreading filter.  Therefore, this implementation provides a
+   * DynamicThreadedGenerateData() routine which is called for each region to process.
    */
   void
-  ThreadedGenerateData(const OutputImageRegionType & threadRegion, ThreadIdType threadId) override;
-
-  void
-  DynamicThreadedGenerateData(const OutputImageRegionType &) override
-  {
-    itkExceptionMacro("This class requires threadId so it must use classic multi-threading model");
-  }
+  DynamicThreadedGenerateData(const OutputImageRegionType &) override;
 
   void
   BeforeThreadedGenerateData() override;
@@ -133,32 +122,27 @@ protected:
   AfterThreadedGenerateData() override;
 
   void
-  VerifyInputInformation() ITKv5_CONST override;
+  VerifyInputInformation() const override;
 
-  OutputPixelType m_DifferenceThreshold;
+  OutputPixelType m_DifferenceThreshold{};
 
-  RealType        m_MeanDifference;
-  OutputPixelType m_MinimumDifference;
-  OutputPixelType m_MaximumDifference;
-  bool            m_VerifyInputInformation;
+  RealType        m_MeanDifference{};
+  OutputPixelType m_MinimumDifference{ NumericTraits<OutputPixelType>::max() };
+  OutputPixelType m_MaximumDifference{ NumericTraits<OutputPixelType>::NonpositiveMin() };
+  bool            m_VerifyInputInformation{ true };
 
-  AccumulateType m_TotalDifference;
+  AccumulateType m_TotalDifference{};
 
-  SizeValueType m_NumberOfPixelsWithDifferences;
+  SizeValueType m_NumberOfPixelsWithDifferences{ 0 };
 
-  int m_ToleranceRadius;
-
-  Array<AccumulateType> m_ThreadDifferenceSum;
-  Array<SizeValueType>  m_ThreadNumberOfPixels;
-
-  Array<OutputPixelType> m_ThreadMinimumDifference;
-  Array<OutputPixelType> m_ThreadMaximumDifference;
+  int m_ToleranceRadius{ 0 };
 
 private:
-  bool m_IgnoreBoundaryPixels;
+  bool m_IgnoreBoundaryPixels{ false };
+
+  std::mutex m_Mutex;
 };
-} // end namespace Testing
-} // end namespace itk
+} // namespace itk::Testing
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkTestingComparisonImageFilter.hxx"

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,15 +26,15 @@ namespace itk
 
 namespace
 {
-std::mutex createImageIOLock;
+std::mutex createImageIOMutex;
 }
 
 ImageIOBase::Pointer
-ImageIOFactory::CreateImageIO(const char * path, FileModeType mode)
+ImageIOFactory::CreateImageIO(const char * path, IOFileModeEnum mode)
 {
   std::list<ImageIOBase::Pointer> possibleImageIO;
 
-  std::lock_guard<std::mutex> mutexHolder(createImageIOLock);
+  const std::lock_guard<std::mutex> lockGuard(createImageIOMutex);
 
   for (auto & allobject : ObjectFactoryBase::CreateAllInstance("itkImageIOBase"))
   {
@@ -50,14 +50,14 @@ ImageIOFactory::CreateImageIO(const char * path, FileModeType mode)
   }
   for (auto & k : possibleImageIO)
   {
-    if (mode == FileModeType::ReadMode)
+    if (mode == IOFileModeEnum::ReadMode)
     {
       if (k->CanReadFile(path))
       {
         return k;
       }
     }
-    else if (mode == FileModeType::WriteMode)
+    else if (mode == IOFileModeEnum::WriteMode)
     {
       if (k->CanWriteFile(path))
       {
@@ -68,22 +68,4 @@ ImageIOFactory::CreateImageIO(const char * path, FileModeType mode)
   return nullptr;
 }
 
-/** Print enum values */
-std::ostream &
-operator<<(std::ostream & out, const ImageIOFactory::FileModeType value)
-{
-  const char * s = 0;
-  switch (value)
-  {
-    case ImageIOFactory::FileModeType::ReadMode:
-      s = "ImageIOFactory::FileModeType::ReadMode";
-      break;
-    case ImageIOFactory::FileModeType::WriteMode:
-      s = "ImageIOFactory::FileModeType::WriteMode";
-      break;
-    default:
-      s = "INVALID VALUE FOR ImageIOFactory::FileModeType";
-  }
-  return out << s;
-}
 } // end namespace itk

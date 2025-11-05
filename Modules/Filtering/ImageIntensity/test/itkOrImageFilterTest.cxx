@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,7 +32,7 @@ itkOrImageFilterTest(int argc, char * argv[])
   }
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Declare the pixel types of the images
   using PixelType = unsigned char;
@@ -41,9 +41,6 @@ itkOrImageFilterTest(int argc, char * argv[])
   using InputImage1Type = itk::Image<PixelType, Dimension>;
   using InputImage2Type = itk::Image<PixelType, Dimension>;
   using OutputImageType = itk::Image<PixelType, Dimension>;
-
-  // Declare the type of the index to access images
-  using IndexType = itk::Index<Dimension>;
 
   // Declare the type of the size
   using SizeType = itk::Size<Dimension>;
@@ -55,34 +52,19 @@ itkOrImageFilterTest(int argc, char * argv[])
   using OrImageFilterType = itk::OrImageFilter<InputImage1Type, InputImage2Type, OutputImageType>;
 
   // Create the two input images
-  InputImage1Type::Pointer inputImageA = InputImage1Type::New();
-  InputImage2Type::Pointer inputImageB = InputImage2Type::New();
+  auto inputImageA = InputImage1Type::New();
+  auto inputImageB = InputImage2Type::New();
 
-  // Define their size, and start index
-  SizeType size;
-  size[0] = 2;
-  size[1] = 2;
-  size[2] = 2;
-
-  IndexType start;
-  start[0] = 0;
-  start[1] = 0;
-  start[2] = 0;
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  // Define their size and region
+  constexpr SizeType size{ 2, 2, 2 };
+  RegionType         region{ size };
 
   // Initialize Image A
-  inputImageA->SetLargestPossibleRegion(region);
-  inputImageA->SetBufferedRegion(region);
-  inputImageA->SetRequestedRegion(region);
+  inputImageA->SetRegions(region);
   inputImageA->Allocate();
 
   // Initialize Image B
-  inputImageB->SetLargestPossibleRegion(region);
-  inputImageB->SetBufferedRegion(region);
-  inputImageB->SetRequestedRegion(region);
+  inputImageB->SetRegions(region);
   inputImageB->Allocate();
 
   // Declare appropriate Iterator types for each image
@@ -94,7 +76,7 @@ itkOrImageFilterTest(int argc, char * argv[])
   it1.GoToBegin();
 
   // Initialize the content of Image A
-  InputImage1Type::PixelType valueA = 2;
+  constexpr InputImage1Type::PixelType valueA{ 2 };
   while (!it1.IsAtEnd())
   {
     it1.Set(valueA);
@@ -106,7 +88,7 @@ itkOrImageFilterTest(int argc, char * argv[])
   it2.GoToBegin();
 
   // Initialize the content of Image B
-  InputImage2Type::PixelType valueB = 3;
+  constexpr InputImage2Type::PixelType valueB{ 3 };
   while (!it2.IsAtEnd())
   {
     it2.Set(valueB);
@@ -114,7 +96,7 @@ itkOrImageFilterTest(int argc, char * argv[])
   }
 
   // Create the filter
-  OrImageFilterType::Pointer filter = OrImageFilterType::New();
+  auto filter = OrImageFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, OrImageFilter, BinaryGeneratorImageFilter);
 
@@ -127,12 +109,12 @@ itkOrImageFilterTest(int argc, char * argv[])
   filter->Update();
 
   // Get the filter output
-  OutputImageType::Pointer outputImage = filter->GetOutput();
+  const OutputImageType::Pointer outputImage = filter->GetOutput();
 
   // Write the result image
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[1]);
 

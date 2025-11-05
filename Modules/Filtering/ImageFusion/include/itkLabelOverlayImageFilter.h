@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class LabelOverlayImageFilter
+/**
+ * \class LabelOverlayImageFilter
  * \brief Apply a colormap to a label image and put it on top of the
  *  input image
  *
@@ -39,7 +40,7 @@ namespace itk
  * INRA de Jouy-en-Josas, France.
  *
  * This class was contributed to the Insight Journal
- *     https://hdl.handle.net/1926/172
+ * https://doi.org/10.54294/xr1bvx
  *
  * \sa LabelToRGBImageFilter
  * \sa LabelMapOverlayImageFilter, LabelOverlayFunctor
@@ -56,7 +57,7 @@ class ITK_TEMPLATE_EXPORT LabelOverlayImageFilter
   : public BinaryGeneratorImageFilter<TInputImage, TLabelImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(LabelOverlayImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(LabelOverlayImageFilter);
 
   /** Standard class type aliases. */
   using Self = LabelOverlayImageFilter;
@@ -78,50 +79,47 @@ public:
   using LabelPixelType = typename TLabelImage::PixelType;
   using InputPixelType = typename TInputImage::PixelType;
 
-  /** Runtime information support. */
-  itkTypeMacro(LabelOverlayImageFilter, BinaryGeneratorImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LabelOverlayImageFilter);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Set the label image */
+  /** Set/Get the label image. */
+  /** @ITKStartGrouping */
   void
   SetLabelImage(const TLabelImage * input);
-
-  /** Get the label image */
   const LabelImageType *
   GetLabelImage() const;
-
+  /** @ITKEndGrouping */
   /** Set/Get the opacity of the colored label image. The value must be
-   * between 0 and 1
+   * between 0 and 1.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(Opacity, double);
   itkGetConstReferenceMacro(Opacity, double);
-
-  /** Set/Get the background value */
+  /** @ITKEndGrouping */
+  /** Set/Get the background value. */
+  /** @ITKStartGrouping */
   itkSetMacro(BackgroundValue, LabelPixelType);
   itkGetConstReferenceMacro(BackgroundValue, LabelPixelType);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(OutputPixelShouldHaveValueType, (Concept::HasValueType<OutputPixelType>));
   itkConceptMacro(OutputPixelShouldHaveBracketOperator,
                   (Concept::BracketOperator<OutputPixelType, unsigned int, typename OutputPixelType::ValueType>));
-  // End concept checking
-#endif
 
-  /** Empty the color LUT container */
+  /** Empty the color LUT container. */
   void
   ResetColors();
 
-  /** Get number of colors in the LUT container */
-  unsigned int
+  /** Get number of colors in the LUT container. */
+  [[nodiscard]] unsigned int
   GetNumberOfColors() const;
 
-  /** type of the color component */
+  /** type of the color component. */
   using ComponentType = typename OutputPixelType::ComponentType;
 
-  /** Add color to the LUT container */
+  /** Add color to the LUT container. */
   void
   AddColor(ComponentType r, ComponentType g, ComponentType b);
 
@@ -149,9 +147,9 @@ protected:
   GenerateOutputInformation() override;
 
 private:
-  FunctorType    m_Functor;
-  double         m_Opacity;
-  LabelPixelType m_BackgroundValue;
+  FunctorType    m_Functor{};
+  double         m_Opacity{};
+  LabelPixelType m_BackgroundValue{};
 };
 } // end namespace itk
 

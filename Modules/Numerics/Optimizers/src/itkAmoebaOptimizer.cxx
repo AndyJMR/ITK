@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,51 +17,48 @@
  *=========================================================================*/
 
 #include "itkAmoebaOptimizer.h"
+#include "itkMath.h"
 
 namespace itk
 {
 
 
-AmoebaOptimizer ::AmoebaOptimizer()
-  : m_InitialSimplexDelta(1)
+AmoebaOptimizer::AmoebaOptimizer()
+  : m_MaximumNumberOfIterations(500)
+  , m_ParametersConvergenceTolerance(1e-8)
+  , m_FunctionConvergenceTolerance(1e-4)
+  , m_AutomaticInitialSimplex(true)
+  , m_InitialSimplexDelta(1)
+  , m_VnlOptimizer(nullptr)
 {
-  this->m_MaximumNumberOfIterations = 500;
-  this->m_ParametersConvergenceTolerance = 1e-8;
-  this->m_FunctionConvergenceTolerance = 1e-4;
-  this->m_AutomaticInitialSimplex = true;
   this->m_InitialSimplexDelta.Fill(NumericTraits<ParametersType::ValueType>::OneValue());
-  this->m_OptimizeWithRestarts = false;
-  this->m_VnlOptimizer = nullptr;
 }
 
 
-AmoebaOptimizer ::~AmoebaOptimizer()
-{
-  delete m_VnlOptimizer;
-}
+AmoebaOptimizer::~AmoebaOptimizer() = default;
 
 
-const std::string
-AmoebaOptimizer ::GetStopConditionDescription() const
+std::string
+AmoebaOptimizer::GetStopConditionDescription() const
 {
   return this->m_StopConditionDescription.str();
 }
 
 
 void
-AmoebaOptimizer ::PrintSelf(std::ostream & os, Indent indent) const
+AmoebaOptimizer::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "MaximumNumberOfIterations: " << this->m_MaximumNumberOfIterations << std::endl;
   os << indent << "ParametersConvergenceTolerance: " << this->m_ParametersConvergenceTolerance << std::endl;
   os << indent << "FunctionConvergenceTolerance: " << this->m_FunctionConvergenceTolerance << std::endl;
-  os << indent << "AutomaticInitialSimplex: " << (this->m_AutomaticInitialSimplex ? "On" : "Off") << std::endl;
+  itkPrintSelfBooleanMacro(AutomaticInitialSimplex);
   os << indent << "InitialSimplexDelta: " << this->m_InitialSimplexDelta << std::endl;
 }
 
 
 AmoebaOptimizer::MeasureType
-AmoebaOptimizer ::GetValue() const
+AmoebaOptimizer::GetValue() const
 {
   ParametersType                                               parameters = this->GetCurrentPosition();
   const unsigned int                                           numberOfParameters = parameters.Size();
@@ -71,18 +68,18 @@ AmoebaOptimizer ::GetValue() const
   {
     if (static_cast<unsigned int>(costFunction->get_number_of_unknowns()) != numberOfParameters)
     {
-      itkExceptionMacro(<< "cost function and current position dimensions mismatch");
+      itkExceptionStringMacro("cost function and current position dimensions mismatch");
     }
   }
   else
   {
-    itkExceptionMacro(<< "cost function not set");
+    itkExceptionStringMacro("cost function not set");
   }
 
   if (m_ScalesInitialized)
   {
     const ScalesType & scales = this->GetScales();
-    for (unsigned int i = 0; i < numberOfParameters; i++)
+    for (unsigned int i = 0; i < numberOfParameters; ++i)
     {
       parameters[i] *= scales[i];
     }
@@ -92,9 +89,9 @@ AmoebaOptimizer ::GetValue() const
 
 /** Get the Optimizer */
 vnl_amoeba *
-AmoebaOptimizer ::GetOptimizer() const
+AmoebaOptimizer::GetOptimizer() const
 {
-  return this->m_VnlOptimizer;
+  return this->m_VnlOptimizer.get();
 }
 
 void
@@ -107,14 +104,14 @@ AmoebaOptimizer::SetInitialSimplexDelta(ParametersType initialSimplexDelta, bool
 
 
 void
-AmoebaOptimizer ::SetCostFunction(SingleValuedCostFunction * costFunction)
+AmoebaOptimizer::SetCostFunction(SingleValuedCostFunction * costFunction)
 {
   // call our ancestors SetCostFunction, we are overriding it - this would
   // be the correct thing to do so that the GetCostFunction() would work
   // correctly. Unfortunately, there is a side effect to
   // this function call, it also sets the scales to one if they haven't been
   // initialized yet. This causes the optimization to use the scales which
-  // only increases the computationaly complexity without any benefit.
+  // only increases the computational complexity without any benefit.
   // Right now the result of GetCostFunction() will be a null pointer.
   // SingleValuedNonLinearOptimizer::SetCostFunction( costFunction );
 
@@ -130,7 +127,7 @@ AmoebaOptimizer ::SetCostFunction(SingleValuedCostFunction * costFunction)
 
 
 void
-AmoebaOptimizer ::StartOptimization()
+AmoebaOptimizer::StartOptimization()
 {
   const ScalesType &                                           scales = GetScales();
   const ParametersType &                                       initialPosition = GetInitialPosition();
@@ -149,8 +146,7 @@ AmoebaOptimizer ::StartOptimization()
   CostFunctionAdaptorType * adaptor = GetNonConstCostFunctionAdaptor();
   // get rid of previous instance of the internal optimizer and create a
   // new one
-  delete m_VnlOptimizer;
-  m_VnlOptimizer = new vnl_amoeba(*adaptor);
+  m_VnlOptimizer = std::make_unique<vnl_amoeba>(*adaptor);
   m_VnlOptimizer->set_max_iterations(static_cast<int>(m_MaximumNumberOfIterations));
   m_VnlOptimizer->set_x_tolerance(m_ParametersConvergenceTolerance);
   m_VnlOptimizer->set_f_tolerance(m_FunctionConvergenceTolerance);
@@ -176,7 +172,7 @@ AmoebaOptimizer ::StartOptimization()
   if (m_ScalesInitialized)
   {
     adaptor->SetScales(scales);
-    for (unsigned int i = 0; i < n; i++)
+    for (unsigned int i = 0; i < n; ++i)
     {
       parameters[i] *= scales[i];
     }
@@ -188,12 +184,12 @@ AmoebaOptimizer ::StartOptimization()
   // automated initialization - previously hidden inside vnl
   if (this->m_AutomaticInitialSimplex)
   {
-    constexpr double       relativeDiameter = 0.05;
-    constexpr double       zeroTermDelta = 0.00025;
+    constexpr double       relativeDiameter{ 0.05 };
+    constexpr double       zeroTermDelta{ 0.00025 };
     InternalParametersType automaticDelta(n);
-    for (unsigned int i = 0; i < n; i++)
+    for (unsigned int i = 0; i < n; ++i)
     {
-      if (fabs(parameters[i]) > zeroTermDelta)
+      if (itk::Math::abs(parameters[i]) > zeroTermDelta)
       {
         automaticDelta[i] = relativeDiameter * parameters[i];
       }
@@ -211,7 +207,6 @@ AmoebaOptimizer ::StartOptimization()
   // multiple restart heuristic
   if (this->m_OptimizeWithRestarts)
   {
-    double       currentValue;
     auto         totalEvaluations = static_cast<unsigned int>(m_VnlOptimizer->get_num_evaluations());
     bool         converged = false;
     unsigned int i = 1;
@@ -222,17 +217,17 @@ AmoebaOptimizer ::StartOptimization()
       delta = delta * (1.0 / pow(2.0, static_cast<double>(i)) * (rand() > RAND_MAX / 2 ? 1 : -1));
       m_VnlOptimizer->minimize(parameters, delta);
       totalEvaluations += static_cast<unsigned int>(m_VnlOptimizer->get_num_evaluations());
-      currentValue = adaptor->f(parameters);
+      const double currentValue = adaptor->f(parameters);
       // be consistent with the underlying vnl amoeba implementation
       double maxAbs = 0.0;
-      for (unsigned j = 0; j < n; j++)
+      for (unsigned int j = 0; j < n; ++j)
       {
-        if (maxAbs < fabs(bestPosition[j] - parameters[j]))
+        if (maxAbs < itk::Math::abs(bestPosition[j] - parameters[j]))
         {
-          maxAbs = fabs(bestPosition[j] - parameters[j]);
+          maxAbs = itk::Math::abs(bestPosition[j] - parameters[j]);
         }
       }
-      converged = fabs(bestValue - currentValue) < this->m_FunctionConvergenceTolerance &&
+      converged = itk::Math::abs(bestValue - currentValue) < this->m_FunctionConvergenceTolerance &&
                   maxAbs < this->m_ParametersConvergenceTolerance;
       // this comparison is valid both for min and max because the
       // adaptor is set to always return the function value
@@ -242,7 +237,7 @@ AmoebaOptimizer ::StartOptimization()
         bestValue = currentValue;
         bestPosition = parameters;
       }
-      i++;
+      ++i;
     }
   }
   // get the results, we scale the parameters down if scales are defined
@@ -277,12 +272,12 @@ AmoebaOptimizer ::StartOptimization()
 
 
 void
-AmoebaOptimizer ::ValidateSettings()
+AmoebaOptimizer::ValidateSettings()
 {
   // we have to have a cost function
   if (GetCostFunctionAdaptor() == nullptr)
   {
-    itkExceptionMacro(<< "nullptr cost function")
+    itkExceptionStringMacro("nullptr cost function");
   }
   // if we got here it is safe to get the number of parameters the cost
   // function expects
@@ -291,7 +286,7 @@ AmoebaOptimizer ::ValidateSettings()
   // check that the number of parameters match
   if (GetInitialPosition().Size() != n)
   {
-    itkExceptionMacro(<< "cost function and initial position dimensions mismatch")
+    itkExceptionStringMacro("cost function and initial position dimensions mismatch");
   }
 
   // the user gave us data to use for the initial simplex, check that it
@@ -302,7 +297,7 @@ AmoebaOptimizer ::ValidateSettings()
   {
     if (m_InitialSimplexDelta.size() != n)
     {
-      itkExceptionMacro(<< "cost function and simplex delta dimensions mismatch")
+      itkExceptionStringMacro("cost function and simplex delta dimensions mismatch");
     }
   }
   // check that the number of scale factors matches
@@ -310,18 +305,18 @@ AmoebaOptimizer ::ValidateSettings()
   {
     if (this->GetScales().Size() != n)
     {
-      itkExceptionMacro(<< "cost function and scaling information dimensions mismatch")
+      itkExceptionStringMacro("cost function and scaling information dimensions mismatch");
     }
   }
   // parameters' convergence tolerance has to be positive
   if (this->m_ParametersConvergenceTolerance < 0)
   {
-    itkExceptionMacro(<< "negative parameters convergence tolerance")
+    itkExceptionStringMacro("negative parameters convergence tolerance");
   }
   // function convergence tolerance has to be positive
   if (this->m_FunctionConvergenceTolerance < 0)
   {
-    itkExceptionMacro(<< "negative function convergence tolerance")
+    itkExceptionStringMacro("negative function convergence tolerance");
   }
 }
 

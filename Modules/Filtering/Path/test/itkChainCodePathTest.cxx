@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@
 int
 itkChainCodePathTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using PathType = itk::ChainCodePath<Dimension>;
   using IndexType = PathType::IndexType;
@@ -34,7 +34,7 @@ itkChainCodePathTest(int, char *[])
   IndexType  index;
   OffsetType offset;
 
-  PathType::Pointer path = PathType::New();
+  auto path = PathType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(path, ChainCodePath, Path);
 
@@ -89,8 +89,9 @@ itkChainCodePathTest(int, char *[])
 
   index = path->GetStart();
   std::cout << "Starting at index: " << index << std::endl;
-  PathType::InputType endOfInput = path->EndOfInput();
-  std::cout << "End of input: " << itk::NumericTraits<PathType::InputType>::PrintType(endOfInput) << std::endl;
+  const PathType::InputType endOfInput = path->EndOfInput();
+  std::cout << "End of input: " << static_cast<itk::NumericTraits<PathType::InputType>::PrintType>(endOfInput)
+            << std::endl;
 
   for (unsigned int input = 0;;)
   {
@@ -117,9 +118,7 @@ itkChainCodePathTest(int, char *[])
     std::cout << "Test passed" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Test failed" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Test failed" << std::endl;
+  return EXIT_FAILURE;
 }

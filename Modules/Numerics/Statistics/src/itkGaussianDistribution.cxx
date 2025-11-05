@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,11 +19,9 @@
 #include "vnl/vnl_erf.h"
 #include "itkMath.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-GaussianDistribution ::GaussianDistribution()
+GaussianDistribution::GaussianDistribution()
 {
   m_Parameters = ParametersType(2);
   m_Parameters[0] = 0.0;
@@ -31,7 +29,7 @@ GaussianDistribution ::GaussianDistribution()
 }
 
 double
-GaussianDistribution ::GetMean() const
+GaussianDistribution::GetMean() const
 {
   if (m_Parameters.GetSize() != 2)
   {
@@ -42,7 +40,7 @@ GaussianDistribution ::GetMean() const
 }
 
 void
-GaussianDistribution ::SetMean(double mean)
+GaussianDistribution::SetMean(double mean)
 {
   bool modified = false;
 
@@ -91,7 +89,7 @@ GaussianDistribution ::SetMean(double mean)
 }
 
 double
-GaussianDistribution ::GetVariance() const
+GaussianDistribution::GetVariance() const
 {
   if (m_Parameters.GetSize() != 2)
   {
@@ -102,7 +100,7 @@ GaussianDistribution ::GetVariance() const
 }
 
 void
-GaussianDistribution ::SetVariance(double variance)
+GaussianDistribution::SetVariance(double variance)
 {
   bool modified = false;
 
@@ -151,51 +149,49 @@ GaussianDistribution ::SetVariance(double variance)
 }
 
 double
-GaussianDistribution ::PDF(double x)
+GaussianDistribution::PDF(double x)
 {
   return itk::Math::one_over_sqrt2pi * std::exp(-0.5 * x * x);
 }
 
 double
-GaussianDistribution ::PDF(double x, double mean, double variance)
+GaussianDistribution::PDF(double x, double mean, double variance)
 {
-  double xminusmean = x - mean;
+  const double xminusmean = x - mean;
 
   return (itk::Math::one_over_sqrt2pi / std::sqrt(variance)) * std::exp(-0.5 * xminusmean * xminusmean / variance);
 }
 
 double
-GaussianDistribution ::PDF(double x, const ParametersType & p)
+GaussianDistribution::PDF(double x, const ParametersType & p)
 {
   // verify the parameter vector length
   if (p.GetSize() == 2)
   {
     return PDF(x, p[0], p[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << p.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << p.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::CDF(double x)
+GaussianDistribution::CDF(double x)
 {
   return 0.5 * (vnl_erf(itk::Math::sqrt1_2 * x) + 1.0);
 }
 
 double
-GaussianDistribution ::CDF(double x, double mean, double variance)
+GaussianDistribution::CDF(double x, double mean, double variance)
 {
   // convert to zero mean unit variance
-  double u = (x - mean) / std::sqrt(variance);
+  const double u = (x - mean) / std::sqrt(variance);
 
   return 0.5 * (vnl_erf(itk::Math::sqrt1_2 * u) + 1.0);
 }
 
 double
-GaussianDistribution ::CDF(double x, const ParametersType & p)
+GaussianDistribution::CDF(double x, const ParametersType & p)
 {
   if (p.GetSize() != 2)
   {
@@ -206,47 +202,44 @@ GaussianDistribution ::CDF(double x, const ParametersType & p)
 }
 
 double
-GaussianDistribution ::InverseCDF(double p)
+GaussianDistribution::InverseCDF(double p)
 {
-  double dp, dx, dt, ddq, dq;
-  int    newt;
-
-  dp = (p <= 0.5) ? (p) : (1.0 - p); /* make between 0 and 0.5 */
+  const double dp = (p <= 0.5) ? (p) : (1.0 - p); /* make between 0 and 0.5 */
 
   // if original value is invalid, return +infinity or -infinity
   // changed from original code to reflect the fact that the
   // the inverse of P(x) not Q(x) is desired.
   //
   // Original line: used for inverse of Q(x)
-  // if( dp <= 0.0 ){ dx = 13.0;  return ( (p <= 0.5) ? (dx) : (-dx) ); }
+  // if( dp <= 0.0 ){ dx = 13.0;  return  (p <= 0.5) ? (dx) : (-dx) ; }
 
   // replaced with this if construct for the inverse of P(x)
   if (p <= 0.0)
   {
     return itk::NumericTraits<double>::NonpositiveMin();
   }
-  else if (p >= 1.0)
+  if (p >= 1.0)
   {
     return itk::NumericTraits<double>::max();
   }
 
   /**  Step 1:  use 26.2.23 from Abramowitz and Stegun */
 
-  dt = std::sqrt(-2.0 * std::log(dp));
-  dx = dt - ((.010328e+0 * dt + .802853e+0) * dt + 2.515517e+0) /
-              (((.001308e+0 * dt + .189269e+0) * dt + 1.432788e+0) * dt + 1.e+0);
+  const double dt = std::sqrt(-2.0 * std::log(dp));
+  double       dx = dt - ((.010328e+0 * dt + .802853e+0) * dt + 2.515517e+0) /
+                     (((.001308e+0 * dt + .189269e+0) * dt + 1.432788e+0) * dt + 1.e+0);
 
   /**  Step 2:  do 3 Newton steps to improve this */
 
-  for (newt = 0; newt < 3; newt++)
+  for (int newt = 0; newt < 3; ++newt)
   {
-    dq = 0.5e+0 * vnl_erfc(dx * itk::Math::sqrt1_2) - dp;
-    ddq = std::exp(-0.5e+0 * dx * dx) / 2.506628274631000e+0;
+    const double dq = 0.5e+0 * vnl_erfc(dx * itk::Math::sqrt1_2) - dp;
+    const double ddq = std::exp(-0.5e+0 * dx * dx) / 2.506628274631000e+0;
     dx = dx + dq / ddq;
   }
 
   // original line when computing the inverse of Q(x)
-  // return ( (p <= 0.5) ? (dx) : (-dx) );  /* return with correct sign */
+  // return  (p <= 0.5) ? (dx) : (-dx) ;  /* return with correct sign */
   //
   // Note that P(-x) = Q(x), so whatever x was calculated for Q(x) = p,
   // we simply need to return the negative of x to get P(xp) = p.
@@ -257,7 +250,7 @@ GaussianDistribution ::InverseCDF(double p)
 }
 
 double
-GaussianDistribution ::InverseCDF(double p, double mean, double variance)
+GaussianDistribution::InverseCDF(double p, double mean, double variance)
 {
   double x = GaussianDistribution::InverseCDF(p);
 
@@ -265,7 +258,7 @@ GaussianDistribution ::InverseCDF(double p, double mean, double variance)
   {
     return x;
   }
-  else if (Math::ExactlyEquals(x, itk::NumericTraits<double>::max()))
+  if (Math::ExactlyEquals(x, itk::NumericTraits<double>::max()))
   {
     return x;
   }
@@ -279,7 +272,7 @@ GaussianDistribution ::InverseCDF(double p, double mean, double variance)
 }
 
 double
-GaussianDistribution ::InverseCDF(double p, const ParametersType & params)
+GaussianDistribution::InverseCDF(double p, const ParametersType & params)
 {
   if (params.GetSize() != 2)
   {
@@ -290,7 +283,7 @@ GaussianDistribution ::InverseCDF(double p, const ParametersType & params)
 }
 
 double
-GaussianDistribution ::EvaluatePDF(double x) const
+GaussianDistribution::EvaluatePDF(double x) const
 {
   if (m_Parameters.GetSize() == 2)
   {
@@ -301,15 +294,13 @@ GaussianDistribution ::EvaluatePDF(double x) const
 
     return GaussianDistribution::PDF(x, m_Parameters[0], m_Parameters[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << m_Parameters.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << m_Parameters.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::EvaluatePDF(double x, const ParametersType & p) const
+GaussianDistribution::EvaluatePDF(double x, const ParametersType & p) const
 {
   if (p.GetSize() == 2)
   {
@@ -320,15 +311,13 @@ GaussianDistribution ::EvaluatePDF(double x, const ParametersType & p) const
 
     return GaussianDistribution::PDF(x, p[0], p[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << p.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << p.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::EvaluatePDF(double x, double mean, double variance) const
+GaussianDistribution::EvaluatePDF(double x, double mean, double variance) const
 {
   if (mean == 0.0 && variance == 1.0)
   {
@@ -339,7 +328,7 @@ GaussianDistribution ::EvaluatePDF(double x, double mean, double variance) const
 }
 
 double
-GaussianDistribution ::EvaluateCDF(double x) const
+GaussianDistribution::EvaluateCDF(double x) const
 {
   if (m_Parameters.GetSize() == 2)
   {
@@ -350,15 +339,13 @@ GaussianDistribution ::EvaluateCDF(double x) const
 
     return GaussianDistribution::CDF(x, m_Parameters[0], m_Parameters[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << m_Parameters.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << m_Parameters.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::EvaluateCDF(double x, const ParametersType & p) const
+GaussianDistribution::EvaluateCDF(double x, const ParametersType & p) const
 {
   if (p.GetSize() == 2)
   {
@@ -369,15 +356,13 @@ GaussianDistribution ::EvaluateCDF(double x, const ParametersType & p) const
 
     return GaussianDistribution::CDF(x, p[0], p[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << p.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << p.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::EvaluateCDF(double x, double mean, double variance) const
+GaussianDistribution::EvaluateCDF(double x, double mean, double variance) const
 {
   if (mean == 0.0 && variance == 1.0)
   {
@@ -388,7 +373,7 @@ GaussianDistribution ::EvaluateCDF(double x, double mean, double variance) const
 }
 
 double
-GaussianDistribution ::EvaluateInverseCDF(double p) const
+GaussianDistribution::EvaluateInverseCDF(double p) const
 {
   if (m_Parameters.GetSize() == 2)
   {
@@ -399,15 +384,13 @@ GaussianDistribution ::EvaluateInverseCDF(double p) const
 
     return GaussianDistribution::InverseCDF(p, m_Parameters[0], m_Parameters[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << m_Parameters.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << m_Parameters.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::EvaluateInverseCDF(double p, const ParametersType & params) const
+GaussianDistribution::EvaluateInverseCDF(double p, const ParametersType & params) const
 {
   if (params.GetSize() == 2)
   {
@@ -418,15 +401,13 @@ GaussianDistribution ::EvaluateInverseCDF(double p, const ParametersType & param
 
     return GaussianDistribution::InverseCDF(p, params[0], params[1]);
   }
-  else
-  {
-    itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
-                             << params.size() << " parameters.");
-  }
+
+  itkGenericExceptionMacro("Invalid number of parameters to describe distribution. Expected 2 parameters, but got "
+                           << params.size() << " parameters.");
 }
 
 double
-GaussianDistribution ::EvaluateInverseCDF(double p, double mean, double variance) const
+GaussianDistribution::EvaluateInverseCDF(double p, double mean, double variance) const
 {
   if (mean == 0.0 && variance == 1.0)
   {
@@ -437,7 +418,7 @@ GaussianDistribution ::EvaluateInverseCDF(double p, double mean, double variance
 }
 
 void
-GaussianDistribution ::PrintSelf(std::ostream & os, Indent indent) const
+GaussianDistribution::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
@@ -459,5 +440,4 @@ GaussianDistribution ::PrintSelf(std::ostream & os, Indent indent) const
     os << indent << "Variance: (unknown)" << std::endl;
   }
 }
-} // end of namespace Statistics
-} // end namespace itk
+} // namespace itk::Statistics

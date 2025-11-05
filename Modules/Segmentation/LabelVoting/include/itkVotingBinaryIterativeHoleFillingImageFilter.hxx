@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,6 @@
  *=========================================================================*/
 #ifndef itkVotingBinaryIterativeHoleFillingImageFilter_hxx
 #define itkVotingBinaryIterativeHoleFillingImageFilter_hxx
-#include "itkVotingBinaryIterativeHoleFillingImageFilter.h"
 
 #include "itkConstNeighborhoodIterator.h"
 #include "itkNeighborhoodInnerProduct.h"
@@ -33,14 +32,13 @@ namespace itk
 {
 template <typename TInputImage>
 VotingBinaryIterativeHoleFillingImageFilter<TInputImage>::VotingBinaryIterativeHoleFillingImageFilter()
+  : m_ForegroundValue(NumericTraits<InputPixelType>::max())
+  , m_BackgroundValue(InputPixelType{})
+  , m_MaximumNumberOfIterations(10)
+  , m_MajorityThreshold(1)
+
 {
   m_Radius.Fill(1);
-  m_ForegroundValue = NumericTraits<InputPixelType>::max();
-  m_BackgroundValue = NumericTraits<InputPixelType>::ZeroValue();
-  m_MaximumNumberOfIterations = 10;
-  m_CurrentNumberOfIterations = 0;
-  m_MajorityThreshold = 1;
-  m_NumberOfPixelsChanged = 0;
 }
 
 template <typename TInputImage>
@@ -51,7 +49,7 @@ VotingBinaryIterativeHoleFillingImageFilter<TInputImage>::GenerateData()
 
   m_NumberOfPixelsChanged = 0;
 
-  typename VotingFilterType::Pointer filter = VotingFilterType::New();
+  auto filter = VotingFilterType::New();
 
   filter->SetRadius(this->GetRadius());
   filter->SetBackgroundValue(this->GetBackgroundValue());
@@ -69,7 +67,7 @@ VotingBinaryIterativeHoleFillingImageFilter<TInputImage>::GenerateData()
     filter->SetInput(input);
     filter->Update();
 
-    m_CurrentNumberOfIterations++;
+    ++m_CurrentNumberOfIterations;
     progress.CompletedPixel(); // not really a pixel but an iteration
     this->InvokeEvent(IterationEvent());
 

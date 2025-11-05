@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,79 +37,42 @@ itkFFTShiftImageFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr int dim = 3;
+  constexpr int dim{ 3 };
 
   using PType = itk::RGBPixel<unsigned char>;
   using IType = itk::Image<PType, dim>;
 
   using ReaderType = itk::ImageFileReader<IType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   using FilterType = itk::FFTShiftImageFilter<IType, IType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // test default values
-  if (filter->GetInverse() != false)
-  {
-    std::cerr << "Wrong default Inverse." << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TEST_EXPECT_TRUE(!filter->GetInverse());
+
 
   //
   // Tests for raising code coverage
   //
-  try
-  {
-    filter->Update();
-    std::cerr << "Failed to throw expected exception" << std::endl;
-    return EXIT_FAILURE;
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cout << excp << std::endl;
-    std::cout << "catched EXPECTED exception for emtpy image as input" << std::endl;
-  }
-
-  filter->InverseOn();
-  if (!filter->GetInverse())
-  {
-    std::cerr << "Set/GetInverse() error" << std::endl;
-    return EXIT_FAILURE;
-  }
-
-  filter->InverseOff();
-  if (filter->GetInverse())
-  {
-    std::cerr << "Set/GetInverse() error" << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_EXCEPTION(filter->Update());
 
 
   filter->SetInput(reader->GetOutput());
 
-  filter->SetInverse(static_cast<bool>(std::stoi(argv[3])));
-  if (filter->GetInverse() != static_cast<bool>(std::stoi(argv[3])))
-  {
-    std::cerr << "Set/Get Inverse problem." << std::endl;
-    return EXIT_FAILURE;
-  }
+  auto inverse = static_cast<bool>(std::stoi(argv[3]));
+  ITK_TEST_SET_GET_BOOLEAN(filter, Inverse, inverse);
 
-  itk::SimpleFilterWatcher watcher(filter, "filter");
+
+  const itk::SimpleFilterWatcher watcher(filter, "filter");
 
   using WriterType = itk::ImageFileWriter<IType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(filter->GetOutput());
   writer->SetFileName(argv[2]);
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
 
   return EXIT_SUCCESS;
 }

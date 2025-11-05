@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,7 +21,7 @@
 
 #include "itkObject.h"
 #include "itkNumericTraits.h"
-#include "itkEnableIf.h"
+#include <type_traits> // for enable_if
 
 namespace itk
 {
@@ -49,55 +49,65 @@ public:
   /** Determine the output data type. */
   using OutputComponentType = typename OutputConvertTraits::ComponentType;
   using Self = ConvertPixelBuffer;
+
+  // Remove all constructor/ destructor / assignments for class with only static member functions.
+  ConvertPixelBuffer(const ConvertPixelBuffer &) = delete;
+  ConvertPixelBuffer(ConvertPixelBuffer &&) = delete;
+  ConvertPixelBuffer &
+  operator=(const ConvertPixelBuffer &) = delete;
+  ConvertPixelBuffer &
+  operator=(ConvertPixelBuffer &&) = delete;
+  virtual ~ConvertPixelBuffer() = delete;
+
   /** General method converts from one type to another. */
   static void
-  Convert(InputPixelType * inputData, int inputNumberOfComponents, OutputPixelType * outputData, size_t size);
+  Convert(const InputPixelType * inputData, int inputNumberOfComponents, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertVectorImage(InputPixelType *  inputData,
-                     int               inputNumberOfComponents,
-                     OutputPixelType * outputData,
-                     size_t            size);
+  ConvertVectorImage(const InputPixelType * inputData,
+                     int                    inputNumberOfComponents,
+                     OutputPixelType *      outputData,
+                     size_t                 size);
 
 protected:
   /** Convert to Gray output. */
   /** Input values are cast to output values. */
   static void
-  ConvertGrayToGray(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertGrayToGray(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   /** Weights convert from linear RGB to CIE luminance assuming a
    *  modern monitor. See Charles Poynton's Colour FAQ
    *
    *  http://www.poynton.com/ColorFAQ.html */
   static void
-  ConvertRGBToGray(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertRGBToGray(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   /** Weights convert from linear RGB to CIE luminance assuming a
    *  modern monitor. Values are attenuated by the Alpha channel. See
    *  Charles Poynton's Colour FAQ
    *  http://www.poynton.com/ColorFAQ.html */
   static void
-  ConvertRGBAToGray(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertRGBAToGray(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertMultiComponentToGray(InputPixelType *  inputData,
-                              int               inputNumberOfComponents,
-                              OutputPixelType * outputData,
-                              size_t            size);
+  ConvertMultiComponentToGray(const InputPixelType * inputData,
+                              int                    inputNumberOfComponents,
+                              OutputPixelType *      outputData,
+                              size_t                 size);
 
   /** Convert to RGB output. */
-  /** Each RGB output component is set the the
+  /** Each RGB output component is set the
    * input Gray value. */
   static void
-  ConvertGrayToRGB(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertGrayToRGB(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   /** Input values are cast component by component to output values. */
   static void
-  ConvertRGBToRGB(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertRGBToRGB(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   /** Input values are attenuated by the Alpha channel. */
   static void
-  ConvertRGBAToRGB(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertRGBAToRGB(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   /** Conversion depends upon the number of components in the
    * input. If the number of input components is 2, the output
@@ -108,47 +118,54 @@ protected:
    * to the first three input components. The remaining input
    * components are ignored. */
   static void
-  ConvertMultiComponentToRGB(InputPixelType *  inputData,
-                             int               inputNumberOfComponents,
-                             OutputPixelType * outputData,
-                             size_t            size);
+  ConvertMultiComponentToRGB(const InputPixelType * inputData,
+                             int                    inputNumberOfComponents,
+                             OutputPixelType *      outputData,
+                             size_t                 size);
 
   /** Convert to RGBA output. */
   static void
-  ConvertGrayToRGBA(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertGrayToRGBA(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertRGBToRGBA(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertRGBToRGBA(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertRGBAToRGBA(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertRGBAToRGBA(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertMultiComponentToRGBA(InputPixelType *  inputData,
-                              int               inputNumberOfComponents,
-                              OutputPixelType * outputData,
-                              size_t            size);
+  ConvertMultiComponentToRGBA(const InputPixelType * inputData,
+                              int                    inputNumberOfComponents,
+                              OutputPixelType *      outputData,
+                              size_t                 size);
+
+  /** This is meant for many component vectors, e.g. converting 31-component float to 31-component double. */
+  static void
+  ConvertVectorToVector(const InputPixelType * inputData,
+                        int                    inputNumberOfComponents,
+                        OutputPixelType *      outputData,
+                        size_t                 size);
 
   /** Convert tensor output. */
   /** Each input is made into a 6 component symmetric pixel */
   static void
-  ConvertTensor6ToTensor6(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertTensor6ToTensor6(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertTensor9ToTensor6(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertTensor9ToTensor6(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
-  /** Convertions related to complex */
+  /** Conversions related to complex */
   static void
-  ConvertGrayToComplex(InputPixelType * inputData, OutputPixelType * OutputData, size_t size);
-
-  static void
-  ConvertComplexToComplex(InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+  ConvertGrayToComplex(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
 
   static void
-  ConvertMultiComponentToComplex(InputPixelType *  inputData,
-                                 int               inputNumberOfComponents,
-                                 OutputPixelType * outputData,
-                                 size_t            size);
+  ConvertComplexToComplex(const InputPixelType * inputData, OutputPixelType * outputData, size_t size);
+
+  static void
+  ConvertMultiComponentToComplex(const InputPixelType * inputData,
+                                 int                    inputNumberOfComponents,
+                                 OutputPixelType *      outputData,
+                                 size_t                 size);
 
   /** the most common case, where InputComponentType == unsigned
    *  char, the alpha is in the range 0..255. I presume in the
@@ -157,16 +174,12 @@ protected:
    *  world of rgb<float> or rgb<double> alpha would have to be 1.0
    */
   template <typename UComponentType>
-  static typename DisableIfC<NumericTraits<UComponentType>::IsInteger, UComponentType>::Type
+  static std::enable_if_t<!std::is_integral_v<UComponentType>, UComponentType>
   DefaultAlphaValue();
 
   template <typename UComponentType>
-  static typename EnableIfC<NumericTraits<UComponentType>::IsInteger, UComponentType>::Type
+  static std::enable_if_t<std::is_integral_v<UComponentType>, UComponentType>
   DefaultAlphaValue();
-
-private:
-  ConvertPixelBuffer() = delete;
-  ~ConvertPixelBuffer() = delete;
 };
 } // namespace itk
 

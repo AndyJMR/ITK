@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class ShapeLabelMapFilter
+/**
+ * \class ShapeLabelMapFilter
  * \brief The valuator class for the ShapeLabelObject
  *
  * ShapeLabelMapFilter can be used to set the attributes values of the
@@ -42,18 +43,17 @@ namespace itk
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \ingroup ImageEnhancement  MathematicalMorphologyImageFilters
  * \ingroup ITKLabelMap
  */
 
-template <typename TImage, typename TLabelImage = Image<typename TImage::PixelType, TImage ::ImageDimension>>
+template <typename TImage, typename TLabelImage = Image<typename TImage::PixelType, TImage::ImageDimension>>
 class ITK_TEMPLATE_EXPORT ShapeLabelMapFilter : public InPlaceLabelMapFilter<TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ShapeLabelMapFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ShapeLabelMapFilter);
 
   /** Standard class type aliases. */
   using Self = ShapeLabelMapFilter;
@@ -85,45 +85,44 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(ShapeLabelMapFilter, InPlaceLabelMapFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ShapeLabelMapFilter);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
-/*  itkConceptMacro(InputEqualityComparableCheck,
+  /*itkConceptMacro(InputEqualityComparableCheck,
     (Concept::EqualityComparable<InputImagePixelType>));
   itkConceptMacro(IntConvertibleToInputCheck,
     (Concept::Convertible<int, InputImagePixelType>));
   itkConceptMacro(InputOStreamWritableCheck,
     (Concept::OStreamWritable<InputImagePixelType>));*/
-// End concept checking
-#endif
 
   /**
    * Set/Get whether the maximum Feret diameter should be computed or not.
    * Default value is false because of the high computation time required.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ComputeFeretDiameter, bool);
   itkGetConstReferenceMacro(ComputeFeretDiameter, bool);
   itkBooleanMacro(ComputeFeretDiameter);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get whether the perimeter should be computed or not.
    * Default value is true;
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ComputePerimeter, bool);
   itkGetConstReferenceMacro(ComputePerimeter, bool);
   itkBooleanMacro(ComputePerimeter);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get whether the oriented bounding box should be
    * computed or not. Default value is false because of potential
    * memory consumption issues with sparse labels.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(ComputeOrientedBoundingBox, bool);
   itkGetConstReferenceMacro(ComputeOrientedBoundingBox, bool);
   itkBooleanMacro(ComputeOrientedBoundingBox);
-
+  /** @ITKEndGrouping */
   /** Set the label image */
   void
   SetLabelImage(const TLabelImage * input)
@@ -148,10 +147,10 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  bool                   m_ComputeFeretDiameter;
-  bool                   m_ComputePerimeter;
-  bool                   m_ComputeOrientedBoundingBox;
-  LabelImageConstPointer m_LabelImage;
+  bool                   m_ComputeFeretDiameter{};
+  bool                   m_ComputePerimeter{};
+  bool                   m_ComputeOrientedBoundingBox{};
+  LabelImageConstPointer m_LabelImage{};
 
   void
   ComputeFeretDiameter(LabelObjectType * labelObject);

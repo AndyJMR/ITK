@@ -16,8 +16,8 @@
 #include "gdcmDefs.h"
 #include "gdcmFilename.h"
 
-#include <limits.h> // PATH_MAX
-#include <string.h> // strcpy
+#include <climits> // PATH_MAX
+#include <cstring> // strcpy
 #ifdef _WIN32
 #include <windows.h> // MAX_PATH
 #endif
@@ -27,7 +27,7 @@ namespace gdcm
 
 // Must NOT be initialized.  Default initialization to zero is
 // necessary.
-unsigned int GlobalCount;
+static unsigned int GlobalCount;
 
 class GlobalInternal
 {
@@ -37,52 +37,53 @@ public:
 // TODO need H table for TransferSyntax / MediaStorage / Part 3 ...
   Defs GlobalDefs;
 
-  // Ressource paths:
+  // Resource paths:
   // By default only construct two paths:
-  // - The official install dir (need to keep in sinc with cmakelist variable
+  // - The official install dir (need to keep in sync with cmakelist variable
   // - a dynamic one, so that gdcm is somewhat rellocatable
   // - on some system where it make sense the path where the Resource should be located
   void LoadDefaultPaths()
     {
-    assert( RessourcePaths.empty() );
+    gdcm_assert( ResourcePaths.empty() );
     const char filename2[] = GDCM_CMAKE_INSTALL_PREFIX "/" GDCM_INSTALL_DATA_DIR "/XML/";
-    RessourcePaths.emplace_back(filename2 );
+    ResourcePaths.emplace_back(filename2 );
     const char filename3[] = GDCM_CMAKE_INSTALL_PREFIX " " GDCM_API_VERSION "/" GDCM_INSTALL_DATA_DIR "/XML/";
-    RessourcePaths.emplace_back(filename3 );
+    ResourcePaths.emplace_back(filename3 );
     const char *curprocfn = System::GetCurrentProcessFileName();
     if( curprocfn )
       {
       Filename fn( curprocfn );
       std::string str = fn.GetPath();
       str += "/../" GDCM_INSTALL_DATA_DIR "/XML/";
-      RessourcePaths.push_back( str );
+      ResourcePaths.push_back( str );
       }
     const char *respath = System::GetCurrentResourcesDirectory();
     if( respath )
       {
-      RessourcePaths.emplace_back(respath );
+      ResourcePaths.emplace_back(respath );
       }
 #ifdef GDCM_BUILD_TESTING
     // Needed for backward compat and dashboard
     const char src_path[] = GDCM_SOURCE_DIR "/Source/InformationObjectDefinition/";
-    RessourcePaths.emplace_back(src_path );
+    ResourcePaths.emplace_back(src_path );
+    std::rotate(ResourcePaths.rbegin(), ResourcePaths.rbegin() + 1, ResourcePaths.rend());
 #endif
     }
-  std::vector<std::string> RessourcePaths;
+  std::vector<std::string> ResourcePaths;
 };
 
 Global::Global()
 {
   if(++GlobalCount == 1)
     {
-    assert( Internals == NULL ); // paranoid
+    gdcm_assert( Internals == nullptr ); // paranoid
     Internals = new GlobalInternal;
-    assert( Internals->GlobalDicts.IsEmpty() );
+    gdcm_assert( Internals->GlobalDicts.IsEmpty() );
     // Fill in with default values now !
     // at startup time is safer as later call might be from different thread
     // thus initialization of std::map would be all skrew up
     Internals->GlobalDicts.LoadDefaults();
-    assert( Internals->GlobalDefs.IsEmpty() );
+    gdcm_assert( Internals->GlobalDefs.IsEmpty() );
     // Same goes for GlobalDefs:
     //Internals->GlobalDefs.LoadDefaults();
     //Internals->LoadDefaultPaths();
@@ -101,7 +102,7 @@ Global::~Global()
 
 bool Global::LoadResourcesFiles()
 {
-  assert( Internals != NULL ); // paranoid
+  gdcm_assert( Internals != nullptr ); // paranoid
   const char *filename = Locate( "Part3.xml" );
   if( filename )
     {
@@ -119,7 +120,7 @@ bool Global::Append(const char *path)
     {
     return false;
     }
-  Internals->RessourcePaths.emplace_back(path );
+  Internals->ResourcePaths.emplace_back(path );
   return true;
 }
 
@@ -129,7 +130,7 @@ bool Global::Prepend(const char *path)
     {
     return false;
     }
-  Internals->RessourcePaths.insert( Internals->RessourcePaths.begin(), path );
+  Internals->ResourcePaths.insert( Internals->ResourcePaths.begin(), path );
   return true;
 }
 
@@ -145,8 +146,8 @@ const char *Global::Locate(const char *resfile) const
   static char path[PATH_MAX];
 #endif
 
-  std::vector<std::string>::const_iterator it = Internals->RessourcePaths.begin();
-  for( ; it != Internals->RessourcePaths.end(); ++it)
+  std::vector<std::string>::const_iterator it = Internals->ResourcePaths.begin();
+  for( ; it != Internals->ResourcePaths.end(); ++it)
     {
     const std::string &p = *it;
     gdcmDebugMacro( "Trying to locate in: " << p );
@@ -170,19 +171,19 @@ const char *Global::Locate(const char *resfile) const
 
 Dicts const &Global::GetDicts() const
 {
-  assert( !Internals->GlobalDicts.IsEmpty() );
+  gdcm_assert( !Internals->GlobalDicts.IsEmpty() );
   return Internals->GlobalDicts;
 }
 
 Dicts &Global::GetDicts()
 {
-  assert( !Internals->GlobalDicts.IsEmpty() );
+  gdcm_assert( !Internals->GlobalDicts.IsEmpty() );
   return Internals->GlobalDicts;
 }
 
 Defs const &Global::GetDefs() const
 {
-  assert( !Internals->GlobalDefs.IsEmpty() );
+  gdcm_assert( !Internals->GlobalDefs.IsEmpty() );
   return Internals->GlobalDefs;
 }
 

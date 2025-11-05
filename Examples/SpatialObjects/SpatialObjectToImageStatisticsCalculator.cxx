@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,13 +46,13 @@ main(int, char *[])
   // Software Guide : BeginCodeSnippet
   using ImageType = itk::Image<unsigned char, 2>;
   using RandomImageSourceType = itk::RandomImageSource<ImageType>;
-  RandomImageSourceType::Pointer randomImageSource = RandomImageSourceType::New();
-  ImageType::SizeValueType       size[2];
+  auto                     randomImageSource = RandomImageSourceType::New();
+  ImageType::SizeValueType size[2];
   size[0] = 10;
   size[1] = 10;
   randomImageSource->SetSize(size);
   randomImageSource->Update();
-  ImageType::Pointer image = randomImageSource->GetOutput();
+  const ImageType::Pointer image = randomImageSource->GetOutput();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -64,24 +64,24 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using EllipseType = itk::EllipseSpatialObject<2>;
-  EllipseType::Pointer ellipse = EllipseType::New();
+  auto ellipse = EllipseType::New();
   ellipse->SetRadiusInObjectSpace(2);
-  EllipseType::PointType offset;
-  offset.Fill(5);
+  auto offset = itk::MakeFilled<EllipseType::PointType>(5);
   ellipse->SetCenterInObjectSpace(offset);
   ellipse->Update();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // Then we can create the \doxygen{SpatialObjectToImageStatisticsCalculator}.
+  // Then we can create the
+  // \doxygen{SpatialObjectToImageStatisticsCalculator}.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using CalculatorType =
     itk::SpatialObjectToImageStatisticsCalculator<ImageType, EllipseType>;
-  CalculatorType::Pointer calculator = CalculatorType::New();
+  auto calculator = CalculatorType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -96,8 +96,9 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // We also pass the SpatialObject. The statistics will be computed inside the
-  // SpatialObject (Internally the calculator is using the \code{IsInside()} function).
+  // We also pass the SpatialObject. The statistics will be computed inside
+  // the SpatialObject (Internally the calculator is using the
+  // \code{IsInside()} function).
   //
   // Software Guide : EndLatex
 
@@ -107,10 +108,9 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // At the end we trigger the computation via the \code{Update()} function and we
-  // can retrieve the mean and the covariance matrix using \code{GetMean()}
-  // and \code{GetCovarianceMatrix()}
-  // respectively.
+  // At the end we trigger the computation via the \code{Update()} function
+  // and we can retrieve the mean and the covariance matrix using
+  // \code{GetMean()} and \code{GetCovarianceMatrix()} respectively.
   //
   // Software Guide : EndLatex
 

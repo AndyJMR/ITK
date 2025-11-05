@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkMattesMutualInformationImageToImageMetricv4_hxx
 #define itkMattesMutualInformationImageToImageMetricv4_hxx
 
-#include "itkMattesMutualInformationImageToImageMetricv4.h"
 #include "itkCompensatedSummation.h"
 #include <mutex>
 
@@ -43,8 +42,6 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
   , m_MovingImageTrueMax(0.0)
   , m_FixedImageBinSize(0.0)
   , m_MovingImageBinSize(0.0)
-  , m_CubicBSplineKernel(nullptr)
-  , m_CubicBSplineDerivativeKernel(nullptr)
   , m_PRatioArray(0)
   ,
   // Initialize memory
@@ -60,8 +57,6 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
   // ImageToImageMetricv4 to use.
   this->m_DenseGetValueAndDerivativeThreader = MattesMutualInformationDenseGetValueAndDerivativeThreaderType::New();
   this->m_SparseGetValueAndDerivativeThreader = MattesMutualInformationSparseGetValueAndDerivativeThreaderType::New();
-  this->m_CubicBSplineKernel = CubicBSplineFunctionType::New();
-  this->m_CubicBSplineDerivativeKernel = CubicBSplineDerivativeFunctionType::New();
 }
 
 /**
@@ -85,8 +80,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
   /* Expects moving image gradient source */
   if (this->GetGradientSourceIncludesFixed() || !this->GetGradientSourceIncludesMoving())
   {
-    itkExceptionMacro("Expected gradient source to be only Moving. Instead gradient source is: "
-                      " Fixed: "
+    itkExceptionMacro("Expected gradient source to be only Moving. Instead gradient source is:  Fixed: "
                       << this->GetGradientSourceIncludesFixed()
                       << " Moving: " << this->GetGradientSourceIncludesMoving());
   }
@@ -115,12 +109,12 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
       {
         typename Superclass::FixedSampledPointSetType::PointsContainerConstIterator pit =
           this->m_VirtualSampledPointSet->GetPoints()->Begin();
-        typename Superclass::FixedSampledPointSetType::PointsContainerConstIterator end =
+        const typename Superclass::FixedSampledPointSetType::PointsContainerConstIterator end =
           this->m_VirtualSampledPointSet->GetPoints()->End();
 
         if (this->m_FixedTransform.IsNull())
         {
-          itkExceptionMacro(
+          itkExceptionStringMacro(
             "Unable to get transform for mapping sampled point set from virtual space to fixed image space.");
         }
 
@@ -143,7 +137,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
       {
         typename Superclass::FixedSampledPointSetType::PointsContainerConstIterator pit =
           this->m_FixedSampledPointSet->GetPoints()->Begin();
-        typename Superclass::FixedSampledPointSetType::PointsContainerConstIterator end =
+        const typename Superclass::FixedSampledPointSetType::PointsContainerConstIterator end =
           this->m_FixedSampledPointSet->GetPoints()->End();
         while (pit != end)
         {
@@ -232,10 +226,9 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
         }
       }
     }
-    itkDebugMacro(" FixedImageMin: " << this->m_FixedImageTrueMin << " FixedImageMax: " << this->m_FixedImageTrueMax
-                                     << std::endl);
-    itkDebugMacro(" MovingImageMin: " << this->m_MovingImageTrueMin << " MovingImageMax: " << this->m_MovingImageTrueMax
-                                      << std::endl);
+    itkDebugMacro(" FixedImageMin: " << this->m_FixedImageTrueMin << " FixedImageMax: " << this->m_FixedImageTrueMax);
+    itkDebugMacro(" MovingImageMin: " << this->m_MovingImageTrueMin
+                                      << " MovingImageMax: " << this->m_MovingImageTrueMax);
   }
 
   /**
@@ -254,7 +247,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
    * window.
    *
    */
-  constexpr int padding = 2; // this will pad by 2 bins
+  constexpr int padding{ 2 }; // this will pad by 2 bins
 
   this->m_FixedImageBinSize = (this->m_FixedImageTrueMax - this->m_FixedImageTrueMin) /
                               static_cast<PDFValueType>(this->m_NumberOfHistogramBins - 2 * padding);
@@ -307,112 +300,121 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
                                             TInternalComputationValueType,
                                             TMetricTraits>::ComputeResults() const
 {
+  if (this->GetNumberOfValidPoints() == 0)
+  {
+    itkExceptionStringMacro(
+      "All samples map outside moving image buffer. The images do not sufficiently overlap. They need "
+      "to be initialized to have more overlap before this metric will work. For instance, you can "
+      "align the image centers by translation.");
+  }
   if (this->m_JointPDFSum < itk::NumericTraits<PDFValueType>::epsilon())
   {
-    itkExceptionMacro("Joint PDF summed to zero");
+    itkExceptionStringMacro("Joint PDF summed to zero");
   }
+  const PDFValueType normalizationFactor = 1.0 / this->m_JointPDFSum;
 
-  std::fill(this->m_MovingImageMarginalPDF.begin(), this->m_MovingImageMarginalPDF.end(), 0.0F);
+  // Create aliases to make variable name intent more clear
+  // At this point the multiple thread partial values have been merged into
+  // the zero'th element of the m_ThreaderJointPDF and m_ThreaderFixedImageMarginalPDF.
+  const auto &                l_JointPDF = this->m_ThreaderJointPDF[0];
+  std::vector<PDFValueType> & l_FixedImageMarginalPDF = this->m_ThreaderFixedImageMarginalPDF[0];
 
-  // Collect some results
-  PDFValueType totalMassOfPDF = 0.0;
-  for (unsigned int i = 0; i < this->m_NumberOfHistogramBins; ++i)
+  /* FixedMarginalPDF         JointPDF
+   *      (j)            -------------------
+   *   [ 3 ]             |  1  |  2  |  0  |
+   *                       ---   ---   ---
+   *   [ 5 ]             |  4  |  1  |  0  |
+   *                       ---   ---   ---
+   *   [ 0 ]             |  0  |  0  |  0  |
+   *                     -------------------
+   *
+   *                       [ 5 ] [ 3 ] [ 0 ]  (i)  <-- MovingMarginalPDF
+   */
+
+  auto nomalize_labmda = [&normalizationFactor](const JointPDFValueType & c) -> JointPDFValueType {
+    return c * normalizationFactor;
+  };
+  const size_t        number_of_JointPDF_bins = this->m_NumberOfHistogramBins * this->m_NumberOfHistogramBins;
+  JointPDFValueType * pdfPtr = l_JointPDF->GetBufferPointer();
+  std::transform(pdfPtr, pdfPtr + number_of_JointPDF_bins, pdfPtr, nomalize_labmda);
+  std::transform(
+    l_FixedImageMarginalPDF.cbegin(), l_FixedImageMarginalPDF.cend(), l_FixedImageMarginalPDF.begin(), nomalize_labmda);
   {
-    totalMassOfPDF += this->m_ThreaderFixedImageMarginalPDF[0][i];
-  }
-
-  const PDFValueType  normalizationFactor = 1.0 / this->m_JointPDFSum;
-  JointPDFValueType * pdfPtr = this->m_ThreaderJointPDF[0]->GetBufferPointer();
-  for (unsigned int i = 0; i < this->m_NumberOfHistogramBins; ++i)
-  {
-    PDFValueType * movingMarginalPtr = &(m_MovingImageMarginalPDF[0]);
-    for (unsigned int j = 0; j < this->m_NumberOfHistogramBins; j++)
+    size_t curr_col = 0;
+    for (auto & currMarginalBin : this->m_MovingImageMarginalPDF)
     {
-      *(pdfPtr) *= normalizationFactor;
-      *(movingMarginalPtr++) += *(pdfPtr++);
+      currMarginalBin = 0;
+      const auto start = pdfPtr + curr_col++;
+      const auto stop = pdfPtr + number_of_JointPDF_bins;
+      for (auto colptr = start; colptr < stop; colptr += this->m_NumberOfHistogramBins)
+      {
+        currMarginalBin += *colptr;
+      }
     }
   }
 
-  if (this->GetNumberOfValidPoints() == 0)
-  {
-    itkExceptionMacro("All samples map outside moving image buffer. "
-                      "The images do not sufficiently "
-                      "overlap. They need to be initialized to have more overlap before this "
-                      "metric will work. For instance, you can align the image centers by translation."
-                      << std::endl);
-  }
+  static constexpr PDFValueType closeToZero = std::numeric_limits<PDFValueType>::epsilon();
+  const PDFValueType            nFactor = 1.0 / (this->m_MovingImageBinSize * this->GetNumberOfValidPoints());
 
-  // Normalize the fixed image marginal PDF
-  if (totalMassOfPDF == 0.0)
-  {
-    itkExceptionMacro("Fixed image marginal PDF summed to zero");
-  }
-  for (unsigned int bin = 0; bin < this->m_NumberOfHistogramBins; ++bin)
-  {
-    this->m_ThreaderFixedImageMarginalPDF[0][bin] /= totalMassOfPDF;
-  }
-
+  const auto temp_num_histogram_bins = this->m_NumberOfHistogramBins;
   /**
    * Compute the metric by double summation over histogram.
    */
-
-  // Setup pointer to point to the first bin
-  JointPDFValueType * jointPDFPtr = this->m_ThreaderJointPDF[0]->GetBufferPointer();
-
-  // Initialize sum to zero
   PDFValueType sum = 0.0;
-
-  const PDFValueType nFactor = 1.0 / (this->m_MovingImageBinSize * this->GetNumberOfValidPoints());
-
-  static constexpr PDFValueType closeToZero = std::numeric_limits<PDFValueType>::epsilon();
-  for (unsigned int fixedIndex = 0; fixedIndex < this->m_NumberOfHistogramBins; ++fixedIndex)
+  for (unsigned int fixedIndex = 0; fixedIndex < temp_num_histogram_bins; ++fixedIndex)
   {
-    const PDFValueType fixedImagePDFValue = this->m_ThreaderFixedImageMarginalPDF[0][fixedIndex];
-    for (unsigned int movingIndex = 0; movingIndex < this->m_NumberOfHistogramBins; ++movingIndex, jointPDFPtr++)
+    const PDFValueType fixedImageMarginalPDFValue = l_FixedImageMarginalPDF[fixedIndex];
+
+    // If fixedImageMarginalPDFValue is <= closeToZero, then the entire row of values is <= closeToZero, so
+    // by definition, each of the individual jointPDFValue's must also be close to zero in the line below!
+    if (fixedImageMarginalPDFValue > closeToZero)
     {
-      const PDFValueType movingImagePDFValue = this->m_MovingImageMarginalPDF[movingIndex];
-      const PDFValueType jointPDFValue = *(jointPDFPtr);
-
-      // check for non-zero bin contribution
-      if (!(jointPDFValue > closeToZero && movingImagePDFValue > closeToZero))
+      // NOTE: If fixedImageMarginalPDFValue <=> closeToZero, logfixedImageMarginalPDFValue is never used
+      //       The common case is that it is used, so perform std::log(fixedImageMarginalPDFValue) one time
+      const PDFValueType logfixedImageMarginalPDFValue = std::log(fixedImageMarginalPDFValue);
+      // Setup pointer to point to the first bin of this row in the jointPDF
+      const JointPDFValueType * jointPDFRowPtr = l_JointPDF->GetBufferPointer() + fixedIndex * temp_num_histogram_bins;
+      for (unsigned int movingIndex = 0; movingIndex < temp_num_histogram_bins; ++movingIndex)
       {
-        continue;
-      }
-      const PDFValueType pRatio = std::log(jointPDFValue / movingImagePDFValue);
+        const PDFValueType & movingImageMarginalPDF = this->m_MovingImageMarginalPDF[movingIndex];
+        const PDFValueType   jointPDFValue = *(jointPDFRowPtr++); /* Get Value and goto next bin in row */
 
-      if (fixedImagePDFValue > closeToZero)
-      {
-        sum += jointPDFValue * (pRatio - std::log(fixedImagePDFValue));
-      }
-
-      if (this->GetComputeDerivative())
-      {
-        if (!this->HasLocalSupport())
+        // check for non-zero bin contribution, if movingImageMarginalPDF <= closeToZero, then so is joinPDFValue
+        if (movingImageMarginalPDF > closeToZero &&
+            jointPDFValue > closeToZero) //<-- This check is always false if not isNotNearZeroFixedImageMarginalPDFValue
         {
-          // Collect global derivative contributions
+          const PDFValueType pRatio = std::log(jointPDFValue / movingImageMarginalPDF);
+          sum += jointPDFValue * (pRatio - logfixedImageMarginalPDFValue);
 
-          // move joint pdf derivative pointer to the right position
-          JointPDFValueType const * derivPtr = this->m_JointPDFDerivatives->GetBufferPointer() +
-                                               (fixedIndex * this->m_JointPDFDerivatives->GetOffsetTable()[2]) +
-                                               (movingIndex * this->m_JointPDFDerivatives->GetOffsetTable()[1]);
-          for (unsigned int parameter = 0, lastParameter = this->GetNumberOfLocalParameters();
-               parameter < lastParameter;
-               ++parameter, derivPtr++)
+          if (this->GetComputeDerivative())
           {
-            // Ref: eqn 23 of Thevenaz & Unser paper [3]
-            (*(this->m_DerivativeResult))[parameter] += (*derivPtr) * pRatio;
-          } // end for-loop over parameters
-        }
-        else
-        {
-          // Collect the pRatio per pdf indices.
-          // Will be applied subsequently to local-support derivative
-          const OffsetValueType index = movingIndex + (fixedIndex * this->m_NumberOfHistogramBins);
-          this->m_PRatioArray[index] = pRatio * nFactor;
-        }
-      }
-    } // end for-loop over moving index
-  }   // end for-loop over fixed index
+            if (!this->HasLocalSupport())
+            {
+              // Collect global derivative contributions
+              const JointPDFValueType * derivPtr = this->m_JointPDFDerivatives->GetBufferPointer() +
+                                                   (fixedIndex * this->m_JointPDFDerivatives->GetOffsetTable()[2]) +
+                                                   (movingIndex * this->m_JointPDFDerivatives->GetOffsetTable()[1]);
+              // move joint pdf derivative pointer to the right position
+              for (unsigned int parameter = 0, lastParameter = this->GetNumberOfLocalParameters();
+                   parameter < lastParameter;
+                   ++parameter, derivPtr++)
+              {
+                // Ref: eqn 23 of Thevenaz & Unser paper [3]
+                (*(this->m_DerivativeResult))[parameter] += *derivPtr * pRatio;
+              } // end for-loop over parameters
+            }
+            else
+            {
+              // Collect the pRatio per pdf indices.
+              // Will be applied subsequently to local-support derivative
+              const OffsetValueType index = movingIndex + (fixedIndex * this->m_NumberOfHistogramBins);
+              this->m_PRatioArray[index] = pRatio * nFactor;
+            }
+          }
+        } // end if( jointPDFValue > closeToZero && movingImageMarginalPDF > closeToZero )
+      } // end for-loop over moving index
+    } // end conditional for fixedMarginalPDF > close to zero
+  } // end for-loop over fixed index
 
   // Apply the pRatio and sum the per-window derivative
   // contributions, in the local-support case.
@@ -460,8 +462,8 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
   for (unsigned int t = 1; t < localNumberOfWorkUnitsUsed; ++t)
   {
     JointPDFValueType *             pdfPtr = pdfPtrStart;
-    JointPDFValueType const *       tPdfPtr = this->m_ThreaderJointPDF[t]->GetBufferPointer();
-    JointPDFValueType const * const tPdfPtrEnd = tPdfPtr + numberOfVoxels;
+    const JointPDFValueType *       tPdfPtr = this->m_ThreaderJointPDF[t]->GetBufferPointer();
+    const JointPDFValueType * const tPdfPtrEnd = tPdfPtr + numberOfVoxels;
     while (tPdfPtr < tPdfPtrEnd)
     {
       *(pdfPtr++) += *(tPdfPtr++);
@@ -473,7 +475,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
   }
 
   // Sum of this threads domain into the this->m_JointPDFSum that covers that part of the domain.
-  JointPDFValueType const *          pdfPtr = pdfPtrStart;
+  const JointPDFValueType *          pdfPtr = pdfPtrStart;
   CompensatedSummation<PDFValueType> jointPDFSum;
   for (SizeValueType i = 0; i < numberOfVoxels; ++i)
   {
@@ -512,7 +514,7 @@ MattesMutualInformationImageToImageMetricv4<
   TMetricTraits>::ComputeSingleFixedImageParzenWindowIndex(const FixedImagePixelType & value) const
 {
   // Note. The previous version of this metric pre-computed these values
-  // during metric Initializaiton. But with the Metricv4 design, it's
+  // during metric Initialization. But with the Metricv4 design, it's
   // more difficult to do so and retrieve as needed in an efficient way.
 
   // Determine parzen window arguments (see eqn 6 of Mattes paper [2]).
@@ -550,7 +552,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
                                             TMetricTraits>::DerivativeBufferManager ::
   Initialize(size_t                                    maxBufferLength,
              const size_t                              cachedNumberOfLocalParameters,
-             std::mutex *                              parentDerivativeLockPtr,
+             std::mutex *                              parentDerivativeMutexPtr,
              typename JointPDFDerivativesType::Pointer parentJointPDFDerivatives)
 {
   m_CurrentFillSize = 0;
@@ -559,7 +561,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
   m_BufferOffsetContainer.resize(maxBufferLength, 0);
   m_CachedNumberOfLocalParameters = cachedNumberOfLocalParameters;
   m_MaxBufferSize = maxBufferLength;
-  m_ParentJointPDFDerivativesLockPtr = parentDerivativeLockPtr;
+  m_ParentJointPDFDerivativesMutexPtr = parentDerivativeMutexPtr;
   m_ParentJointPDFDerivatives = parentJointPDFDerivatives;
   // Allocate and initialize to zero (note the () at the end of the new
   // operator)
@@ -581,7 +583,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
                                             TMovingImage,
                                             TVirtualImage,
                                             TInternalComputationValueType,
-                                            TMetricTraits>::DerivativeBufferManager ::DoubleBufferSize()
+                                            TMetricTraits>::DerivativeBufferManager::DoubleBufferSize()
 {
   m_MaxBufferSize = m_MaxBufferSize * 2;
   m_MemoryBlockSize = m_MemoryBlockSize * 2;
@@ -604,12 +606,12 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
                                             TMovingImage,
                                             TVirtualImage,
                                             TInternalComputationValueType,
-                                            TMetricTraits>::DerivativeBufferManager ::CheckAndReduceIfNecessary()
+                                            TMetricTraits>::DerivativeBufferManager::CheckAndReduceIfNecessary()
 {
   if (m_CurrentFillSize == m_MaxBufferSize)
   {
     // Attempt to acquire the lock once
-    std::unique_lock<std::mutex> FirstTryLockHolder(*this->m_ParentJointPDFDerivativesLockPtr, std::try_to_lock);
+    const std::unique_lock<std::mutex> FirstTryLockHolder(*this->m_ParentJointPDFDerivativesMutexPtr, std::try_to_lock);
     if (FirstTryLockHolder.owns_lock())
     {
       ReduceBuffer();
@@ -618,7 +620,8 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
     {
       DoubleBufferSize();
       // Attempt to acquire the lock a second time
-      std::unique_lock<std::mutex> SecondTryLockHolder(*this->m_ParentJointPDFDerivativesLockPtr, std::try_to_lock);
+      const std::unique_lock<std::mutex> SecondTryLockHolder(*this->m_ParentJointPDFDerivativesMutexPtr,
+                                                             std::try_to_lock);
       if (SecondTryLockHolder.owns_lock())
       {
         ReduceBuffer();
@@ -626,7 +629,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
     }
     else
     {
-      // when CPU speed is higher than memory bandwith
+      // when CPU speed is higher than memory bandwidth
       // the buffer could grow endlessly, so we limit it
       BlockAndReduce();
     }
@@ -643,11 +646,11 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
                                             TMovingImage,
                                             TVirtualImage,
                                             TInternalComputationValueType,
-                                            TMetricTraits>::DerivativeBufferManager ::BlockAndReduce()
+                                            TMetricTraits>::DerivativeBufferManager::BlockAndReduce()
 {
   if (m_CurrentFillSize > 0)
   {
-    std::lock_guard<std::mutex> LockHolder(*this->m_ParentJointPDFDerivativesLockPtr);
+    const std::lock_guard<std::mutex> lockGuard(*this->m_ParentJointPDFDerivativesMutexPtr);
     ReduceBuffer();
   }
 }
@@ -662,7 +665,7 @@ MattesMutualInformationImageToImageMetricv4<TFixedImage,
                                             TMovingImage,
                                             TVirtualImage,
                                             TInternalComputationValueType,
-                                            TMetricTraits>::DerivativeBufferManager ::ReduceBuffer()
+                                            TMetricTraits>::DerivativeBufferManager::ReduceBuffer()
 {
   auto BufferOffsetContainerIter(this->m_BufferOffsetContainer.begin());
   auto BufferPDFValuesContainerIter(this->m_BufferPDFValuesContainer.begin());

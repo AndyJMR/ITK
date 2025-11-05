@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,7 @@ template <typename TInput,   // LevelSetImageType
 class RegionBasedLevelSetFunctionTestHelper : public RegionBasedLevelSetFunction<TInput, TFeature, TSharedData>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RegionBasedLevelSetFunctionTestHelper);
+  ITK_DISALLOW_COPY_AND_MOVE(RegionBasedLevelSetFunctionTestHelper);
 
   /** Standard class type aliases. */
   using Self = RegionBasedLevelSetFunctionTestHelper;
@@ -39,12 +39,12 @@ public:
 
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods) */
-  itkTypeMacro(RegionBasedLevelSetFunctionTestHelper, RegionBasedLevelSetFunction);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RegionBasedLevelSetFunctionTestHelper);
 
-  using ScalarValueType = typename Superclass::ScalarValueType;
-  using FeaturePixelType = typename Superclass::FeaturePixelType;
-  using FeatureIndexType = typename Superclass::FeatureIndexType;
+  using typename Superclass::ScalarValueType;
+  using typename Superclass::FeaturePixelType;
+  using typename Superclass::FeatureIndexType;
 
   ScalarValueType
   ComputeInternalTerm(const FeaturePixelType &, const FeatureIndexType &) override
@@ -73,11 +73,11 @@ public:
   {}
 
 protected:
-  RegionBasedLevelSetFunctionTestHelper() {}
-  ~RegionBasedLevelSetFunctionTestHelper() override {}
+  RegionBasedLevelSetFunctionTestHelper() = default;
+  ~RegionBasedLevelSetFunctionTestHelper() override = default;
 };
 
-template <unsigned int NDimension>
+template <unsigned int VDimension>
 class RegionBasedLevelSetFunctionSharedDataHelper : public DataObject
 {
 public:
@@ -89,12 +89,12 @@ public:
 
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods) */
-  itkTypeMacro(RegionBasedLevelSetFunctionSharedDataHelper, DataObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RegionBasedLevelSetFunctionSharedDataHelper);
 
   unsigned long m_FunctionCount;
 
-  using IndexType = Index<NDimension>;
+  using IndexType = Index<VDimension>;
 
   struct SingleData
   {
@@ -114,7 +114,7 @@ public:
 int
 itkRegionBasedLevelSetFunctionTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   using PixelType = double;
   using ImageType = itk::Image<PixelType, Dimension>;
@@ -125,7 +125,7 @@ itkRegionBasedLevelSetFunctionTest(int, char *[])
   using RegionBasedLevelSetFunctionType =
     itk::RegionBasedLevelSetFunctionTestHelper<ImageType, FeatureImageType, DataHelperType>;
 
-  RegionBasedLevelSetFunctionType::Pointer function = RegionBasedLevelSetFunctionType::New();
+  auto function = RegionBasedLevelSetFunctionType::New();
   if (function.IsNull())
   {
     return EXIT_FAILURE;

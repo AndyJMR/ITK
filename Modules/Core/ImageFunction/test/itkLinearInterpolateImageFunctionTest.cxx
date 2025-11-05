@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,14 +23,6 @@
 #include "itkVectorImage.h"
 #include "itkLinearInterpolateImageFunction.h"
 
-/* VS 2015 has a bug when building release with the heavily nested for
- * loops iterating too many times.  This turns off optimization to
- * allow the tests to pass.
- */
-#if _MSC_VER == 1900
-#  pragma optimize("", off)
-#endif
-
 /* Allows testing up to TDimension=4 */
 template <unsigned int TDimension>
 int
@@ -38,7 +30,7 @@ RunLinearInterpolateTest()
 {
   using PixelType = float;
   const unsigned int     Dimensions = TDimension;
-  constexpr unsigned int VectorDimension = 4;
+  constexpr unsigned int VectorDimension{ 4 };
   using VectorPixelType = itk::Vector<PixelType, VectorDimension>;
   using ImageType = itk::Image<PixelType, Dimensions>;
   using VectorImageType = itk::Image<VectorPixelType, Dimensions>;
@@ -48,36 +40,31 @@ RunLinearInterpolateTest()
   using SizeType = typename RegionType::SizeType;
   using IndexType = typename ImageType::IndexType;
 
-  using CoordRepType = float;
-  using ContinuousIndexType = typename itk::ContinuousIndex<CoordRepType, Dimensions>;
+  using CoordinateType = float;
+  using ContinuousIndexType = typename itk::ContinuousIndex<CoordinateType, Dimensions>;
 
   using AccumulatorType = typename ContinuousIndexType::ValueType;
 
-  using PointType = typename itk::Point<CoordRepType, Dimensions>;
+  using PointType = typename itk::Point<CoordinateType, Dimensions>;
 
-  using InterpolatorType = typename itk::LinearInterpolateImageFunction<ImageType, CoordRepType>;
-  using VectorInterpolatorType = typename itk::LinearInterpolateImageFunction<VectorImageType, CoordRepType>;
+  using InterpolatorType = typename itk::LinearInterpolateImageFunction<ImageType, CoordinateType>;
+  using VectorInterpolatorType = typename itk::LinearInterpolateImageFunction<VectorImageType, CoordinateType>;
   using VariableVectorInterpolatorType =
-    typename itk::LinearInterpolateImageFunction<VariableVectorImageType, CoordRepType>;
+    typename itk::LinearInterpolateImageFunction<VariableVectorImageType, CoordinateType>;
 
   using InterpolatedVectorType = typename VectorInterpolatorType::OutputType;
   using InterpolatedVariableVectorType = typename VariableVectorInterpolatorType::OutputType;
 
-  typename ImageType::Pointer               image = ImageType::New();
-  typename VectorImageType::Pointer         vectorimage = VectorImageType::New();
-  typename VariableVectorImageType::Pointer variablevectorimage = VariableVectorImageType::New();
+  auto image = ImageType::New();
+  auto vectorimage = VectorImageType::New();
+  auto variablevectorimage = VariableVectorImageType::New();
   variablevectorimage->SetVectorLength(VectorDimension);
 
-  IndexType start;
-  start.Fill(0);
-
   SizeType      size;
-  constexpr int dimMaxLength = 3;
+  constexpr int dimMaxLength{ 3 };
   size.Fill(dimMaxLength);
 
-  RegionType region;
-  region.SetSize(size);
-  region.SetIndex(start);
+  const RegionType region{ size };
 
   image->SetRegions(region);
   image->Allocate();
@@ -107,7 +94,7 @@ RunLinearInterpolateTest()
 
   // Setup for testing up to Dimension=4
   unsigned int dimLengths[4] = { 1, 1, 1, 1 };
-  for (unsigned int ind = 0; ind < Dimensions; ind++)
+  for (unsigned int ind = 0; ind < Dimensions; ++ind)
   {
     dimLengths[ind] = dimMaxLength;
   }
@@ -132,7 +119,7 @@ RunLinearInterpolateTest()
         {
           PixelType value = 3 * dimIt[0];
           index[0] = dimIt[0];
-          for (unsigned int ind = 1; ind < Dimensions; ind++)
+          for (unsigned int ind = 1; ind < Dimensions; ++ind)
           {
             value += dimIt[ind];
             index[ind] = dimIt[ind];
@@ -145,38 +132,37 @@ RunLinearInterpolateTest()
           VariablePixelType variablevectorpixel = variablevectorimage->GetPixel(index);
           variablevectorpixel.Fill(value);
 
-          std::cout << value << " ";
+          std::cout << value << ' ';
         }
         std::cout << std::endl;
       }
     }
   }
 
-  typename InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
   interpolator->SetInputImage(image);
 
-  typename VectorInterpolatorType::Pointer vectorinterpolator = VectorInterpolatorType::New();
+  auto vectorinterpolator = VectorInterpolatorType::New();
   vectorinterpolator->SetInputImage(vectorimage);
 
-  typename VariableVectorInterpolatorType::Pointer variablevectorinterpolator = VariableVectorInterpolatorType::New();
+  auto variablevectorinterpolator = VariableVectorInterpolatorType::New();
   variablevectorinterpolator->SetInputImage(variablevectorimage);
 
-  typename ImageType::SizeType radius;
-  radius.Fill(1);
+  auto radius = ImageType::SizeType::Filled(1);
   for (unsigned int d = 0; d < Dimensions; ++d)
   {
     ITK_TEST_SET_GET_VALUE(radius[d], interpolator->GetRadius()[d]);
   }
 
-  constexpr AccumulatorType incr = 0.2;
+  constexpr AccumulatorType incr{ 0.2 };
 
-  const AccumulatorType tolerance = 5e-6;
+  constexpr AccumulatorType tolerance{ 5e-6 };
   // The tolerance of the norm must be greater than the tolerance for individual items.
   const AccumulatorType normTolerance = std::sqrt(4.0f * tolerance * tolerance);
 
   PointType       point;
   AccumulatorType testLengths[4] = { 1, 1, 1, 1 };
-  for (unsigned int ind = 0; ind < Dimensions; ind++)
+  for (unsigned int ind = 0; ind < Dimensions; ++ind)
   {
     testLengths[ind] = dimMaxLength - 1;
   }
@@ -200,7 +186,7 @@ RunLinearInterpolateTest()
                 {
                   AccumulatorType expectedValue = 3 * steps[0];
                   point[0] = steps[0];
-                  for (unsigned int ind = 1; ind < Dimensions; ind++)
+                  for (unsigned int ind = 1; ind < Dimensions; ++ind)
                   {
                     expectedValue += steps[ind];
                     point[ind] = steps[ind];
@@ -211,7 +197,7 @@ RunLinearInterpolateTest()
                     const AccumulatorType computedValue = interpolator->Evaluate(point);
                     const AccumulatorType difference = expectedValue - computedValue;
 
-                    if (std::fabs(difference) > tolerance)
+                    if (itk::Math::abs(difference) > tolerance)
                     {
                       std::cerr << "Error found while computing interpolation " << std::endl;
                       std::cerr << "Point = " << point << std::endl;
@@ -223,7 +209,7 @@ RunLinearInterpolateTest()
 
                     const InterpolatedVectorType & vectorpixel = vectorinterpolator->Evaluate(point);
 
-                    const InterpolatedVectorType expectedvector(expectedValue);
+                    const auto expectedvector = itk::MakeFilled<InterpolatedVectorType>(expectedValue);
 
                     const AccumulatorType & errornorm = (expectedvector - vectorpixel).GetNorm();
 

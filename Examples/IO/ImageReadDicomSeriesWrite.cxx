@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,16 +27,17 @@
 
 //  Software Guide : BeginLatex
 //
-//  This example illustrates how to read a 3D image from a non DICOM file and write it
-//  as a series of DICOM slices. with some changed header information. Header
+//  This example illustrates how to read a 3D image from a non DICOM file and
+//  write it as a series of DICOM slices. with some changed header
+//  information. Header
 //
 //  Please note that modifying the content of a DICOM header is a very risky
 //  operation. The Header contains fundamental information about the patient
 //  and therefore its consistency must be protected from any data corruption.
 //  Before attempting to modify the DICOM headers of your files, you must make
-//  sure that you have a very good reason for doing so, and that you can ensure
-//  that this information change will not result in a lower quality of health
-//  care to be delivered to the patient.
+//  sure that you have a very good reason for doing so, and that you can
+//  ensure that this information change will not result in a lower quality of
+//  health care to be delivered to the patient.
 //
 //  \index{DICOM!Writing Series}
 //
@@ -55,13 +56,13 @@ main(int argc, char * argv[])
   }
 
 
-  using PixelType = signed short;
+  using PixelType = short;
   constexpr unsigned int Dimension = 3;
 
   using ImageType = itk::Image<PixelType, Dimension>;
   using ReaderType = itk::ImageFileReader<ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
 
   reader->SetFileName(argv[1]);
 
@@ -69,7 +70,7 @@ main(int argc, char * argv[])
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown while writing the image" << std::endl;
     std::cerr << excp << std::endl;
@@ -79,26 +80,26 @@ main(int argc, char * argv[])
   using ImageIOType = itk::GDCMImageIO;
   using NamesGeneratorType = itk::NumericSeriesFileNames;
 
-  ImageIOType::Pointer gdcmIO = ImageIOType::New();
+  auto gdcmIO = ImageIOType::New();
 
   const char * outputDirectory = argv[2];
 
   itksys::SystemTools::MakeDirectory(outputDirectory);
 
 
-  using OutputPixelType = signed short;
+  using OutputPixelType = short;
   constexpr unsigned int OutputDimension = 2;
 
   using Image2DType = itk::Image<OutputPixelType, OutputDimension>;
 
   using SeriesWriterType = itk::ImageSeriesWriter<ImageType, Image2DType>;
 
-  NamesGeneratorType::Pointer namesGenerator = NamesGeneratorType::New();
+  auto namesGenerator = NamesGeneratorType::New();
 
   itk::MetaDataDictionary & dict = gdcmIO->GetMetaDataDictionary();
-  std::string               tagkey, value;
-  tagkey = "0008|0060"; // Modality
-  value = "MR";
+
+  std::string tagkey = "0008|0060"; // Modality
+  std::string value = "MR";
   itk::EncapsulateMetaData<std::string>(dict, tagkey, value);
   tagkey = "0008|0008"; // Image Type
   value = "DERIVED\\SECONDARY";
@@ -108,13 +109,14 @@ main(int argc, char * argv[])
   itk::EncapsulateMetaData<std::string>(dict, tagkey, value);
 
 
-  SeriesWriterType::Pointer seriesWriter = SeriesWriterType::New();
+  auto seriesWriter = SeriesWriterType::New();
 
   seriesWriter->SetInput(reader->GetOutput());
   seriesWriter->SetImageIO(gdcmIO);
 
 
-  ImageType::RegionType region = reader->GetOutput()->GetLargestPossibleRegion();
+  const ImageType::RegionType region =
+    reader->GetOutput()->GetLargestPossibleRegion();
 
   ImageType::IndexType start = region.GetIndex();
   ImageType::SizeType  size = region.GetSize();
@@ -138,7 +140,7 @@ main(int argc, char * argv[])
   {
     seriesWriter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown while writing the series " << std::endl;
     std::cerr << excp << std::endl;

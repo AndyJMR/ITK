@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,12 +18,11 @@
 #ifndef itkBoxSpatialObject_hxx
 #define itkBoxSpatialObject_hxx
 
-#include "itkBoxSpatialObject.h"
 #include "itkNumericTraits.h"
 
 namespace itk
 {
-/** Constructor */
+
 template <unsigned int TDimension>
 BoxSpatialObject<TDimension>::BoxSpatialObject()
 {
@@ -36,7 +35,7 @@ BoxSpatialObject<TDimension>::BoxSpatialObject()
 
 template <unsigned int TDimension>
 void
-BoxSpatialObject<TDimension>::Clear(void)
+BoxSpatialObject<TDimension>::Clear()
 {
   Superclass::Clear();
 
@@ -46,7 +45,6 @@ BoxSpatialObject<TDimension>::Clear(void)
   this->Modified();
 }
 
-/** Test whether a point is inside or outside the object */
 template <unsigned int TDimension>
 bool
 BoxSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point) const
@@ -56,7 +54,6 @@ BoxSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point) con
   return this->GetMyBoundingBoxInObjectSpace()->IsInside(point);
 }
 
-/** Compute the bounds of the box */
 template <unsigned int TDimension>
 void
 BoxSpatialObject<TDimension>::ComputeMyBoundingBox()
@@ -65,7 +62,7 @@ BoxSpatialObject<TDimension>::ComputeMyBoundingBox()
 
   PointType pnt1;
   PointType pnt2;
-  for (unsigned int i = 0; i < TDimension; i++)
+  for (unsigned int i = 0; i < TDimension; ++i)
   {
     pnt1[i] = m_PositionInObjectSpace[i];
     pnt2[i] = m_PositionInObjectSpace[i] + m_SizeInObjectSpace[i];
@@ -77,7 +74,6 @@ BoxSpatialObject<TDimension>::ComputeMyBoundingBox()
   this->GetModifiableMyBoundingBoxInObjectSpace()->ComputeBoundingBox();
 }
 
-/** InternalClone */
 template <unsigned int TDimension>
 typename LightObject::Pointer
 BoxSpatialObject<TDimension>::InternalClone() const
@@ -86,10 +82,10 @@ BoxSpatialObject<TDimension>::InternalClone() const
   // this to new transform.
   typename LightObject::Pointer loPtr = Superclass::InternalClone();
 
-  typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
+  const typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
   if (rval.IsNull())
   {
-    itkExceptionMacro(<< "downcast to type " << this->GetNameOfClass() << " failed.");
+    itkExceptionMacro("downcast to type " << this->GetNameOfClass() << " failed.");
   }
   rval->SetSizeInObjectSpace(this->GetSizeInObjectSpace());
   rval->SetPositionInObjectSpace(this->GetPositionInObjectSpace());
@@ -97,14 +93,17 @@ BoxSpatialObject<TDimension>::InternalClone() const
   return loPtr;
 }
 
-/** Print Self function */
 template <unsigned int TDimension>
 void
 BoxSpatialObject<TDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << "Object Size: " << m_SizeInObjectSpace << std::endl;
-  os << "Object Position: " << m_PositionInObjectSpace << std::endl;
+
+  os << indent << "SizeInObjectSpace: " << static_cast<typename NumericTraits<SizeType>::PrintType>(m_SizeInObjectSpace)
+     << std::endl;
+  os << indent
+     << "PositionInObjectSpace: " << static_cast<typename NumericTraits<PointType>::PrintType>(m_PositionInObjectSpace)
+     << std::endl;
 }
 } // end namespace itk
 

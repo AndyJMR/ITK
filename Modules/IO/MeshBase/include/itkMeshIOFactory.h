@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,11 +21,11 @@
 
 #include "itkObject.h"
 #include "itkMeshIOBase.h"
-#include "ITKIOMeshBaseExport.h"
 
 namespace itk
 {
-/** \class MeshIOFactory
+/**
+ * \class MeshIOFactory
  * \brief Create instances of MeshIO objects using an object factory.
  *
  * Below are the supported mesh file format:
@@ -41,7 +41,7 @@ namespace itk
 class ITKIOMeshBase_EXPORT MeshIOFactory : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MeshIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(MeshIOFactory);
 
   /** Standard class type aliases. */
   using Self = MeshIOFactory;
@@ -52,40 +52,28 @@ public:
   /** Class Methods used to interface with the registered factories */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(MeshIOFactory, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MeshIOFactory);
 
   /** Convenient type alias. */
-  using MeshIOBasePointer = ::itk::MeshIOBase::Pointer;
+  using MeshIOBasePointer = itk::MeshIOBase::Pointer;
 
-  /** \class FileModeType
-   *
-   * \ingroup ITKIOMeshBase
-   * Mode in which the files is intended to be used */
-  enum class FileModeType : uint8_t
-  {
-    ReadMode,
-    WriteMode
-  };
+  using IOFileModeEnum = itk::IOFileModeEnum;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr FileModeType ReadMode = FileModeType::ReadMode;
-  static constexpr FileModeType WriteMode = FileModeType::WriteMode;
+  static constexpr IOFileModeEnum ReadMode = IOFileModeEnum::ReadMode;
+  static constexpr IOFileModeEnum WriteMode = IOFileModeEnum::WriteMode;
 #endif
 
   /** Create the appropriate MeshIO depending on the particulars of the file. */
   static MeshIOBasePointer
-  CreateMeshIO(const char * path, FileModeType mode);
+  CreateMeshIO(const char * path, IOFileModeEnum mode);
 
 protected:
   MeshIOFactory();
   ~MeshIOFactory() override;
 };
-
-// Define how to print enumeration
-extern ITKIOMeshBase_EXPORT std::ostream &
-                            operator<<(std::ostream & out, const MeshIOFactory::FileModeType value);
 
 } // end namespace itk
 

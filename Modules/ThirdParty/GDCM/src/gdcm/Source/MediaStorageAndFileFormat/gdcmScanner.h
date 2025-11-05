@@ -33,7 +33,7 @@ class StringFilter;
 /**
  * \brief Scanner
  * \details This filter is meant for quickly browsing a FileSet (a set of files on
- * disk). Special consideration are taken so as to read the mimimum amount of
+ * disk). Special consideration are taken so as to read the minimum amount of
  * information in each file in order to retrieve the user specified set of
  * DICOM Attribute.
  *
@@ -56,7 +56,7 @@ class GDCM_EXPORT Scanner : public Subject
 {
   friend std::ostream& operator<<(std::ostream &_os, const Scanner &s);
 public:
-  Scanner():Values(),Filenames(),Mappings() {}
+  Scanner():Values(),Filenames(),Mappings(),Progress(0.0) {}
   ~Scanner() override;
 
   /// struct to map a filename to a value
@@ -89,6 +89,8 @@ public:
   /// Print result
   void Print( std::ostream & os ) const override;
 
+  void PrintTable( std::ostream & os ) const;
+
   /// Check if filename is a key in the Mapping table.
   /// returns true only of file can be found, which means
   /// the file was indeed a DICOM file that could be processed
@@ -117,7 +119,7 @@ public:
     {
     bool operator()(const char* s1, const char* s2) const
       {
-      assert( s1 && s2 );
+      gdcm_assert( s1 && s2 );
       return strcmp(s1, s2) < 0;
       }
     };
@@ -151,7 +153,7 @@ public:
   /// \warning Tag 't' should have been added via AddTag() prior to the Scan() call !
   const char* GetValue(const char *filename, Tag const &t) const;
 
-  /// for wrapped language: instanciate a reference counted object
+  /// for wrapped language: instantiate a reference counted object
   static SmartPointer<Scanner> New() { return new Scanner; }
 
 protected:

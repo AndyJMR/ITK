@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,28 +25,29 @@
 int
 itkTransformToDisplacementFieldFilterTest(int argc, char * argv[])
 {
-  /** Check command line arguments. */
+
   if (argc < 3)
   {
+    std::cerr << "Missing Parameters." << std::endl;
     std::cerr << "Usage: ";
     std::cerr << itkNameOfTestExecutableMacro(argv)
-              << "<transformName> <displacementFieldFileName> [bSplineParametersFile]" << std::endl;
+              << " transformName displacementFieldFileName [bSplineParametersFile]" << std::endl;
     return EXIT_FAILURE;
   }
 
-  std::string transformName = argv[1];
-  std::string fileName = argv[2];
-  std::string bSplineParametersFile;
+  const std::string transformName = argv[1];
+  const std::string fileName = argv[2];
+  std::string       bSplineParametersFile;
   if (argc > 3)
   {
     bSplineParametersFile = argv[3];
   }
 
-  /** Typedefs. */
-  constexpr unsigned int Dimension = 2;
+  // Typedefs.
+  constexpr unsigned int Dimension{ 2 };
   using ScalarPixelType = float;
   using CoordRepresentationType = double;
-  constexpr unsigned int SplineOrder = 3;
+  constexpr unsigned int SplineOrder{ 3 };
 
   using VectorPixelType = itk::Vector<ScalarPixelType, Dimension>;
 
@@ -69,28 +70,24 @@ itkTransformToDisplacementFieldFilterTest(int argc, char * argv[])
   using IndexType = DisplacementFieldGeneratorType::IndexType;
   using WriterType = itk::ImageFileWriter<DisplacementFieldImageType>;
 
-  /** Create output information. */
-  SizeType size;
-  size.Fill(20);
-  IndexType index;
-  index.Fill(0);
-  SpacingType spacing;
-  spacing.Fill(0.7);
-  OriginType origin;
-  origin.Fill(-10.0);
+  // Create output information.
+  auto                size = SizeType::Filled(20);
+  constexpr IndexType index{};
+  auto                spacing = itk::MakeFilled<SpacingType>(0.7);
+  auto                origin = itk::MakeFilled<OriginType>(-10.0);
 
-  /** Create transforms. */
-  AffineTransformType::Pointer  affineTransform = AffineTransformType::New();
-  BSplineTransformType::Pointer bSplineTransform = BSplineTransformType::New();
+  // Create transforms.
+  auto affineTransform = AffineTransformType::New();
+  auto bSplineTransform = BSplineTransformType::New();
   if (transformName == "Affine")
   {
-    /** Set the options. */
+    // Set the options.
     OriginType centerOfRotation;
     centerOfRotation[0] = -3.0;
     centerOfRotation[1] = -3.0;
     affineTransform->SetCenter(centerOfRotation);
 
-    /** Create and set parameters. */
+    // Create and set parameters.
     ParametersType parameters(affineTransform->GetNumberOfParameters());
     parameters[0] = 1.1;
     parameters[1] = 0.1;
@@ -102,7 +99,7 @@ itkTransformToDisplacementFieldFilterTest(int argc, char * argv[])
   }
   else if (transformName == "BSpline")
   {
-    /** Set the options. */
+    // Set the options.
 
     BSplineTransformType::PhysicalDimensionsType dimensions;
     for (unsigned int d = 0; d < Dimension; ++d)
@@ -121,7 +118,7 @@ itkTransformToDisplacementFieldFilterTest(int argc, char * argv[])
     bSplineTransform->SetTransformDomainMeshSize(meshSize);
     bSplineTransform->SetTransformDomainDirection(direction);
 
-    /** Create and set parameters. */
+    // Create and set parameters.
     ParametersType parameters(bSplineTransform->GetNumberOfParameters());
     std::ifstream  input(bSplineParametersFile.c_str());
     if (input.is_open())
@@ -145,20 +142,29 @@ itkTransformToDisplacementFieldFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  /** Create an setup displacement field generator. */
-  DisplacementFieldGeneratorType::Pointer defGenerator = DisplacementFieldGeneratorType::New();
-  std::cout << "Name of Class: " << defGenerator->GetNameOfClass() << std::endl;
+  // Create an setup displacement field generator.
+  auto defGenerator = DisplacementFieldGeneratorType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(defGenerator, TransformToDisplacementFieldFilter, ImageSource);
+
+
   defGenerator->SetSize(size);
+  ITK_TEST_SET_GET_VALUE(size, defGenerator->GetSize());
+
   defGenerator->SetOutputSpacing(spacing);
+  ITK_TEST_SET_GET_VALUE(spacing, defGenerator->GetOutputSpacing());
+
   defGenerator->SetOutputOrigin(origin);
+  ITK_TEST_SET_GET_VALUE(origin, defGenerator->GetOutputOrigin());
+
   defGenerator->SetOutputStartIndex(index);
-  //
-  // for coverage, exercise access methods
-  spacing = defGenerator->GetOutputSpacing();
-  origin = defGenerator->GetOutputOrigin();
-  DisplacementFieldGeneratorType::DirectionType direction = defGenerator->GetOutputDirection();
-  std::cout << "Spacing " << spacing << " Origin " << origin << std::endl << "Direction " << direction << std::endl;
-  // defGenerator->SetOutputDirection( direction );
+  ITK_TEST_SET_GET_VALUE(index, defGenerator->GetOutputStartIndex());
+
+  DisplacementFieldGeneratorType::DirectionType direction;
+  direction.SetIdentity();
+  defGenerator->SetOutputDirection(direction);
+  ITK_TEST_SET_GET_VALUE(direction, defGenerator->GetOutputDirection());
+
   if (transformName == "Affine")
   {
     defGenerator->SetTransform(affineTransform);
@@ -169,21 +175,14 @@ itkTransformToDisplacementFieldFilterTest(int argc, char * argv[])
   }
   std::cout << "Transform: " << defGenerator->GetTransform() << std::endl;
 
-  /** Write displacement field to disk. */
-  WriterType::Pointer writer = WriterType::New();
+  // Write displacement field to disk.
+  auto writer = WriterType::New();
   writer->SetInput(defGenerator->GetOutput());
   writer->SetFileName(fileName.c_str());
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cerr << "Exception detected while generating displacement field" << fileName << std::endl;
-    std::cerr << " : " << err << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,9 +23,9 @@ int
 itkScalarImageToCooccurrenceListSampleFilterTest(int, char *[])
 {
   // Data definitions
-  constexpr unsigned int IMGWIDTH = 5;
-  constexpr unsigned int IMGHEIGHT = 5;
-  constexpr unsigned int NDIMENSION = 2;
+  constexpr unsigned int IMGWIDTH{ 5 };
+  constexpr unsigned int IMGHEIGHT{ 5 };
+  constexpr unsigned int NDIMENSION{ 2 };
 
 
   //------------------------------------------------------
@@ -36,16 +36,12 @@ itkScalarImageToCooccurrenceListSampleFilterTest(int, char *[])
   using InputImageIterator = itk::ImageRegionIterator<InputImageType>;
 
 
-  InputImageType::Pointer image = InputImageType::New();
+  auto image = InputImageType::New();
 
-  InputImageType::SizeType inputImageSize = { { IMGWIDTH, IMGHEIGHT } };
+  constexpr InputImageType::SizeType inputImageSize{ IMGWIDTH, IMGHEIGHT };
 
-  InputImageType::IndexType index;
-  index.Fill(0);
-  InputImageType::RegionType region;
-
-  region.SetSize(inputImageSize);
-  region.SetIndex(index);
+  constexpr InputImageType::IndexType index{};
+  InputImageType::RegionType          region{ index, inputImageSize };
 
   //--------------------------------------------------------------------------
   // Set up the image first. It looks like:
@@ -62,26 +58,26 @@ itkScalarImageToCooccurrenceListSampleFilterTest(int, char *[])
   // setup the iterator
   InputImageIterator imageIt(image, image->GetBufferedRegion());
 
-  for (int i = 0; i < 5; i++)
+  for (int i = 0; i < 5; ++i)
     for (int j = 0; j < 5; j++, ++imageIt)
     {
       imageIt.Set(i % 5 + j);
     }
 
   imageIt.GoToBegin();
-  for (int i = 0; i < 5; i++)
+  for (int i = 0; i < 5; ++i)
   {
     for (int j = 0; j < 5; j++, ++imageIt)
     {
-      std::cout << imageIt.Get() << "\t";
+      std::cout << imageIt.Get() << '\t';
     }
-    std::cout << "\n";
+    std::cout << '\n';
   }
 
 
   using CooccurrenceListType = itk::Statistics::ScalarImageToCooccurrenceListSampleFilter<InputImageType>;
 
-  CooccurrenceListType::Pointer filter = CooccurrenceListType::New();
+  auto filter = CooccurrenceListType::New();
 
   filter->Print(std::cout);
 
@@ -93,7 +89,7 @@ itkScalarImageToCooccurrenceListSampleFilterTest(int, char *[])
     std::cerr << "Failed to throw expected exception due to nullptr input: " << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cout << "Expected exception caught: " << excp << std::endl;
   }
@@ -102,15 +98,13 @@ itkScalarImageToCooccurrenceListSampleFilterTest(int, char *[])
 
   if (filter->GetInput() != nullptr)
   {
-    std::cerr << "GetInput() should return nullptr since the input is\
-                  not set yet "
-              << std::endl;
+    std::cerr << "GetInput() should return nullptr since the input is not set yet " << std::endl;
     return EXIT_FAILURE;
   }
 
   filter->SetInput(image);
 
-  CooccurrenceListType::OffsetType offset = { { 1, 0 } };
+  constexpr CooccurrenceListType::OffsetType offset{ 1, 0 };
 
   filter->UseNeighbor(offset);
 
@@ -209,15 +203,13 @@ itkScalarImageToCooccurrenceListSampleFilterTest(int, char *[])
   val[1] = 8;
   baselineVectorList.emplace_back(val);
 
-  std::vector<MeasurementVectorType>::const_iterator it;
-
-  it = baselineVectorList.begin();
+  auto it = baselineVectorList.begin();
 
   while (s_iter != sample->End())
   {
 
-    MeasurementVectorType v = s_iter.GetMeasurementVector();
-    MeasurementVectorType vbase = *it;
+    const MeasurementVectorType v = s_iter.GetMeasurementVector();
+    const MeasurementVectorType vbase = *it;
 
     if (vbase != v)
     {

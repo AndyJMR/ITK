@@ -1,13 +1,17 @@
-set(DOCUMENTATION "This module contains classes related to level-set
+set(
+  DOCUMENTATION
+  "This module contains classes related to level-set
 segmentation (new level-set framework from the ITKv4 effort). In level-set
 segmentation, the segmentation contour is modeled as the zero level set of a
 higher dimensional level-set function. The level-set function evolves according
 to a partial differential equation based on image-based features and characteristics
 of the level-set function. The segmentation evolves from an initial value for
-the segmenting contour.")
+the segmenting contour."
+)
 
-if( LevelSetsv4_VIZ )
-   itk_module(ITKLevelSetsv4
+if(LevelSetsv4_VIZ)
+  itk_module(
+    ITKLevelSetsv4
     DEPENDS
       ITKCommon
       ITKLabelMap
@@ -17,11 +21,11 @@ if( LevelSetsv4_VIZ )
     TEST_DEPENDS
       ITKTestKernel
       ITKFastMarching
-    DESCRIPTION
-      "${DOCUMENTATION}"
+    DESCRIPTION "${DOCUMENTATION}"
   )
 else()
-  itk_module(ITKLevelSetsv4
+  itk_module(
+    ITKLevelSetsv4
     DEPENDS
       ITKCommon
       ITKLabelMap
@@ -30,7 +34,6 @@ else()
     TEST_DEPENDS
       ITKTestKernel
       ITKFastMarching
-    DESCRIPTION
-      "${DOCUMENTATION}"
+    DESCRIPTION "${DOCUMENTATION}"
   )
 endif()

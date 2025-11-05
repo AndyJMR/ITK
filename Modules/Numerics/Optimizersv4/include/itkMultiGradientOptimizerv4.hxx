@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,43 +18,50 @@
 #ifndef itkMultiGradientOptimizerv4_hxx
 #define itkMultiGradientOptimizerv4_hxx
 
-#include "itkMultiGradientOptimizerv4.h"
+#include "itkPrintHelper.h"
+
 
 namespace itk
 {
 
-//-------------------------------------------------------------------
 template <typename TInternalComputationValueType>
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::MultiGradientOptimizerv4Template()
-
+  : m_StopCondition(StopConditionObjectToObjectOptimizerEnum::MAXIMUM_NUMBER_OF_ITERATIONS)
+  , m_MaximumMetricValue(NumericTraits<MeasureType>::max())
 {
   this->m_NumberOfIterations = static_cast<SizeValueType>(0);
-  this->m_StopCondition = Superclass::MAXIMUM_NUMBER_OF_ITERATIONS;
   this->m_StopConditionDescription << this->GetNameOfClass() << ": ";
-
-  this->m_MaximumMetricValue = NumericTraits<MeasureType>::max();
   this->m_MinimumMetricValue = this->m_MaximumMetricValue;
 }
 
-//-------------------------------------------------------------------
 template <typename TInternalComputationValueType>
 void
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::PrintSelf(std::ostream & os, Indent indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
-  os << indent << "Stop condition:" << this->m_StopCondition << std::endl;
-  os << indent << "Stop condition description: " << this->m_StopConditionDescription.str() << std::endl;
+
+  itkPrintSelfBooleanMacro(Stop);
+  os << indent << "StopCondition: " << m_StopCondition << std::endl;
+  os << indent << "StopConditionDescription: " << m_StopConditionDescription.str() << std::endl;
+  os << indent << "OptimizersList: " << m_OptimizersList << std::endl;
+  os << indent << "MetricValuesList: " << m_MetricValuesList << std::endl;
+  os << indent
+     << "MinimumMetricValue: " << static_cast<typename NumericTraits<MeasureType>::PrintType>(m_MinimumMetricValue)
+     << std::endl;
+  os << indent
+     << "MaximumMetricValue: " << static_cast<typename NumericTraits<MeasureType>::PrintType>(m_MaximumMetricValue)
+     << std::endl;
 }
 
-//-------------------------------------------------------------------
 template <typename TInternalComputationValueType>
-typename MultiGradientOptimizerv4Template<TInternalComputationValueType>::OptimizersListType &
-MultiGradientOptimizerv4Template<TInternalComputationValueType>::GetOptimizersList()
+auto
+MultiGradientOptimizerv4Template<TInternalComputationValueType>::GetOptimizersList() -> OptimizersListType &
 {
   return this->m_OptimizersList;
 }
 
-/** Set the list of optimizers to use in the multiple gradient descent */
 template <typename TInternalComputationValueType>
 void
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::SetOptimizersList(
@@ -67,23 +74,22 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::SetOptimizersLi
   }
 }
 
-/** Get the list of metric values that we produced after the multi-gradient optimization.  */
 template <typename TInternalComputationValueType>
-const typename MultiGradientOptimizerv4Template<TInternalComputationValueType>::MetricValuesListType &
+auto
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::GetMetricValuesList() const
+  -> const MetricValuesListType &
 {
   return this->m_MetricValuesList;
 }
 
-//-------------------------------------------------------------------
 template <typename TInternalComputationValueType>
-const typename MultiGradientOptimizerv4Template<TInternalComputationValueType>::StopConditionReturnStringType
+auto
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::GetStopConditionDescription() const
+  -> StopConditionReturnStringType
 {
   return this->m_StopConditionDescription.str();
 }
 
-//-------------------------------------------------------------------
 template <typename TInternalComputationValueType>
 void
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::StopOptimization()
@@ -96,18 +102,15 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::StopOptimizatio
   this->InvokeEvent(EndEvent());
 }
 
-/**
- * Start and run the optimization
- */
 template <typename TInternalComputationValueType>
 void
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::StartOptimization(bool doOnlyInitialization)
 {
   itkDebugMacro("StartOptimization");
   auto maxOpt = static_cast<SizeValueType>(this->m_OptimizersList.size());
-  if (maxOpt == NumericTraits<SizeValueType>::ZeroValue())
+  if (maxOpt == SizeValueType{})
   {
-    itkExceptionMacro(" No optimizers are set.");
+    itkExceptionStringMacro(" No optimizers are set.");
   }
   if (!this->m_Metric)
   {
@@ -117,34 +120,31 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::StartOptimizati
   this->m_MinimumMetricValue = this->m_MaximumMetricValue;
   const ParametersType & testParamsAreTheSameObject = this->m_OptimizersList[0]->GetCurrentPosition();
   this->m_MetricValuesList.push_back(this->m_MaximumMetricValue);
-  /* Initialize the optimizer, but don't run it. */
+  // Initialize the optimizer, but don't run it.
   this->m_OptimizersList[0]->StartOptimization(true /* doOnlyInitialization */);
 
-  for (SizeValueType whichOptimizer = 1; whichOptimizer < maxOpt; whichOptimizer++)
+  for (SizeValueType whichOptimizer = 1; whichOptimizer < maxOpt; ++whichOptimizer)
   {
     this->m_MetricValuesList.push_back(this->m_MaximumMetricValue);
     const ParametersType & compareParams = this->m_OptimizersList[whichOptimizer]->GetCurrentPosition();
     if (&compareParams != &testParamsAreTheSameObject)
     {
-      itkExceptionMacro(" Parameter objects are not identical across all optimizers/metrics.");
+      itkExceptionStringMacro(" Parameter objects are not identical across all optimizers/metrics.");
     }
-    /* Initialize the optimizer, but don't run it. */
+    // Initialize the optimizer, but don't run it.
     this->m_OptimizersList[whichOptimizer]->StartOptimization(true /* doOnlyInitialization */);
   }
 
   this->m_CurrentIteration = static_cast<SizeValueType>(0);
 
-  /* Must call the superclass version for basic validation and setup,
-   * and to start the optimization loop. */
+  // Must call the superclass version for basic validation and setup,
+  // and to start the optimization loop.
   if (this->m_NumberOfIterations > static_cast<SizeValueType>(0))
   {
     Superclass::StartOptimization(doOnlyInitialization);
   }
 }
 
-/**
- * Resume optimization.
- */
 template <typename TInternalComputationValueType>
 void
 MultiGradientOptimizerv4Template<TInternalComputationValueType>::ResumeOptimization()
@@ -156,15 +156,15 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::ResumeOptimizat
   this->m_Stop = false;
   while (!this->m_Stop)
   {
-    /* Compute metric value/derivative. */
+    // Compute metric value/derivative.
 
     auto maxOpt = static_cast<SizeValueType>(this->m_OptimizersList.size());
-    /** we rely on learning rate or parameter scale estimator to do the weighting */
+    // We rely on learning rate or parameter scale estimator to do the weighting.
     TInternalComputationValueType combinefunction =
       NumericTraits<TInternalComputationValueType>::OneValue() / static_cast<TInternalComputationValueType>(maxOpt);
     itkDebugMacro(" nopt " << maxOpt);
 
-    for (SizeValueType whichOptimizer = 0; whichOptimizer < maxOpt; whichOptimizer++)
+    for (SizeValueType whichOptimizer = 0; whichOptimizer < maxOpt; ++whichOptimizer)
     {
       this->m_OptimizersList[whichOptimizer]->GetMetric()->GetValueAndDerivative(
         const_cast<MeasureType &>(this->m_OptimizersList[whichOptimizer]->GetCurrentMetricValue()),
@@ -176,13 +176,13 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::ResumeOptimizat
         itkDebugMacro(" resized ");
       }
 
-      /* Modify the gradient by scales, weights and learning rate */
+      // Modify the gradient by scales, weights and learning rate.
       this->m_OptimizersList[whichOptimizer]->ModifyGradientByScales();
       this->m_OptimizersList[whichOptimizer]->EstimateLearningRate();
       this->m_OptimizersList[whichOptimizer]->ModifyGradientByLearningRate();
 
       itkDebugMacro(" mod-grad ");
-      /** combine the gradients */
+      // Combine the gradients
       if (whichOptimizer == 0)
       {
         this->m_Gradient.Fill(0);
@@ -190,10 +190,10 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::ResumeOptimizat
       this->m_Gradient = this->m_Gradient + this->m_OptimizersList[whichOptimizer]->GetGradient() * combinefunction;
       itkDebugMacro(" add-grad ");
       this->m_MetricValuesList[whichOptimizer] = this->m_OptimizersList[whichOptimizer]->GetCurrentMetricValue();
-    } // endfor
+    } // end loop
 
-    /* Check if optimization has been stopped externally.
-     * (Presumably this could happen from a multi-threaded client app?) */
+    // Check if optimization has been stopped externally.
+    // (Presumably this could happen from a multi-threaded client app?)
     if (this->m_Stop)
     {
       this->m_StopConditionDescription << "StopOptimization() called";
@@ -201,26 +201,26 @@ MultiGradientOptimizerv4Template<TInternalComputationValueType>::ResumeOptimizat
     }
     try
     {
-      /* Pass combined gradient to transforms and let them update */
+      // Pass combined gradient to transforms and let them update
       itkDebugMacro(" combine-grad ");
       this->m_OptimizersList[0]->GetModifiableMetric()->UpdateTransformParameters(this->m_Gradient);
     }
-    catch (ExceptionObject & err)
+    catch (const ExceptionObject &)
     {
-      this->m_StopCondition = Superclass::UPDATE_PARAMETERS_ERROR;
+      this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::UPDATE_PARAMETERS_ERROR;
       this->m_StopConditionDescription << "UpdateTransformParameters error";
       this->StopOptimization();
       // Pass exception to caller
-      throw err;
+      throw;
     }
     this->InvokeEvent(IterationEvent());
-    /* Update and check iteration count */
+    // Update and check iteration count
     this->m_CurrentIteration++;
     if (this->m_CurrentIteration >= this->m_NumberOfIterations)
     {
       this->m_StopConditionDescription << "Maximum number of iterations (" << this->m_NumberOfIterations
                                        << ") exceeded.";
-      this->m_StopCondition = Superclass::MAXIMUM_NUMBER_OF_ITERATIONS;
+      this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::MAXIMUM_NUMBER_OF_ITERATIONS;
       this->StopOptimization();
       break;
     }

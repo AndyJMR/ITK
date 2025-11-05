@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,16 +20,19 @@
 #include "itkImageFileReader.h"
 #include "itkImageFileWriter.h"
 #include "itkMetaImageIO.h"
+#include "itkTestingMacros.h"
 
 
 // Specific ImageIO test
 
 int
-itkMetaImageIOTest(int ac, char * av[])
+itkMetaImageIOTest(int argc, char * argv[])
 {
-  if (ac < 3)
+  if (argc < 3)
   {
-    std::cerr << "Usage: " << av[0] << " Input Output [ShouldFail]\n";
+    std::cerr << "Missing Parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " Input Output [expectFailureReadingInputFile]"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -38,63 +41,71 @@ itkMetaImageIOTest(int ac, char * av[])
   using PixelType = unsigned short;
   using myImage = itk::Image<PixelType, 3>;
 
-  itk::ImageFileReader<myImage>::Pointer reader = itk::ImageFileReader<myImage>::New();
+  const itk::ImageFileReader<myImage>::Pointer reader = itk::ImageFileReader<myImage>::New();
 
-  // force use of MetaIO
+  // Force use of MetaIO
   using IOType = itk::MetaImageIO;
-  IOType::Pointer metaIn = IOType::New();
+  auto metaIn = IOType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(metaIn, MetaImageIO, ImageIOBase);
+
+
   metaIn->SetDoublePrecision(8); // Set manually for coverage
   reader->SetImageIO(metaIn);
 
-  // check usability of dimension (for coverage)
+  // Check usability of dimension (for coverage)
   if (!metaIn->SupportsDimension(3))
   {
     std::cerr << "Did not support dimension 3" << std::endl;
     return EXIT_FAILURE;
   }
 
-  // test subsampling factor (change it then change it back)
-  unsigned int origSubSamplingFactor = metaIn->GetSubSamplingFactor();
-  unsigned int subSamplingFactor = 2;
+  // Test subsampling factor (change it then change it back)
+  const unsigned int     origSubSamplingFactor = metaIn->GetSubSamplingFactor();
+  constexpr unsigned int subSamplingFactor{ 2 };
   metaIn->SetSubSamplingFactor(subSamplingFactor);
-  if (metaIn->GetSubSamplingFactor() != subSamplingFactor)
-  {
-    std::cerr << "Did not set/get Sub Sampling factor correctly" << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TEST_SET_GET_VALUE(subSamplingFactor, metaIn->GetSubSamplingFactor());
+
   metaIn->SetSubSamplingFactor(origSubSamplingFactor);
 
-  // read the file
-  reader->SetFileName(av[1]);
-  try
+  // Read the file
+  reader->SetFileName(argv[1]);
+
+  auto expectFailureReadingInputFile = false;
+  if (argc > 3)
   {
-    reader->Update();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "exception in file reader " << std::endl;
-    std::cerr << e << std::endl;
-    if (ac == 3) // should fail
-    {
-      return EXIT_SUCCESS;
-    }
-    return EXIT_FAILURE;
+    expectFailureReadingInputFile = static_cast<bool>(std::stoi(argv[3]));
   }
 
-  myImage::Pointer image = reader->GetOutput();
+  if (expectFailureReadingInputFile)
+  {
+    ITK_TRY_EXPECT_EXCEPTION(reader->Update());
+    return EXIT_SUCCESS;
+  }
+  else
+  {
+    ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
+  }
+
+  const myImage::Pointer image = reader->GetOutput();
   image->Print(std::cout);
 
-  myImage::RegionType region = image->GetLargestPossibleRegion();
+  // MetaImage is expected to have a modality tag
+  [[maybe_unused]] auto val = image->GetMetaDataDictionary().Get("Modality");
+
+  const myImage::RegionType region = image->GetLargestPossibleRegion();
   std::cout << "region " << region;
 
   // Generate test image
-  itk::ImageFileWriter<myImage>::Pointer writer;
-  writer = itk::ImageFileWriter<myImage>::New();
-  IOType::Pointer metaOut = IOType::New();
+  const itk::ImageFileWriter<myImage>::Pointer writer = itk::ImageFileWriter<myImage>::New();
+  auto                                         metaOut = IOType::New();
   writer->SetImageIO(metaOut);
   writer->SetInput(reader->GetOutput());
-  writer->SetFileName(av[2]);
-  writer->Update();
+  writer->SetFileName(argv[2]);
 
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

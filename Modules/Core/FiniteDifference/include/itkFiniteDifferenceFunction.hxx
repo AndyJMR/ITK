@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkFiniteDifferenceFunction_hxx
 #define itkFiniteDifferenceFunction_hxx
 
-#include "itkFiniteDifferenceFunction.h"
 
 namespace itk
 {
@@ -27,7 +26,7 @@ FiniteDifferenceFunction<TImageType>::FiniteDifferenceFunction()
 {
   // initialize variables
   m_Radius.Fill(0);
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     m_ScaleCoefficients[i] = 1.0;
   }
@@ -41,17 +40,17 @@ FiniteDifferenceFunction<TImageType>::SetRadius(const RadiusType & r)
 }
 
 template <typename TImageType>
-const typename FiniteDifferenceFunction<TImageType>::RadiusType &
-FiniteDifferenceFunction<TImageType>::GetRadius() const
+auto
+FiniteDifferenceFunction<TImageType>::GetRadius() const -> const RadiusType &
 {
   return m_Radius;
 }
 
 template <typename TImageType>
 void
-FiniteDifferenceFunction<TImageType>::SetScaleCoefficients(PixelRealType vals[ImageDimension])
+FiniteDifferenceFunction<TImageType>::SetScaleCoefficients(const PixelRealType vals[ImageDimension])
 {
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     m_ScaleCoefficients[i] = vals[i];
   }
@@ -61,7 +60,7 @@ template <typename TImageType>
 void
 FiniteDifferenceFunction<TImageType>::GetScaleCoefficients(PixelRealType vals[ImageDimension]) const
 {
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     vals[i] = m_ScaleCoefficients[i];
   }
@@ -77,13 +76,11 @@ FiniteDifferenceFunction<TImageType>::PrintSelf(std::ostream & os, Indent indent
 }
 
 template <typename TImageType>
-const typename FiniteDifferenceFunction<TImageType>::NeighborhoodScalesType
-FiniteDifferenceFunction<TImageType>::ComputeNeighborhoodScales() const
+auto
+FiniteDifferenceFunction<TImageType>::ComputeNeighborhoodScales() const -> const NeighborhoodScalesType
 {
-  NeighborhoodScalesType neighborhoodScales;
-
-  neighborhoodScales.Fill(0.0);
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  NeighborhoodScalesType neighborhoodScales{};
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     if (this->m_Radius[i] > 0)
     {

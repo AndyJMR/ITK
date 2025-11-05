@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,22 +18,22 @@
 #ifndef itkPadImageFilterBase_hxx
 #define itkPadImageFilterBase_hxx
 
-#include "itkPadImageFilterBase.h"
 
 #include "itkImageAlgorithm.h"
 #include "itkImageRegionExclusionIteratorWithIndex.h"
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkObjectFactory.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 
 namespace itk
 {
 
 template <typename TInputImage, typename TOutputImage>
 PadImageFilterBase<TInputImage, TOutputImage>::PadImageFilterBase()
+  : m_BoundaryCondition(nullptr)
 {
-  m_BoundaryCondition = nullptr;
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -41,13 +41,15 @@ void
 PadImageFilterBase<TInputImage, TOutputImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
+
+  os << indent << "BoundaryCondition: ";
   if (m_BoundaryCondition)
   {
     m_BoundaryCondition->Print(os, indent);
   }
   else
   {
-    os << "nullptr" << std::endl;
+    os << indent << "nullptr" << std::endl;
   }
 }
 
@@ -57,8 +59,8 @@ void
 PadImageFilterBase<TInputImage, TOutputImage>::GenerateInputRequestedRegion()
 {
   // Get pointers to the input and output.
-  typename Superclass::InputImagePointer  inputPtr = const_cast<TInputImage *>(this->GetInput());
-  typename Superclass::OutputImagePointer outputPtr = this->GetOutput();
+  const typename Superclass::InputImagePointer  inputPtr = const_cast<TInputImage *>(this->GetInput());
+  const typename Superclass::OutputImagePointer outputPtr = this->GetOutput();
 
   const InputImageRegionType &  inputLargestPossibleRegion = inputPtr->GetLargestPossibleRegion();
   const OutputImageRegionType & outputRequestedRegion = outputPtr->GetRequestedRegion();
@@ -66,9 +68,9 @@ PadImageFilterBase<TInputImage, TOutputImage>::GenerateInputRequestedRegion()
   // Ask the boundary condition for the input requested region.
   if (!m_BoundaryCondition)
   {
-    itkExceptionMacro(<< "Boundary condition is nullptr so no request region can be generated.");
+    itkExceptionStringMacro("Boundary condition is nullptr so no request region can be generated.");
   }
-  InputImageRegionType inputRequestedRegion =
+  const InputImageRegionType inputRequestedRegion =
     m_BoundaryCondition->GetInputRequestedRegion(inputLargestPossibleRegion, outputRequestedRegion);
 
   inputPtr->SetRequestedRegion(inputRequestedRegion);
@@ -80,16 +82,21 @@ PadImageFilterBase<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   const OutputImageRegionType & outputRegionForThread)
 {
 
-  typename Superclass::OutputImagePointer     outputPtr = this->GetOutput();
-  typename Superclass::InputImageConstPointer inputPtr = this->GetInput();
+  const typename Superclass::OutputImagePointer     outputPtr = this->GetOutput();
+  const typename Superclass::InputImageConstPointer inputPtr = this->GetInput();
+
+  TotalProgressReporter progress(this, outputPtr->GetRequestedRegion().GetNumberOfPixels());
+
   // Use the region copy method to copy the input image values to the
   // output image.
   OutputImageRegionType copyRegion(outputRegionForThread);
-  bool                  regionOverlaps = copyRegion.Crop(inputPtr->GetLargestPossibleRegion());
+  const bool            regionOverlaps = copyRegion.Crop(inputPtr->GetLargestPossibleRegion());
   if (regionOverlaps)
   {
     // Do a block copy for the overlapping region.
     ImageAlgorithm::Copy(inputPtr.GetPointer(), outputPtr.GetPointer(), copyRegion, copyRegion);
+
+    progress.Completed(copyRegion.GetNumberOfPixels());
 
     // Use the boundary condition for pixels outside the input image region.
     ImageRegionExclusionIteratorWithIndex<TOutputImage> outIter(outputPtr, outputRegionForThread);
@@ -100,6 +107,7 @@ PadImageFilterBase<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
       auto value = static_cast<OutputImagePixelType>(m_BoundaryCondition->GetPixel(outIter.GetIndex(), inputPtr));
       outIter.Set(value);
       ++outIter;
+      progress.CompletedPixel();
     }
   }
   else
@@ -112,6 +120,7 @@ PadImageFilterBase<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
       auto value = static_cast<OutputImagePixelType>(m_BoundaryCondition->GetPixel(outIter.GetIndex(), inputPtr));
       outIter.Set(value);
       ++outIter;
+      progress.CompletedPixel();
     }
   }
 }
@@ -119,7 +128,7 @@ PadImageFilterBase<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
 template <typename TInputImage, typename TOutputImage>
 void
 PadImageFilterBase<TInputImage, TOutputImage>::InternalSetBoundaryCondition(
-  const BoundaryConditionPointerType boundaryCondition)
+  BoundaryConditionType * const boundaryCondition)
 {
   m_BoundaryCondition = boundaryCondition;
 }

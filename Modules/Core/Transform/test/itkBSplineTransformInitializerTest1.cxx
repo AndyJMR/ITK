@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,15 +35,15 @@ itkBSplineTransformInitializerTest1(int argc, char * argv[])
 
   if (argc < 5)
   {
-    std::cerr << "Missing Parameters " << std::endl;
-    std::cerr << "Usage: " << argv[0];
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
     std::cerr << " coefficientsFile fixedImage";
     std::cerr << " movingImage deformedMovingImage" << std::endl;
     std::cerr << " [deformationField]" << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
 
   using PixelType = unsigned char;
   using FixedImageType = itk::Image<PixelType, ImageDimension>;
@@ -52,78 +52,72 @@ itkBSplineTransformInitializerTest1(int argc, char * argv[])
   using FixedReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingReaderType = itk::ImageFileReader<MovingImageType>;
 
-  using MovingWriterType = itk::ImageFileWriter<MovingImageType>;
-
-  FixedReaderType::Pointer fixedReader = FixedReaderType::New();
+  auto fixedReader = FixedReaderType::New();
   fixedReader->SetFileName(argv[2]);
 
-  try
-  {
-    fixedReader->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Exception thrown " << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(fixedReader->Update());
 
-  MovingReaderType::Pointer movingReader = MovingReaderType::New();
-  MovingWriterType::Pointer movingWriter = MovingWriterType::New();
+
+  auto movingReader = MovingReaderType::New();
 
   movingReader->SetFileName(argv[3]);
-  movingWriter->SetFileName(argv[4]);
 
-  FixedImageType::ConstPointer fixedImage = fixedReader->GetOutput();
+  const FixedImageType::ConstPointer fixedImage = fixedReader->GetOutput();
 
   using FilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  FilterType::Pointer resampler = FilterType::New();
+  auto resampler = FilterType::New();
 
   using InterpolatorType = itk::LinearInterpolateImageFunction<MovingImageType, double>;
 
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   resampler->SetInterpolator(interpolator);
 
-  FixedImageType::SpacingType   fixedSpacing = fixedImage->GetSpacing();
-  FixedImageType::PointType     fixedOrigin = fixedImage->GetOrigin();
-  FixedImageType::DirectionType fixedDirection = fixedImage->GetDirection();
+  const FixedImageType::SpacingType   fixedSpacing = fixedImage->GetSpacing();
+  const FixedImageType::PointType     fixedOrigin = fixedImage->GetOrigin();
+  const FixedImageType::DirectionType fixedDirection = fixedImage->GetDirection();
 
   resampler->SetOutputSpacing(fixedSpacing);
   resampler->SetOutputOrigin(fixedOrigin);
   resampler->SetOutputDirection(fixedDirection);
 
-  FixedImageType::RegionType fixedRegion = fixedImage->GetBufferedRegion();
-  FixedImageType::SizeType   fixedSize = fixedRegion.GetSize();
+  const FixedImageType::RegionType fixedRegion = fixedImage->GetBufferedRegion();
+  const FixedImageType::SizeType   fixedSize = fixedRegion.GetSize();
   resampler->SetSize(fixedSize);
   resampler->SetOutputStartIndex(fixedRegion.GetIndex());
 
   resampler->SetInput(movingReader->GetOutput());
 
-  movingWriter->SetInput(resampler->GetOutput());
-
-  const unsigned int     SpaceDimension = ImageDimension;
-  constexpr unsigned int SplineOrder = 3;
+  constexpr unsigned int SpaceDimension{ ImageDimension };
+  constexpr unsigned int SplineOrder{ 3 };
   using CoordinateRepType = double;
 
   using TransformType = itk::BSplineTransform<CoordinateRepType, SpaceDimension, SplineOrder>;
 
-  TransformType::Pointer bsplineTransform = TransformType::New();
+  auto bsplineTransform = TransformType::New();
 
   using InitializerType = itk::BSplineTransformInitializer<TransformType, FixedImageType>;
-  InitializerType::Pointer transformInitializer = InitializerType::New();
+  auto transformInitializer = InitializerType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(transformInitializer, BSplineTransformInitializer, Object);
 
-  TransformType::MeshSizeType meshSize;
-  meshSize.Fill(4);
+
+  // Test exceptions
+
+  // Expect an exception as no transform is set
+  ITK_TRY_EXPECT_EXCEPTION(transformInitializer->InitializeTransform());
 
   transformInitializer->SetTransform(bsplineTransform);
   ITK_TEST_SET_GET_VALUE(bsplineTransform, transformInitializer->GetTransform());
 
+  // Expect an exception as no image is set
+  ITK_TRY_EXPECT_EXCEPTION(transformInitializer->InitializeTransform());
+
   transformInitializer->SetImage(fixedImage);
   ITK_TEST_SET_GET_VALUE(fixedImage, transformInitializer->GetImage());
+
+  auto meshSize = TransformType::MeshSizeType::Filled(4);
 
   transformInitializer->SetTransformDomainMeshSize(meshSize);
   ITK_TEST_SET_GET_VALUE(meshSize, transformInitializer->GetTransformDomainMeshSize());
@@ -152,21 +146,13 @@ itkBSplineTransformInitializerTest1(int argc, char * argv[])
 
   resampler->SetTransform(bsplineTransform);
 
-  try
-  {
-    movingWriter->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Exception thrown " << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(itk::WriteImage(resampler->GetOutput(), argv[4]));
+
 
   using VectorType = itk::Vector<float, ImageDimension>;
   using DeformationFieldType = itk::Image<VectorType, ImageDimension>;
 
-  DeformationFieldType::Pointer field = DeformationFieldType::New();
+  auto field = DeformationFieldType::New();
   field->SetRegions(fixedRegion);
   field->SetOrigin(fixedOrigin);
   field->SetSpacing(fixedSpacing);
@@ -196,24 +182,9 @@ itkBSplineTransformInitializerTest1(int argc, char * argv[])
     ++fi;
   }
 
-  using FieldWriterType = itk::ImageFileWriter<DeformationFieldType>;
-  FieldWriterType::Pointer fieldWriter = FieldWriterType::New();
-
-  fieldWriter->SetInput(field);
-
   if (argc >= 6)
   {
-    fieldWriter->SetFileName(argv[5]);
-    try
-    {
-      fieldWriter->Update();
-    }
-    catch (itk::ExceptionObject & excp)
-    {
-      std::cerr << "Exception thrown " << std::endl;
-      std::cerr << excp << std::endl;
-      return EXIT_FAILURE;
-    }
+    ITK_TRY_EXPECT_NO_EXCEPTION(itk::WriteImage(field, argv[5]));
   }
 
   return EXIT_SUCCESS;

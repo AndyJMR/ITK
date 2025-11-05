@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -45,41 +45,40 @@ namespace itk
 struct FFTWGlobalConfigurationGlobals
 {
   FFTWGlobalConfigurationGlobals()
-    : m_Instance(nullptr){};
+    : m_Instance(nullptr) {};
 
   FFTWGlobalConfiguration::Pointer m_Instance;
-  std::mutex                       m_CreationLock;
+  std::mutex                       m_CreationMutex;
 };
 
-WisdomFilenameGeneratorBase ::WisdomFilenameGeneratorBase() {}
+WisdomFilenameGeneratorBase::WisdomFilenameGeneratorBase() = default;
 
+WisdomFilenameGeneratorBase::~WisdomFilenameGeneratorBase() = default;
 
-WisdomFilenameGeneratorBase ::~WisdomFilenameGeneratorBase() {}
-
-ManualWisdomFilenameGenerator ::ManualWisdomFilenameGenerator(std::string wfn)
+ManualWisdomFilenameGenerator::ManualWisdomFilenameGenerator(std::string wfn)
   : m_WisdomFilename(std::move(wfn))
 {}
 
 void
-ManualWisdomFilenameGenerator ::SetWisdomFilename(const std::string & wfn)
+ManualWisdomFilenameGenerator::SetWisdomFilename(const std::string & wfn)
 {
   this->m_WisdomFilename = wfn;
 }
 
 std::string
-ManualWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string &) const
+ManualWisdomFilenameGenerator::GenerateWisdomFilename(const std::string &) const
 {
   return this->m_WisdomFilename;
 }
 
 std::string
-SimpleWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & baseCacheDirectory) const
+SimpleWisdomFilenameGenerator::GenerateWisdomFilename(const std::string & baseCacheDirectory) const
 {
   return baseCacheDirectory + FFTWPathSep + ".itksimple.wisdom";
 }
 
 std::string
-HostnameWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & baseCacheDirectory) const
+HostnameWisdomFilenameGenerator::GenerateWisdomFilename(const std::string & baseCacheDirectory) const
 {
 
   itksys::SystemInformation hostInfo;
@@ -89,7 +88,7 @@ HostnameWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & bas
 }
 
 int
-FFTWGlobalConfiguration ::GetPlanRigorValue(const std::string & name)
+FFTWGlobalConfiguration::GetPlanRigorValue(const std::string & name)
 {
   if (name == "FFTW_ESTIMATE")
   {
@@ -107,11 +106,11 @@ FFTWGlobalConfiguration ::GetPlanRigorValue(const std::string & name)
   {
     return FFTW_EXHAUSTIVE;
   }
-  itkGenericExceptionMacro(<< "Unknown plan rigor: " << name);
+  itkGenericExceptionMacro("Unknown plan rigor: " << name);
 }
 
 std::string
-FFTWGlobalConfiguration ::GetPlanRigorName(const int & value)
+FFTWGlobalConfiguration::GetPlanRigorName(const int value)
 {
   switch (value)
   {
@@ -124,7 +123,7 @@ FFTWGlobalConfiguration ::GetPlanRigorName(const int & value)
     case FFTW_EXHAUSTIVE:
       return "FFTW_EXHAUSTIVE";
     default:
-      itkGenericExceptionMacro(<< "Unknown plan rigor: " << value);
+      itkGenericExceptionMacro("Unknown plan rigor: " << value);
   }
 }
 
@@ -144,12 +143,12 @@ itkGetGlobalSimpleMacro(FFTWGlobalConfiguration, FFTWGlobalConfigurationGlobals,
 FFTWGlobalConfigurationGlobals * FFTWGlobalConfiguration::m_PimplGlobals;
 
 FFTWGlobalConfiguration::Pointer
-FFTWGlobalConfiguration ::GetInstance()
+FFTWGlobalConfiguration::GetInstance()
 {
   itkInitGlobalsMacro(PimplGlobals);
   if (!m_PimplGlobals->m_Instance)
   {
-    m_PimplGlobals->m_CreationLock.lock();
+    const std::lock_guard<std::mutex> lockGuard(m_PimplGlobals->m_CreationMutex);
     // Need to make sure that during gaining access
     // to the lock that some other thread did not
     // initialize the singleton.
@@ -158,38 +157,19 @@ FFTWGlobalConfiguration ::GetInstance()
       m_PimplGlobals->m_Instance = Self::New();
       if (!m_PimplGlobals->m_Instance)
       {
-        std::ostringstream message;
-        message << "itk::ERROR: "
-                << "FFTWGlobalConfiguration"
-                << " Valid FFTWGlobalConfiguration instance not created";
-        ::itk::ExceptionObject e_(__FILE__, __LINE__, message.str().c_str(), ITK_LOCATION);
-        throw e_; /* Explicit naming to work around Intel compiler bug.  */
+        itkGenericExceptionMacro("Valid FFTWGlobalConfiguration instance not created");
       }
     }
-    m_PimplGlobals->m_CreationLock.unlock();
   }
   return m_PimplGlobals->m_Instance;
 }
 
-HardwareWisdomFilenameGenerator ::HardwareWisdomFilenameGenerator()
-  : m_UseOSName(true)
-  , m_UseOSRelease(false)
-  , m_UseOSVersion(false)
-  , m_UseOSPlatform(true)
-  , m_UseOSBitSize(true)
-  , m_UseNumberOfProcessors(true)
-  , m_UseVendorString(true)
-  , m_UseVendorID(false)
-  , m_UseTypeID(true)
-  , m_UseFamilyID(true)
-  , m_UseModelID(true)
-  , m_UseSteppingCode(true)
-{}
+HardwareWisdomFilenameGenerator::HardwareWisdomFilenameGenerator() = default;
 
 std::string
-HardwareWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & baseCacheDirectory) const
+HardwareWisdomFilenameGenerator::GenerateWisdomFilename(const std::string & baseCacheDirectory) const
 {
-  // Now build the hardware string by system interogation
+  // Now build the hardware string by system interrogation
   itksys::SystemInformation hardwareInfo;
   hardwareInfo.RunCPUCheck();
   hardwareInfo.RunOSCheck();
@@ -198,19 +178,19 @@ HardwareWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & bas
 
   if (this->m_UseOSName)
   {
-    OSD << hardwareInfo.GetOSName() << "_";
+    OSD << hardwareInfo.GetOSName() << '_';
   }
   if (this->m_UseOSRelease)
   {
-    OSD << hardwareInfo.GetOSRelease() << "_";
+    OSD << hardwareInfo.GetOSRelease() << '_';
   }
   if (this->m_UseOSVersion)
   {
-    OSD << hardwareInfo.GetOSVersion() << "_";
+    OSD << hardwareInfo.GetOSVersion() << '_';
   }
   if (this->m_UseOSPlatform)
   {
-    OSD << hardwareInfo.GetOSPlatform() << "_";
+    OSD << hardwareInfo.GetOSPlatform() << '_';
   }
   if (this->m_UseOSBitSize)
   {
@@ -219,27 +199,27 @@ HardwareWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & bas
   }
   if (this->m_UseNumberOfProcessors)
   {
-    OSD << hardwareInfo.GetNumberOfLogicalCPU() << "x" << hardwareInfo.GetNumberOfPhysicalCPU() << "_";
+    OSD << hardwareInfo.GetNumberOfLogicalCPU() << 'x' << hardwareInfo.GetNumberOfPhysicalCPU() << '_';
   }
   if (this->m_UseVendorString)
   {
-    OSD << hardwareInfo.GetVendorString() << "_";
+    OSD << hardwareInfo.GetVendorString() << '_';
   }
   if (this->m_UseVendorID)
   {
-    OSD << hardwareInfo.GetVendorID() << "_";
+    OSD << hardwareInfo.GetVendorID() << '_';
   }
   if (this->m_UseTypeID)
   {
-    OSD << hardwareInfo.GetTypeID() << "_";
+    OSD << hardwareInfo.GetTypeID() << '_';
   }
   if (this->m_UseFamilyID)
   {
-    OSD << hardwareInfo.GetFamilyID() << "_";
+    OSD << hardwareInfo.GetFamilyID() << '_';
   }
   if (this->m_UseModelID)
   {
-    OSD << hardwareInfo.GetModelID() << "_";
+    OSD << hardwareInfo.GetModelID() << '_';
   }
   if (this->m_UseSteppingCode)
   {
@@ -254,156 +234,152 @@ HardwareWisdomFilenameGenerator ::GenerateWisdomFilename(const std::string & bas
 
 
 void
-HardwareWisdomFilenameGenerator ::SetUseOSName(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseOSName(const bool flag)
 {
   this->m_UseOSName = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseOSRelease(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseOSRelease(const bool flag)
 {
   this->m_UseOSRelease = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseOSVersion(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseOSVersion(const bool flag)
 {
   this->m_UseOSVersion = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseOSPlatform(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseOSPlatform(const bool flag)
 {
   this->m_UseOSPlatform = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseOSBitSize(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseOSBitSize(const bool flag)
 {
   this->m_UseOSBitSize = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseNumberOfProcessors(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseNumberOfProcessors(const bool flag)
 {
   this->m_UseNumberOfProcessors = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseVendorString(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseVendorString(const bool flag)
 {
   this->m_UseVendorString = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseTypeID(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseTypeID(const bool flag)
 {
   this->m_UseTypeID = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseFamilyID(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseFamilyID(const bool flag)
 {
   this->m_UseFamilyID = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseModelID(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseModelID(const bool flag)
 {
   this->m_UseModelID = flag;
 }
 
 void
-HardwareWisdomFilenameGenerator ::SetUseSteppingCode(const bool flag)
+HardwareWisdomFilenameGenerator::SetUseSteppingCode(const bool flag)
 {
   this->m_UseSteppingCode = flag;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseOSName() const
+HardwareWisdomFilenameGenerator::GetUseOSName() const
 {
   return this->m_UseOSName;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseOSRelease() const
+HardwareWisdomFilenameGenerator::GetUseOSRelease() const
 {
   return this->m_UseOSRelease;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseOSVersion() const
+HardwareWisdomFilenameGenerator::GetUseOSVersion() const
 {
   return this->m_UseOSVersion;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseOSPlatform() const
+HardwareWisdomFilenameGenerator::GetUseOSPlatform() const
 {
   return this->m_UseOSPlatform;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseOSBitSize() const
+HardwareWisdomFilenameGenerator::GetUseOSBitSize() const
 {
   return this->m_UseOSBitSize;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseNumberOfProcessors() const
+HardwareWisdomFilenameGenerator::GetUseNumberOfProcessors() const
 {
   return this->m_UseNumberOfProcessors;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseVendorString() const
+HardwareWisdomFilenameGenerator::GetUseVendorString() const
 {
   return this->m_UseVendorString;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseTypeID() const
+HardwareWisdomFilenameGenerator::GetUseTypeID() const
 {
   return this->m_UseTypeID;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseFamilyID() const
+HardwareWisdomFilenameGenerator::GetUseFamilyID() const
 {
   return this->m_UseFamilyID;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseModelID() const
+HardwareWisdomFilenameGenerator::GetUseModelID() const
 {
   return this->m_UseModelID;
 }
 
 bool
-HardwareWisdomFilenameGenerator ::GetUseSteppingCode() const
+HardwareWisdomFilenameGenerator::GetUseSteppingCode() const
 {
   return this->m_UseSteppingCode;
 }
 
 
-FFTWGlobalConfiguration ::FFTWGlobalConfiguration()
-  : m_NewWisdomAvailable(false)
-  , m_PlanRigor(0)
-  , m_WriteWisdomCache(false)
-  , m_ReadWisdomCache(true)
-  , m_WisdomCacheBase("")
+FFTWGlobalConfiguration::FFTWGlobalConfiguration()
+  : m_WisdomCacheBase("")
 {
   { // Configure default method for creating WISDOM_CACHE files
     std::string manualCacheFilename = "";
     if (itksys::SystemTools::GetEnv("ITK_FFTW_WISDOM_CACHE_FILE", manualCacheFilename))
     {
-      ManualWisdomFilenameGenerator * DefaultFilenameGenerator = new ManualWisdomFilenameGenerator(manualCacheFilename);
+      auto * DefaultFilenameGenerator = new ManualWisdomFilenameGenerator(manualCacheFilename);
       this->m_WisdomFilenameGenerator = DefaultFilenameGenerator;
       this->m_WisdomFilenameGenerator->GenerateWisdomFilename(this->m_WisdomCacheBase);
     }
     else
     {
-      // In the abscence of explicit specification, point to
+      // In the absence of explicit specification, point to
       // the DefaultFilenameGenerator for creating the name
       auto * DefaultFilenameGenerator = new HardwareWisdomFilenameGenerator;
       this->m_WisdomFilenameGenerator = DefaultFilenameGenerator;
@@ -452,7 +428,7 @@ FFTWGlobalConfiguration ::FFTWGlobalConfiguration()
     {
       this->m_WisdomCacheBase = envSetPath;
     }
-    else if (this->m_WisdomCacheBase.size() < 1) // Use home account if nothing specified
+    else if (this->m_WisdomCacheBase.empty()) // Use home account if nothing specified
     {
 #  ifdef _WIN32
       this->m_WisdomCacheBase = std::string(itksys::SystemTools::GetEnv("HOMEPATH"));
@@ -495,7 +471,7 @@ FFTWGlobalConfiguration ::FFTWGlobalConfiguration()
 
   if (this->m_ReadWisdomCache)
   {
-    std::string cachePath = m_WisdomFilenameGenerator->GenerateWisdomFilename(m_WisdomCacheBase);
+    const std::string cachePath = m_WisdomFilenameGenerator->GenerateWisdomFilename(m_WisdomCacheBase);
 #  if defined(ITK_USE_FFTWF)
     fftwf_import_system_wisdom();
     ImportWisdomFileFloat(cachePath + "f");
@@ -507,11 +483,11 @@ FFTWGlobalConfiguration ::FFTWGlobalConfiguration()
   }
 }
 
-FFTWGlobalConfiguration ::~FFTWGlobalConfiguration()
+FFTWGlobalConfiguration::~FFTWGlobalConfiguration()
 {
   if (this->m_WriteWisdomCache && this->m_NewWisdomAvailable)
   {
-    std::string cachePath = m_WisdomFilenameGenerator->GenerateWisdomFilename(m_WisdomCacheBase);
+    const std::string cachePath = m_WisdomFilenameGenerator->GenerateWisdomFilename(m_WisdomCacheBase);
 #  if defined(ITK_USE_FFTWF)
     {
       // import the wisdom files again to be sure to not erase the wisdom saved in another process
@@ -546,7 +522,7 @@ FFTWGlobalConfiguration ::~FFTWGlobalConfiguration()
 }
 
 void
-FFTWGlobalConfiguration ::SetWisdomFilenameGenerator(WisdomFilenameGeneratorBase * wfg)
+FFTWGlobalConfiguration::SetWisdomFilenameGenerator(WisdomFilenameGeneratorBase * wfg)
 {
   GetInstance()->m_WisdomFilenameGenerator = wfg;
   // Now we need to try to re-read the wisdom file
@@ -554,13 +530,13 @@ FFTWGlobalConfiguration ::SetWisdomFilenameGenerator(WisdomFilenameGeneratorBase
 }
 
 std::string
-FFTWGlobalConfiguration ::GetWisdomFileDefaultBaseName()
+FFTWGlobalConfiguration::GetWisdomFileDefaultBaseName()
 {
   return GetInstance()->m_WisdomFilenameGenerator->GenerateWisdomFilename(GetInstance()->m_WisdomCacheBase);
 }
 
 bool
-FFTWGlobalConfiguration ::ImportDefaultWisdomFile()
+FFTWGlobalConfiguration::ImportDefaultWisdomFile()
 {
   bool all_succeed = true;
 #  if defined(ITK_USE_FFTWF)
@@ -573,7 +549,7 @@ FFTWGlobalConfiguration ::ImportDefaultWisdomFile()
 }
 
 bool
-FFTWGlobalConfiguration ::ExportDefaultWisdomFile()
+FFTWGlobalConfiguration::ExportDefaultWisdomFile()
 {
   // import the wisdom files again to be sure to not erase the wisdom saved in another process
   bool all_succeed = true;
@@ -587,33 +563,33 @@ FFTWGlobalConfiguration ::ExportDefaultWisdomFile()
 }
 
 bool
-FFTWGlobalConfiguration ::ImportDefaultWisdomFileFloat()
+FFTWGlobalConfiguration::ImportDefaultWisdomFileFloat()
 {
   return ImportWisdomFileFloat(GetWisdomFileDefaultBaseName() + "f");
 }
 
 bool
-FFTWGlobalConfiguration ::ImportDefaultWisdomFileDouble()
+FFTWGlobalConfiguration::ImportDefaultWisdomFileDouble()
 {
   return ImportWisdomFileDouble(GetWisdomFileDefaultBaseName());
 }
 
 bool
-FFTWGlobalConfiguration ::ExportDefaultWisdomFileFloat()
+FFTWGlobalConfiguration::ExportDefaultWisdomFileFloat()
 {
   return ExportWisdomFileFloat(GetWisdomFileDefaultBaseName() + "f");
 }
 
 bool
-FFTWGlobalConfiguration ::ExportDefaultWisdomFileDouble()
+FFTWGlobalConfiguration::ExportDefaultWisdomFileDouble()
 {
   return ExportWisdomFileDouble(GetWisdomFileDefaultBaseName());
 }
 
 bool
-FFTWGlobalConfiguration ::ImportWisdomFileFloat(const std::string &
+FFTWGlobalConfiguration::ImportWisdomFileFloat(const std::string &
 #  if defined(ITK_USE_FFTWF) // Only define if ITK_USE_FFTWF, to avoid compiler warning
-                                                  path
+                                                 path
 #  endif
 )
 {
@@ -645,9 +621,9 @@ FFTWGlobalConfiguration ::ImportWisdomFileFloat(const std::string &
 }
 
 bool
-FFTWGlobalConfiguration ::ImportWisdomFileDouble(const std::string &
+FFTWGlobalConfiguration::ImportWisdomFileDouble(const std::string &
 #  if defined(ITK_USE_FFTWD) // Only define if ITK_USE_FFTWD, to avoid compiler warning
-                                                   path
+                                                  path
 #  endif
 )
 {
@@ -679,9 +655,9 @@ FFTWGlobalConfiguration ::ImportWisdomFileDouble(const std::string &
 }
 
 bool
-FFTWGlobalConfiguration ::ExportWisdomFileFloat(const std::string &
+FFTWGlobalConfiguration::ExportWisdomFileFloat(const std::string &
 #  if defined(ITK_USE_FFTWF) // Only define if ITK_USE_FFTWF, to avoid compiler warning
-                                                  path
+                                                 path
 #  endif
 )
 {
@@ -721,9 +697,9 @@ FFTWGlobalConfiguration ::ExportWisdomFileFloat(const std::string &
 }
 
 bool
-FFTWGlobalConfiguration ::ExportWisdomFileDouble(const std::string &
+FFTWGlobalConfiguration::ExportWisdomFileDouble(const std::string &
 #  if defined(ITK_USE_FFTWD) // Only define if ITK_USE_FFTWD, to avoid compiler warning
-                                                   path
+                                                  path
 #  endif
 )
 {
@@ -756,27 +732,27 @@ FFTWGlobalConfiguration ::ExportWisdomFileDouble(const std::string &
 }
 
 std::mutex &
-FFTWGlobalConfiguration ::GetLockMutex()
+FFTWGlobalConfiguration::GetLockMutex()
 {
-  return GetInstance()->m_Lock;
+  return GetInstance()->m_Mutex;
 }
 
 void
-FFTWGlobalConfiguration ::SetNewWisdomAvailable(const bool & v)
+FFTWGlobalConfiguration::SetNewWisdomAvailable(const bool v)
 {
   itkInitGlobalsMacro(PimplGlobals);
   GetInstance()->m_NewWisdomAvailable = v;
 }
 
 bool
-FFTWGlobalConfiguration ::GetNewWisdomAvailable()
+FFTWGlobalConfiguration::GetNewWisdomAvailable()
 {
   itkInitGlobalsMacro(PimplGlobals);
   return GetInstance()->m_NewWisdomAvailable;
 }
 
 void
-FFTWGlobalConfiguration ::SetPlanRigor(const int & v)
+FFTWGlobalConfiguration::SetPlanRigor(const int v)
 {
   itkInitGlobalsMacro(PimplGlobals);
   // use that method to check the value
@@ -785,46 +761,46 @@ FFTWGlobalConfiguration ::SetPlanRigor(const int & v)
 }
 
 int
-FFTWGlobalConfiguration ::GetPlanRigor()
+FFTWGlobalConfiguration::GetPlanRigor()
 {
   itkInitGlobalsMacro(PimplGlobals);
   return GetInstance()->m_PlanRigor;
 }
 
 void
-FFTWGlobalConfiguration ::SetPlanRigor(const std::string & name)
+FFTWGlobalConfiguration::SetPlanRigor(const std::string & name)
 {
   itkInitGlobalsMacro(PimplGlobals);
   SetPlanRigor(GetPlanRigorValue(name));
 }
 
 void
-FFTWGlobalConfiguration ::SetReadWisdomCache(const bool & v)
+FFTWGlobalConfiguration::SetReadWisdomCache(const bool v)
 {
   itkInitGlobalsMacro(PimplGlobals);
   GetInstance()->m_ReadWisdomCache = v;
-  if (v == true)
+  if (v)
   {
     ImportDefaultWisdomFile();
   }
 }
 
 bool
-FFTWGlobalConfiguration ::GetReadWisdomCache()
+FFTWGlobalConfiguration::GetReadWisdomCache()
 {
   itkInitGlobalsMacro(PimplGlobals);
   return GetInstance()->m_ReadWisdomCache;
 }
 
 void
-FFTWGlobalConfiguration ::SetWriteWisdomCache(const bool & v)
+FFTWGlobalConfiguration::SetWriteWisdomCache(const bool v)
 {
   itkInitGlobalsMacro(PimplGlobals);
   GetInstance()->m_WriteWisdomCache = v;
 }
 
 bool
-FFTWGlobalConfiguration ::GetWriteWisdomCache()
+FFTWGlobalConfiguration::GetWriteWisdomCache()
 {
   itkInitGlobalsMacro(PimplGlobals);
   return GetInstance()->m_WriteWisdomCache;
@@ -832,7 +808,7 @@ FFTWGlobalConfiguration ::GetWriteWisdomCache()
 
 
 void
-FFTWGlobalConfiguration ::SetWisdomCacheBase(const std::string & v)
+FFTWGlobalConfiguration::SetWisdomCacheBase(const std::string & v)
 {
   itkInitGlobalsMacro(PimplGlobals);
   GetInstance()->m_WisdomCacheBase = v;
@@ -841,7 +817,7 @@ FFTWGlobalConfiguration ::SetWisdomCacheBase(const std::string & v)
 }
 
 std::string
-FFTWGlobalConfiguration ::GetWisdomCacheBase()
+FFTWGlobalConfiguration::GetWisdomCacheBase()
 {
   itkInitGlobalsMacro(PimplGlobals);
 

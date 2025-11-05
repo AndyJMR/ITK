@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,9 +41,9 @@
 //  As with the previous example, the bulk of the effort in creating the image
 //  adaptor is associated with the definition of the pixel accessor class. In
 //  this case, the accessor converts a RGB vector to a scalar containing the
-//  red channel component. Note that in the following, we do not need to define
-//  the \code{Set()} method since we only expect the adaptor to be used for
-//  reading data from the image.
+//  red channel component. Note that in the following, we do not need to
+//  define the \code{Set()} method since we only expect the adaptor to be used
+//  for reading data from the image.
 //
 //  Software Guide : EndLatex
 
@@ -107,9 +107,10 @@ main(int argc, char * argv[])
   constexpr unsigned int Dimension = 2;
   using ImageType = itk::Image<InputPixelType, Dimension>;
 
-  using ImageAdaptorType = itk::ImageAdaptor<ImageType, RedChannelPixelAccessor>;
+  using ImageAdaptorType =
+    itk::ImageAdaptor<ImageType, RedChannelPixelAccessor>;
 
-  ImageAdaptorType::Pointer adaptor = ImageAdaptorType::New();
+  auto adaptor = ImageAdaptorType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -123,7 +124,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   // Software Guide : EndCodeSnippet
 
   reader->SetFileName(argv[1]);
@@ -137,10 +138,11 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  We create an \doxygen{RescaleIntensityImageFilter} and an
-  //  \doxygen{ImageFileWriter} to rescale the dynamic range of the pixel values
-  //  and send the extracted channel to an image file. Note that the image type
-  //  used for the rescaling filter is the \code{ImageAdaptorType} itself. That
-  //  is, the adaptor type is used in the same context as an image type.
+  //  \doxygen{ImageFileWriter} to rescale the dynamic range of the pixel
+  //  values and send the extracted channel to an image file. Note that the
+  //  image type used for the rescaling filter is the \code{ImageAdaptorType}
+  //  itself. That is, the adaptor type is used in the same context as an
+  //  image type.
   //
   //  Software Guide : EndLatex
 
@@ -150,9 +152,9 @@ main(int argc, char * argv[])
   using RescalerType =
     itk::RescaleIntensityImageFilter<ImageAdaptorType, OutputImageType>;
 
-  RescalerType::Pointer rescaler = RescalerType::New();
+  auto rescaler = RescalerType::New();
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -188,7 +190,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception caught " << excp << std::endl;
     return EXIT_FAILURE;
@@ -198,8 +200,8 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  ImageAdaptors for the green and blue channels can easily be implemented by
-  //  modifying the pixel accessor of the red channel and then using the
+  //  ImageAdaptors for the green and blue channels can easily be implemented
+  //  by modifying the pixel accessor of the red channel and then using the
   //  new pixel accessor for instantiating the type of an image adaptor.
   //  The following define a green channel pixel accessor.
   //

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,17 +24,30 @@
 
 namespace itk
 {
-/** \class ConvolutionImageFilterOutputRegionType
+/** \class ConvolutionImageFilterBaseEnums
+ * \brief Contains all enum classes used by ConvolutionImageFilterBase class.
  * \ingroup ITKConvolution
- * Output region mode type enumeration
  */
-enum class ConvolutionImageFilterOutputRegionType : uint8_t
+class ConvolutionImageFilterBaseEnums
 {
-  SAME = 0,
-  VALID
+public:
+  /**
+   * \ingroup ITKConvolution
+   * Output region mode type enumeration
+   */
+  enum class ConvolutionImageFilterOutputRegion : uint8_t
+  {
+    SAME = 0,
+    VALID
+  };
 };
 
-/** \class ConvolutionImageFilterBase
+/** Define how to print enumerations */
+extern ITKConvolution_EXPORT std::ostream &
+operator<<(std::ostream & out, const ConvolutionImageFilterBaseEnums::ConvolutionImageFilterOutputRegion value);
+
+/**
+ * \class ConvolutionImageFilterBase
  * \brief Abstract base class for the convolution image filters.
  *
  * \ingroup ITKConvolution
@@ -44,15 +57,15 @@ template <typename TInputImage, typename TKernelImage = TInputImage, typename TO
 class ITK_TEMPLATE_EXPORT ConvolutionImageFilterBase : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ConvolutionImageFilterBase);
+  ITK_DISALLOW_COPY_AND_MOVE(ConvolutionImageFilterBase);
 
   using Self = ConvolutionImageFilterBase;
   using Superclass = ImageToImageFilter<TInputImage, TOutputImage>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information ( and related methods ) */
-  itkTypeMacro(ConvolutionImageFilterBase, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ConvolutionImageFilterBase);
 
   /** Dimensionality of input and output data is assumed to be the same. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
@@ -76,30 +89,37 @@ public:
 
   /** Typedef to describe the boundary condition. */
   using BoundaryConditionType = ImageBoundaryCondition<TInputImage>;
-  using BoundaryConditionPointerType = BoundaryConditionType *;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using BoundaryConditionPointerType [[deprecated("Please just use `BoundaryConditionType *` instead!")]] =
+    BoundaryConditionType *;
+#endif
   using DefaultBoundaryConditionType = ZeroFluxNeumannBoundaryCondition<TInputImage>;
 
   /** Set/get the boundary condition. */
-  itkSetMacro(BoundaryCondition, BoundaryConditionPointerType);
-  itkGetConstMacro(BoundaryCondition, BoundaryConditionPointerType);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(BoundaryCondition, BoundaryConditionType *);
+  itkGetConstMacro(BoundaryCondition, BoundaryConditionType *);
+  /** @ITKEndGrouping */
   /** Set/get the image kernel. */
+  /** @ITKStartGrouping */
   itkSetInputMacro(KernelImage, KernelImageType);
   itkGetInputMacro(KernelImage, KernelImageType);
-
+  /** @ITKEndGrouping */
   /** Normalize the output image by the sum of the kernel
    * components. Defaults to off. */
+  /** @ITKStartGrouping */
   itkSetMacro(Normalize, bool);
   itkGetConstMacro(Normalize, bool);
   itkBooleanMacro(Normalize);
-
+  /** @ITKEndGrouping */
   /** Reverse compatibility for enumerations */
-  using OutputRegionModeType = ConvolutionImageFilterOutputRegionType;
+  using OutputRegionModeEnum = ConvolutionImageFilterBaseEnums::ConvolutionImageFilterOutputRegion;
 #if !defined(ITK_LEGACY_REMOVE)
+  using OutputRegionModeType = ConvolutionImageFilterBaseEnums::ConvolutionImageFilterOutputRegion;
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr OutputRegionModeType SAME = OutputRegionModeType::SAME;
-  static constexpr OutputRegionModeType VALID = OutputRegionModeType::VALID;
+  static constexpr OutputRegionModeEnum SAME = OutputRegionModeEnum::SAME;
+  static constexpr OutputRegionModeEnum VALID = OutputRegionModeEnum::VALID;
 #endif
 
   /** Sets the output region mode. If set to SAME, the output region
@@ -111,13 +131,14 @@ public:
    * (no extrapolated contributions from the boundary condition are
    * needed). The output is therefore smaller than the input
    * region. Default output region mode is SAME. */
-  itkSetEnumMacro(OutputRegionMode, OutputRegionModeType);
-  itkGetEnumMacro(OutputRegionMode, OutputRegionModeType);
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(OutputRegionMode, OutputRegionModeEnum);
+  itkGetEnumMacro(OutputRegionMode, OutputRegionModeEnum);
   virtual void
   SetOutputRegionModeToSame();
   virtual void
   SetOutputRegionModeToValid();
-
+  /** @ITKEndGrouping */
 protected:
   ConvolutionImageFilterBase();
   ~ConvolutionImageFilterBase() override = default;
@@ -137,20 +158,17 @@ protected:
   /** Default superclass implementation ensures that input images
    * occupy same physical space. This is not needed for this filter. */
   void
-  VerifyInputInformation() ITKv5_CONST override{};
+  VerifyInputInformation() const override
+  {}
 
 private:
   bool m_Normalize{ false };
 
-  DefaultBoundaryConditionType m_DefaultBoundaryCondition;
-  BoundaryConditionPointerType m_BoundaryCondition;
+  DefaultBoundaryConditionType m_DefaultBoundaryCondition{};
+  BoundaryConditionType *      m_BoundaryCondition{};
 
-  OutputRegionModeType m_OutputRegionMode;
+  OutputRegionModeEnum m_OutputRegionMode{ ConvolutionImageFilterBaseEnums::ConvolutionImageFilterOutputRegion::SAME };
 };
-
-/** Define how to print enumerations */
-extern ITKConvolution_EXPORT std::ostream &
-                             operator<<(std::ostream & out, const ConvolutionImageFilterOutputRegionType value);
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,9 +28,8 @@
 #ifndef itkPointSet_h
 #define itkPointSet_h
 
-#include "itkDataObject.h"
+#include "itkPointSetBase.h"
 #include "itkDefaultStaticMeshTraits.h"
-#include <vector>
 #include <set>
 
 namespace itk
@@ -79,182 +78,99 @@ namespace itk
 template <typename TPixelType,
           unsigned int VDimension = 3,
           typename TMeshTraits = DefaultStaticMeshTraits<TPixelType, VDimension, VDimension>>
-class ITK_TEMPLATE_EXPORT PointSet : public DataObject
+class ITK_TEMPLATE_EXPORT PointSet : public PointSetBase<typename TMeshTraits::PointsContainer>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PointSet);
+  ITK_DISALLOW_COPY_AND_MOVE(PointSet);
 
   /** Standard class type aliases. */
   using Self = PointSet;
-  using Superclass = DataObject;
+  using Superclass = PointSetBase<typename TMeshTraits::PointsContainer>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Standard part of every itk Object. */
-  itkTypeMacro(PointSet, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PointSet);
 
   /** Hold on to the type information specified by the template parameters. */
   using MeshTraits = TMeshTraits;
   using PixelType = typename MeshTraits::PixelType;
 
   /** Convenient type alias obtained from TMeshTraits template parameter. */
-  using CoordRepType = typename MeshTraits::CoordRepType;
   using PointIdentifier = typename MeshTraits::PointIdentifier;
   using PointType = typename MeshTraits::PointType;
-  using PointsContainer = typename MeshTraits::PointsContainer;
   using PointDataContainer = typename MeshTraits::PointDataContainer;
 
-  /** Convenient type alias obtained from TMeshTraits template parameter. */
-  static constexpr unsigned int PointDimension = TMeshTraits::PointDimension;
-
   /** Create types that are pointers to each of the container types. */
-  using PointsContainerPointer = typename PointsContainer::Pointer;
-  using PointsContainerConstPointer = typename PointsContainer::ConstPointer;
   using PointDataContainerPointer = typename PointDataContainer::Pointer;
   using PointDataContainerConstPointer = typename PointDataContainer::ConstPointer;
 
   /** Create types that are iterators for each of the container types. */
-  using PointsContainerConstIterator = typename PointsContainer::ConstIterator;
-  using PointsContainerIterator = typename PointsContainer::Iterator;
   using PointDataContainerIterator = typename PointDataContainer::ConstIterator;
 
-  /** Type used to define Regions */
-  using RegionType = long;
-
-  /** Get the maximum number of regions that this data can be
-   * separated into. */
-  itkGetConstMacro(MaximumNumberOfRegions, RegionType);
-
 protected:
-  /** An object containing points used by the mesh.  Individual points are
-   * accessed through point identifiers. */
-  PointsContainerPointer m_PointsContainer;
-
   /** An object containing data associated with the mesh's points.
    * Optionally, this can be nullptr, indicating that no data are associated with
    * the points.  The data for a point can be accessed through its point
    * identifier. */
-  PointDataContainerPointer m_PointDataContainer;
+  PointDataContainerPointer m_PointDataContainer{};
 
 public:
-  /** PointSet-level operation interface. */
-  void
-  PassStructure(Self * inputPointSet);
-
+  /** Restore the PointSet to its initial state. Useful for data pipeline updates
+   * without memory re-allocation.
+   */
   void
   Initialize() override;
 
-  PointIdentifier
-  GetNumberOfPoints() const;
-
-  /** Define Set/Get access routines for each internal container.
-   * Methods also exist to add points, cells, etc. one at a time
-   * rather than through an entire container. */
-  void
-  SetPoints(PointsContainer *);
-
-  PointsContainer *
-  GetPoints();
-
-  const PointsContainer *
-  GetPoints() const;
-
+  /** Set the point data container. */
   void
   SetPointData(PointDataContainer *);
 
+  /** Get the point data container. */
   PointDataContainer *
   GetPointData();
 
+  /** Get the point data container. */
   const PointDataContainer *
   GetPointData() const;
 
-  /** Access routines to fill the Points container, and get information
-   * from it. */
-  void SetPoint(PointIdentifier, PointType);
-  bool
-            GetPoint(PointIdentifier, PointType *) const;
-  PointType GetPoint(PointIdentifier) const;
-
-  /** Access routines to fill the PointData container, and get information
-   * from it. */
+  /** Assign data to a point identifier.  If a spot for the point identifier
+   * does not exist, it will be created automatically.  There is no check if
+   * a point with the same identifier exists.
+   */
   void SetPointData(PointIdentifier, PixelType);
+
+  /** Check if point data exists for a given point identifier.  If a spot for
+   * the point identifier exists, "data" is set, and true is returned.
+   * Otherwise, false is returned, and "data" is not modified.
+   * If "data" is nullptr, then it is never set, but the existence of the point
+   * data is still returned.
+   */
   bool
   GetPointData(PointIdentifier, PixelType *) const;
-
-  /** Methods to manage streaming. */
-  void
-  UpdateOutputInformation() override;
-
-  void
-  SetRequestedRegionToLargestPossibleRegion() override;
-
-  void
-  CopyInformation(const DataObject * data) override;
 
   void
   Graft(const DataObject * data) override;
 
-  bool
-  RequestedRegionIsOutsideOfTheBufferedRegion() override;
-
-  bool
-  VerifyRequestedRegion() override;
-
-  /** Set the requested region from this data object to match the requested
-   * region of the data object passed in as a parameter.  This method
-   * implements the API from DataObject. The data object parameter must be
-   * castable to a PointSet. */
-  void
-  SetRequestedRegion(const DataObject * data) override;
-
-  /** Set/Get the Requested region */
-  virtual void
-  SetRequestedRegion(const RegionType & region);
-
-  itkGetConstMacro(RequestedRegion, RegionType);
-
-  /** Set/Get the Buffered region */
-  virtual void
-  SetBufferedRegion(const RegionType & region);
-
-  itkGetConstMacro(BufferedRegion, RegionType);
-
 protected:
   /** Constructor for use by New() method. */
-  PointSet();
+  /** @ITKStartGrouping */
+  PointSet() = default;
   ~PointSet() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
+  /** @ITKEndGrouping */
+  [[nodiscard]] LightObject::Pointer
+  InternalClone() const override;
 
-  // If the RegionType is ITK_UNSTRUCTURED_REGION, then the following
-  // variables represent the maximum number of region that the data
-  // object can be broken into, which region out of how many is
-  // currently in the buffered region, and the number of regions and
-  // the specific region requested for the update. Data objects that
-  // do not support any division of the data can simply leave the
-  // MaximumNumberOfRegions as 1. The RequestedNumberOfRegions and
-  // RequestedRegion are used to define the currently requested
-  // region. The LargestPossibleRegion is always requested region = 0
-  // and number of regions = 1;
-  RegionType m_MaximumNumberOfRegions;
-  RegionType m_NumberOfRegions;
-  RegionType m_RequestedNumberOfRegions;
-  RegionType m_BufferedRegion;
-  RegionType m_RequestedRegion;
 }; // End Class: PointSet
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkPointSet.hxx"
 #endif
-
-/*
-#ifndef ITK_MANUAL_INSTANTIATION
-#include "itkPointSet.hxx"
-#endif
-*/
 
 #endif

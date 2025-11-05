@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,7 @@ template <typename TPixel, unsigned int VImageDimension = 2>
 class ITK_TEMPLATE_EXPORT ImportImageFilter : public ImageSource<Image<TPixel, VImageDimension>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImportImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ImportImageFilter);
 
   /** Typedef for the output image.   */
   using OutputImageType = Image<TPixel, VImageDimension>;
@@ -61,8 +61,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImportImageFilter, ImageSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImportImageFilter);
 
   /** Index type alias support An index is used to access pixel values. */
   using IndexType = Index<VImageDimension>;
@@ -117,16 +117,18 @@ public:
 
   /** Set the spacing (size of a pixel) of the image.
    * \sa GetSpacing() */
+  /** @ITKStartGrouping */
   itkSetMacro(Spacing, SpacingType);
   itkGetConstReferenceMacro(Spacing, SpacingType);
   itkSetVectorMacro(Spacing, const float, VImageDimension);
-
+  /** @ITKEndGrouping */
   /** Set the origin of the image.
    * \sa GetOrigin() */
+  /** @ITKStartGrouping */
   itkSetMacro(Origin, OriginType);
   itkGetConstReferenceMacro(Origin, OriginType);
   itkSetVectorMacro(Origin, const float, VImageDimension);
-
+  /** @ITKEndGrouping */
   using DirectionType = Matrix<SpacePrecisionType, VImageDimension, VImageDimension>;
 
   /** Set the direction of the image
@@ -139,7 +141,7 @@ public:
   itkGetConstReferenceMacro(Direction, DirectionType);
 
 protected:
-  ImportImageFilter();
+  ImportImageFilter() = default;
   ~ImportImageFilter() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -166,13 +168,13 @@ protected:
   EnlargeOutputRequestedRegion(DataObject * output) override;
 
 private:
-  RegionType    m_Region;
-  SpacingType   m_Spacing;
-  OriginType    m_Origin;
-  DirectionType m_Direction;
+  RegionType    m_Region{};
+  SpacingType   m_Spacing{ MakeFilled<SpacingType>(1.0) };
+  OriginType    m_Origin{};
+  DirectionType m_Direction{ DirectionType::GetIdentity() };
 
-  typename ImportImageContainerType::Pointer m_ImportImageContainer;
-  SizeValueType                              m_Size;
+  typename ImportImageContainerType::Pointer m_ImportImageContainer{};
+  SizeValueType                              m_Size{};
 };
 } // end namespace itk
 

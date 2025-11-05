@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,8 +24,6 @@
 
 namespace itk
 {
-namespace Experimental
-{
 
 /** Generates the offsets for a neighborhood of the specified shape. */
 template <typename TImageNeighborhoodShape>
@@ -39,7 +37,7 @@ GenerateImageNeighborhoodOffsets(const TImageNeighborhoodShape & shape)
 
 
 /** Generates the offsets for a hyperrectangular (box shaped) neighborhood. */
-template <unsigned VImageDimension>
+template <unsigned int VImageDimension>
 std::vector<Offset<VImageDimension>>
 GenerateRectangularImageNeighborhoodOffsets(const Size<VImageDimension> & radius)
 {
@@ -47,7 +45,5 @@ GenerateRectangularImageNeighborhoodOffsets(const Size<VImageDimension> & radius
   return GenerateImageNeighborhoodOffsets(shape);
 }
 
-} // namespace Experimental
 } // namespace itk
-
 #endif

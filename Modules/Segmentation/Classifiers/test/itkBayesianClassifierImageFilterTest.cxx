@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,12 +39,13 @@ TestBayesianClassifierImageFilterWithNoPriors(typename TInputImage::Pointer imag
   using BayesianClassifierInitializerType = TBayesianClassifierInitializer;
   using BayesianClassifierFilterType = TBayesianClassifierFilter;
 
-  typename BayesianClassifierInitializerType::Pointer bayesianInitializer = BayesianClassifierInitializerType::New();
+  auto bayesianInitializer = BayesianClassifierInitializerType::New();
 
   bayesianInitializer->SetInput(image);
   bayesianInitializer->SetNumberOfClasses(numberOfClasses);
+  ITK_TEST_SET_GET_VALUE(numberOfClasses, bayesianInitializer->GetNumberOfClasses());
 
-  typename BayesianClassifierFilterType::Pointer bayesianClassifier = BayesianClassifierFilterType::New();
+  auto bayesianClassifier = BayesianClassifierFilterType::New();
 
   bayesianClassifier->SetInput(bayesianInitializer->GetOutput());
 
@@ -54,7 +55,7 @@ TestBayesianClassifierImageFilterWithNoPriors(typename TInputImage::Pointer imag
   using ExtractedComponentImageType = typename BayesianClassifierFilterType::ExtractedComponentImageType;
   using SmoothingFilterType =
     itk::GradientAnisotropicDiffusionImageFilter<ExtractedComponentImageType, ExtractedComponentImageType>;
-  typename SmoothingFilterType::Pointer smoother = SmoothingFilterType::New();
+  auto smoother = SmoothingFilterType::New();
   smoother->SetNumberOfIterations(1);
   smoother->SetTimeStep(0.125);
   smoother->SetConductanceParameter(3);
@@ -64,21 +65,21 @@ TestBayesianClassifierImageFilterWithNoPriors(typename TInputImage::Pointer imag
 
 
   using MonitorFilterType = itk::PipelineMonitorImageFilter<TInputImage>;
-  typename MonitorFilterType::Pointer monitor = MonitorFilterType::New();
+  auto monitor = MonitorFilterType::New();
   monitor->SetInput(bayesianClassifier->GetOutput());
 
 
   using ClassifierOutputImageType = typename BayesianClassifierFilterType::OutputImageType;
   using OutputImageType = itk::Image<unsigned char, TInputImage::ImageDimension>;
   using RescalerType = itk::RescaleIntensityImageFilter<ClassifierOutputImageType, OutputImageType>;
-  typename RescalerType::Pointer rescaler = RescalerType::New();
+  auto rescaler = RescalerType::New();
   rescaler->SetInput(monitor->GetOutput());
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  typename WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(outputFilename);
 
   writer->SetInput(rescaler->GetOutput());
@@ -106,13 +107,13 @@ TestBayesianClassifierImageFilterWithPriors(typename TInputImage::Pointer       
   using BayesianClassifierInitializerType = TBayesianClassifierInitializer;
   using BayesianClassifierFilterType = TBayesianClassifierFilter;
 
-  typename BayesianClassifierInitializerType::Pointer bayesianInitializer = BayesianClassifierInitializerType::New();
+  auto bayesianInitializer = BayesianClassifierInitializerType::New();
 
   bayesianInitializer->SetInput(image);
 
   bayesianInitializer->SetNumberOfClasses(numberOfClasses);
 
-  typename BayesianClassifierFilterType::Pointer bayesianClassifier = BayesianClassifierFilterType::New();
+  auto bayesianClassifier = BayesianClassifierFilterType::New();
 
   bayesianClassifier->SetInput(bayesianInitializer->GetOutput());
   bayesianClassifier->SetPriors(priorsImage);
@@ -123,7 +124,7 @@ TestBayesianClassifierImageFilterWithPriors(typename TInputImage::Pointer       
   using ExtractedComponentImageType = typename BayesianClassifierFilterType::ExtractedComponentImageType;
   using SmoothingFilterType =
     itk::GradientAnisotropicDiffusionImageFilter<ExtractedComponentImageType, ExtractedComponentImageType>;
-  typename SmoothingFilterType::Pointer smoother = SmoothingFilterType::New();
+  auto smoother = SmoothingFilterType::New();
   smoother->SetNumberOfIterations(1);
   smoother->SetTimeStep(0.125);
   smoother->SetConductanceParameter(3);
@@ -133,21 +134,21 @@ TestBayesianClassifierImageFilterWithPriors(typename TInputImage::Pointer       
 
 
   using MonitorFilterType = itk::PipelineMonitorImageFilter<TInputImage>;
-  typename MonitorFilterType::Pointer monitor = MonitorFilterType::New();
+  auto monitor = MonitorFilterType::New();
   monitor->SetInput(bayesianClassifier->GetOutput());
 
 
   using ClassifierOutputImageType = typename BayesianClassifierFilterType::OutputImageType;
   using OutputImageType = itk::Image<unsigned char, TInputImage::ImageDimension>;
   using RescalerType = itk::RescaleIntensityImageFilter<ClassifierOutputImageType, OutputImageType>;
-  typename RescalerType::Pointer rescaler = RescalerType::New();
+  auto rescaler = RescalerType::New();
   rescaler->SetInput(monitor->GetOutput());
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  typename WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(outputFilename);
 
   writer->SetInput(rescaler->GetOutput());
@@ -177,7 +178,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
   }
 
   // Set up reader
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using InputPixelType = unsigned char;
   using InputImageType = itk::Image<InputPixelType, Dimension>;
   using ReaderType = itk::ImageFileReader<InputImageType>;
@@ -185,23 +186,23 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
 
   using BayesianInitializerType = itk::BayesianClassifierInitializationImageFilter<InputImageType>;
 
-  BayesianInitializerType::Pointer bayesianInitializer = BayesianInitializerType::New();
+  auto bayesianInitializer = BayesianInitializerType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(
     bayesianInitializer, BayesianClassifierInitializationImageFilter, ImageToImageFilter);
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
 
-  ReaderType::OutputImageType::Pointer inputImage = reader->GetOutput();
+  const ReaderType::OutputImageType::Pointer inputImage = reader->GetOutput();
 
-  char *       outputFilename = argv[2];
-  unsigned int numberOfClasses = std::stoi(argv[3]);
-  unsigned int numberOfSmoothingIterations = std::stoi(argv[4]);
-  bool         testPriors = std::stoi(argv[5]);
+  char *             outputFilename = argv[2];
+  const unsigned int numberOfClasses = std::stoi(argv[3]);
+  const unsigned int numberOfSmoothingIterations = std::stoi(argv[4]);
+  const bool         testPriors = std::stoi(argv[5]);
 
 
   using LabelType = unsigned char;
@@ -213,7 +214,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
   using BayesianClassifierFilterType =
     itk::BayesianClassifierImageFilter<InitialLabelImageType, LabelType, PosteriorType, PriorType>;
 
-  BayesianClassifierFilterType::Pointer bayesianClassifier = BayesianClassifierFilterType::New();
+  auto bayesianClassifier = BayesianClassifierFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(bayesianClassifier, BayesianClassifierImageFilter, ImageToImageFilter);
 
@@ -237,11 +238,11 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
 
     const InputImageType * priorsInputImage = reader->GetOutput();
 
-    PriorsImageType::Pointer priorsImage = PriorsImageType::New();
+    auto priorsImage = PriorsImageType::New();
     priorsImage->CopyInformation(priorsInputImage);
     priorsImage->SetRegions(inputImage->GetLargestPossibleRegion());
     priorsImage->SetNumberOfComponentsPerPixel(5);
-    priorsImage->Allocate(true);
+    priorsImage->AllocateInitialized();
 
     testStatus = TestBayesianClassifierImageFilterWithPriors<ReaderType::OutputImageType,
                                                              BayesianInitializerType,
@@ -253,7 +254,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
   // The hypothesis is that the vector element type for
   // TestInitialLabelImageType must be the same as for TestPriorType
   {
-    constexpr unsigned int TestDimension = 2;
+    constexpr unsigned int TestDimension{ 2 };
     using TestLabelType = unsigned char;
     using TestPosteriorType = float;
 
@@ -262,7 +263,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
 
     using ClassifierFilterType =
       itk::BayesianClassifierImageFilter<TestInitialLabelImageType, TestLabelType, TestPosteriorType, TestPriorType>;
-    ClassifierFilterType::Pointer filter = ClassifierFilterType::New();
+    auto filter = ClassifierFilterType::New();
 
     if (filter.IsNull())
     {
@@ -273,7 +274,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
   }
 
   {
-    constexpr unsigned int TestDimension = 2;
+    constexpr unsigned int TestDimension{ 2 };
     using TestLabelType = unsigned char;
     using TestPosteriorType = float;
 
@@ -282,7 +283,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
 
     using ClassifierFilterType =
       itk::BayesianClassifierImageFilter<TestInitialLabelImageType, TestLabelType, TestPosteriorType, TestPriorType>;
-    ClassifierFilterType::Pointer filter = ClassifierFilterType::New();
+    auto filter = ClassifierFilterType::New();
     if (filter.IsNull())
     {
       return EXIT_FAILURE;
@@ -292,7 +293,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
   }
 
   {
-    constexpr unsigned int TestDimension = 2;
+    constexpr unsigned int TestDimension{ 2 };
     using TestLabelType = unsigned char;
     using TestPosteriorType = float;
 
@@ -302,7 +303,7 @@ itkBayesianClassifierImageFilterTest(int argc, char * argv[])
 
     using ClassifierFilterType =
       itk::BayesianClassifierImageFilter<TestInitialLabelImageType, TestLabelType, TestPosteriorType, TestPriorType>;
-    ClassifierFilterType::Pointer filter = ClassifierFilterType::New();
+    auto filter = ClassifierFilterType::New();
     if (filter.IsNull())
     {
       return EXIT_FAILURE;

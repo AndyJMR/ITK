@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,7 +34,9 @@ class ITK_TEMPLATE_EXPORT InvertIntensityTransform
 {
 public:
   using RealType = typename NumericTraits<TInput>::RealType;
-  InvertIntensityTransform() { m_Maximum = NumericTraits<TInput>::max(); }
+  InvertIntensityTransform()
+    : m_Maximum(NumericTraits<TInput>::max())
+  {}
   ~InvertIntensityTransform() = default;
 
   void
@@ -43,21 +45,14 @@ public:
     m_Maximum = max;
   }
 
-  bool
-  operator!=(const InvertIntensityTransform & other) const
-  {
-    if (m_Maximum != other.m_Maximum)
-    {
-      return true;
-    }
-    return false;
-  }
 
   bool
   operator==(const InvertIntensityTransform & other) const
   {
-    return !(*this != other);
+    return m_Maximum == other.m_Maximum;
   }
+
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(InvertIntensityTransform);
 
   inline TOutput
   operator()(const TInput & x) const
@@ -100,7 +95,7 @@ class ITK_TEMPLATE_EXPORT InvertIntensityImageFilter
       Functor::InvertIntensityTransform<typename TInputImage::PixelType, typename TOutputImage::PixelType>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(InvertIntensityImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(InvertIntensityImageFilter);
 
   /** Standard class type aliases. */
   using Self = InvertIntensityImageFilter;
@@ -118,13 +113,14 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(InvertIntensityImageFilter, UnaryFunctorImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(InvertIntensityImageFilter);
 
   /** Set/Get the maximum intensity value for the inversion. */
+  /** @ITKStartGrouping */
   itkSetMacro(Maximum, InputPixelType);
   itkGetConstReferenceMacro(Maximum, InputPixelType);
-
+  /** @ITKEndGrouping */
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
@@ -132,18 +128,14 @@ public:
   void
   BeforeThreadedGenerateData() override;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputPixelType>));
-  // End concept checking
-#endif
 
 protected:
   InvertIntensityImageFilter();
   ~InvertIntensityImageFilter() override = default;
 
 private:
-  InputPixelType m_Maximum;
+  InputPixelType m_Maximum{};
 };
 } // end namespace itk
 

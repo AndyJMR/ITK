@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,14 +25,15 @@
 
 namespace itk
 {
-/** \class TIFFImageIOFactory
+/**
+ * \class TIFFImageIOFactory
  * \brief Create instances of TIFFImageIO objects using an object factory.
  * \ingroup ITKIOTIFF
  */
 class ITKIOTIFF_EXPORT TIFFImageIOFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TIFFImageIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(TIFFImageIOFactory);
 
   /** Standard class type aliases. */
   using Self = TIFFImageIOFactory;
@@ -54,14 +55,14 @@ public:
   {
     return new TIFFImageIOFactory;
   }
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TIFFImageIOFactory, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TIFFImageIOFactory);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    TIFFImageIOFactory::Pointer TIFFFactory = TIFFImageIOFactory::New();
+    auto TIFFFactory = TIFFImageIOFactory::New();
 
     ObjectFactoryBase::RegisterFactoryInternal(TIFFFactory);
   }

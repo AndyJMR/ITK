@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,12 +21,12 @@
 // This example illustrates the use of the \doxygen{BSplineTransform}
 // class for performing registration of two $3D$ images. The example code is
 // for the most part identical to the code presented in
-// Section~\ref{sec:BSplinesMultiGridImageRegistration}. The major difference is
-// that in this example we set the image dimension to 3 and replace the
-// \doxygen{LBFGSOptimizerv4} optimizer with the \doxygen{LBFGSBOptimizerv4}. We
-// made the modification because we found that LBFGS does not behave well when
-// the starting position is at or close to optimal; instead we used LBFGSB in
-// unconstrained mode.
+// Section~\ref{sec:BSplinesMultiGridImageRegistration}. The major difference
+// is that in this example we set the image dimension to 3 and replace the
+// \doxygen{LBFGSOptimizerv4} optimizer with the \doxygen{LBFGSBOptimizerv4}.
+// We made the modification because we found that LBFGS does not behave well
+// when the starting position is at or close to optimal; instead we used
+// LBFGSB in unconstrained mode.
 //
 //
 // \index{itk::BSplineTransform}
@@ -149,7 +149,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  const unsigned int     SpaceDimension = ImageDimension;
+  constexpr unsigned int SpaceDimension = ImageDimension;
   constexpr unsigned int SplineOrder = 3;
   using CoordinateRepType = double;
 
@@ -167,9 +167,9 @@ main(int argc, char * argv[])
   using RegistrationType =
     itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType>;
 
-  MetricType::Pointer       metric = MetricType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto metric = MetricType::New();
+  auto optimizer = OptimizerType::New();
+  auto registration = RegistrationType::New();
 
 
   registration->SetMetric(metric);
@@ -179,13 +179,14 @@ main(int argc, char * argv[])
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
 
-  FixedImageType::ConstPointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::ConstPointer fixedImage =
+    fixedImageReader->GetOutput();
 
   registration->SetFixedImage(fixedImage);
   registration->SetMovingImage(movingImageReader->GetOutput());
@@ -203,19 +204,19 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TransformType::Pointer outputBSplineTransform = TransformType::New();
+  auto outputBSplineTransform = TransformType::New();
   // Software Guide : EndCodeSnippet
 
   // Initialize the transform
   using InitializerType =
     itk::BSplineTransformInitializer<TransformType, FixedImageType>;
 
-  InitializerType::Pointer transformInitializer = InitializerType::New();
+  auto transformInitializer = InitializerType::New();
 
-  unsigned int numberOfGridNodesInOneDimension = 8;
+  constexpr unsigned int numberOfGridNodesInOneDimension = 8;
 
-  TransformType::MeshSizeType meshSize;
-  meshSize.Fill(numberOfGridNodesInOneDimension - SplineOrder);
+  auto meshSize = itk::MakeFilled<TransformType::MeshSizeType>(
+    numberOfGridNodesInOneDimension - SplineOrder);
 
   transformInitializer->SetTransform(outputBSplineTransform);
   transformInitializer->SetImage(fixedImage);
@@ -264,7 +265,8 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  const unsigned int numParameters = outputBSplineTransform->GetNumberOfParameters();
+  const unsigned int numParameters =
+    outputBSplineTransform->GetNumberOfParameters();
   OptimizerType::BoundSelectionType boundSelect(numParameters);
   OptimizerType::BoundValueType     upperBound(numParameters);
   OptimizerType::BoundValueType     lowerBound(numParameters);
@@ -286,7 +288,7 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
   std::cout << "Starting Registration " << std::endl;
@@ -298,14 +300,14 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
     return EXIT_FAILURE;
   }
 
-  OptimizerType::ParametersType finalParameters =
+  const OptimizerType::ParametersType finalParameters =
     outputBSplineTransform->GetParameters();
 
   std::cout << "Last Transform Parameters" << std::endl;
@@ -313,9 +315,10 @@ main(int argc, char * argv[])
 
   // Finally we use the last transform in order to resample the image.
   //
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(outputBSplineTransform);
   resample->SetInput(movingImageReader->GetOutput());
@@ -330,13 +333,14 @@ main(int argc, char * argv[])
 
   using OutputImageType = itk::Image<OutputPixelType, ImageDimension>;
 
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -350,7 +354,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -358,11 +362,13 @@ main(int argc, char * argv[])
   }
 
   using DifferenceFilterType =
-    itk::SquaredDifferenceImageFilter<FixedImageType, FixedImageType, OutputImageType>;
+    itk::SquaredDifferenceImageFilter<FixedImageType,
+                                      FixedImageType,
+                                      OutputImageType>;
 
-  DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
+  auto difference = DifferenceFilterType::New();
 
-  WriterType::Pointer writer2 = WriterType::New();
+  auto writer2 = WriterType::New();
   writer2->SetInput(difference->GetOutput());
 
 
@@ -377,7 +383,7 @@ main(int argc, char * argv[])
     {
       writer2->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cerr << "ExceptionObject caught !" << std::endl;
       std::cerr << err << std::endl;
@@ -397,7 +403,7 @@ main(int argc, char * argv[])
     {
       writer2->Update();
     }
-    catch (itk::ExceptionObject & err)
+    catch (const itk::ExceptionObject & err)
     {
       std::cerr << "ExceptionObject caught !" << std::endl;
       std::cerr << err << std::endl;
@@ -408,15 +414,15 @@ main(int argc, char * argv[])
   // Generate the explicit deformation field resulting from
   // the registration.
   using VectorPixelType = itk::Vector<float, ImageDimension>;
-  using DisplacementFieldImageType = itk::Image<VectorPixelType, ImageDimension>;
+  using DisplacementFieldImageType =
+    itk::Image<VectorPixelType, ImageDimension>;
 
   using DisplacementFieldGeneratorType =
     itk::TransformToDisplacementFieldFilter<DisplacementFieldImageType,
                                             CoordinateRepType>;
 
   /** Create an setup displacement field generator. */
-  DisplacementFieldGeneratorType::Pointer dispfieldGenerator =
-    DisplacementFieldGeneratorType::New();
+  auto dispfieldGenerator = DisplacementFieldGeneratorType::New();
   dispfieldGenerator->UseReferenceImageOn();
   dispfieldGenerator->SetReferenceImage(fixedImage);
   dispfieldGenerator->SetTransform(outputBSplineTransform);
@@ -424,7 +430,7 @@ main(int argc, char * argv[])
   {
     dispfieldGenerator->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "Exception detected while generating deformation field";
     std::cerr << " : " << err << std::endl;
@@ -432,7 +438,7 @@ main(int argc, char * argv[])
   }
 
   using FieldWriterType = itk::ImageFileWriter<DisplacementFieldImageType>;
-  FieldWriterType::Pointer fieldWriter = FieldWriterType::New();
+  auto fieldWriter = FieldWriterType::New();
 
   fieldWriter->SetInput(dispfieldGenerator->GetOutput());
 
@@ -443,7 +449,7 @@ main(int argc, char * argv[])
     {
       fieldWriter->Update();
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cerr << "Exception thrown " << std::endl;
       std::cerr << excp << std::endl;

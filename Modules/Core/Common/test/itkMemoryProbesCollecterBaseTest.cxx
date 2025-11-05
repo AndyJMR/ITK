@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,9 +23,9 @@
 #  else
 #    include <unistd.h>
 inline void
-Sleep(unsigned int milleseconds)
+Sleep(unsigned int milliseconds)
 {
-  sleep(milleseconds / 1000);
+  sleep(milliseconds / 1000);
 }
 #  endif
 #else
@@ -36,7 +36,7 @@ Sleep(unsigned int milleseconds)
 int
 itkMemoryProbesCollecterBaseTest(int, char *[])
 {
-  const size_t mebibyte = 1024L * 1024L;
+  constexpr size_t bufsize{ 768L * 1024L * 1024L }; // 768 MiB
 
   itk::MemoryProbesCollectorBase mcollecter;
   itk::MemoryProbe               probe;
@@ -47,25 +47,34 @@ itkMemoryProbesCollecterBaseTest(int, char *[])
   mcollecter.Clear();
   mcollecter.Start("Update");
   probe.Start();
-  auto * buf = new char[mebibyte];
-  for (unsigned int i = 0; i < mebibyte; i++)
+  auto * buf = new char[bufsize];
+  for (unsigned int i = 0; i < bufsize; ++i)
   {
     buf[i] = static_cast<char>(i & 0xff);
   }
   Sleep(5000);
   mcollecter.Stop("Update");
   probe.Stop();
-  size_t total = probe.GetTotal();
+  const itk::MemoryProbe::MemoryLoadType total = probe.GetTotal();
   std::cout << " Total Value " << probe.GetTotal() << std::endl;
   if (total == 0)
   {
-    std::cout << "WARNING: Total memory usage should be greater than zero"
-              << "Memory Probes do not work on this platform" << std::endl;
+    std::cout << "WARNING: Total memory usage should be greater than zero. Memory Probes do not work on this platform"
+              << std::endl;
     delete[] buf;
     return EXIT_SUCCESS;
   }
   mcollecter.Report();
+  probe.Start();
   delete[] buf;
+  Sleep(5000);
+  probe.Stop();
+  if (total < probe.GetTotal())
+  {
+    std::cerr << "Freeing memory should result in less memory but it is " << probe.GetTotal() << probe.GetUnit()
+              << " instead of " << total << probe.GetUnit() << std::endl;
+    return EXIT_FAILURE;
+  }
 
 
   ITK_TRY_EXPECT_EXCEPTION(mcollecter.GetProbe("IDoNotExist"));

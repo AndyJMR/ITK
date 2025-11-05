@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,44 +46,44 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(SimpleLogger, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SimpleLogger);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);
 
   std::string
-  BuildFormattedEntry(PriorityLevelType level, std::string const & content) override
+  BuildFormattedEntry(PriorityLevelEnum level, const std::string & content) override
   {
     std::string HeaderLevelStart("");
     std::string HeaderLevelStop("");
     switch (level)
     {
-      case PriorityLevelType::MUSTFLUSH:
+      case PriorityLevelEnum::MUSTFLUSH:
         HeaderLevelStart = ("<H1>");
         HeaderLevelStop = ("</H1>");
         break;
-      case PriorityLevelType::FATAL:
+      case PriorityLevelEnum::FATAL:
         HeaderLevelStart = ("<H2>");
         HeaderLevelStop = ("</H2>");
         break;
-      case PriorityLevelType::CRITICAL:
+      case PriorityLevelEnum::CRITICAL:
         HeaderLevelStart = ("<H3>");
         HeaderLevelStop = ("</H3>");
         break;
-      case PriorityLevelType::WARNING:
+      case PriorityLevelEnum::WARNING:
         HeaderLevelStart = ("<H4>");
         HeaderLevelStop = ("</H4>");
         break;
-      case PriorityLevelType::INFO:
+      case PriorityLevelEnum::INFO:
         HeaderLevelStart = ("<H5>");
         HeaderLevelStop = ("</H5>");
         break;
-      case PriorityLevelType::DEBUG:
+      case PriorityLevelEnum::DEBUG:
         HeaderLevelStart = ("<H6>");
         HeaderLevelStop = ("</H6>");
         break;
-      case PriorityLevelType::NOTSET:
+      case PriorityLevelEnum::NOTSET:
         HeaderLevelStart = ("<H7>");
         HeaderLevelStop = ("</H7>");
         break;
@@ -101,29 +101,29 @@ protected:
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 ThreadedGenerateLogMessages2(void * arg)
 {
-  const auto * threadInfo = static_cast<itk::MultiThreaderBase::WorkUnitInfo *>(arg);
-  if (threadInfo)
+  const auto * workUnitInfo = static_cast<itk::MultiThreaderBase::WorkUnitInfo *>(arg);
+  if (workUnitInfo)
   {
-    const unsigned int threadId = threadInfo->WorkUnitID;
+    const unsigned int workUnitID = workUnitInfo->WorkUnitID;
     std::string        threadPrefix;
     {
       std::ostringstream msg;
-      msg << "<Thread " << threadId << "> ";
+      msg << "<Thread " << workUnitID << "> ";
       threadPrefix = msg.str();
     }
 
-    const ThreadDataVec * dataVec = static_cast<ThreadDataVec *>(threadInfo->UserData);
+    const ThreadDataVec * dataVec = static_cast<ThreadDataVec *>(workUnitInfo->UserData);
     if (dataVec)
     {
-      const ThreadDataStruct threadData = (*dataVec)[threadId];
+      const ThreadDataStruct threadData = (*dataVec)[workUnitID];
       {
         std::ostringstream msg;
         msg << threadPrefix << "unpacked arg\n";
-        threadData.logger->Write(itk::LoggerBase::PriorityLevelType::INFO, msg.str());
+        threadData.logger->Write(itk::LoggerBase::PriorityLevelEnum::INFO, msg.str());
         threadData.logger->Flush();
         msg.str("");
         msg << threadPrefix << "Done logging\n";
-        threadData.logger->Write(itk::LoggerBase::PriorityLevelType::INFO, msg.str());
+        threadData.logger->Write(itk::LoggerBase::PriorityLevelEnum::INFO, msg.str());
         // std::cout << msg.str() << std::endl;
       }
       // do stuff
@@ -148,7 +148,7 @@ create_threaded_data2(int num_threads, itk::LoggerBase * logger)
   ThreadDataVec threadData;
   for (int ii = 0; ii < num_threads; ++ii)
   {
-    threadData.push_back(ThreadDataStruct());
+    threadData.emplace_back();
     threadData[ii].logger = logger;
   }
   return threadData;
@@ -173,21 +173,21 @@ itkLoggerThreadWrapperTest(int argc, char * argv[])
     }
 
     // Create an ITK StdStreamLogOutputs
-    itk::StdStreamLogOutput::Pointer coutput = itk::StdStreamLogOutput::New();
-    itk::StdStreamLogOutput::Pointer foutput = itk::StdStreamLogOutput::New();
+    const itk::StdStreamLogOutput::Pointer coutput = itk::StdStreamLogOutput::New();
+    const itk::StdStreamLogOutput::Pointer foutput = itk::StdStreamLogOutput::New();
     coutput->SetStream(std::cout);
     std::ofstream fout(argv[1]);
     foutput->SetStream(fout);
 
     // Create an ITK ThreadLogger
-    itk::LoggerThreadWrapper<SimpleLogger>::Pointer logger = itk::LoggerThreadWrapper<SimpleLogger>::New();
+    const itk::LoggerThreadWrapper<SimpleLogger>::Pointer logger = itk::LoggerThreadWrapper<SimpleLogger>::New();
 
     std::cout << "Testing itk::LoggerThreadWrapper" << std::endl;
 
     // Setting the logger
     logger->SetName("org.itk.threadLogger");
-    logger->SetPriorityLevel(itk::LoggerBase::PriorityLevelType::INFO);
-    logger->SetLevelForFlushing(itk::LoggerBase::PriorityLevelType::CRITICAL);
+    logger->SetPriorityLevel(itk::LoggerBase::PriorityLevelEnum::INFO);
+    logger->SetLevelForFlushing(itk::LoggerBase::PriorityLevelEnum::CRITICAL);
 
     // Exercising PrintSelf()
     logger->Print(std::cout);
@@ -215,21 +215,21 @@ itkLoggerThreadWrapperTest(int argc, char * argv[])
     std::cout << "  But the logged messages will be in order." << std::endl;
     std::cout << "  Each line is an atom for synchronization." << std::endl;
     // Writing by the logger
-    logger->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message.\n");
     std::cout << "  Message #1" << std::endl;
-    logger->Write(itk::LoggerBase::PriorityLevelType::INFO, "This is the INFO message.\n");
-    logger->Write(itk::LoggerBase::PriorityLevelType::WARNING, "This is the WARNING message.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::INFO, "This is the INFO message.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::WARNING, "This is the WARNING message.\n");
     std::cout << "  Message #2" << std::endl;
-    logger->Write(itk::LoggerBase::PriorityLevelType::CRITICAL, "This is the CRITICAL message.\n");
-    logger->Write(itk::LoggerBase::PriorityLevelType::FATAL, "This is the FATAL message.\n");
-    logger->Write(itk::LoggerBase::PriorityLevelType::MUSTFLUSH, "This is the MUSTFLUSH message.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::CRITICAL, "This is the CRITICAL message.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::FATAL, "This is the FATAL message.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::MUSTFLUSH, "This is the MUSTFLUSH message.\n");
     std::cout << "  Message #3" << std::endl;
     logger->Flush();
     std::cout << "  Flushing by the ThreadLogger is synchronized." << std::endl;
 
     std::cout << "Beginning multi-threaded portion of test." << std::endl;
-    ThreadDataVec                   threadData = create_threaded_data2(numthreads, logger);
-    itk::MultiThreaderBase::Pointer threader = itk::MultiThreaderBase::New();
+    ThreadDataVec                         threadData = create_threaded_data2(numthreads, logger);
+    const itk::MultiThreaderBase::Pointer threader = itk::MultiThreaderBase::New();
     itk::MultiThreaderBase::SetGlobalMaximumNumberOfThreads(numthreads + 10);
     threader->SetNumberOfWorkUnits(numthreads);
     threader->SetSingleMethod(ThreadedGenerateLogMessages2, &threadData);
@@ -239,48 +239,48 @@ itkLoggerThreadWrapperTest(int argc, char * argv[])
 
     std::cout << "Testing SetDelay method" << std::endl;
     logger->SetDelay(1);
-    logger->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "DEBUG message to tests SetDelay.\n");
+    logger->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "DEBUG message to tests SetDelay.\n");
     logger->Flush();
     std::cout << "Ended multi-threaded portion of test." << std::endl;
 
     //
     //  Testing the internal thread
     //
-    itk::StdStreamLogOutput::Pointer coutput2 = itk::StdStreamLogOutput::New();
+    const itk::StdStreamLogOutput::Pointer coutput2 = itk::StdStreamLogOutput::New();
     coutput2->SetStream(std::cout);
 
-    itk::LoggerThreadWrapper<SimpleLogger>::Pointer logger2 = itk::LoggerThreadWrapper<SimpleLogger>::New();
+    const itk::LoggerThreadWrapper<SimpleLogger>::Pointer logger2 = itk::LoggerThreadWrapper<SimpleLogger>::New();
 
     std::cout << "Testing itk::LoggerThreadWrapper" << std::endl;
 
     logger2->SetName("org.itk.threadLogger");
-    logger2->SetPriorityLevel(itk::LoggerBase::PriorityLevelType::INFO);
-    logger2->SetLevelForFlushing(itk::LoggerBase::PriorityLevelType::CRITICAL);
+    logger2->SetPriorityLevel(itk::LoggerBase::PriorityLevelEnum::INFO);
+    logger2->SetLevelForFlushing(itk::LoggerBase::PriorityLevelEnum::CRITICAL);
 
     logger2->AddLogOutput(coutput2);
 
     logger2->SetDelay(10);
 
-    logger2->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message 1.\n");
+    logger2->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message 1.\n");
     itksys::SystemTools::Delay(1000);
-    logger2->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message 2.\n");
+    logger2->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message 2.\n");
     itksys::SystemTools::Delay(1000);
-    logger2->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message 3.\n");
+    logger2->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message 3.\n");
     itksys::SystemTools::Delay(1000);
-    logger2->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message 4.\n");
+    logger2->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message 4.\n");
     itksys::SystemTools::Delay(1000);
-    logger2->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message 5.\n");
+    logger2->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message 5.\n");
     itksys::SystemTools::Delay(1000);
-    logger2->Write(itk::LoggerBase::PriorityLevelType::DEBUG, "This is the DEBUG message 6.\n");
+    logger2->Write(itk::LoggerBase::PriorityLevelEnum::DEBUG, "This is the DEBUG message 6.\n");
 
     logger2->SetDelay(1000);
-    logger2->SetPriorityLevel(itk::LoggerBase::PriorityLevelType::INFO);
-    logger2->SetLevelForFlushing(itk::LoggerBase::PriorityLevelType::CRITICAL);
+    logger2->SetPriorityLevel(itk::LoggerBase::PriorityLevelEnum::INFO);
+    logger2->SetLevelForFlushing(itk::LoggerBase::PriorityLevelEnum::CRITICAL);
     logger2->Flush();
   }
   catch (...)
   {
-    std::cerr << "Exception catched !!" << std::endl;
+    std::cerr << "Exception caught !!" << std::endl;
     return EXIT_FAILURE;
   }
 

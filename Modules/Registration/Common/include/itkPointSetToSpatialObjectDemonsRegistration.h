@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,7 +29,7 @@ namespace itk
  * \brief Implementation of Demons Registration between a PointSet and a SpatialObject
  *
  * The simplest case of Demons registration suggested by P. Thirion in his
- * paper[1] is defined by a Model and Scene. The Model should be able to
+ * paper \cite thirion1998 is defined by a Model and Scene. The Model should be able to
  * respond to the queries of whether a point is inside or outside of the object
  * of interest, while the Scene provides a number of points (the Demons) with
  * vector indicating the direction of inside-outside of the equivalent object
@@ -43,9 +43,6 @@ namespace itk
  * update the transform. Such method will be specific for the particular type of
  * transform used.
  *
- * [1] J-P. Thirion "Image matching as a Diffusion Process: and Analogy with
- * Maxwell's Demons", Medical Image Analysis, 1998, Vol. 2, No. 3, pp 243-260.
- *
  * \ingroup RegistrationFilters
  * \ingroup ITKRegistrationCommon
  */
@@ -53,7 +50,7 @@ template <typename TFixedPointSet, typename TMovingSpatialObject>
 class ITK_TEMPLATE_EXPORT PointSetToSpatialObjectDemonsRegistration : public ProcessObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PointSetToSpatialObjectDemonsRegistration);
+  ITK_DISALLOW_COPY_AND_MOVE(PointSetToSpatialObjectDemonsRegistration);
 
   /** Standard class type aliases. */
   using Self = PointSetToSpatialObjectDemonsRegistration;
@@ -64,8 +61,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PointSetToSpatialObjectDemonsRegistration, ProcessObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PointSetToSpatialObjectDemonsRegistration);
 
   /**  Type of the Fixed PointSet. */
   using FixedPointSetType = TFixedPointSet;
@@ -76,13 +73,15 @@ public:
   using MovingSpatialObjectConstPointer = typename MovingSpatialObjectType::ConstPointer;
 
   /** Set/Get the Fixed image. */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(FixedPointSet, FixedPointSetType);
   itkGetConstObjectMacro(FixedPointSet, FixedPointSetType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the Moving image. */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(MovingSpatialObject, MovingSpatialObjectType);
   itkGetConstObjectMacro(MovingSpatialObject, MovingSpatialObjectType);
-
+  /** @ITKEndGrouping */
 protected:
   PointSetToSpatialObjectDemonsRegistration();
   ~PointSetToSpatialObjectDemonsRegistration() override = default;
@@ -90,8 +89,8 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  MovingSpatialObjectConstPointer m_MovingSpatialObject;
-  FixedPointSetConstPointer       m_FixedPointSet;
+  MovingSpatialObjectConstPointer m_MovingSpatialObject{};
+  FixedPointSetConstPointer       m_FixedPointSet{};
 };
 } // end namespace itk
 

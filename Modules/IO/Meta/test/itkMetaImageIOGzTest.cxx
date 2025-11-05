@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,21 +19,22 @@
 #include <fstream>
 #include "itkImageFileReader.h"
 #include "itkMetaImageIO.h"
+#include "itkTestingMacros.h"
 
 
 // Specific ImageIO test
 
 int
-itkMetaImageIOGzTest(int ac, char * av[])
+itkMetaImageIOGzTest(int argc, char * argv[])
 {
-  if (ac < 2)
+  if (argc < 2)
   {
-    std::cerr << "Usage: itkMetaImageIOGzTest testDataDirectory" << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << "testDataDirectory" << std::endl;
   }
   int result(0);
   std::cout << "Test whether MetaIO will search for a compressed data file" << std::endl
             << "if it can't find the uncompressed data file" << std::endl;
-  std::string headerName(av[1]);
+  std::string headerName(argv[1]);
   headerName += "/GzTest.mhd";
   std::ofstream hdr(headerName.c_str());
   hdr << "ObjectType = Image" << std::endl
@@ -42,10 +43,10 @@ itkMetaImageIOGzTest(int ac, char * av[])
       << "ElementType = MET_USHORT" << std::endl
       << "ElementDataFile = GzTest.raw" << std::endl;
   hdr.close();
-  std::string dataName(av[1]);
+  std::string dataName(argv[1]);
   dataName += "/GzTest.raw.gz";
   gzFile compressed = gzopen(dataName.c_str(), "wb");
-  for (unsigned short i = 0; i < (32 * 32); i++)
+  for (unsigned short i = 0; i < (32 * 32); ++i)
   {
     unsigned short pixel = i & 0xff;
     if (gzwrite(compressed, &pixel, sizeof(pixel)) != sizeof(pixel))
@@ -59,17 +60,17 @@ itkMetaImageIOGzTest(int ac, char * av[])
   using PixelType = unsigned short;
   using myImage = itk::Image<PixelType, 3>;
 
-  itk::ImageFileReader<myImage>::Pointer reader = itk::ImageFileReader<myImage>::New();
+  const itk::ImageFileReader<myImage>::Pointer reader = itk::ImageFileReader<myImage>::New();
   reader->SetFileName(headerName.c_str());
 
-  itk::MetaImageIO::Pointer io = itk::MetaImageIO::New();
+  const itk::MetaImageIO::Pointer io = itk::MetaImageIO::New();
   reader->SetImageIO(io);
 
   try
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "exception in file reader " << std::endl;
     std::cerr << e << std::endl;
@@ -77,7 +78,7 @@ itkMetaImageIOGzTest(int ac, char * av[])
   }
   std::cout << "Test whether absolute path in MetaIO header works" << std::endl;
   // re-write header
-  headerName = av[1];
+  headerName = argv[1];
   headerName += "/AbsPathTest.mhd";
   std::ofstream hdr2(headerName.c_str());
   hdr2 << "ObjectType = Image" << std::endl
@@ -92,7 +93,7 @@ itkMetaImageIOGzTest(int ac, char * av[])
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Test failed " << std::endl;
     std::cerr << e << std::endl;

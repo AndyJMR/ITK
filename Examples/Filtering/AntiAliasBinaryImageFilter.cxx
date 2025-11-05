@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,12 @@
 
 //  Software Guide : BeginLatex
 //
-//  This example introduces the use of the \doxygen{AntiAliasBinaryImageFilter}. This
-//  filter expect a binary mask as input, and using Level Sets it smooths the
-//  image by keeping the edge of the structure within 1 pixel distance from the
-//  original location. It is usually desirable to run this filter before
-//  extracting isocontour with surface extraction methods.
+//  This example introduces the use of the
+//  \doxygen{AntiAliasBinaryImageFilter}. This filter expect a binary mask as
+//  input, and using Level Sets it smooths the image by keeping the edge of
+//  the structure within 1 pixel distance from the original location. It is
+//  usually desirable to run this filter before extracting isocontour with
+//  surface extraction methods.
 //
 //  \index{itk::AntiAliasBinaryImageFilter|textbf}
 //
@@ -37,7 +38,8 @@
 
 //  Software Guide : BeginLatex
 //
-//  The first step required for using this filter is to include its header file
+//  The first step required for using this filter is to include its header
+//  file
 //
 //  \index{itk::AntiAliasBinaryImageFilter!header}
 //
@@ -56,7 +58,8 @@ main(int argc, char * argv[])
   {
     std::cerr << "Usage: " << std::endl;
     std::cerr << argv[0] << " inputImage outputImageDoublePixelType ";
-    std::cerr << " outputImage8BitsPixelType [RMS] [numberOfIterations]" << std::endl;
+    std::cerr << " outputImage8BitsPixelType [RMS] [numberOfIterations]"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -101,16 +104,18 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using CastToRealFilterType = itk::CastImageFilter<CharImageType, RealImageType>;
+  using CastToRealFilterType =
+    itk::CastImageFilter<CharImageType, RealImageType>;
   // Software Guide : EndCodeSnippet
 
-  using RescaleFilter = itk::RescaleIntensityImageFilter<RealImageType, CharImageType>;
+  using RescaleFilter =
+    itk::RescaleIntensityImageFilter<RealImageType, CharImageType>;
 
 
   //  Software Guide : BeginLatex
   //
-  //  The \doxygen{AntiAliasBinaryImageFilter} is instantiated using the float image
-  //  type.
+  //  The \doxygen{AntiAliasBinaryImageFilter} is instantiated using the float
+  //  image type.
   //
   //  \index{itk::AntiAliasBinaryImageFilter|textbf}
   //
@@ -122,15 +127,15 @@ main(int argc, char * argv[])
 
   // Setting the IO
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
 
-  CastToRealFilterType::Pointer toReal = CastToRealFilterType::New();
-  RescaleFilter::Pointer        rescale = RescaleFilter::New();
+  auto toReal = CastToRealFilterType::New();
+  auto rescale = RescaleFilter::New();
 
   // Setting the ITK pipeline filter
 
   // Software Guide : BeginCodeSnippet
-  AntiAliasFilterType::Pointer antiAliasFilter = AntiAliasFilterType::New();
+  auto antiAliasFilter = AntiAliasFilterType::New();
 
   reader->SetFileName(inputFilename);
 
@@ -145,7 +150,7 @@ main(int argc, char * argv[])
   antiAliasFilter->SetNumberOfIterations(numberOfIterations);
   antiAliasFilter->SetNumberOfLayers(2);
 
-  RealWriterType::Pointer realWriter = RealWriterType::New();
+  auto realWriter = RealWriterType::New();
   realWriter->SetInput(antiAliasFilter->GetOutput());
   realWriter->SetFileName(outputFilename1);
 
@@ -153,7 +158,7 @@ main(int argc, char * argv[])
   {
     realWriter->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
@@ -161,7 +166,7 @@ main(int argc, char * argv[])
   }
 
 
-  WriterType::Pointer rescaledWriter = WriterType::New();
+  auto rescaledWriter = WriterType::New();
   rescale->SetInput(antiAliasFilter->GetOutput());
   rescaledWriter->SetInput(rescale->GetOutput());
   rescaledWriter->SetFileName(outputFilename2);
@@ -169,13 +174,14 @@ main(int argc, char * argv[])
   {
     rescaledWriter->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
     return EXIT_FAILURE;
   }
-  std::cout << "Completed in " << antiAliasFilter->GetNumberOfIterations() << std::endl;
+  std::cout << "Completed in " << antiAliasFilter->GetNumberOfIterations()
+            << std::endl;
 
   // Software Guide : EndCodeSnippet
 

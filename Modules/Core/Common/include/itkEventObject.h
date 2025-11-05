@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,6 +18,7 @@
 #ifndef itkEventObject_h
 #define itkEventObject_h
 
+#include "itkMacro.h"
 #include "itkIndent.h"
 
 namespace itk
@@ -63,12 +64,15 @@ public:
 
   EventObject(const EventObject &) = default;
 
+  EventObject &
+  operator=(const EventObject &) = delete;
+
   /** Virtual destructor needed  */
   virtual ~EventObject() = default;
 
   /**  Create an Event of this type This method work as a Factory for
    *  creating events of each particular type. */
-  virtual EventObject *
+  [[nodiscard]] virtual EventObject *
   MakeObject() const = 0;
 
   /** Print Event information.  This method can be overridden by
@@ -78,7 +82,7 @@ public:
   Print(std::ostream & os) const;
 
   /** Return the StringName associated with the event. */
-  virtual const char *
+  [[nodiscard]] virtual const char *
   GetEventName() const = 0;
 
   /** Check if given event matches or derives from this event. */
@@ -98,17 +102,13 @@ protected:
 
   virtual void
   PrintTrailer(std::ostream & os, Indent indent) const;
-
-private:
-  void
-  operator=(const EventObject &) = delete;
 };
 
 /** Generic inserter operator for EventObject and its subclasses. */
 inline std::ostream &
-operator<<(std::ostream & os, EventObject & e)
+operator<<(std::ostream & os, const EventObject & e)
 {
-  (&e)->Print(os);
+  e.Print(os);
   return os;
 }
 
@@ -119,41 +119,45 @@ operator<<(std::ostream & os, EventObject & e)
  *  Macros for creating new Events
  */
 
-#define itkEventMacroDeclaration(classname, super)                                                                     \
-  /** \class classname */                                                                                              \
-  class ITKEvent_EXPORT classname : public super                                                                       \
-  {                                                                                                                    \
-  public:                                                                                                              \
-    using Self = classname;                                                                                            \
-    using Superclass = super;                                                                                          \
-    classname();                                                                                                       \
-    classname(const Self & s);                                                                                         \
-    virtual ~classname();                                                                                              \
-    virtual const char *                                                                                               \
-    GetEventName() const;                                                                                              \
-    virtual bool                                                                                                       \
-    CheckEvent(const ::itk::EventObject * e) const;                                                                    \
-    virtual ::itk::EventObject *                                                                                       \
-    MakeObject() const;                                                                                                \
-                                                                                                                       \
-  private:                                                                                                             \
-    void                                                                                                               \
-    operator=(const Self &);                                                                                           \
-  };
+#define itkEventMacroDeclaration(classname, super)         \
+  /** \class classname */                                  \
+  class ITKEvent_EXPORT classname : public super           \
+  {                                                        \
+  public:                                                  \
+    using Self = classname;                                \
+    using Superclass = super;                              \
+    classname() = default;                                 \
+    classname(const Self & s);                             \
+    virtual ~classname() override;                         \
+    virtual const char *                                   \
+    GetEventName() const override;                         \
+    virtual bool                                           \
+    CheckEvent(const itk::EventObject * e) const override; \
+    virtual itk::EventObject *                             \
+    MakeObject() const override;                           \
+                                                           \
+  private:                                                 \
+    void                                                   \
+    operator=(const Self &);                               \
+  };                                                       \
+  ITK_MACROEND_NOOP_STATEMENT
 
-#define itkEventMacroDefinition(classname, super)                                                                      \
-  classname::classname() {}                                                                                            \
-  classname::classname(const classname & s)                                                                            \
-    : super(s){};                                                                                                      \
-  classname::~classname() {}                                                                                           \
-  const char * classname::GetEventName() const { return #classname; }                                                  \
-  bool         classname::CheckEvent(const ::itk::EventObject * e) const                                               \
-  {                                                                                                                    \
-    return (dynamic_cast<const classname *>(e) != nullptr);                                                            \
-  }                                                                                                                    \
-  ::itk::EventObject * classname::MakeObject() const { return new classname; }
+#define itkEventMacroDefinition(classname, super)                            \
+  classname::classname(const classname & s)                                  \
+    : super(s)                                                               \
+  {}                                                                         \
+  classname::~classname() {}                                                 \
+  const char * classname::GetEventName() const { return #classname; }        \
+  bool         classname::CheckEvent(const itk::EventObject * e) const       \
+  {                                                                          \
+    return dynamic_cast<const classname *>(e) != nullptr;                    \
+  }                                                                          \
+  itk::EventObject * classname::MakeObject() const { return new classname; } \
+  ITK_MACROEND_NOOP_STATEMENT
 
-//
+#if !defined(ITK_LEGACY_REMOVE)
+// Support Pre 2015 code bases
+
 // This macro duplicates some of the declaration and definition
 // macro code. The purpose is to provide a backward compatibility API
 // for ITK applications.
@@ -162,55 +166,63 @@ operator<<(std::ostream & os, EventObject & e)
 // file). This new approach guarantees that only one copy of the
 // implementation will be present.
 //
-#define itkEventMacro(classname, super)                                                                                \
-  /** \class classname */                                                                                              \
-  class ITKEvent_EXPORT classname : public super                                                                       \
-  {                                                                                                                    \
-  public:                                                                                                              \
-    using Self = classname;                                                                                            \
-    using Superclass = super;                                                                                          \
-    classname() {}                                                                                                     \
-    virtual ~classname() {}                                                                                            \
-    virtual const char *                                                                                               \
-    GetEventName() const                                                                                               \
-    {                                                                                                                  \
-      return #classname;                                                                                               \
-    }                                                                                                                  \
-    virtual bool                                                                                                       \
-    CheckEvent(const ::itk::EventObject * e) const                                                                     \
-    {                                                                                                                  \
-      return (dynamic_cast<const Self *>(e) != nullptr);                                                               \
-    }                                                                                                                  \
-    virtual ::itk::EventObject *                                                                                       \
-    MakeObject() const                                                                                                 \
-    {                                                                                                                  \
-      return new Self;                                                                                                 \
-    }                                                                                                                  \
-    classname(const Self & s)                                                                                          \
-      : super(s){};                                                                                                    \
-                                                                                                                       \
-  private:                                                                                                             \
-    void                                                                                                               \
-    operator=(const Self &);                                                                                           \
-  };
-
+#  define itkEventMacro(classname, super)                \
+    /** \class classname */                              \
+    class ITKEvent_EXPORT classname : public super       \
+    {                                                    \
+    public:                                              \
+      using Self = classname;                            \
+      using Superclass = super;                          \
+      classname() {}                                     \
+      virtual ~classname() {}                            \
+      virtual const char *                               \
+      GetEventName() const                               \
+      {                                                  \
+        return #classname;                               \
+      }                                                  \
+      virtual bool                                       \
+      CheckEvent(const itk::EventObject * e) const       \
+      {                                                  \
+        return dynamic_cast<const Self *>(e) != nullptr; \
+      }                                                  \
+      virtual itk::EventObject *                         \
+      MakeObject() const                                 \
+      {                                                  \
+        return new Self;                                 \
+      }                                                  \
+      classname(const Self & s)                          \
+        : super(s) {};                                   \
+                                                         \
+    private:                                             \
+      void                                               \
+      operator=(const Self &);                           \
+    };
+#endif
 /**
- *      Delclare some common ITK events
+ *      Declare some common ITK events
  */
-itkEventMacroDeclaration(NoEvent, EventObject) itkEventMacroDeclaration(AnyEvent, EventObject)
-  itkEventMacroDeclaration(DeleteEvent, AnyEvent) itkEventMacroDeclaration(StartEvent, AnyEvent)
-    itkEventMacroDeclaration(EndEvent, AnyEvent) itkEventMacroDeclaration(ProgressEvent, AnyEvent)
-      itkEventMacroDeclaration(ExitEvent, AnyEvent) itkEventMacroDeclaration(AbortEvent, AnyEvent)
-        itkEventMacroDeclaration(ModifiedEvent, AnyEvent) itkEventMacroDeclaration(InitializeEvent, AnyEvent)
-          itkEventMacroDeclaration(IterationEvent, AnyEvent)
-            itkEventMacroDeclaration(MultiResolutionIterationEvent, IterationEvent)
-              itkEventMacroDeclaration(PickEvent, AnyEvent) itkEventMacroDeclaration(StartPickEvent, PickEvent)
-                itkEventMacroDeclaration(EndPickEvent, PickEvent) itkEventMacroDeclaration(AbortCheckEvent, PickEvent)
-                  itkEventMacroDeclaration(FunctionEvaluationIterationEvent, IterationEvent)
-                    itkEventMacroDeclaration(GradientEvaluationIterationEvent, IterationEvent)
-                      itkEventMacroDeclaration(FunctionAndGradientEvaluationIterationEvent, IterationEvent)
-                        itkEventMacroDeclaration(UserEvent, AnyEvent)
-
+/** @ITKStartGrouping */
+itkEventMacroDeclaration(NoEvent, EventObject);
+itkEventMacroDeclaration(AnyEvent, EventObject);
+itkEventMacroDeclaration(DeleteEvent, AnyEvent);
+itkEventMacroDeclaration(StartEvent, AnyEvent);
+itkEventMacroDeclaration(EndEvent, AnyEvent);
+itkEventMacroDeclaration(ProgressEvent, AnyEvent);
+itkEventMacroDeclaration(ExitEvent, AnyEvent);
+itkEventMacroDeclaration(AbortEvent, AnyEvent);
+itkEventMacroDeclaration(ModifiedEvent, AnyEvent);
+itkEventMacroDeclaration(InitializeEvent, AnyEvent);
+itkEventMacroDeclaration(IterationEvent, AnyEvent);
+itkEventMacroDeclaration(MultiResolutionIterationEvent, IterationEvent);
+itkEventMacroDeclaration(PickEvent, AnyEvent);
+itkEventMacroDeclaration(StartPickEvent, PickEvent);
+itkEventMacroDeclaration(EndPickEvent, PickEvent);
+itkEventMacroDeclaration(AbortCheckEvent, PickEvent);
+itkEventMacroDeclaration(FunctionEvaluationIterationEvent, IterationEvent);
+itkEventMacroDeclaration(GradientEvaluationIterationEvent, IterationEvent);
+itkEventMacroDeclaration(FunctionAndGradientEvaluationIterationEvent, IterationEvent);
+itkEventMacroDeclaration(UserEvent, AnyEvent);
+/** @ITKEndGrouping */
 #undef ITKEvent_EXPORT
 #define ITKEvent_EXPORT ITK_ABI_EXPORT
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,9 +26,10 @@
 //
 // In \cite{Leventon2000}, Leventon \emph{et al.} extended the
 // geodesic active contours method with an additional shape-influenced term in
-// the driving PDE. The \doxygen{GeodesicActiveContourShapePriorLevelSetFilter}
-// is a generalization of Leventon's approach and its use is illustrated
-// in the following example.
+// the driving PDE. The
+// \doxygen{GeodesicActiveContourShapePriorLevelSetImageFilter} is a
+// generalization of Leventon's approach and its use is illustrated in the
+// following example.
 //
 // To support shape-guidance, the generic level set
 // equation (Eqn(~\ref{eqn:LevelSetEquation})) is extended to incorporate a
@@ -51,35 +52,37 @@
 // images: the first is an initial level set and the second a feature image
 // that represents the image edge potential. The configuration of this
 // example is quite similar to the example in
-// Section~\ref{sec:GeodesicActiveContourImageFilter} and hence the description
-// will focus on the new objects involved in the segmentation process as shown
-// in Figure~\ref{fig:GeodesicActiveContourShapePriorCollaborationDiagram}.
+// Section~\ref{sec:GeodesicActiveContourImageFilter} and hence the
+// description will focus on the new objects involved in the segmentation
+// process as shown in
+// Figure~\ref{fig:GeodesicActiveContourShapePriorCollaborationDiagram}.
 //
 // \begin{figure} \center
 // \includegraphics[width=\textwidth]{GeodesicActiveContourShapePriorCollaborationDiagram}
-// \itkcaption[GeodesicActiveContourShapePriorLevelSetImageFilter collaboration
-// diagram]{Collaboration diagram for the
-// GeodesicActiveContourShapePriorLevelSetImageFilter applied to a segmentation task.}
+// \itkcaption[GeodesicActiveContourShapePriorLevelSetImageFilter
+// collaboration diagram]{Collaboration diagram for the
+// GeodesicActiveContourShapePriorLevelSetImageFilter applied to a
+// segmentation task.}
 // \label{fig:GeodesicActiveContourShapePriorCollaborationDiagram}
 // \end{figure}
 //
 // The process pipeline begins with centering the input image using the
-// the \doxygen{ChangeInformationImageFilter} to simplify the estimation of the pose
-// of the shape, to be explained later.
-// The centered image is then smoothed using non-linear diffusion to
-// remove noise and the gradient magnitude is computed from the smoothed image.
-// For simplicity, this example uses the \doxygen{BoundedReciprocalImageFilter}
-// to produce the edge potential image.
+// the \doxygen{ChangeInformationImageFilter} to simplify the estimation of
+// the pose of the shape, to be explained later. The centered image is then
+// smoothed using non-linear diffusion to remove noise and the gradient
+// magnitude is computed from the smoothed image. For simplicity, this example
+// uses the \doxygen{BoundedReciprocalImageFilter} to produce the edge
+// potential image.
 //
-// The \doxygen{FastMarchingImageFilter} creates an initial level set using three
-// user specified seed positions and a initial contour radius. Three seeds are
-// used in this example to facilitate the segmentation of long narrow objects
-// in a smaller number of iterations.
-// The output of the FastMarchingImageFilter is passed
-// as the input to the GeodesicActiveContourShapePriorLevelSetImageFilter.
-// At then end of the segmentation process, the output level set is passed
-// to the \doxygen{BinaryThresholdImageFilter} to produce a binary mask
-// representing the segmented object.
+// The \doxygen{FastMarchingImageFilter} creates an initial level set using
+// three user specified seed positions and an initial contour radius. Three
+// seeds are used in this example to facilitate the segmentation of long
+// narrow objects in a smaller number of iterations. The output of the
+// FastMarchingImageFilter is passed as the input to the
+// GeodesicActiveContourShapePriorLevelSetImageFilter. At then end of the
+// segmentation process, the output level set is passed to the
+// \doxygen{BinaryThresholdImageFilter} to produce a binary mask representing
+// the segmented object.
 //
 // The remaining objects in
 // Figure~\ref{fig:GeodesicActiveContourShapePriorCollaborationDiagram}
@@ -136,13 +139,12 @@
 #include "itkImageFileWriter.h"
 #include "itkSpatialFunctionImageEvaluatorFilter.h"
 
-
 // Software Guide : BeginLatex
 //
 // Given the numerous parameters involved in tuning this segmentation method
 // it is not uncommon for a segmentation process to
-// run for several minutes and still produce an unsatisfactory result. For debugging
-// purposes it is quite helpful to track the evolution of the
+// run for several minutes and still produce an unsatisfactory result. For
+// debugging purposes it is quite helpful to track the evolution of the
 // segmentation as it progresses. The following defines a
 // custom \doxygen{Command} class
 // for monitoring the RMS change and shape parameters at each iteration.
@@ -234,7 +236,7 @@ main(int argc, char * argv[])
   using ThresholdingFilterType =
     itk::BinaryThresholdImageFilter<InternalImageType, OutputImageType>;
 
-  ThresholdingFilterType::Pointer thresholder = ThresholdingFilterType::New();
+  auto thresholder = ThresholdingFilterType::New();
 
   thresholder->SetLowerThreshold(-1000.0);
   thresholder->SetUpperThreshold(0.0);
@@ -242,18 +244,7 @@ main(int argc, char * argv[])
   thresholder->SetOutsideValue(0);
   thresholder->SetInsideValue(255);
 
-
-  // We instantiate reader and writer types in the following lines.
-  //
-  using ReaderType = itk::ImageFileReader<InternalImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
-
+  const auto input = itk::ReadImage<InternalImageType>(argv[1]);
 
   //  The RescaleIntensityImageFilter type is declared below. This filter will
   //  renormalize image before sending them to writers.
@@ -266,9 +257,10 @@ main(int argc, char * argv[])
   //  instantiated using the internal image type.
   //
   using SmoothingFilterType =
-    itk::CurvatureAnisotropicDiffusionImageFilter<InternalImageType, InternalImageType>;
+    itk::CurvatureAnisotropicDiffusionImageFilter<InternalImageType,
+                                                  InternalImageType>;
 
-  SmoothingFilterType::Pointer smoothing = SmoothingFilterType::New();
+  auto smoothing = SmoothingFilterType::New();
 
 
   //  The types of the
@@ -279,7 +271,7 @@ main(int argc, char * argv[])
     itk::GradientMagnitudeRecursiveGaussianImageFilter<InternalImageType,
                                                        InternalImageType>;
 
-  GradientFilterType::Pointer gradientMagnitude = GradientFilterType::New();
+  auto gradientMagnitude = GradientFilterType::New();
 
 
   //  We declare now the type of the FastMarchingImageFilter that
@@ -293,7 +285,7 @@ main(int argc, char * argv[])
   //  Next we construct one filter of this class using the \code{New()}
   //  method.
   //
-  FastMarchingFilterType::Pointer fastMarching = FastMarchingFilterType::New();
+  auto fastMarching = FastMarchingFilterType::New();
 
   //  Software Guide : BeginLatex
   //
@@ -305,26 +297,28 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using GeodesicActiveContourFilterType =
-    itk::GeodesicActiveContourShapePriorLevelSetImageFilter<InternalImageType,
-                                                            InternalImageType>;
-  GeodesicActiveContourFilterType::Pointer geodesicActiveContour =
-    GeodesicActiveContourFilterType::New();
+    itk::GeodesicActiveContourShapePriorLevelSetImageFilter<
+      InternalImageType,
+      InternalImageType>;
+  auto geodesicActiveContour = GeodesicActiveContourFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
   //  Software Guide : BeginLatex
   //
-  // The \doxygen{ChangeInformationImageFilter} is the first filter in the preprocessing
-  // stage and is used to force the image origin to the center of the image.
+  // The \doxygen{ChangeInformationImageFilter} is the first filter in the
+  // preprocessing stage and is used to force the image origin to the center
+  // of the image.
   //
   //  \index{itk::ChangeInformationImageFilter!CenterImageOn()}
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using CenterFilterType = itk::ChangeInformationImageFilter<InternalImageType>;
+  using CenterFilterType =
+    itk::ChangeInformationImageFilter<InternalImageType>;
 
-  CenterFilterType::Pointer center = CenterFilterType::New();
+  auto center = CenterFilterType::New();
   center->CenterImageOn();
   // Software Guide : EndCodeSnippet
 
@@ -339,15 +333,15 @@ main(int argc, char * argv[])
   using ReciprocalFilterType =
     itk::BoundedReciprocalImageFilter<InternalImageType, InternalImageType>;
 
-  ReciprocalFilterType::Pointer reciprocal = ReciprocalFilterType::New();
+  auto reciprocal = ReciprocalFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
   //  Software Guide : BeginLatex
   //
-  //  In the GeodesicActiveContourShapePriorLevelSetImageFilter, scaling parameters
-  //  are used to trade off between the propagation (inflation), the
-  //  curvature (smoothing), the advection, and the shape influence terms.
+  //  In the GeodesicActiveContourShapePriorLevelSetImageFilter, scaling
+  //  parameters are used to trade off between the propagation (inflation),
+  //  the curvature (smoothing), the advection, and the shape influence terms.
   //  These parameters are set
   //  using methods \code{SetPropagationScaling()},
   //  \code{SetCurvatureScaling()}, \code{SetAdvectionScaling()} and
@@ -374,7 +368,7 @@ main(int argc, char * argv[])
   geodesicActiveContour->SetAdvectionScaling(1.0);
   //  Software Guide : EndCodeSnippet
 
-  //  Once activiated the level set evolution will stop if the convergence
+  //  Once activated the level set evolution will stop if the convergence
   //  criteria or if the maximum number of iterations is reached.  The
   //  convergence criteria is defined in terms of the root mean squared (RMS)
   //  change in the level set function. The evolution is said to have
@@ -392,12 +386,11 @@ main(int argc, char * argv[])
   //
   //  Each iteration, the current ``best-fit'' shape is estimated from the
   //  edge potential image and the current contour. To increase speed, only
-  //  information within the sparse field layers of the current contour is used
-  //  in the estimation. The default number of sparse field layers is
-  //  the same as
-  //  the ImageDimension which does not contain enough information to get
-  //  a reliable best-fit shape estimate. Thus, we override the default and
-  //  set the number of layers to 4.
+  //  information within the sparse field layers of the current contour is
+  //  used in the estimation. The default number of sparse field layers is the
+  //  same as the ImageDimension which does not contain enough information to
+  //  get a reliable best-fit shape estimate. Thus, we override the default
+  //  and set the number of layers to 4.
   //
   //  Software Guide : EndLatex
 
@@ -414,7 +407,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  center->SetInput(reader->GetOutput());
+  center->SetInput(input);
   smoothing->SetInput(center->GetOutput());
   gradientMagnitude->SetInput(smoothing->GetOutput());
   reciprocal->SetInput(gradientMagnitude->GetOutput());
@@ -423,7 +416,6 @@ main(int argc, char * argv[])
   geodesicActiveContour->SetFeatureImage(reciprocal->GetOutput());
 
   thresholder->SetInput(geodesicActiveContour->GetOutput());
-  writer->SetInput(thresholder->GetOutput());
   // Software Guide : EndCodeSnippet
 
 
@@ -441,8 +433,9 @@ main(int argc, char * argv[])
   //  The GradientMagnitudeRecursiveGaussianImageFilter performs the
   //  equivalent of a convolution with a Gaussian kernel, followed by a
   //  derivative operator. The sigma of this Gaussian can be used to control
-  //  the range of influence of the image edges. This filter has been discussed
-  //  in Section~\ref{sec:GradientMagnitudeRecursiveGaussianImageFilter}.
+  //  the range of influence of the image edges. This filter has been
+  //  discussed in
+  //  Section~\ref{sec:GradientMagnitudeRecursiveGaussianImageFilter}.
 
   const double sigma = std::stod(argv[10]);
   gradientMagnitude->SetSigma(sigma);
@@ -462,7 +455,7 @@ main(int argc, char * argv[])
   using NodeContainer = FastMarchingFilterType::NodeContainer;
   using NodeType = FastMarchingFilterType::NodeType;
 
-  NodeContainer::Pointer seeds = NodeContainer::New();
+  auto seeds = NodeContainer::New();
 
   InternalImageType::IndexType seedPosition;
 
@@ -471,15 +464,15 @@ main(int argc, char * argv[])
 
 
   //  Nodes are created as stack variables and initialized with a value and an
-  //  \doxygen{Index} position. Note that here we assign the value of minus the
-  //  user-provided distance to the unique node of the seeds passed to the
+  //  \doxygen{Index} position. Note that here we assign the value of minus
+  //  the user-provided distance to the unique node of the seeds passed to the
   //  FastMarchingImageFilter. In this way, the value will increment
-  //  as the front is propagated, until it reaches the zero value corresponding
-  //  to the contour. After this, the front will continue propagating until it
-  //  fills up the entire image. The initial distance is taken here from the
-  //  command line arguments. The rule of thumb for the user is to select this
-  //  value as the distance from the seed points at which she want the initial
-  //  contour to be.
+  //  as the front is propagated, until it reaches the zero value
+  //  corresponding to the contour. After this, the front will continue
+  //  propagating until it fills up the entire image. The initial distance is
+  //  taken here from the command line arguments. The rule of thumb for the
+  //  user is to select this value as the distance from the seed points at
+  //  which she want the initial contour to be.
   const double initialDistance = std::stod(argv[9]);
 
   NodeType node;
@@ -524,45 +517,35 @@ main(int argc, char * argv[])
 
   //  Here we configure all the writers required to see the intermediate
   //  outputs of the pipeline. This is added here only for
-  //  pedagogical/debugging purposes. These intermediate output are normaly not
-  //  required. Only the output of the final thresholding filter should be
+  //  pedagogical/debugging purposes. These intermediate output are normally
+  //  not required. Only the output of the final thresholding filter should be
   //  relevant.  Observing intermediate output is helpful in the process of
   //  fine tuning the parameters of filters in the pipeline.
   //
-  CastFilterType::Pointer caster1 = CastFilterType::New();
-  CastFilterType::Pointer caster2 = CastFilterType::New();
-  CastFilterType::Pointer caster3 = CastFilterType::New();
-  CastFilterType::Pointer caster4 = CastFilterType::New();
-
-  WriterType::Pointer writer1 = WriterType::New();
-  WriterType::Pointer writer2 = WriterType::New();
-  WriterType::Pointer writer3 = WriterType::New();
-  WriterType::Pointer writer4 = WriterType::New();
+  auto caster1 = CastFilterType::New();
+  auto caster2 = CastFilterType::New();
+  auto caster3 = CastFilterType::New();
+  auto caster4 = CastFilterType::New();
 
   caster1->SetInput(smoothing->GetOutput());
-  writer1->SetInput(caster1->GetOutput());
-  writer1->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput1.png");
   caster1->SetOutputMinimum(0);
   caster1->SetOutputMaximum(255);
-  writer1->Update();
+  itk::WriteImage(caster1->GetOutput(),
+                  "GeodesicActiveContourShapePriorImageFilterOutput1.png");
 
   caster2->SetInput(gradientMagnitude->GetOutput());
-  writer2->SetInput(caster2->GetOutput());
-  writer2->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput2.png");
   caster2->SetOutputMinimum(0);
   caster2->SetOutputMaximum(255);
-  writer2->Update();
+  itk::WriteImage(caster2->GetOutput(),
+                  "GeodesicActiveContourShapePriorImageFilterOutput2.png");
 
   caster3->SetInput(reciprocal->GetOutput());
-  writer3->SetInput(caster3->GetOutput());
-  writer3->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput3.png");
   caster3->SetOutputMinimum(0);
   caster3->SetOutputMaximum(255);
-  writer3->Update();
+  itk::WriteImage(caster3->GetOutput(),
+                  "GeodesicActiveContourShapePriorImageFilterOutput3.png");
 
   caster4->SetInput(fastMarching->GetOutput());
-  writer4->SetInput(caster4->GetOutput());
-  writer4->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput4.png");
   caster4->SetOutputMinimum(0);
   caster4->SetOutputMaximum(255);
 
@@ -589,11 +572,10 @@ main(int argc, char * argv[])
   //  \psi^{*}(\mathbf{x}) = \mu(\mathbf{x}) + \sum_k \alpha_k u_k(\mathbf{x})
   //  \end{equation}
   //
-  //  where $\mu(\mathbf{x})$ is the mean signed distance computed from training
-  //  set of segmented objects and $u_k(\mathbf{x})$ are the first $K$ principal
-  //  components of the offset (signed distance - mean).
-  //  The coefficients $\{\alpha_k\}$ form the
-  //  set of \emph{shape} parameters.
+  //  where $\mu(\mathbf{x})$ is the mean signed distance computed from
+  //  training set of segmented objects and $u_k(\mathbf{x})$ are the first
+  //  $K$ principal components of the offset (signed distance - mean). The
+  //  coefficients $\{\alpha_k\}$ form the set of \emph{shape} parameters.
   //
   //  Given a set of training data, the \doxygen{ImagePCAShapeModelEstimator}
   //  can be used to obtain
@@ -612,7 +594,7 @@ main(int argc, char * argv[])
   using ShapeFunctionType =
     itk::PCAShapeSignedDistanceFunction<double, Dimension, InternalImageType>;
 
-  ShapeFunctionType::Pointer shape = ShapeFunctionType::New();
+  auto shape = ShapeFunctionType::New();
 
   shape->SetNumberOfPrincipalComponents(numberOfPCAModes);
   // Software Guide : EndCodeSnippet
@@ -621,7 +603,8 @@ main(int argc, char * argv[])
   //
   //  In this example, we will read the mean shape and
   //  principal mode images from file. We will assume that
-  //  the filenames of the mode images form a numeric series starting from index 0.
+  //  the filenames of the mode images form a numeric series starting from
+  //  index 0.
   //
   //  \index{itk::PCAShapeSignedDistanceFunction!SetMeanImage()}
   //  \index{itk::PCAShapeSignedDistanceFunction!SetPrincipalComponentsImages()}
@@ -629,14 +612,11 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ReaderType::Pointer meanShapeReader = ReaderType::New();
-  meanShapeReader->SetFileName(argv[13]);
-  meanShapeReader->Update();
+  const auto meanShapeImage = itk::ReadImage<InternalImageType>(argv[13]);
 
   std::vector<InternalImageType::Pointer> shapeModeImages(numberOfPCAModes);
 
-  itk::NumericSeriesFileNames::Pointer fileNamesCreator =
-    itk::NumericSeriesFileNames::New();
+  auto fileNamesCreator = itk::NumericSeriesFileNames::New();
 
   fileNamesCreator->SetStartIndex(0);
   fileNamesCreator->SetEndIndex(numberOfPCAModes - 1);
@@ -646,13 +626,11 @@ main(int argc, char * argv[])
 
   for (unsigned int k = 0; k < numberOfPCAModes; ++k)
   {
-    ReaderType::Pointer shapeModeReader = ReaderType::New();
-    shapeModeReader->SetFileName(shapeModeFileNames[k].c_str());
-    shapeModeReader->Update();
-    shapeModeImages[k] = shapeModeReader->GetOutput();
+    shapeModeImages[k] =
+      itk::ReadImage<InternalImageType>(shapeModeFileNames[k].c_str());
   }
 
-  shape->SetMeanImage(meanShapeReader->GetOutput());
+  shape->SetMeanImage(meanShapeImage);
   shape->SetPrincipalComponentImages(shapeModeImages);
   // Software Guide : EndCodeSnippet
 
@@ -688,7 +666,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using TransformType = itk::Euler2DTransform<double>;
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
   shape->SetTransform(transform);
   // Software Guide : EndCodeSnippet
@@ -709,7 +687,7 @@ main(int argc, char * argv[])
   using CostFunctionType =
     itk::ShapePriorMAPCostFunction<InternalImageType, InternalPixelType>;
 
-  CostFunctionType::Pointer costFunction = CostFunctionType::New();
+  auto costFunction = CostFunctionType::New();
 
   CostFunctionType::WeightsType weights;
   weights[0] = 1.0;  // weight for contour fit term
@@ -766,14 +744,14 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // In this example, we will use the \doxygen{OnePlusOneEvolutionaryOptimizer}
-  // to optimize the cost function.
+  // In this example, we will use the
+  // \doxygen{OnePlusOneEvolutionaryOptimizer} to optimize the cost function.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using OptimizerType = itk::OnePlusOneEvolutionaryOptimizer;
-  OptimizerType::Pointer optimizer = OptimizerType::New();
+  auto optimizer = OptimizerType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -791,7 +769,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using GeneratorType = itk::Statistics::NormalVariateGenerator;
-  GeneratorType::Pointer generator = GeneratorType::New();
+  auto generator = GeneratorType::New();
 
   generator->Initialize(20020702);
 
@@ -815,7 +793,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   OptimizerType::ScalesType scales(shape->GetNumberOfParameters());
   scales.Fill(1.0);
-  for (unsigned int k = 0; k < numberOfPCAModes; k++)
+  for (unsigned int k = 0; k < numberOfPCAModes; ++k)
   {
     scales[k] = 20.0; // scales for the pca mode multiplier
   }
@@ -828,9 +806,9 @@ main(int argc, char * argv[])
   // Next, we specify the initial radius, the shrink and
   // grow mutation factors and termination criteria of the optimizer.
   // Since the best-fit shape is re-estimated each iteration of
-  // the curve evolution, we do not need to spend too much time finding the true
-  // minimizing solution each time; we only need to head towards it. As such,
-  // we only require a small number of optimizer iterations.
+  // the curve evolution, we do not need to spend too much time finding the
+  // true minimizing solution each time; we only need to head towards it. As
+  // such, we only require a small number of optimizer iterations.
   //
   //  \index{itk::OnePlusOneEvolutionaryOptimizer!Initialize()}
   //  \index{itk::OnePlusOneEvolutionaryOptimizer!SetEpsilon()}
@@ -839,9 +817,9 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  double initRadius = 1.05;
-  double grow = 1.1;
-  double shrink = pow(grow, -0.25);
+  constexpr double initRadius = 1.05;
+  constexpr double grow = 1.1;
+  const double     shrink = pow(grow, -0.25);
   optimizer->Initialize(initRadius, grow, shrink);
 
   optimizer->SetEpsilon(1.0e-6); // minimal search radius
@@ -851,15 +829,16 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // Before starting the segmentation process we need to also supply the initial
-  // best-fit shape estimate. In this example, we start with the unrotated mean shape
-  // with the initial x- and y- translation specified through command-line
-  // arguments.
+  // Before starting the segmentation process we need to also supply the
+  // initial best-fit shape estimate. In this example, we start with the
+  // unrotated mean shape with the initial x- and y- translation specified
+  // through command-line arguments.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ShapeFunctionType::ParametersType parameters(shape->GetNumberOfParameters());
+  ShapeFunctionType::ParametersType parameters(
+    shape->GetNumberOfParameters());
   parameters.Fill(0.0);
   parameters[numberOfPCAModes + 1] = std::stod(argv[16]); // startX
   parameters[numberOfPCAModes + 2] = std::stod(argv[17]); // startY
@@ -879,7 +858,7 @@ main(int argc, char * argv[])
   geodesicActiveContour->SetInitialParameters(parameters);
 
   using CommandType = CommandIterationUpdate<GeodesicActiveContourFilterType>;
-  CommandType::Pointer observer = CommandType::New();
+  auto observer = CommandType::New();
   geodesicActiveContour->AddObserver(itk::IterationEvent(), observer);
   // Software Guide : EndCodeSnippet
 
@@ -895,9 +874,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   try
   {
-    writer->Update();
+    itk::WriteImage(thresholder->GetOutput(), argv[2]);
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;
@@ -907,41 +886,46 @@ main(int argc, char * argv[])
 
   // Print out some useful information
   std::cout << std::endl;
-  std::cout << "Max. no. iterations: " << geodesicActiveContour->GetNumberOfIterations()
-            << std::endl;
-  std::cout << "Max. RMS error: " << geodesicActiveContour->GetMaximumRMSError()
-            << std::endl;
+  std::cout << "Max. no. iterations: "
+            << geodesicActiveContour->GetNumberOfIterations() << std::endl;
+  std::cout << "Max. RMS error: "
+            << geodesicActiveContour->GetMaximumRMSError() << std::endl;
   std::cout << std::endl;
   std::cout << "No. elpased iterations: "
             << geodesicActiveContour->GetElapsedIterations() << std::endl;
-  std::cout << "RMS change: " << geodesicActiveContour->GetRMSChange() << std::endl;
+  std::cout << "RMS change: " << geodesicActiveContour->GetRMSChange()
+            << std::endl;
   std::cout << "Parameters: " << geodesicActiveContour->GetCurrentParameters()
             << std::endl;
 
-  writer4->Update();
+  itk::WriteImage(caster4->GetOutput(),
+                  "GeodesicActiveContourShapePriorImageFilterOutput4.png");
 
 
   // The following writer type is used to save the output of the time-crossing
-  // map in a file with apropiate pixel representation. The advantage of saving
-  // this image in native format is that it can be used with a viewer to help
-  // determine an appropriate threshold to be used on the output of the
-  // fastmarching filter.
+  // map in a file with appropriate pixel representation. The advantage of
+  // saving this image in native format is that it can be used with a viewer
+  // to help determine an appropriate threshold to be used on the output of
+  // the fastmarching filter.
   //
   using InternalWriterType = itk::ImageFileWriter<InternalImageType>;
 
-  InternalWriterType::Pointer mapWriter = InternalWriterType::New();
+  auto mapWriter = InternalWriterType::New();
   mapWriter->SetInput(fastMarching->GetOutput());
-  mapWriter->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput4.mha");
+  mapWriter->SetFileName(
+    "GeodesicActiveContourShapePriorImageFilterOutput4.mha");
   mapWriter->Update();
 
-  InternalWriterType::Pointer speedWriter = InternalWriterType::New();
+  auto speedWriter = InternalWriterType::New();
   speedWriter->SetInput(reciprocal->GetOutput());
-  speedWriter->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput3.mha");
+  speedWriter->SetFileName(
+    "GeodesicActiveContourShapePriorImageFilterOutput3.mha");
   speedWriter->Update();
 
-  InternalWriterType::Pointer gradientWriter = InternalWriterType::New();
+  auto gradientWriter = InternalWriterType::New();
   gradientWriter->SetInput(gradientMagnitude->GetOutput());
-  gradientWriter->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput2.mha");
+  gradientWriter->SetFileName(
+    "GeodesicActiveContourShapePriorImageFilterOutput2.mha");
   gradientWriter->Update();
 
   // Also write out the initial and final best fit shape
@@ -950,121 +934,132 @@ main(int argc, char * argv[])
                                              InternalImageType,
                                              InternalImageType>;
 
-  EvaluatorFilterType::Pointer evaluator = EvaluatorFilterType::New();
+  auto evaluator = EvaluatorFilterType::New();
   evaluator->SetInput(geodesicActiveContour->GetOutput());
   evaluator->SetFunction(shape);
   shape->SetParameters(geodesicActiveContour->GetInitialParameters());
 
   thresholder->SetInput(evaluator->GetOutput());
-  writer->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput5.png");
-  writer->Update();
+  itk::WriteImage(thresholder->GetOutput(),
+                  "GeodesicActiveContourShapePriorImageFilterOutput5.png");
 
   shape->SetParameters(geodesicActiveContour->GetCurrentParameters());
   evaluator->Modified();
-  writer->SetFileName("GeodesicActiveContourShapePriorImageFilterOutput6.png");
-  writer->Update();
+  itk::WriteImage(thresholder->GetOutput(),
+                  "GeodesicActiveContourShapePriorImageFilterOutput6.png");
 
 
   //  Software Guide : BeginLatex
   //
-  // Deviating from previous examples, we will demonstrate this example using
-  // \code{BrainMidSagittalSlice.png}
-  // (Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput}, left)
-  // from the \code{Examples/Data} directory.
-  // The aim here is to segment the corpus callosum from the image using a shape model
-  // defined by \code{CorpusCallosumMeanShape.mha} and the first three principal
-  // components \code{CorpusCallosumMode0.mha}, \code{CorpusCallosumMode1.mha} and
-  // \code{CorpusCallosumMode12.mha}. As shown in
-  // Figure~\ref{fig:CorpusCallosumPCAModes}, the first mode captures scaling, the
-  // second mode captures the shifting of mass between the rostrum and the splenium and
-  // the third mode captures the degree of curvature. Segmentation results with and
-  // without shape guidance are shown in
-  // Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput2}.
+  //  Deviating from previous examples, we will demonstrate this example
+  //  using
+  //  \code{BrainMidSagittalSlice.png}
+  //  (Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput},
+  //  left) from the \code{Examples/Data} directory. The aim here is to
+  //  segment the corpus callosum from the image using a shape model defined
+  //  by \code{CorpusCallosumMeanShape.mha} and the first three principal
+  //  components \code{CorpusCallosumMode0.mha},
+  //  \code{CorpusCallosumMode1.mha} and \code{CorpusCallosumMode12.mha}. As
+  //  shown in Figure~\ref{fig:CorpusCallosumPCAModes}, the first mode
+  //  captures scaling, the second mode captures the shifting of mass
+  //  between the rostrum and the splenium and the third mode captures the
+  //  degree of curvature. Segmentation results with and without shape
+  //  guidance are shown in
+  //  Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput2}.
   //
   //
-  // \begin{figure} \center
-  // \includegraphics[width=0.30\textwidth]{BrainMidSagittalSlice}
-  // \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput5}
-  // \itkcaption[GeodesicActiveContourShapePriorImageFilter input image and initial
-  // model]{ The input image to the GeodesicActiveContourShapePriorLevelSetImageFilter
-  // is a synthesized MR-T1 mid-sagittal slice ($217 \times 180$ pixels, $1 \times 1$ mm
-  // spacing) of the brain (left) and the initial best-fit shape (right) chosen to
-  // roughly overlap the corpus callosum in the image to be segmented.}
+  //  \begin{figure} \center
+  //  \includegraphics[width=0.30\textwidth]{BrainMidSagittalSlice}
+  //  \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput5}
+  //  \itkcaption[GeodesicActiveContourShapePriorImageFilter input image and
+  //  initial model]{ The input image to the
+  //  GeodesicActiveContourShapePriorLevelSetImageFilter is a synthesized
+  //  MR-T1 mid-sagittal slice ($217 \times 180$ pixels, $1 \times 1$ mm
+  //  spacing) of the brain (left) and the initial best-fit shape (right)
+  //  chosen to roughly overlap the corpus callosum in the image to be
+  //  segmented.}
   //
-  // \label{fig:GeodesicActiveContourShapePriorImageFilterOutput}
-  // \end{figure}
-  //
-  //
-  // \begin{figure}
-  // \center
-  // \begin{tabular}{cccc}
-  // & $-3\sigma$ & mean & $+3\sigma$ \\ mode 0: &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumModeMinus0} &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumMeanShape} &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumModePlus0} \\ mode 1: &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumModeMinus1} &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumMeanShape} &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumModePlus1} \\ mode 2: &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumModeMinus2} &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumMeanShape} &
-  // \includegraphics[width=0.10\textwidth]{CorpusCallosumModePlus2} \\ \end{tabular}
-  // \itkcaption[Corpus callosum PCA modes]{First three PCA modes of a low-resolution
-  // ($58 \times 31$ pixels, $2 \times 2$ mm spacing) corpus callosum model used in the
-  // shape guided geodesic active contours example.}
-  //
-  // \label{fig:CorpusCallosumPCAModes}
-  // \end{figure}
+  //  \label{fig:GeodesicActiveContourShapePriorImageFilterOutput}
+  //  \end{figure}
   //
   //
+  //  \begin{figure}
+  //  \center
+  //  \begin{tabular}{cccc}
+  //  & $-3\sigma$ & mean & $+3\sigma$ \\ mode 0: &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumModeMinus0} &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumMeanShape} &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumModePlus0}
+  //  \\ mode 1: &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumModeMinus1} &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumMeanShape} &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumModePlus1}
+  //  \\ mode 2: &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumModeMinus2} &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumMeanShape} &
+  //  \includegraphics[width=0.10\textwidth]{CorpusCallosumModePlus2}
+  //  \\ \end{tabular}
+  //  \itkcaption[Corpus callosum PCA modes]{First three PCA
+  //  modes of a low-resolution
+  //  ($58 \times 31$ pixels, $2 \times 2$ mm spacing) corpus callosum model
+  //  used in the shape guided geodesic active contours example.}
   //
-  // A sigma value of $1.0$ was used to compute the image gradient and the
-  // propagation and shape prior scaling are respectively set to $0.5$ and $0.02$.
-  // An initial level set was created by placing one seed point in the
-  // rostrum $(60,102)$, one in the splenium $(120, 85)$ and one
-  // centrally in the body $(88,83)$ of the corpus callosum with
-  // an initial radius of $6$ pixels at each seed position.
-  // The best-fit shape was initially placed with a translation of
-  // $(10,0)$mm so that it roughly overlapped
-  // the corpus callosum in the image as shown in
-  // Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput} (right).
+  //  \label{fig:CorpusCallosumPCAModes}
+  //  \end{figure}
+  //
+  //  A sigma value of $1.0$ was used to compute the image gradient and the
+  //  propagation and shape prior scaling are respectively set to $0.5$ and
+  //  $0.02$. An initial level set was created by placing one seed point in
+  //  the rostrum $(60,102)$, one in the splenium $(120, 85)$ and one
+  //  centrally in the body $(88,83)$ of the corpus callosum with
+  //  an initial radius of $6$ pixels at each seed position.
+  //  The best-fit shape was initially placed with a translation of
+  //  $(10,0)$mm so that it roughly overlapped
+  //  the corpus callosum in the image as shown in
+  //  Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput}
+  //  (right).
+  //
+  //  From
+  //  Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput2} it
+  //  can be observed that without shape guidance (left), segmentation using
+  //  geodesic active contour leaks in the regions where the corpus callosum
+  //  blends into the surrounding brain tissues. With shape guidance
+  //  (center), the segmentation is constrained by the global shape model to
+  //  prevent leaking.
+  //
+  //  The final best-fit shape parameters after the segmentation process is:
+  //
+  //  \begin{verbatim}
+  //  Parameters: [-0.384988, -0.578738, 0.557793,
+  //  0.275202, 16.9992, 4.73473]
+  //  \end{verbatim}
+  //
+  //  and is shown in
+  //  Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput2}
+  //  (right). Note that a $0.28$ radian ($15.8$ degree) rotation has been
+  //  introduced to match the model to the corpus callosum in the image.
+  //  Additionally, a negative weight for the first mode shrinks the size
+  //  relative to the mean shape. A negative weight for the second mode
+  //  shifts the mass to splenium, and a positive weight for the third mode
+  //  increases the curvature. It can also be observed that the final
+  //  segmentation is a combination of the best-fit shape with additional
+  //  local deformation. The combination of both global and local shape
+  //  allows the segmentation to capture fine details not represented in the
+  //  shape model.
   //
   //
-  // From Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput2} it can be
-  // observed that without
-  // shape guidance (left), segmentation using geodesic active contour leaks in the
-  // regions where the corpus callosum blends into the surrounding brain tissues. With
-  // shape guidance (center), the segmentation is constrained by the global shape model
-  // to prevent leaking.
+  //  \begin{figure} \center
+  //  \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput1}
+  //  \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput2}
+  //  \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput6}
+  //  \itkcaption[GeodesicActiveContourShapePriorImageFilter
+  //  segmentations]{Corpus callosum segmentation using geodesic active
+  //  contours without (left) and with (center) shape guidance. The image on
+  //  the right represents the best-fit shape at the end of the segmentation
+  //  process.}
   //
-  // The final best-fit shape parameters after the segmentation process is:
-  //
-  // \begin{verbatim}
-  // Parameters: [-0.384988, -0.578738, 0.557793, 0.275202, 16.9992, 4.73473]
-  // \end{verbatim}
-  //
-  // and is shown in
-  // Figure~\ref{fig:GeodesicActiveContourShapePriorImageFilterOutput2} (right). Note
-  // that a $0.28$ radian ($15.8$ degree) rotation has been introduced to match the
-  // model to the corpus callosum in the image. Additionally, a negative weight for the
-  // first mode shrinks the size relative to the mean shape. A negative weight for the
-  // second mode shifts the mass to splenium, and a positive weight for the third mode
-  // increases the curvature. It can also be observed that the final segmentation is
-  // a combination of the best-fit shape with additional local deformation. The
-  // combination of both global and local shape allows the segmentation to capture fine
-  // details not represented in the shape model.
-  //
-  //
-  // \begin{figure} \center
-  // \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput1}
-  // \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput2}
-  // \includegraphics[width=0.30\textwidth]{GeodesicActiveContourShapePriorImageFilterOutput6}
-  // \itkcaption[GeodesicActiveContourShapePriorImageFilter segmentations]{Corpus
-  // callosum segmentation using geodesic active contours without (left) and with
-  // (center) shape guidance. The image on the right represents the best-fit shape at
-  // the end of the segmentation process.}
-  //
-  // \label{fig:GeodesicActiveContourShapePriorImageFilterOutput2}
-  // \end{figure}
+  //  \label{fig:GeodesicActiveContourShapePriorImageFilterOutput2}
+  //  \end{figure}
   //
   //
   //  Software Guide : EndLatex

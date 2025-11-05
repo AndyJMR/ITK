@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,7 +33,7 @@ namespace itk
  * template specialization of NeighborhoodInnerProduct for itkVector.
  *
  * This class defines the inner product operation between an itk::Neighborhood
- * and and itk::NeighborhoodOperator.  The operator() method is overloaded
+ * and itk::NeighborhoodOperator.  The operator() method is overloaded
  * to support various types of neighborhoods as well as inner products with
  * slices of neighborhoods.
  *
@@ -75,7 +75,7 @@ public:
   }
 
   PixelType
-  operator()(const std::slice & s, const NeighborhoodType & N, const OperatorType & op) const;
+  operator()(const std::slice & s, const NeighborhoodType & it, const OperatorType & op) const;
 };
 } // end namespace itk
 

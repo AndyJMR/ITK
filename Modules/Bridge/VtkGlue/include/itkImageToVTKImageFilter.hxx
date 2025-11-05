@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,14 +18,11 @@
 #ifndef itkImageToVTKImageFilter_hxx
 #define itkImageToVTKImageFilter_hxx
 
-#include "itkImageToVTKImageFilter.h"
+#include "vtkVersionMacros.h"
 
 namespace itk
 {
 
-/**
- * Constructor
- */
 template <typename TInputImage>
 ImageToVTKImageFilter<TInputImage>::ImageToVTKImageFilter()
 {
@@ -49,9 +46,6 @@ ImageToVTKImageFilter<TInputImage>::ImageToVTKImageFilter()
   m_Importer->SetCallbackUserData(m_Exporter->GetCallbackUserData());
 }
 
-/**
- * Destructor
- */
 template <typename TInputImage>
 ImageToVTKImageFilter<TInputImage>::~ImageToVTKImageFilter()
 {
@@ -62,9 +56,6 @@ ImageToVTKImageFilter<TInputImage>::~ImageToVTKImageFilter()
   }
 }
 
-/**
- * Set an itk::Image as input
- */
 template <typename TInputImage>
 void
 ImageToVTKImageFilter<TInputImage>::SetInput(const InputImageType * inputImage)
@@ -73,15 +64,12 @@ ImageToVTKImageFilter<TInputImage>::SetInput(const InputImageType * inputImage)
 }
 
 template <typename TInputImage>
-typename ImageToVTKImageFilter<TInputImage>::InputImageType *
-ImageToVTKImageFilter<TInputImage>::GetInput()
+auto
+ImageToVTKImageFilter<TInputImage>::GetInput() -> InputImageType *
 {
   return m_Exporter->GetInput();
 }
 
-/**
- * Get a vtkImage as output
- */
 template <typename TInputImage>
 vtkImageData *
 ImageToVTKImageFilter<TInputImage>::GetOutput() const
@@ -89,9 +77,6 @@ ImageToVTKImageFilter<TInputImage>::GetOutput() const
   return m_Importer->GetOutput();
 }
 
-/**
- * Get the importer filter
- */
 template <typename TInputImage>
 vtkImageImport *
 ImageToVTKImageFilter<TInputImage>::GetImporter() const
@@ -99,19 +84,13 @@ ImageToVTKImageFilter<TInputImage>::GetImporter() const
   return m_Importer;
 }
 
-/**
- * Get the exporter filter
- */
 template <typename TInputImage>
-typename ImageToVTKImageFilter<TInputImage>::ExporterFilterType *
-ImageToVTKImageFilter<TInputImage>::GetExporter() const
+auto
+ImageToVTKImageFilter<TInputImage>::GetExporter() const -> ExporterFilterType *
 {
   return m_Exporter.GetPointer();
 }
 
-/**
- * Delegate the Update to the importer
- */
 template <typename TInputImage>
 void
 ImageToVTKImageFilter<TInputImage>::Update()
@@ -119,9 +98,6 @@ ImageToVTKImageFilter<TInputImage>::Update()
   m_Importer->Update();
 }
 
-/**
- * Delegate the UpdateLargestPossibleRegion to the importer
- */
 template <typename TInputImage>
 void
 ImageToVTKImageFilter<TInputImage>::UpdateLargestPossibleRegion()

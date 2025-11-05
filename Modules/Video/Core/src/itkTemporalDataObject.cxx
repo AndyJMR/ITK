@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,46 +42,46 @@ TemporalDataObject::TemporalDataObject()
 }
 
 //----------------------------------------------------------------------------
-TemporalDataObject ::~TemporalDataObject() = default;
+TemporalDataObject::~TemporalDataObject() = default;
 
 //----------------------------------------------------------------------------
 TemporalDataObject::TemporalUnitType
-TemporalDataObject ::GetTemporalUnit() const
+TemporalDataObject::GetTemporalUnit() const
 {
   return m_TemporalUnit;
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetTemporalUnitToFrame()
+TemporalDataObject::SetTemporalUnitToFrame()
 {
-  m_TemporalUnit = Frame;
+  m_TemporalUnit = TemporalUnitEnum::Frame;
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetTemporalUnitToRealTime()
+TemporalDataObject::SetTemporalUnitToRealTime()
 {
-  m_TemporalUnit = RealTime;
+  m_TemporalUnit = TemporalUnitEnum::RealTime;
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetTemporalUnitToFrameAndRealTime()
+TemporalDataObject::SetTemporalUnitToFrameAndRealTime()
 {
-  m_TemporalUnit = FrameAndRealTime;
+  m_TemporalUnit = TemporalUnitEnum::FrameAndRealTime;
 }
 
 //----------------------------------------------------------------------------
 SizeValueType
-TemporalDataObject ::GetNumberOfBuffers()
+TemporalDataObject::GetNumberOfBuffers()
 {
   return m_DataObjectBuffer->GetNumberOfBuffers();
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetNumberOfBuffers(SizeValueType num)
+TemporalDataObject::SetNumberOfBuffers(SizeValueType num)
 {
   m_DataObjectBuffer->SetNumberOfBuffers(num);
 }
@@ -96,14 +96,14 @@ TemporalDataObject::SetLargestPossibleTemporalRegion(const TemporalRegionType & 
 
 //----------------------------------------------------------------------------
 const TemporalDataObject::TemporalRegionType &
-TemporalDataObject ::GetLargestPossibleTemporalRegion() const
+TemporalDataObject::GetLargestPossibleTemporalRegion() const
 {
   return m_LargestPossibleTemporalRegion;
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetBufferedTemporalRegion(const TemporalRegionType & region)
+TemporalDataObject::SetBufferedTemporalRegion(const TemporalRegionType & region)
 {
   m_BufferedTemporalRegion = region;
   this->Modified();
@@ -111,14 +111,14 @@ TemporalDataObject ::SetBufferedTemporalRegion(const TemporalRegionType & region
 
 //----------------------------------------------------------------------------
 const TemporalDataObject::TemporalRegionType &
-TemporalDataObject ::GetBufferedTemporalRegion() const
+TemporalDataObject::GetBufferedTemporalRegion() const
 {
   return m_BufferedTemporalRegion;
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetRequestedTemporalRegion(const TemporalRegionType & region)
+TemporalDataObject::SetRequestedTemporalRegion(const TemporalRegionType & region)
 {
   m_RequestedTemporalRegion = region;
   this->Modified();
@@ -126,14 +126,14 @@ TemporalDataObject ::SetRequestedTemporalRegion(const TemporalRegionType & regio
 
 //----------------------------------------------------------------------------
 const TemporalDataObject::TemporalRegionType &
-TemporalDataObject ::GetRequestedTemporalRegion() const
+TemporalDataObject::GetRequestedTemporalRegion() const
 {
   return m_RequestedTemporalRegion;
 }
 
 //----------------------------------------------------------------------------
 const TemporalDataObject::TemporalRegionType
-TemporalDataObject ::GetUnbufferedRequestedTemporalRegion()
+TemporalDataObject::GetUnbufferedRequestedTemporalRegion()
 {
   // If nothing is buffered or nothing is requested, just return the entire request
   if (m_BufferedTemporalRegion.GetFrameDuration() == 0 || m_RequestedTemporalRegion.GetFrameDuration() == 0)
@@ -142,11 +142,13 @@ TemporalDataObject ::GetUnbufferedRequestedTemporalRegion()
   }
 
   // Get the start and end of the buffered and requested temporal regions
-  SizeValueType reqStart = m_RequestedTemporalRegion.GetFrameStart();
-  SizeValueType reqEnd = m_RequestedTemporalRegion.GetFrameStart() + m_RequestedTemporalRegion.GetFrameDuration() - 1;
+  const SizeValueType reqStart = m_RequestedTemporalRegion.GetFrameStart();
+  const SizeValueType reqEnd =
+    m_RequestedTemporalRegion.GetFrameStart() + m_RequestedTemporalRegion.GetFrameDuration() - 1;
 
-  SizeValueType bufStart = m_BufferedTemporalRegion.GetFrameStart();
-  SizeValueType bufEnd = m_BufferedTemporalRegion.GetFrameStart() + m_BufferedTemporalRegion.GetFrameDuration() - 1;
+  const SizeValueType bufStart = m_BufferedTemporalRegion.GetFrameStart();
+  const SizeValueType bufEnd =
+    m_BufferedTemporalRegion.GetFrameStart() + m_BufferedTemporalRegion.GetFrameDuration() - 1;
 
   // If the request starts after the buffered region, return the whole request
   if (reqStart > bufEnd)
@@ -157,13 +159,12 @@ TemporalDataObject ::GetUnbufferedRequestedTemporalRegion()
   // Handle case with unbuffered frames at beginning and end
   if (reqStart < bufStart && reqEnd > bufEnd)
   {
-    itkDebugMacro(<< "Unbuffered frames at beginning and end. Returning entire "
-                  << "requested region as unbuffered");
+    itkDebugMacro("Unbuffered frames at beginning and end. Returning entire requested region as unbuffered");
     return this->m_RequestedTemporalRegion;
   }
 
   // Handle case with unbuffered frames at end -- TODO: FIX FOR REAL TIME!!!!!
-  else if (reqEnd > bufEnd)
+  if (reqEnd > bufEnd)
   {
     TemporalRegionType out;
     out.SetFrameStart(bufEnd + 1);
@@ -192,14 +193,14 @@ TemporalDataObject ::GetUnbufferedRequestedTemporalRegion()
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetRequestedRegionToLargestPossibleRegion()
+TemporalDataObject::SetRequestedRegionToLargestPossibleRegion()
 {
   this->SetRequestedTemporalRegion(this->GetLargestPossibleTemporalRegion());
 }
 
 //----------------------------------------------------------------------------
 bool
-TemporalDataObject ::RequestedRegionIsOutsideOfTheBufferedRegion()
+TemporalDataObject::RequestedRegionIsOutsideOfTheBufferedRegion()
 {
   bool frameFlag = m_RequestedTemporalRegion.GetFrameStart() < m_BufferedTemporalRegion.GetFrameStart();
   frameFlag |= m_RequestedTemporalRegion.GetFrameDuration() + m_RequestedTemporalRegion.GetFrameStart() >
@@ -210,28 +211,27 @@ TemporalDataObject ::RequestedRegionIsOutsideOfTheBufferedRegion()
 
   switch (m_TemporalUnit)
   {
-    case Frame:
+    case TemporalUnitEnum::Frame:
     {
       return frameFlag;
     }
-    case RealTime:
+    case TemporalUnitEnum::RealTime:
     {
       return realTimeFlag;
     }
-    case FrameAndRealTime:
+    case TemporalUnitEnum::FrameAndRealTime:
     {
       return frameFlag || realTimeFlag;
     }
     default:
-      itkExceptionMacro(<< "itk::TemporalDataObject::"
-                        << "RequestedRegionIsOutsideOfTheBufferedRegion() "
+      itkExceptionMacro("itk::TemporalDataObject::RequestedRegionIsOutsideOfTheBufferedRegion() "
                         << "Invalid Temporal Unit");
   }
 }
 
 //----------------------------------------------------------------------------
 bool
-TemporalDataObject ::VerifyRequestedRegion()
+TemporalDataObject::VerifyRequestedRegion()
 {
   bool frameFlag = m_RequestedTemporalRegion.GetFrameStart() >= m_LargestPossibleTemporalRegion.GetFrameStart();
   frameFlag &= m_RequestedTemporalRegion.GetFrameDuration() <= m_LargestPossibleTemporalRegion.GetFrameDuration();
@@ -239,33 +239,31 @@ TemporalDataObject ::VerifyRequestedRegion()
   realTimeFlag &= m_RequestedTemporalRegion.GetRealDuration() <= m_LargestPossibleTemporalRegion.GetRealDuration();
   switch (m_TemporalUnit)
   {
-    case Frame:
+    case TemporalUnitEnum::Frame:
     {
       return frameFlag;
     }
-    case RealTime:
+    case TemporalUnitEnum::RealTime:
     {
       return realTimeFlag;
     }
-    case FrameAndRealTime:
+    case TemporalUnitEnum::FrameAndRealTime:
     {
       return frameFlag && realTimeFlag;
     }
     default:
-      itkExceptionMacro(<< "itk::TemporalDataObject::VerifyRequestedRegion() "
-                        << "Invalid Temporal Unit");
+      itkExceptionStringMacro("itk::TemporalDataObject::VerifyRequestedRegion() Invalid Temporal Unit");
   }
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::CopyInformation(const DataObject * data)
+TemporalDataObject::CopyInformation(const DataObject * data)
 {
   // Standard call to the superclass' method
   Superclass::CopyInformation(data);
 
-  const TemporalDataObject * temporalData;
-  temporalData = dynamic_cast<const TemporalDataObject *>(data);
+  const auto * temporalData = dynamic_cast<const TemporalDataObject *>(data);
 
   if (temporalData)
   {
@@ -283,18 +281,16 @@ TemporalDataObject ::CopyInformation(const DataObject * data)
   else
   {
     // pointer could not be cast back down
-    itkExceptionMacro(<< "itk::TemporalDataObject::CopyInformation() "
-                      << "cannot cast " << typeid(data).name() << " to " << typeid(const TemporalDataObject *).name());
+    itkExceptionMacro("itk::TemporalDataObject::CopyInformation() cannot cast "
+                      << typeid(data).name() << " to " << typeid(const TemporalDataObject *).name());
   }
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::Graft(const DataObject * data)
+TemporalDataObject::Graft(const DataObject * data)
 {
-  const TemporalDataObject * temporalData;
-
-  temporalData = dynamic_cast<const TemporalDataObject *>(data);
+  const auto * temporalData = dynamic_cast<const TemporalDataObject *>(data);
 
   if (temporalData)
   {
@@ -315,18 +311,16 @@ TemporalDataObject ::Graft(const DataObject * data)
   else
   {
     // pointer could not be cast back down
-    itkExceptionMacro(<< "itk::TemporalDataObject::Graft() "
-                      << "cannot cast " << typeid(data).name() << " to " << typeid(const TemporalDataObject *).name());
+    itkExceptionMacro("itk::TemporalDataObject::Graft() cannot cast " << typeid(data).name() << " to "
+                                                                      << typeid(const TemporalDataObject *).name());
   }
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::SetRequestedRegion(const DataObject * data)
+TemporalDataObject::SetRequestedRegion(const DataObject * data)
 {
-  const TemporalDataObject * temporalData;
-
-  temporalData = dynamic_cast<const TemporalDataObject *>(data);
+  const auto * temporalData = dynamic_cast<const TemporalDataObject *>(data);
 
   if (temporalData)
   {
@@ -345,14 +339,14 @@ TemporalDataObject ::SetRequestedRegion(const DataObject * data)
   else
   {
     // pointer could not be cast back down
-    itkExceptionMacro(<< "itk::TemporalDataObject:SetRequestedRegion() "
-                      << "cannot cast " << typeid(data).name() << " to " << typeid(const TemporalDataObject *).name());
+    itkExceptionMacro("itk::TemporalDataObject:SetRequestedRegion() cannot cast "
+                      << typeid(data).name() << " to " << typeid(const TemporalDataObject *).name());
   }
 }
 
 //----------------------------------------------------------------------------
 void
-TemporalDataObject ::PrintSelf(std::ostream & os, Indent indent) const
+TemporalDataObject::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "Data Object Buffer: " << m_DataObjectBuffer.GetPointer() << std::endl;
@@ -366,4 +360,22 @@ TemporalDataObject ::PrintSelf(std::ostream & os, Indent indent) const
   this->GetRequestedTemporalRegion().Print(os, indent.GetNextIndent());
 }
 
+/** Print enum values */
+std::ostream &
+operator<<(std::ostream & out, const TemporalDataObjectEnums::TemporalUnit value)
+{
+  return out << [value] {
+    switch (value)
+    {
+      case TemporalDataObjectEnums::TemporalUnit::Frame:
+        return "itk::TemporalDataObjectEnums::TemporalUnit::Frame";
+      case TemporalDataObjectEnums::TemporalUnit::RealTime:
+        return "itk::TemporalDataObjectEnums::TemporalUnit::RealTime";
+      case TemporalDataObjectEnums::TemporalUnit::FrameAndRealTime:
+        return "itk::TemporalDataObjectEnums::TemporalUnit::FrameAndRealTime";
+      default:
+        return "INVALID VALUE FOR itk::TemporalDataObjectEnums::TemporalUnit";
+    }
+  }();
+}
 } // end namespace itk

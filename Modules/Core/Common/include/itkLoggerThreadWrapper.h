@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 #include <string>
 #include <queue>
 #include <thread>
+#include <atomic>
 
 #include "itkObjectFactory.h"
 #include <mutex>
@@ -29,19 +30,29 @@
 namespace itk
 {
 
-/** \class LoggerThreadWrapperOperationType
- *
+/** \class LoggerThreadWrapperEnums
+ * \brief enums for LoggerThreadWrapper
  * \ingroup ITKCommon
- *
- * Definition of types of operations for LoggerThreadWrapper.
  */
-enum class LoggerThreadWrapperOperationType : uint8_t
+class LoggerThreadWrapperEnums
 {
-  SET_PRIORITY_LEVEL,
-  SET_LEVEL_FOR_FLUSHING,
-  ADD_LOG_OUTPUT,
-  WRITE
+public:
+  /**
+   * \ingroup ITKCommon
+   * Definition of types of operations for LoggerThreadWrapper.
+   */
+  enum class Operation : uint8_t
+  {
+    SET_PRIORITY_LEVEL,
+    SET_LEVEL_FOR_FLUSHING,
+    ADD_LOG_OUTPUT,
+    WRITE
+  };
 };
+// Define how to print enumeration
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const LoggerThreadWrapperEnums::Operation value);
+
 
 /** \class LoggerThreadWrapper
  *  \brief Used for providing logging service as a separate thread.
@@ -62,41 +73,43 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LoggerThreadWrapper, SimpleLoggerType);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LoggerThreadWrapper);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);
 
   using OutputType = typename SimpleLoggerType::OutputType;
-  using PriorityLevelType = typename SimpleLoggerType::PriorityLevelType;
+  using PriorityLevelEnum = typename SimpleLoggerType::PriorityLevelEnum;
   using DelayType = unsigned int;
 
+  using OperationEnum = LoggerThreadWrapperEnums::Operation;
+
 #if !defined(ITK_LEGACY_REMOVE)
-  static constexpr LoggerThreadWrapperOperationType SET_PRIORITY_LEVEL =
-    LoggerThreadWrapperOperationType::SET_PRIORITY_LEVEL;
-  static constexpr LoggerThreadWrapperOperationType SET_LEVEL_FOR_FLUSHING =
-    LoggerThreadWrapperOperationType::SET_LEVEL_FOR_FLUSHING;
-  static constexpr LoggerThreadWrapperOperationType ADD_LOG_OUTPUT = LoggerThreadWrapperOperationType::ADD_LOG_OUTPUT;
-  static constexpr LoggerThreadWrapperOperationType WRITE = LoggerThreadWrapperOperationType::WRITE;
+  using LoggerThreadWrapperOperationType = OperationEnum;
+
+  static constexpr OperationEnum SET_PRIORITY_LEVEL = OperationEnum::SET_PRIORITY_LEVEL;
+  static constexpr OperationEnum SET_LEVEL_FOR_FLUSHING = OperationEnum::SET_LEVEL_FOR_FLUSHING;
+  static constexpr OperationEnum ADD_LOG_OUTPUT = OperationEnum::ADD_LOG_OUTPUT;
+  static constexpr OperationEnum WRITE = OperationEnum::WRITE;
 #endif
 
   /** Set the priority level for the current logger. Only messages that have
    * priorities equal or greater than the one set here will be posted to the
    * current outputs */
   void
-  SetPriorityLevel(PriorityLevelType level) override;
+  SetPriorityLevel(PriorityLevelEnum level) override;
 
   /** Get the priority level for the current logger. Only messages that have
    * priorities equal or greater than the one set here will be posted to the
    * current outputs */
-  PriorityLevelType
+  PriorityLevelEnum
   GetPriorityLevel() const override;
 
   void
-  SetLevelForFlushing(PriorityLevelType level) override;
+  SetLevelForFlushing(PriorityLevelEnum level) override;
 
-  PriorityLevelType
+  PriorityLevelEnum
   GetLevelForFlushing() const override;
 
   /** Set the delay in milliseconds between checks to see if there are any
@@ -116,12 +129,15 @@ public:
   AddLogOutput(OutputType * output) override;
 
   void
-  Write(PriorityLevelType level, std::string const & content) override;
+  Write(PriorityLevelEnum level, const std::string & content) override;
 
   void
   Flush() override;
 
 protected:
+  void
+  PrivateFlush() override;
+
   /** Constructor */
   LoggerThreadWrapper();
 
@@ -136,35 +152,23 @@ protected:
   ThreadFunction();
 
 private:
-  using OperationContainerType = std::queue<LoggerThreadWrapperOperationType>;
+  std::thread m_Thread{};
 
-  using MessageContainerType = std::queue<std::string>;
+  std::atomic<bool> m_TerminationRequested{};
 
-  using LevelContainerType = std::queue<PriorityLevelType>;
+  std::queue<OperationEnum> m_OperationQ{};
 
-  using OutputContainerType = std::queue<typename OutputType::Pointer>;
+  std::queue<std::string> m_MessageQ{};
 
-  std::thread m_Thread;
+  std::queue<PriorityLevelEnum> m_LevelQ{};
 
-  bool m_TerminationRequested;
+  std::queue<typename OutputType::Pointer> m_OutputQ{};
 
-  OperationContainerType m_OperationQ;
+  mutable std::mutex m_Mutex{};
 
-  MessageContainerType m_MessageQ;
-
-  LevelContainerType m_LevelQ;
-
-  OutputContainerType m_OutputQ;
-
-  mutable std::mutex m_Mutex;
-
-  DelayType m_Delay;
+  DelayType m_Delay{};
 
 }; // class LoggerThreadWrapper
-
-// Define how to print enumeration
-extern ITKCommon_EXPORT std::ostream &
-                        operator<<(std::ostream & out, const LoggerThreadWrapperOperationType value);
 
 } // namespace itk
 

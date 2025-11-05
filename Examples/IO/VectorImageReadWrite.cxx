@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -68,8 +68,8 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // We define the image dimension, and along with the pixel type we use it for
-  // fully instantiating the image type.
+  // We define the image dimension, and along with the pixel type we use it
+  // for fully instantiating the image type.
   //
   // Software Guide : EndLatex
 
@@ -90,8 +90,8 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<ImageType>;
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -121,8 +121,8 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // The execution of this short pipeline is triggered by invoking the writer's
-  // \code{Update()} method. This invocation must be placed inside a
+  // The execution of this short pipeline is triggered by invoking the
+  // writer's \code{Update()} method. This invocation must be placed inside a
   // \code{try/catch} block since its execution may result in exceptions being
   // thrown.
   //
@@ -133,7 +133,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -143,8 +143,9 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // Of course, you could envision the addition of filters in between the reader
-  // and the writer. Those filters could perform operations on the vector image.
+  // Of course, you could envision the addition of filters in between the
+  // reader and the writer. Those filters could perform operations on the
+  // vector image.
   //
   // Software Guide : EndLatex
 

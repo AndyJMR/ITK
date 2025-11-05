@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,6 +43,15 @@
 
 namespace itk
 {
+
+/** The default tolerance when comparing the geometry of two images.
+ *
+ * The value was chosen based on precisions of file formats such as DICOM,
+ * to enable interoperability with images saved to file formats with higher precision.
+ */
+inline constexpr double DefaultImageCoordinateTolerance = 1e-6;
+inline constexpr double DefaultImageDirectionTolerance = 1e-6;
+
 
 /** \class ImageBase
  * \brief Base class for templated image classes.
@@ -93,7 +102,7 @@ namespace itk
  *
  * ImageBase also provides helper routines for the ImageIterators
  * which convert an Index to an offset in memory from the first pixel
- * address as well as covert an offset in memory from the first pixel
+ * address as well as convert an offset in memory from the first pixel
  * address to an Index.
  *
  * \ingroup ImageObjects
@@ -105,7 +114,7 @@ template <unsigned int VImageDimension = 2>
 class ITK_TEMPLATE_EXPORT ImageBase : public DataObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImageBase);
+  ITK_DISALLOW_COPY_AND_MOVE(ImageBase);
 
   /** Standard type alias. */
   using Self = ImageBase;
@@ -116,8 +125,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImageBase, DataObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImageBase);
 
   /** Type of image dimension */
   using ImageDimensionType = unsigned int;
@@ -146,7 +155,7 @@ public:
 
   /** Spacing type alias support.  Spacing holds the size of a pixel.
    * The spacing is the geometric distance between image samples along
-   * each dimension. ITK only supports positive spacing value:
+   * each dimension. ITK only supports positive spacing values:
    * negative values may cause undesirable results.  */
   using SpacingValueType = SpacePrecisionType;
   using SpacingType = Vector<SpacingValueType, VImageDimension>;
@@ -156,7 +165,7 @@ public:
   using PointValueType = SpacePrecisionType;
   using PointType = Point<PointValueType, VImageDimension>;
 
-  /** Direction type alias support.  The Direction is a matix of
+  /** Direction type alias support.  The Direction is a matrix of
    * direction cosines that specify the direction in physical space
    * between samples along each dimension. */
   using DirectionType = Matrix<SpacePrecisionType, VImageDimension, VImageDimension>;
@@ -165,8 +174,8 @@ public:
   void
   Initialize() override;
 
-  /** Image dimension. The dimension of an image is fixed at construction. */
-  static unsigned int
+  /** Image dimension. The dimension of an image is fixed at compile-time. */
+  static constexpr unsigned int
   GetImageDimension()
   {
     return VImageDimension;
@@ -176,12 +185,13 @@ public:
    * coordinates of the image origin (pixel [0,0]).  It is stored internally
    * as SpacePrecisionType but may be set from float or double.
    * \sa GetOrigin() */
+  /** @ITKStartGrouping */
   itkSetMacro(Origin, PointType);
   virtual void
   SetOrigin(const double origin[VImageDimension]);
   virtual void
   SetOrigin(const float origin[VImageDimension]);
-
+  /** @ITKEndGrouping */
   /** Set the direction cosines of the image. The direction cosines
    * are vectors that point from one pixel to the next.
    *
@@ -199,7 +209,7 @@ public:
    * (0.5, 0.866)
    *
    * The columns of the Direction matrix are expected to form an
-   * orthogonal right handed coordinate syste.  But this is not
+   * orthogonal right handed coordinate system.  But this is not
    * checked nor enforced in itk::ImageBase.
    *
    * For details, please see:
@@ -220,7 +230,7 @@ public:
    * is no Set accessor. */
   itkGetConstReferenceMacro(InverseDirection, DirectionType);
 
-  /** Get the spacing (size of a pixel) `of the image. The
+  /** Get the spacing (size of a pixel) of the image. The
    * spacing is the geometric distance between image samples along
    * each dimension. The value returned is a Vector<double, VImageDimension>.
    * For ImageBase and Image, the default data spacing is unity. */
@@ -240,7 +250,16 @@ public:
    *
    */
   virtual void
-  Allocate(bool initialize = false);
+  Allocate(bool itkNotUsed(initialize) = false)
+  {}
+
+  /** Allocates the pixel buffer of the image, zero-initializing its pixels. `AllocateInitialized()` is equivalent to
+   * `Allocate(true)`. It is just intended to make the code more readable. */
+  void
+  AllocateInitialized()
+  {
+    return this->Allocate(true);
+  }
 
   /** Set the region object that defines the size and starting index
    * for the largest possible region this image could represent.  This
@@ -311,6 +330,7 @@ public:
   /** Convenience methods to set the LargestPossibleRegion,
    *  BufferedRegion and RequestedRegion. Allocate must still be called.
    */
+  /** @ITKStartGrouping */
   virtual void
   SetRegions(const RegionType & region)
   {
@@ -325,10 +345,9 @@ public:
     RegionType region;
     region.SetSize(size);
 
-    this->SetLargestPossibleRegion(region);
-    this->SetBufferedRegion(region);
-    this->SetRequestedRegion(region);
+    this->Self::SetRegions(region);
   }
+  /** @ITKEndGrouping */
 
   /** Get the offset table.  The offset table gives increments for
    * moving from one pixel to next in the current row, column, slice,
@@ -418,13 +437,14 @@ public:
    * float. These methods also pre-compute the Index to Physical point
    * transforms of the image.
    * \sa GetSpacing() */
+  /** @ITKStartGrouping */
   virtual void
   SetSpacing(const SpacingType & spacing);
   virtual void
   SetSpacing(const double spacing[VImageDimension]);
   virtual void
   SetSpacing(const float spacing[VImageDimension]);
-
+  /** @ITKEndGrouping */
   /** Returns the index (discrete) of a voxel from a physical point.
    * Floating point index results are rounded to integers
    * \note This specific overload does not figure out whether or not
@@ -440,16 +460,16 @@ public:
       if (image->TransformPhysicalPointToIndex(point, index)) // Et cetera...
      \endcode
    * \sa Transform */
-  template <typename TCoordRep>
-  IndexType
-  TransformPhysicalPointToIndex(const Point<TCoordRep, VImageDimension> & point) const
+  template <typename TCoordinate>
+  [[nodiscard]] IndexType
+  TransformPhysicalPointToIndex(const Point<TCoordinate, VImageDimension> & point) const
   {
     IndexType index;
 
-    for (unsigned int i = 0; i < VImageDimension; i++)
+    for (unsigned int i = 0; i < VImageDimension; ++i)
     {
-      TCoordRep sum = NumericTraits<TCoordRep>::ZeroValue();
-      for (unsigned int j = 0; j < VImageDimension; j++)
+      TCoordinate sum{};
+      for (unsigned int j = 0; j < VImageDimension; ++j)
       {
         sum += this->m_PhysicalPointToIndex[i][j] * (point[j] - this->m_Origin[j]);
       }
@@ -461,10 +481,14 @@ public:
   /** Get the index (discrete) of a voxel from a physical point.
    * Floating point index results are rounded to integers
    * Returns true if the resulting index is within the image, false otherwise
+   *
+   * \note For performance reasons, if you do not need to use the `bool` return value, please call the corresponding
+   * overload instead, which has only one parameter (the point), and returns the index.
+   *
    * \sa Transform */
-  template <typename TCoordRep>
-  bool
-  TransformPhysicalPointToIndex(const Point<TCoordRep, VImageDimension> & point, IndexType & index) const
+  template <typename TCoordinate>
+  ITK_NODISCARD("Call the overload which has the point as the only parameter and returns the index")
+  bool TransformPhysicalPointToIndex(const Point<TCoordinate, VImageDimension> & point, IndexType & index) const
   {
     index = TransformPhysicalPointToIndex(point);
 
@@ -488,9 +512,9 @@ public:
      if (image->TransformPhysicalPointToContinuousIndex(point, index)) // Et cetera...
      \endcode
    * \sa Transform */
-  template <typename TIndexRep, typename TCoordRep>
-  ContinuousIndex<TIndexRep, VImageDimension>
-  TransformPhysicalPointToContinuousIndex(const Point<TCoordRep, VImageDimension> & point) const
+  template <typename TIndexRep, typename TCoordinate>
+  [[nodiscard]] ContinuousIndex<TIndexRep, VImageDimension>
+  TransformPhysicalPointToContinuousIndex(const Point<TCoordinate, VImageDimension> & point) const
   {
     ContinuousIndex<TIndexRep, VImageDimension> index;
     Vector<SpacePrecisionType, VImageDimension> cvector;
@@ -510,11 +534,15 @@ public:
   /** \brief Get the continuous index from a physical point
    *
    * Returns true if the resulting index is within the image, false otherwise.
+   *
+   * \note For performance reasons, if you do not need to use the `bool` return value, please call the corresponding
+   * overload instead, which has only one parameter (the point), and returns the continuous index.
+   *
    * \sa Transform */
-  template <typename TCoordRep, typename TIndexRep>
-  bool
-  TransformPhysicalPointToContinuousIndex(const Point<TCoordRep, VImageDimension> &     point,
-                                          ContinuousIndex<TIndexRep, VImageDimension> & index) const
+  template <typename TCoordinate, typename TIndexRep>
+  ITK_NODISCARD("Call the overload which has the point as the only parameter and returns the index")
+  bool TransformPhysicalPointToContinuousIndex(const Point<TCoordinate, VImageDimension> &   point,
+                                               ContinuousIndex<TIndexRep, VImageDimension> & index) const
   {
     index = TransformPhysicalPointToContinuousIndex<TIndexRep>(point);
 
@@ -527,14 +555,14 @@ public:
    * the origin and spacing information comes from)
    * from a continuous index (in the index space)
    * \sa Transform */
-  template <typename TCoordRep, typename TIndexRep>
+  template <typename TCoordinate, typename TIndexRep>
   void
   TransformContinuousIndexToPhysicalPoint(const ContinuousIndex<TIndexRep, VImageDimension> & index,
-                                          Point<TCoordRep, VImageDimension> &                 point) const
+                                          Point<TCoordinate, VImageDimension> &               point) const
   {
     for (unsigned int r = 0; r < VImageDimension; ++r)
     {
-      TCoordRep sum = NumericTraits<TCoordRep>::ZeroValue();
+      TCoordinate sum{};
       for (unsigned int c = 0; c < VImageDimension; ++c)
       {
         sum += this->m_IndexToPhysicalPoint(r, c) * index[c];
@@ -547,11 +575,11 @@ public:
    * the origin and spacing information comes from)
    * from a continuous index (in the index space)
    * \sa Transform */
-  template <typename TCoordRep, typename TIndexRep>
-  Point<TCoordRep, VImageDimension>
+  template <typename TCoordinate, typename TIndexRep>
+  [[nodiscard]] Point<TCoordinate, VImageDimension>
   TransformContinuousIndexToPhysicalPoint(const ContinuousIndex<TIndexRep, VImageDimension> & index) const
   {
-    Point<TCoordRep, VImageDimension> point;
+    Point<TCoordinate, VImageDimension> point;
     TransformContinuousIndexToPhysicalPoint(index, point);
     return point;
   }
@@ -561,9 +589,9 @@ public:
    * from a discrete index (in the index space)
    *
    * \sa Transform */
-  template <typename TCoordRep>
+  template <typename TCoordinate>
   void
-  TransformIndexToPhysicalPoint(const IndexType & index, Point<TCoordRep, VImageDimension> & point) const
+  TransformIndexToPhysicalPoint(const IndexType & index, Point<TCoordinate, VImageDimension> & point) const
   {
     for (unsigned int i = 0; i < VImageDimension; ++i)
     {
@@ -580,11 +608,11 @@ public:
    * from a discrete index (in the index space)
    *
    * \sa Transform */
-  template <typename TCoordRep>
-  Point<TCoordRep, VImageDimension>
+  template <typename TCoordinate>
+  [[nodiscard]] Point<TCoordinate, VImageDimension>
   TransformIndexToPhysicalPoint(const IndexType & index) const
   {
-    Point<TCoordRep, VImageDimension> point;
+    Point<TCoordinate, VImageDimension> point;
     TransformIndexToPhysicalPoint(index, point);
     return point;
   }
@@ -603,10 +631,10 @@ public:
    *
    * \sa Image
    */
-  template <typename TCoordRep>
+  template <typename TCoordinate>
   void
-  TransformLocalVectorToPhysicalVector(const FixedArray<TCoordRep, VImageDimension> & inputGradient,
-                                       FixedArray<TCoordRep, VImageDimension> &       outputGradient) const
+  TransformLocalVectorToPhysicalVector(const FixedArray<TCoordinate, VImageDimension> & inputGradient,
+                                       FixedArray<TCoordinate, VImageDimension> &       outputGradient) const
   {
     const DirectionType & direction = this->GetDirection();
 
@@ -614,13 +642,13 @@ public:
 
     for (unsigned int i = 0; i < VImageDimension; ++i)
     {
-      using CoordSumType = typename NumericTraits<TCoordRep>::AccumulateType;
-      CoordSumType sum = NumericTraits<CoordSumType>::ZeroValue();
+      using CoordSumType = typename NumericTraits<TCoordinate>::AccumulateType;
+      CoordSumType sum{};
       for (unsigned int j = 0; j < VImageDimension; ++j)
       {
         sum += direction[i][j] * inputGradient[j];
       }
-      outputGradient[i] = static_cast<TCoordRep>(sum);
+      outputGradient[i] = static_cast<TCoordinate>(sum);
     }
   }
 
@@ -631,7 +659,7 @@ public:
    * \sa Image
    */
   template <typename TVector>
-  TVector
+  [[nodiscard]] TVector
   TransformLocalVectorToPhysicalVector(const TVector & inputGradient) const
   {
     TVector outputGradient;
@@ -652,10 +680,10 @@ public:
    * same data.
    *
    */
-  template <typename TCoordRep>
+  template <typename TCoordinate>
   void
-  TransformPhysicalVectorToLocalVector(const FixedArray<TCoordRep, VImageDimension> & inputGradient,
-                                       FixedArray<TCoordRep, VImageDimension> &       outputGradient) const
+  TransformPhysicalVectorToLocalVector(const FixedArray<TCoordinate, VImageDimension> & inputGradient,
+                                       FixedArray<TCoordinate, VImageDimension> &       outputGradient) const
   {
     const DirectionType & inverseDirection = this->GetInverseDirection();
 
@@ -663,13 +691,13 @@ public:
 
     for (unsigned int i = 0; i < VImageDimension; ++i)
     {
-      using CoordSumType = typename NumericTraits<TCoordRep>::AccumulateType;
-      CoordSumType sum = NumericTraits<CoordSumType>::ZeroValue();
+      using CoordSumType = typename NumericTraits<TCoordinate>::AccumulateType;
+      CoordSumType sum{};
       for (unsigned int j = 0; j < VImageDimension; ++j)
       {
         sum += inverseDirection[i][j] * inputGradient[j];
       }
-      outputGradient[i] = static_cast<TCoordRep>(sum);
+      outputGradient[i] = static_cast<TCoordinate>(sum);
     }
   }
 
@@ -680,7 +708,7 @@ public:
    *
    */
   template <typename TVector>
-  TVector
+  [[nodiscard]] TVector
   TransformPhysicalVectorToLocalVector(const TVector & inputGradient) const
   {
     TVector outputGradient;
@@ -693,7 +721,7 @@ public:
    * will copy meta-data from the first input to all of its
    * outputs. See ProcessObject::GenerateOutputInformation().  Each
    * subclass of DataObject is responsible for being able to copy
-   * whatever meta-data it needs from from another DataObject.
+   * whatever meta-data it needs from another DataObject.
    * ImageBase has more meta-data than its DataObject.  Thus, it must
    * provide its own version of CopyInformation() in order to copy the
    * LargestPossibleRegion from the input parameter. */
@@ -711,7 +739,7 @@ public:
    * Subclasses of ImageBase are responsible for copying the pixel
    * container. */
   virtual void
-  Graft(const Self * data);
+  Graft(const Self * image);
 
   /** Update the information for this DataObject so that it can be used
    * as an output of a ProcessObject.  This method is used the pipeline
@@ -725,7 +753,7 @@ public:
 
   /** UpdateOutputData() is part of the pipeline infrastructure to
    * communicate between ProcessObjects and DataObjects. The method of
-   * the superclass is overriden to check if the requested image
+   * the superclass is overridden to check if the requested image
    * region has zero pixels. This is needed so that filters can set an
    * input's requested region to zero, to indicate that it does not
    * need to be updated or executed.
@@ -762,6 +790,24 @@ public:
   bool
   VerifyRequestedRegion() override;
 
+  /** Checks whether the images' pixels with the same index occupy the same physical space.
+   * Compares the origin, spacing, and direction for equality within provided tolerances.
+   * There is no check for valid regions in between the images. */
+  bool
+  IsCongruentImageGeometry(const ImageBase * otherImage, double coordinateTolerance, double directionTolerance) const;
+
+  /** Check whether this image and the other image have the same grid in physical space.
+   * Compares largest possible regions for equality, and the origin, spacing,
+   * and direction cosines for equality within provided tolerances.
+   * See also: ImageToImageFilter, namely:
+   * https://github.com/InsightSoftwareConsortium/ITK/blob/v5.3.0/Modules/Core/Common/include/itkImageToImageFilter.h#L78-L92
+   * https://github.com/InsightSoftwareConsortium/ITK/blob/v5.3.0/Modules/Core/Common/src/itkImageToImageFilterCommon.cxx#L26-L27
+   */
+  bool
+  IsSameImageGeometryAs(const ImageBase * otherImage,
+                        double            coordinateTolerance = DefaultImageCoordinateTolerance,
+                        double            directionTolerance = DefaultImageDirectionTolerance) const;
+
   /** INTERNAL This method is used internally by filters to copy meta-data from
    * the output to the input. Users should not have a need to use this method.
    *
@@ -780,13 +826,14 @@ public:
    * # returned from NumericTraits for the pixel type, and VectorImage
    * returns the vector length set by the user.
    */
+  /** @ITKStartGrouping */
   virtual unsigned int
   GetNumberOfComponentsPerPixel() const;
   virtual void
   SetNumberOfComponentsPerPixel(unsigned int);
-
+  /** @ITKEndGrouping */
 protected:
-  ImageBase();
+  ImageBase() = default;
   ~ImageBase() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -810,17 +857,19 @@ protected:
   /** Origin, spacing, and direction in physical coordinates. This variables are
    * protected for efficiency.  They are referenced frequently by
    * inner loop calculations. */
-  SpacingType   m_Spacing;
-  PointType     m_Origin;
-  DirectionType m_Direction;
-  DirectionType m_InverseDirection;
-
+  /** @ITKStartGrouping */
+  SpacingType   m_Spacing{ MakeFilled<SpacingType>(1.0) };
+  PointType     m_Origin{};
+  DirectionType m_Direction{ DirectionType::GetIdentity() };
+  DirectionType m_InverseDirection{ DirectionType::GetIdentity() };
+  /** @ITKEndGrouping */
   /** Matrices intended to help with the conversion of Index coordinates
    *  to PhysicalPoint coordinates */
-  DirectionType m_IndexToPhysicalPoint;
-  DirectionType m_PhysicalPointToIndex;
-
-  /** Restores the buffered region to it's default state
+  /** @ITKStartGrouping */
+  DirectionType m_IndexToPhysicalPoint{ DirectionType::GetIdentity() };
+  DirectionType m_PhysicalPointToIndex{ DirectionType::GetIdentity() };
+  /** @ITKEndGrouping */
+  /** Restores the buffered region to its default state
    *  This method does not call Modify because Initialization is
    *  called by ReleaseData and can not modify the MTime
    * \sa  ReleaseData, Initialize, SetBufferedRegion */
@@ -870,11 +919,11 @@ protected:
   Graft(const DataObject * data) override;
 
 private:
-  OffsetValueType m_OffsetTable[VImageDimension + 1];
+  OffsetValueType m_OffsetTable[VImageDimension + 1]{};
 
-  RegionType m_LargestPossibleRegion;
-  RegionType m_RequestedRegion;
-  RegionType m_BufferedRegion;
+  RegionType m_LargestPossibleRegion{};
+  RegionType m_RequestedRegion{};
+  RegionType m_BufferedRegion{};
 };
 } // end namespace itk
 

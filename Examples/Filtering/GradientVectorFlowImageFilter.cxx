@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,11 +24,11 @@
 
 //  Software Guide : BeginLatex
 //
-//  The \doxygen{GradientVectorFlowImageFilter} smooths multi-components images
-//  such as vector fields and color images by applying a computation of the
-//  diffusion equation.  A typical use of this filter is to smooth the vector
-//  field resulting from computing the gradient of an image, with the purpose
-//  of using the smoothed field in order to guide a deformable model.
+//  The \doxygen{GradientVectorFlowImageFilter} smooths multi-components
+//  images such as vector fields and color images by applying a computation of
+//  the diffusion equation.  A typical use of this filter is to smooth the
+//  vector field resulting from computing the gradient of an image, with the
+//  purpose of using the smoothed field in order to guide a deformable model.
 //
 //  The input image must be a multi-components images.
 //
@@ -112,7 +112,7 @@ main(int argc, char * argv[])
   // Software Guide : EndCodeSnippet
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
 
@@ -127,7 +127,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -151,9 +151,9 @@ main(int argc, char * argv[])
   //
   //  The GradientVectorFlow filter requires two parameters, the number of
   //  iterations to be performed and the noise level of the input image. The
-  //  noise level will be used to estimate the time step that should be used in
-  //  the computation of the diffusion. These two parameters are set using the
-  //  methods \code{SetNumberOfIterations()} and \code{SetNoiseLevel()}
+  //  noise level will be used to estimate the time step that should be used
+  //  in the computation of the diffusion. These two parameters are set using
+  //  the methods \code{SetNumberOfIterations()} and \code{SetNoiseLevel()}
   //  respectively.  Then the filter can be executed by invoking
   //  \code{Update()}.
   //
@@ -189,7 +189,7 @@ main(int argc, char * argv[])
   //
   //  Software Guide : EndLatex
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
 
   // Software Guide : BeginCodeSnippet
@@ -198,8 +198,8 @@ main(int argc, char * argv[])
   // Software Guide : EndCodeSnippet
 
 
-  // In order to visualize the resulting vector field you could use ParaView or
-  // VV (the 4D Slicer).
+  // In order to visualize the resulting vector field you could use ParaView
+  // or VV (the 4D Slicer).
 
   return EXIT_SUCCESS;
 }

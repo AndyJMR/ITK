@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,13 +28,14 @@
 #include "itkBioRadImageIO.h"
 #include "itkByteSwapper.h"
 #include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 
-#define BIORAD_HEADER_LENGTH 76
-#define BIORAD_NOTE_LENGTH 96
-#define BIORAD_NOTE_TEXT_LENGTH 80
-#define BIORAD_RGB_LUT_LENGTH 768
-#define BIORAD_FILE_ID_OFFSET 54
-#define BIORAD_MAGIC_NUMBER 12345
+constexpr int32_t BIORAD_HEADER_LENGTH{ 76 };
+// constexpr int32_t BIORAD_NOTE_LENGTH = 96;
+// constexpr int32_t BIORAD_NOTE_LENGTH = 80;
+// constexpr int32_t BIORAD_RGB_LUT_LENGTH = 768;
+constexpr int32_t BIORAD_FILE_ID_OFFSET{ 54 };
+constexpr int32_t BIORAD_MAGIC_NUMBER{ 12345 };
 
 namespace itk
 {
@@ -68,14 +69,14 @@ struct bioradheader
   unsigned char reserved[6];   // 70  6    NOT USED (old ver.=real lens mag.)
 };
 
-typedef enum
+enum biorad_notestatus
 {
   NOTE_STATUS_ALL = 0x0100,
   NOTE_STATUS_DISPLAY = 0x0200,
   NOTE_STATUS_POSITION = 0x0400
-} biorad_notestatus;
+};
 
-typedef enum
+enum biorad_notetype
 {
   NOTE_TYPE_LIVE = 1,       // info about live collection
   NOTE_TYPE_FILE1 = 2,      // note from image #1
@@ -92,7 +93,7 @@ typedef enum
   NOTE_TYPE_STRUCTURE = 21, // again internal variable, as a
                             // structure.
   NOTE_TYPE_4D_SERIES = 22  // 4D acquisition information
-} biorad_notetype;
+};
 
 struct bioradnote
 {
@@ -114,10 +115,10 @@ struct bioradnote
 BioRadImageIO::BioRadImageIO()
 {
   this->SetNumberOfDimensions(3);
-  m_PixelType = SCALAR;
-  m_ComponentType = UCHAR;
-  m_ByteOrder = LittleEndian;
-  m_FileType = Binary;
+  m_PixelType = IOPixelEnum::SCALAR;
+  m_ComponentType = IOComponentEnum::UCHAR;
+  m_ByteOrder = IOByteOrderEnum::LittleEndian;
+  m_FileType = IOFileEnum::Binary;
   m_NumberOfComponents = 1; // default
   this->AddSupportedWriteExtension(".pic");
   this->AddSupportedReadExtension(".PIC");
@@ -131,21 +132,21 @@ BioRadImageIO::~BioRadImageIO() = default;
 bool
 BioRadImageIO::CanReadFile(const char * filename)
 {
-  std::ifstream file;
-  std::string   fname(filename);
+  std::ifstream     file;
+  const std::string fname(filename);
 
   if (fname.empty())
   {
-    itkDebugMacro(<< "No filename specified.");
+    itkDebugMacro("No filename specified.");
     return false;
   }
 
 
-  bool extensionFound = this->HasSupportedReadExtension(filename, false);
+  const bool extensionFound = this->HasSupportedReadExtension(filename, false);
 
   if (!extensionFound)
   {
-    itkDebugMacro(<< "The filename extension is not recognized");
+    itkDebugMacro("The filename extension is not recognized");
     return false;
   }
 
@@ -153,18 +154,19 @@ BioRadImageIO::CanReadFile(const char * filename)
   {
     this->OpenFileForReading(file, fname);
   }
-  catch (ExceptionObject &)
+  catch (const ExceptionObject &)
   {
     return false;
   }
 
   // Check to see if its a BioRad file
-  unsigned short file_id;
   file.seekg(BIORAD_FILE_ID_OFFSET, std::ios::beg);
-  file.read((char *)(&file_id), 2);
+
+  unsigned short file_id = 0;
+  file.read(reinterpret_cast<char *>(&file_id), 2);
   ByteSwapper<unsigned short>::SwapFromSystemToLittleEndian(&file_id);
 
-  itkDebugMacro(<< "Magic number: " << file_id);
+  itkDebugMacro("Magic number: " << file_id);
 
   file.close();
   return file_id == BIORAD_MAGIC_NUMBER;
@@ -181,12 +183,12 @@ BioRadImageIO::Read(void * buffer)
 
   if (!this->ReadBufferAsBinary(file, buffer, this->GetImageSizeInBytes()))
   {
-    itkExceptionMacro(<< "Read failed: Wanted " << this->GetImageSizeInBytes() << " bytes, but read " << file.gcount()
-                      << " bytes.");
+    itkExceptionMacro("Read failed: Wanted " << this->GetImageSizeInBytes() << " bytes, but read " << file.gcount()
+                                             << " bytes.");
   }
 
   // byte swapping depending on pixel type:
-  if (this->GetComponentType() == USHORT)
+  if (this->GetComponentType() == IOComponentEnum::USHORT)
   {
     ByteSwapper<unsigned short>::SwapRangeFromSystemToLittleEndian(
       reinterpret_cast<unsigned short *>(buffer), static_cast<SizeValueType>(this->GetImageSizeInComponents()));
@@ -203,14 +205,14 @@ BioRadImageIO::InternalReadImageInformation(std::ifstream & file)
   this->OpenFileForReading(file, m_FileName);
 
   // Find info...
-  bioradheader h, *p;
-  p = &h;
-  if (sizeof(h) != BIORAD_HEADER_LENGTH)
+  bioradheader h;
+  if constexpr (sizeof(h) != BIORAD_HEADER_LENGTH)
   {
-    itkExceptionMacro(<< "Problem of alignement on your platform");
+    itkExceptionStringMacro("Problem of alignment on your platform");
   }
   file.seekg(0, std::ios::beg);
-  file.read((char *)p, BIORAD_HEADER_LENGTH);
+  bioradheader * p = &h;
+  file.read(reinterpret_cast<char *>(p), BIORAD_HEADER_LENGTH);
 
   // byteswap header fields
   ByteSwapper<unsigned short>::SwapFromSystemToLittleEndian(&h.nx);
@@ -250,7 +252,7 @@ BioRadImageIO::InternalReadImageInformation(std::ifstream & file)
   // Check the pixel size:
   if (h.byte_format == 1)
   {
-    SetComponentType(UCHAR);
+    SetComponentType(IOComponentEnum::UCHAR);
   }
   else
   {
@@ -261,41 +263,41 @@ BioRadImageIO::InternalReadImageInformation(std::ifstream & file)
     const auto          hsize = static_cast<SizeValueType>(h.nx * h.ny * h.npic);
     if (gcount == hsize)
     {
-      itkWarningMacro(<< "File is declared as two bytes but really is only one byte");
-      SetComponentType(UCHAR);
+      itkWarningMacro("File is declared as two bytes but really is only one byte");
+      SetComponentType(IOComponentEnum::UCHAR);
     }
     else if (gcount == hsize * 2)
     {
-      SetComponentType(USHORT);
+      SetComponentType(IOComponentEnum::USHORT);
     }
     else
     {
-      SetComponentType(UNKNOWNCOMPONENTTYPE);
-      itkExceptionMacro(<< "Cannot read requested file");
+      SetComponentType(IOComponentEnum::UNKNOWNCOMPONENTTYPE);
+      itkExceptionStringMacro("Cannot read requested file");
     }
   }
   int          punt(0);
-  unsigned int notes;
+  unsigned int notes = 0;
   memcpy(&notes, h.notes, sizeof(notes));
   ByteSwapper<unsigned int>::SwapFromSystemToLittleEndian(&notes);
   if (notes != 0)
   {
     // do it the recommended way
     std::streampos pos = static_cast<std::streampos>(h.nx) * static_cast<std::streampos>(h.ny);
-    if (this->GetComponentType() == USHORT)
+    if (this->GetComponentType() == IOComponentEnum::USHORT)
     {
       pos = pos * 2;
     }
     pos += BIORAD_HEADER_LENGTH;
     file.seekg(pos, std::ios::beg);
     bioradnote note;
-    if (sizeof(note) != 96)
+    if constexpr (sizeof(note) != 96)
     {
-      itkExceptionMacro("BIORadImageIO:Problem with structure alignmet");
+      itkExceptionStringMacro("BIORadImageIO:Problem with structure alignment");
     }
     while (!file.eof())
     {
-      file.read((char *)&note, sizeof(note));
+      file.read(reinterpret_cast<char *>(&note), sizeof(note));
       ByteSwapper<short>::SwapFromSystemToLittleEndian(&note.level);
       Aligned4ByteUnion localNext;
       memcpy(localNext.localChar4Array, note.next, 4);
@@ -310,41 +312,41 @@ BioRadImageIO::InternalReadImageInformation(std::ifstream & file)
       if (note.type == NOTE_TYPE_VARIABLE)
       {
         punt = false;
-        std::string        note_text(note.text);
+        const std::string  note_text(note.text);
         std::istringstream ss(note_text);
         std::string        label;
         ss >> label;
-        short type;
+        short type = 0;
         ss >> type;
         if ((type & 0x00ff) != 1)
         {
           continue;
         }
-        double origin;
-        double spacing;
+        double origin = NAN;
+        double spacing = NAN;
         if (label == "AXIS_2")
         {
           ss >> origin; // skip origin
           ss >> spacing;
-          spacing *= 1000; // move to millemeters
+          spacing *= 1000; // move to millimeters
           m_Spacing[0] = spacing;
-          punt++;
+          ++punt;
         }
         else if (label == "AXIS_3")
         {
           ss >> origin; // skip origin
           ss >> spacing;
-          spacing *= 1000; // move to millemeters
+          spacing *= 1000; // move to millimeters
           m_Spacing[1] = spacing;
-          punt++;
+          ++punt;
         }
         else if (label == "AXIS_4")
         {
           ss >> origin; // skip origin
           ss >> spacing;
-          spacing *= 1000; // move to millemeters
+          spacing *= 1000; // move to millimeters
           m_Spacing[2] = spacing;
-          punt++;
+          ++punt;
         }
       }
     }
@@ -374,19 +376,19 @@ BioRadImageIO::ReadImageInformation()
 bool
 BioRadImageIO::CanWriteFile(const char * name)
 {
-  std::string filename = name;
+  const std::string filename = name;
 
   if (filename.empty())
   {
-    itkDebugMacro(<< "No filename specified.");
+    itkDebugMacro("No filename specified.");
     return false;
   }
 
-  bool extensionFound = this->HasSupportedWriteExtension(name, false);
+  const bool extensionFound = this->HasSupportedWriteExtension(name, false);
 
   if (!extensionFound)
   {
-    itkDebugMacro(<< "The filename extension is not recognized");
+    itkDebugMacro("The filename extension is not recognized");
     return false;
   }
 
@@ -401,26 +403,25 @@ BioRadImageIO::Write(const void * buffer)
   this->OpenFileForWriting(file, m_FileName);
 
   // Check the image region for proper dimensions, etc.
-  unsigned int numDims = this->GetNumberOfDimensions();
+  const unsigned int numDims = this->GetNumberOfDimensions();
   if (numDims != 3 && numDims != 2)
   {
-    itkExceptionMacro(<< "BioRad Writer can only write 2 or 3-dimensional images");
+    itkExceptionStringMacro("BioRad Writer can only write 2 or 3-dimensional images");
   }
 
   // Write the BioRad header information
-  bioradheader header, *p;
-  p = &header;
-  if (sizeof(header) != BIORAD_HEADER_LENGTH)
+  bioradheader   header{};
+  bioradheader * p = &header;
+  if constexpr (sizeof(header) != BIORAD_HEADER_LENGTH)
   {
-    itkExceptionMacro(<< "Problem of alignement on your platform");
+    itkExceptionStringMacro("Problem of alignment on your platform");
   }
-  memset(p, 0, BIORAD_HEADER_LENGTH); // Set everything to zero
   // In particular `notes' needs to be set to zero to indicate there is no notes
-  header.nx = static_cast<unsigned short int>(m_Dimensions[0]);
-  header.ny = static_cast<unsigned short int>(m_Dimensions[1]);
+  header.nx = static_cast<unsigned short>(m_Dimensions[0]);
+  header.ny = static_cast<unsigned short>(m_Dimensions[1]);
   if (m_NumberOfDimensions == 3)
   {
-    header.npic = static_cast<unsigned short int>(m_Dimensions[2]);
+    header.npic = static_cast<unsigned short>(m_Dimensions[2]);
   }
   else
   {
@@ -436,14 +437,14 @@ BioRadImageIO::Write(const void * buffer)
   // Set the if file is in byte format or not:
   switch (this->GetComponentType())
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
       header.byte_format = 1;
       header.ramp1_min = 0;
       header.ramp1_max = 255;
       header.ramp2_min = 0;
       header.ramp2_max = 255;
       break;
-    case USHORT:
+    case IOComponentEnum::USHORT:
       header.byte_format = 0;
       header.ramp1_min = 0;
       header.ramp1_max = 65535;
@@ -451,7 +452,7 @@ BioRadImageIO::Write(const void * buffer)
       header.ramp2_max = 65535;
       break;
     default:
-      itkExceptionMacro(<< "Component type not supported.");
+      itkExceptionStringMacro("Component type not supported.");
   }
   // write the actual header
   ByteSwapper<unsigned short>::SwapRangeFromSystemToLittleEndian(reinterpret_cast<unsigned short *>(p),
@@ -469,28 +470,27 @@ BioRadImageIO::Write(const void * buffer)
   // 3. FileName.pic
   // or simply
   // 4. FileName
-  std::string filename = itksys::SystemTools::GetFilenameName(m_FileName);
+  const std::string filename = itksys::SystemTools::GetFilenameName(m_FileName);
   // The buffer is at most 32 bytes, but must be null-terminated.
   // Here we copy at most 31 bytes and terminate it explicitly
   strncpy(header.filename, filename.c_str(), sizeof(header.filename) - 1);
   header.filename[sizeof(header.filename) - 1] = '\0';
-  file.write((char *)p, BIORAD_HEADER_LENGTH);
+  file.write(reinterpret_cast<char *>(p), BIORAD_HEADER_LENGTH);
 
   // preparation for writing buffer:
   const auto numberOfBytes = static_cast<SizeValueType>(this->GetImageSizeInBytes());
   const auto numberOfComponents = static_cast<SizeValueType>(this->GetImageSizeInComponents());
 
-  auto * tempmemory = new char[numberOfBytes];
-  memcpy(tempmemory, buffer, numberOfBytes);
-  if (this->GetComponentType() == USHORT)
+  const auto tempmemory = make_unique_for_overwrite<char[]>(numberOfBytes);
+  memcpy(tempmemory.get(), buffer, numberOfBytes);
+  if (this->GetComponentType() == IOComponentEnum::USHORT)
   {
-    ByteSwapper<unsigned short>::SwapRangeFromSystemToBigEndian(reinterpret_cast<unsigned short *>(tempmemory),
+    ByteSwapper<unsigned short>::SwapRangeFromSystemToBigEndian(reinterpret_cast<unsigned short *>(tempmemory.get()),
                                                                 numberOfComponents);
   }
 
   // Write the actual pixel data
-  file.write(static_cast<const char *>(tempmemory), numberOfBytes);
-  delete[] tempmemory;
+  file.write(static_cast<const char *>(tempmemory.get()), numberOfBytes);
   file.close();
 }
 

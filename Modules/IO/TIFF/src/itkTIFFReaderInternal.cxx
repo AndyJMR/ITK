@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,14 +17,76 @@
  *=========================================================================*/
 
 #include "itkMacro.h"
+#include "itkObject.h"
 #include "itkTIFFReaderInternal.h"
 #include <sys/stat.h>
 
 namespace itk
 {
 
+// Macro added in libtiff 4.5.0
+#if defined(TIFFLIB_AT_LEAST)
+namespace
+{
+class tiff_open_options_free
+{
+public:
+  void
+  operator()(TIFFOpenOptions * ptr) const
+  {
+    TIFFOpenOptionsFree(ptr);
+  }
+};
+
+ITK_FORMAT_PRINTF(4, 0)
 int
-TIFFReaderInternal::Open(const char * filename)
+itkTIFFErrorHandlerExtR([[maybe_unused]] TIFF * tif,
+                        [[maybe_unused]] void * user_data,
+                        const char *            module,
+                        const char *            fmt,
+                        va_list                 ap)
+{
+  auto * self = reinterpret_cast<TIFFReaderInternal *>(user_data);
+  if (::itk::Object::GetGlobalWarningDisplay() && !self->m_ErrorSilence)
+  {
+    char out[256];
+    ITK_GCC_PRAGMA_PUSH
+    ITK_GCC_SUPPRESS_Wformat_nonliteral;
+    vsnprintf(out, sizeof(out), fmt, ap);
+    ITK_GCC_PRAGMA_POP
+    const std::string nameOfClass = std::string("libtiff(").append(module != nullptr ? module : "").append(")");
+    ::itk::OutputWindowDisplayErrorText(__FILE__, __LINE__, nameOfClass.c_str(), nullptr, out);
+  }
+  return 1;
+}
+
+ITK_FORMAT_PRINTF(4, 0)
+int
+itkTIFFWarningHandlerExtR([[maybe_unused]] TIFF * tif,
+                          [[maybe_unused]] void * user_data,
+                          const char *            module,
+                          const char *            fmt,
+                          va_list                 ap)
+{
+
+  auto * self = reinterpret_cast<TIFFReaderInternal *>(user_data);
+  if (::itk::Object::GetGlobalWarningDisplay() && !self->m_WarningSilence)
+  {
+    char out[256];
+    ITK_GCC_PRAGMA_PUSH
+    ITK_GCC_SUPPRESS_Wformat_nonliteral;
+    vsnprintf(out, sizeof(out), fmt, ap);
+    ITK_GCC_PRAGMA_POP
+    const std::string nameOfClass = std::string("libtiff(") + (module != nullptr ? module : "") + "))";
+    ::itk::OutputWindowDisplayErrorText(__FILE__, __LINE__, nameOfClass.c_str(), nullptr, out);
+  }
+  return 1;
+}
+} // namespace
+#endif
+
+int
+TIFFReaderInternal::Open(const char * filename, bool silent)
 {
   this->Clean();
   struct stat fs;
@@ -41,8 +103,34 @@ TIFFReaderInternal::Open(const char * filename)
     return 0;
 #endif
   }
+// Macro added in libtiff 4.5.0
+#if defined(TIFFLIB_AT_LEAST)
 
-  this->m_Image = TIFFOpen(filename, "r");
+  std::unique_ptr<TIFFOpenOptions, tiff_open_options_free> const options(TIFFOpenOptionsAlloc());
+  TIFFOpenOptionsSetErrorHandlerExtR(options.get(), itkTIFFErrorHandlerExtR, this);
+  TIFFOpenOptionsSetWarningHandlerExtR(options.get(), itkTIFFWarningHandlerExtR, this);
+  if (silent)
+  {
+    this->m_ErrorSilence = true;
+  }
+  this->m_Image = TIFFOpenExt(filename, "r", options.get());
+
+#else
+  if (silent)
+  {
+
+    // Now check if this is a valid TIFF image
+    TIFFErrorHandler error_save = TIFFSetErrorHandler(nullptr);
+
+    this->m_Image = TIFFOpen(filename, "r");
+    TIFFSetErrorHandler(error_save);
+  }
+  else
+  {
+    this->m_Image = TIFFOpen(filename, "r");
+  }
+
+#endif
   if (!this->m_Image)
   {
     this->Clean();
@@ -54,6 +142,8 @@ TIFFReaderInternal::Open(const char * filename)
     return 0;
   }
 
+  this->m_WarningSilence = false;
+  this->m_ErrorSilence = false;
   this->m_IsOpen = true;
   return 1;
 }
@@ -89,14 +179,13 @@ TIFFReaderInternal::Clean()
   this->m_SampleFormat = 1;
   this->m_ResolutionUnit = 1; // none
   this->m_IsOpen = false;
+
+  this->m_WarningSilence = false;
+  this->m_ErrorSilence = false;
 }
 
 
-TIFFReaderInternal::TIFFReaderInternal()
-{
-  this->m_Image = nullptr;
-  this->Clean();
-}
+TIFFReaderInternal::TIFFReaderInternal() { this->Clean(); }
 
 int
 TIFFReaderInternal::Initialize()
@@ -129,7 +218,7 @@ TIFFReaderInternal::Initialize()
       if (!TIFFGetField(this->m_Image, TIFFTAG_TILEWIDTH, &this->m_TileWidth) ||
           !TIFFGetField(this->m_Image, TIFFTAG_TILELENGTH, &this->m_TileHeight))
       {
-        itkGenericExceptionMacro(<< "Cannot read tile width and tile length from file");
+        itkGenericExceptionMacro("Cannot read tile width and tile length from file");
       }
       else
       {
@@ -144,9 +233,9 @@ TIFFReaderInternal::Initialize()
       this->m_SubFiles = 0;
       this->m_IgnoredSubFiles = 0;
 
-      for (unsigned int page = 0; page < this->m_NumberOfPages; page++)
+      for (unsigned int page = 0; page < this->m_NumberOfPages; ++page)
       {
-        int32 subfiletype = 6;
+        int32_t subfiletype = 6;
         if (TIFFGetField(this->m_Image, TIFFTAG_SUBFILETYPE, &subfiletype))
         {
           if (subfiletype == 0)

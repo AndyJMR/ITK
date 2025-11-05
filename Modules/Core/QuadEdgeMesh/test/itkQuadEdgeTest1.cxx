@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,9 +36,9 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdge2 = new QuadEdgeType;
     auto * quadEdge3 = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -80,8 +80,8 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdge1 = new QuadEdgeType;
     auto * quadEdge2 = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -103,8 +103,8 @@ itkQuadEdgeTest1(int, char *[])
     }
 
     // Verify that it can be changed.
-    auto *              quadEdge3 = new QuadEdgeType;
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    auto *                    quadEdge3 = new QuadEdgeType;
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
 
     quadEdge1->SetOnext(quadEdge3);
 
@@ -131,10 +131,10 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdge3 = new QuadEdgeType;
     auto * quadEdge4 = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
     const QuadEdgeType * quadEdge2c = quadEdge2;
@@ -222,12 +222,12 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeA = new QuadEdgeType;
     auto * quadEdgeB = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -301,12 +301,12 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeA = new QuadEdgeType;
     auto * quadEdgeB = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
 
     const QuadEdgeType * quadEdgeAc = quadEdgeA;
 
@@ -387,15 +387,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -475,15 +475,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -563,15 +563,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -643,15 +643,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -725,15 +725,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -806,10 +806,10 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdge3 = new QuadEdgeType;
     auto * quadEdge4 = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -877,15 +877,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -945,15 +945,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -1012,15 +1012,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -1080,15 +1080,15 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC = new QuadEdgeType;
     auto * quadEdgeD = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
 
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
-    QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
-    QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
-    QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdgeBp(quadEdgeB, true);
+    const QuadEdgeTypePointer quadEdgeCp(quadEdgeC, true);
+    const QuadEdgeTypePointer quadEdgeDp(quadEdgeD, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -1141,9 +1141,9 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdge2 = new QuadEdgeType;
     auto * quadEdgeA = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdgeAp(quadEdgeA, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
@@ -1182,9 +1182,9 @@ itkQuadEdgeTest1(int, char *[])
 
   // Tests for the IsIsolated() method
   { // create a local scope for these tests
-    auto *               quadEdge1 = new QuadEdgeType;
-    QuadEdgeTypePointer  quadEdge1p(quadEdge1, true);
-    const QuadEdgeType * quadEdge1c = quadEdge1;
+    auto *                    quadEdge1 = new QuadEdgeType;
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeType *      quadEdge1c = quadEdge1;
 
     if (quadEdge1c->IsIsolated() != true)
     {
@@ -1193,8 +1193,8 @@ itkQuadEdgeTest1(int, char *[])
       return EXIT_FAILURE;
     }
 
-    auto *              quadEdge2 = new QuadEdgeType;
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    auto *                    quadEdge2 = new QuadEdgeType;
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
 
     quadEdge1->SetOnext(quadEdge2);
 
@@ -1224,19 +1224,19 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdge5 = new QuadEdgeType;
     auto * quadEdge6 = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
-    QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
-    QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
-    QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
-    QuadEdgeTypePointer quadEdge5p(quadEdge5, true);
-    QuadEdgeTypePointer quadEdge6p(quadEdge6, true);
+    const QuadEdgeTypePointer quadEdge1p(quadEdge1, true);
+    const QuadEdgeTypePointer quadEdge2p(quadEdge2, true);
+    const QuadEdgeTypePointer quadEdge3p(quadEdge3, true);
+    const QuadEdgeTypePointer quadEdge4p(quadEdge4, true);
+    const QuadEdgeTypePointer quadEdge5p(quadEdge5, true);
+    const QuadEdgeTypePointer quadEdge6p(quadEdge6, true);
 
     const QuadEdgeType * quadEdge1c = quadEdge1;
 
     quadEdge1->SetOnext(nullptr);
     quadEdge1c->IsEdgeInOnextRing(nullptr);
 
-    if (quadEdge1c->IsEdgeInOnextRing(quadEdge6) == true)
+    if (quadEdge1c->IsEdgeInOnextRing(quadEdge6))
     {
       std::cerr << "Error in IsEdgeInOnextRing() A" << std::endl;
       return EXIT_FAILURE;
@@ -1249,7 +1249,7 @@ itkQuadEdgeTest1(int, char *[])
     quadEdge4->SetOnext(quadEdge5);
     quadEdge5->SetOnext(quadEdge1);
 
-    if (quadEdge1c->IsEdgeInOnextRing(quadEdge6) == true)
+    if (quadEdge1c->IsEdgeInOnextRing(quadEdge6))
     {
       std::cerr << "Error in IsEdgeInOnextRing() B" << std::endl;
       return EXIT_FAILURE;
@@ -1304,20 +1304,20 @@ itkQuadEdgeTest1(int, char *[])
     auto * quadEdgeC3 = new QuadEdgeType;
     auto * quadEdgeC4 = new QuadEdgeType;
 
-    QuadEdgeTypePointer quadEdgeA1p(quadEdgeA1, true);
-    QuadEdgeTypePointer quadEdgeA2p(quadEdgeA2, true);
-    QuadEdgeTypePointer quadEdgeA3p(quadEdgeA3, true);
-    QuadEdgeTypePointer quadEdgeA4p(quadEdgeA4, true);
+    const QuadEdgeTypePointer quadEdgeA1p(quadEdgeA1, true);
+    const QuadEdgeTypePointer quadEdgeA2p(quadEdgeA2, true);
+    const QuadEdgeTypePointer quadEdgeA3p(quadEdgeA3, true);
+    const QuadEdgeTypePointer quadEdgeA4p(quadEdgeA4, true);
 
-    QuadEdgeTypePointer quadEdgeB1p(quadEdgeB1, true);
-    QuadEdgeTypePointer quadEdgeB2p(quadEdgeB2, true);
-    QuadEdgeTypePointer quadEdgeB3p(quadEdgeB3, true);
-    QuadEdgeTypePointer quadEdgeB4p(quadEdgeB4, true);
+    const QuadEdgeTypePointer quadEdgeB1p(quadEdgeB1, true);
+    const QuadEdgeTypePointer quadEdgeB2p(quadEdgeB2, true);
+    const QuadEdgeTypePointer quadEdgeB3p(quadEdgeB3, true);
+    const QuadEdgeTypePointer quadEdgeB4p(quadEdgeB4, true);
 
-    QuadEdgeTypePointer quadEdgeC1p(quadEdgeC1, true);
-    QuadEdgeTypePointer quadEdgeC2p(quadEdgeC2, true);
-    QuadEdgeTypePointer quadEdgeC3p(quadEdgeC3, true);
-    QuadEdgeTypePointer quadEdgeC4p(quadEdgeC4, true);
+    const QuadEdgeTypePointer quadEdgeC1p(quadEdgeC1, true);
+    const QuadEdgeTypePointer quadEdgeC2p(quadEdgeC2, true);
+    const QuadEdgeTypePointer quadEdgeC3p(quadEdgeC3, true);
+    const QuadEdgeTypePointer quadEdgeC4p(quadEdgeC4, true);
 
     const QuadEdgeType * quadEdgeA1c = quadEdgeA1;
     const QuadEdgeType * quadEdgeB1c = quadEdgeB1;
@@ -1325,9 +1325,9 @@ itkQuadEdgeTest1(int, char *[])
     const QuadEdgeType * quadEdgeA4c = quadEdgeA4;
 
 #ifndef NDEBUG
-    quadEdgeA1c->IsLnextGivenSizeCyclic(3); // testing null case
+    [[maybe_unused]] auto val = quadEdgeA1c->IsLnextGivenSizeCyclic(3); // testing null case
 
-    if (quadEdgeA1c->IsLnextGivenSizeCyclic(3) == true)
+    if (quadEdgeA1c->IsLnextGivenSizeCyclic(3))
     {
       std::cerr << "Error in IsLnextGivenSizeCyclic() A" << std::endl;
       return EXIT_FAILURE;
@@ -1378,7 +1378,7 @@ itkQuadEdgeTest1(int, char *[])
     quadEdgeB2->SetOnext(quadEdgeA2);
 
     const unsigned int     quadEdgeA1Order = quadEdgeA1c->GetOrder();
-    constexpr unsigned int quadEdgeA1ExpectedOrder = 2;
+    constexpr unsigned int quadEdgeA1ExpectedOrder{ 2 };
     if (quadEdgeA1Order != quadEdgeA1ExpectedOrder)
     {
       std::cerr << "Error in GetOrder() A" << std::endl;
@@ -1388,7 +1388,7 @@ itkQuadEdgeTest1(int, char *[])
     }
 
     const unsigned int     quadEdgeB1Order = quadEdgeB1c->GetOrder();
-    constexpr unsigned int quadEdgeB1ExpectedOrder = 2;
+    constexpr unsigned int quadEdgeB1ExpectedOrder{ 2 };
     if (quadEdgeB1Order != quadEdgeB1ExpectedOrder)
     {
       std::cerr << "Error in GetOrder() B" << std::endl;
@@ -1398,7 +1398,7 @@ itkQuadEdgeTest1(int, char *[])
     }
 
     const unsigned int     quadEdgeC1Order = quadEdgeC1c->GetOrder();
-    constexpr unsigned int quadEdgeC1ExpectedOrder = 2;
+    constexpr unsigned int quadEdgeC1ExpectedOrder{ 2 };
     if (quadEdgeC1Order != quadEdgeC1ExpectedOrder)
     {
       std::cerr << "Error in GetOrder() C" << std::endl;
@@ -1408,7 +1408,7 @@ itkQuadEdgeTest1(int, char *[])
     }
 
     const unsigned int     quadEdgeA4Order = quadEdgeA4c->GetOrder();
-    constexpr unsigned int quadEdgeA4ExpectedOrder = 3;
+    constexpr unsigned int quadEdgeA4ExpectedOrder{ 3 };
     if (quadEdgeA4Order != quadEdgeA4ExpectedOrder)
     {
       std::cerr << "Error in GetOrder() D" << std::endl;
@@ -1425,7 +1425,7 @@ itkQuadEdgeTest1(int, char *[])
     }
 
     // Check a wrong period on purpose
-    if (quadEdgeA1c->IsLnextGivenSizeCyclic(4) == true)
+    if (quadEdgeA1c->IsLnextGivenSizeCyclic(4))
     {
       std::cerr << "Error in IsLnextGivenSizeCyclic() C" << std::endl;
       return EXIT_FAILURE;

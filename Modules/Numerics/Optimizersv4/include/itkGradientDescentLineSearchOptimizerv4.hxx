@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,42 +18,49 @@
 #ifndef itkGradientDescentLineSearchOptimizerv4_hxx
 #define itkGradientDescentLineSearchOptimizerv4_hxx
 
-#include "itkGradientDescentLineSearchOptimizerv4.h"
 
 namespace itk
 {
 
-/**
- * Default constructor
- */
 template <typename TInternalComputationValueType>
 GradientDescentLineSearchOptimizerv4Template<
   TInternalComputationValueType>::GradientDescentLineSearchOptimizerv4Template()
+  : m_LowerLimit(TInternalComputationValueType{})
+  , m_UpperLimit(5.0)
+  , m_Phi(1.618034)
+  , m_Resphi(2 - this->m_Phi)
+  , m_Epsilon(0.01)
+  , m_MaximumLineSearchIterations(20)
+
 {
-  this->m_MaximumLineSearchIterations = 20;
-  this->m_LineSearchIterations = NumericTraits<unsigned int>::ZeroValue();
-  this->m_LowerLimit = itk::NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_UpperLimit = 5.0;
-  this->m_Phi = 1.618034;
-  this->m_Resphi = 2 - this->m_Phi;
-  this->m_Epsilon = 0.01;
   this->m_ReturnBestParametersAndValue = true;
 }
 
-/**
- *PrintSelf
- */
 template <typename TInternalComputationValueType>
 void
 GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::PrintSelf(std::ostream & os,
                                                                                        Indent         indent) const
 {
   Superclass::PrintSelf(os, indent);
+
+  os << indent
+     << "LowerLimit: " << static_cast<typename NumericTraits<TInternalComputationValueType>::PrintType>(m_LowerLimit)
+     << std::endl;
+  os << indent
+     << "UpperLimit: " << static_cast<typename NumericTraits<TInternalComputationValueType>::PrintType>(m_UpperLimit)
+     << std::endl;
+  os << indent << "Phi: " << static_cast<typename NumericTraits<TInternalComputationValueType>::PrintType>(m_Phi)
+     << std::endl;
+  os << indent << "Resphi: " << static_cast<typename NumericTraits<TInternalComputationValueType>::PrintType>(m_Resphi)
+     << std::endl;
+  os << indent
+     << "Epsilon: " << static_cast<typename NumericTraits<TInternalComputationValueType>::PrintType>(m_Epsilon)
+     << std::endl;
+
+  os << indent << "MaximumLineSearchIterations: " << m_MaximumLineSearchIterations << std::endl;
+  os << indent << "LineSearchIterations: " << m_LineSearchIterations << std::endl;
 }
 
-/**
- * Advance one Step following the gradient direction
- */
 template <typename TInternalComputationValueType>
 void
 GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::AdvanceOneStep()
@@ -83,24 +90,18 @@ GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::Adv
     /* Pass gradient to transform and let it do its own updating */
     this->m_Metric->UpdateTransformParameters(this->m_Gradient);
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
-    this->m_StopCondition = Superclass::UPDATE_PARAMETERS_ERROR;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::UPDATE_PARAMETERS_ERROR;
     this->m_StopConditionDescription << "UpdateTransformParameters error";
     this->StopOptimization();
     // Pass exception to caller
-    throw err;
+    throw;
   }
-
   this->InvokeEvent(IterationEvent());
 }
 
 
-// a and c are the current bounds; the minimum is between them.
-// b is a center point
-// f(x) is some mathematical function elsewhere defined
-// a corresponds to x1; b corresponds to x2; c corresponds to x3
-// x corresponds to x4
 template <typename TInternalComputationValueType>
 TInternalComputationValueType
 GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::GoldenSectionSearch(
@@ -109,7 +110,7 @@ GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::Gol
   TInternalComputationValueType c,
   TInternalComputationValueType metricb)
 {
-  itkDebugMacro("GoldenSectionSearch: " << a << " " << b << " " << c << " " << metricb);
+  itkDebugMacro("GoldenSectionSearch: " << a << ' ' << b << ' ' << c << ' ' << metricb);
 
   if (this->m_LineSearchIterations > this->m_MaximumLineSearchIterations)
   {
@@ -126,7 +127,7 @@ GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::Gol
   {
     x = b - this->m_Resphi * (b - a);
   }
-  if (std::abs(c - a) < this->m_Epsilon * (std::abs(b) + std::abs(x)))
+  if (itk::Math::abs(c - a) < this->m_Epsilon * (itk::Math::abs(b) + itk::Math::abs(x)))
   {
     return (c + a) / 2;
   }
@@ -139,7 +140,7 @@ GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::Gol
     // scope before we call recursively below. With dense transforms
     // we would otherwise eat up a lot of memory unnecessarily.
     TInternalComputationValueType baseLearningRate = this->m_LearningRate;
-    DerivativeType                baseGradient(this->m_Gradient);
+    const DerivativeType          baseGradient(this->m_Gradient);
     ParametersType                baseParameters(this->GetCurrentPosition());
 
     this->m_LearningRate = x;
@@ -173,10 +174,8 @@ GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::Gol
     {
       return this->GoldenSectionSearch(b, x, c, metricx);
     }
-    else
-    {
-      return this->GoldenSectionSearch(a, x, b, metricx);
-    }
+
+    return this->GoldenSectionSearch(a, x, b, metricx);
   }
   else
   {
@@ -184,7 +183,7 @@ GradientDescentLineSearchOptimizerv4Template<TInternalComputationValueType>::Gol
     {
       return this->GoldenSectionSearch(a, b, x, metricb);
     }
-    else if (metricx == NumericTraits<TInternalComputationValueType>::max())
+    if (metricx == NumericTraits<TInternalComputationValueType>::max())
     {
       // Keep the lower bounds when metricx and metricb are both max,
       // likely due to no valid sample points, from too large of a

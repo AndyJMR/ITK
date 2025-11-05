@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -50,11 +50,11 @@ itkFastMarchingTest2(int, char *[])
   using FloatImage = itk::Image<PixelType, 2>;
   using FloatFMType = itk::FastMarchingImageFilter<FloatImage, FloatImage>;
 
-  FloatFMType::Pointer marcher = FloatFMType::New();
+  auto marcher = FloatFMType::New();
 
-  ShowProgressObject                                    progressWatch(marcher);
-  itk::SimpleMemberCommand<ShowProgressObject>::Pointer command;
-  command = itk::SimpleMemberCommand<ShowProgressObject>::New();
+  ShowProgressObject                                          progressWatch(marcher);
+  const itk::SimpleMemberCommand<ShowProgressObject>::Pointer command =
+    itk::SimpleMemberCommand<ShowProgressObject>::New();
   command->SetCallbackFunction(&progressWatch, &ShowProgressObject::ShowProgress);
   marcher->AddObserver(itk::ProgressEvent(), command);
 
@@ -62,14 +62,13 @@ itkFastMarchingTest2(int, char *[])
   using NodeContainer = FloatFMType::NodeContainer;
 
   // setup alive points
-  NodeContainer::Pointer alivePoints = NodeContainer::New();
+  auto alivePoints = NodeContainer::New();
 
   NodeType node;
 
-  FloatImage::OffsetType offset0 = { { 28, 35 } };
+  constexpr FloatImage::OffsetType offset0{ 28, 35 };
 
-  itk::Index<2> index;
-  index.Fill(0);
+  itk::Index<2> index{};
 
   node.SetValue(0.0);
   node.SetIndex(index + offset0);
@@ -84,7 +83,7 @@ itkFastMarchingTest2(int, char *[])
 
 
   // setup trial points
-  NodeContainer::Pointer trialPoints = NodeContainer::New();
+  auto trialPoints = NodeContainer::New();
 
   node.SetValue(1.0);
 
@@ -118,11 +117,11 @@ itkFastMarchingTest2(int, char *[])
   marcher->SetTrialPoints(trialPoints);
 
   // specify the size of the output image
-  FloatImage::SizeType size = { { 64, 64 } };
+  constexpr FloatImage::SizeType size{ 64, 64 };
   marcher->SetOutputSize(size);
 
   // setup a speed image of ones
-  FloatImage::Pointer    speedImage = FloatImage::New();
+  auto                   speedImage = FloatImage::New();
   FloatImage::RegionType region;
   region.SetSize(size);
   speedImage->SetLargestPossibleRegion(region);
@@ -130,7 +129,7 @@ itkFastMarchingTest2(int, char *[])
   speedImage->Allocate();
 
   // setup a binary mask image in float (to make sure it works with float)
-  FloatImage::Pointer MaskImage = FloatImage::New();
+  auto MaskImage = FloatImage::New();
   MaskImage->SetLargestPossibleRegion(region);
   MaskImage->SetBufferedRegion(region);
   MaskImage->Allocate();
@@ -169,21 +168,21 @@ itkFastMarchingTest2(int, char *[])
 
 
   // check the results
-  FloatImage::Pointer                  output = marcher->GetOutput();
+  const FloatImage::Pointer            output = marcher->GetOutput();
   itk::ImageRegionIterator<FloatImage> iterator(output, output->GetBufferedRegion());
 
   bool passed = true;
   for (; !iterator.IsAtEnd(); ++iterator)
   {
     FloatImage::IndexType tempIndex = iterator.GetIndex();
-    auto                  outputValue = (float)iterator.Get();
+    auto                  outputValue = static_cast<float>(iterator.Get());
 
     if (((tempIndex[0] > 22) && (tempIndex[0] < 42) && (tempIndex[1] > 27) && (tempIndex[1] < 37)) ||
         ((tempIndex[1] > 22) && (tempIndex[1] < 42) && (tempIndex[0] > 27) && (tempIndex[0] < 37)))
     {
       tempIndex -= offset0;
       double distance = 0.0;
-      for (int j = 0; j < 2; j++)
+      for (int j = 0; j < 2; ++j)
       {
         distance += tempIndex[j] * tempIndex[j];
       }
@@ -196,9 +195,9 @@ itkFastMarchingTest2(int, char *[])
 
       if (itk::Math::abs(outputValue) / distance > 1.42)
       {
-        std::cout << iterator.GetIndex() << " ";
-        std::cout << itk::Math::abs(outputValue) / distance << " ";
-        std::cout << itk::Math::abs(outputValue) << " " << distance << std::endl;
+        std::cout << iterator.GetIndex() << ' ';
+        std::cout << itk::Math::abs(outputValue) / distance << ' ';
+        std::cout << itk::Math::abs(outputValue) << ' ' << distance << std::endl;
         passed = false;
       }
     }
@@ -206,36 +205,20 @@ itkFastMarchingTest2(int, char *[])
     {
       if (outputValue != 0.)
       {
-        std::cout << iterator.GetIndex() << " ";
-        std::cout << outputValue << " " << 0.;
+        std::cout << iterator.GetIndex() << ' ';
+        std::cout << outputValue << ' ' << 0.;
         std::cout << std::endl;
         passed = false;
       }
     }
   }
 
-  // Exercise other member functions
-  std::cout << "SpeedConstant: " << marcher->GetSpeedConstant() << std::endl;
-  std::cout << "StoppingValue: " << marcher->GetStoppingValue() << std::endl;
-  std::cout << "CollectPoints: " << marcher->GetCollectPoints() << std::endl;
-
-  marcher->SetNormalizationFactor(2.0);
-  std::cout << "NormalizationFactor: " << marcher->GetNormalizationFactor();
-  std::cout << std::endl;
-
-  std::cout << "SpeedImage: " << marcher->GetInput();
-  std::cout << std::endl;
-
-  marcher->Print(std::cout);
-
   if (passed)
   {
     std::cout << "Fast Marching test passed" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Fast Marching test failed" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Fast Marching test failed" << std::endl;
+  return EXIT_FAILURE;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,9 +34,10 @@
 //
 //  Let's look first at the classes required to support
 //  SpatialObject. In this example we use the
-//  \doxygen{EllipseSpatialObject} as the basic shape components and we use the
-//  \doxygen{GroupSpatialObject} to group them together as a representation of
-//  a more complex shape. Their respective headers are included below.
+//  \doxygen{EllipseSpatialObject} as the basic shape components and we use
+//  the \doxygen{GroupSpatialObject} to group them together as a
+//  representation of a more complex shape. Their respective headers are
+//  included below.
 //
 //  \index{itk::EllipseSpatialObject!header}
 //  \index{itk::GroupSpatialObject!header}
@@ -72,8 +73,8 @@
 //
 //  A metric is defined to evaluate the fitness between the
 //  SpatialObject and the Image. The base class for this
-//  type of metric is the \doxygen{ImageToSpatialObjectMetric}, whose header is
-//  included below.
+//  type of metric is the \doxygen{ImageToSpatialObjectMetric}, whose header
+//  is included below.
 //
 //  \index{itk::Image\-To\-Spatial\-Object\-Metric!header}
 //
@@ -139,8 +140,8 @@
 //  Software Guide : BeginLatex
 //
 //  As in previous registration examples, it is important to
-//  track the evolution of the optimizer as it progresses through the parameter
-//  space.  This is done by using the Command/Observer paradigm.  The
+//  track the evolution of the optimizer as it progresses through the
+//  parameter space.  This is done by using the Command/Observer paradigm. The
 //  following lines of code implement the \doxygen{Command} observer that
 //  monitors the progress of the registration. The code is quite
 //  similar to what we have used in previous registration examples.
@@ -160,7 +161,7 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
-  itkTypeMacro(IterationCallback, Superclass);
+  itkOverrideGetNameOfClassMacro(IterationCallback);
   itkNewMacro(Self);
 
   /** Type defining the optimizer. */
@@ -248,22 +249,23 @@ class SimpleImageToSpatialObjectMetric
 public:
   /** Standard class type aliases. */
   using Self = SimpleImageToSpatialObjectMetric;
-  using Superclass = itk::ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>;
+  using Superclass =
+    itk::ImageToSpatialObjectMetric<TFixedImage, TMovingSpatialObject>;
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
 
   using PointType = itk::Point<double, 2>;
   using PointListType = std::list<PointType>;
   using MovingSpatialObjectType = TMovingSpatialObject;
-  using ParametersType = typename Superclass::ParametersType;
-  using DerivativeType = typename Superclass::DerivativeType;
-  using MeasureType = typename Superclass::MeasureType;
+  using typename Superclass::ParametersType;
+  using typename Superclass::DerivativeType;
+  using typename Superclass::MeasureType;
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
   /** Run-time type information (and related methods). */
-  itkTypeMacro(SimpleImageToSpatialObjectMetric, ImageToSpatialObjectMetric);
+  itkOverrideGetNameOfClassMacro(SimpleImageToSpatialObjectMetric);
 
   static constexpr unsigned int ParametricSpaceDimension = 3;
 
@@ -273,14 +275,17 @@ public:
   {
     if (!this->m_FixedImage)
     {
-      std::cout << "Please set the image before the moving spatial object" << std::endl;
+      std::cout << "Please set the image before the moving spatial object"
+                << std::endl;
       return;
     }
     this->m_MovingSpatialObject = object;
     m_PointList.clear();
-    using myIteratorType = itk::ImageRegionConstIteratorWithIndex<TFixedImage>;
+    using myIteratorType =
+      itk::ImageRegionConstIteratorWithIndex<TFixedImage>;
 
-    myIteratorType it(this->m_FixedImage, this->m_FixedImage->GetBufferedRegion());
+    myIteratorType it(this->m_FixedImage,
+                      this->m_FixedImage->GetBufferedRegion());
 
     itk::Point<double, 2> point;
 
@@ -332,9 +337,10 @@ public:
     this->m_Transform->SetParameters(parameters);
 
     value = 0;
-    for (auto it = m_PointList.begin(); it != m_PointList.end(); ++it)
+    for (auto point : m_PointList)
     {
-      PointType transformedPoint = this->m_Transform->TransformPoint(*it);
+      const PointType transformedPoint =
+        this->m_Transform->TransformPoint(point);
       if (this->m_Interpolator->IsInsideBuffer(transformedPoint))
       {
         value += this->m_Interpolator->Evaluate(transformedPoint);
@@ -419,9 +425,9 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  EllipseType::Pointer ellipse1 = EllipseType::New();
-  EllipseType::Pointer ellipse2 = EllipseType::New();
-  EllipseType::Pointer ellipse3 = EllipseType::New();
+  auto ellipse1 = EllipseType::New();
+  auto ellipse2 = EllipseType::New();
+  auto ellipse3 = EllipseType::New();
   //  Software Guide : EndCodeSnippet
 
 
@@ -504,7 +510,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  GroupType::Pointer group = GroupType::New();
+  auto group = GroupType::New();
   group->AddChild(ellipse1);
   group->AddChild(ellipse2);
   group->AddChild(ellipse3);
@@ -541,8 +547,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  SpatialObjectToImageFilterType::Pointer imageFilter =
-    SpatialObjectToImageFilterType::New();
+  auto imageFilter = SpatialObjectToImageFilterType::New();
   //  Software Guide : EndCodeSnippet
 
 
@@ -602,8 +607,9 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  using GaussianFilterType = itk::DiscreteGaussianImageFilter<ImageType, ImageType>;
-  GaussianFilterType::Pointer gaussianFilter = GaussianFilterType::New();
+  using GaussianFilterType =
+    itk::DiscreteGaussianImageFilter<ImageType, ImageType>;
+  auto gaussianFilter = GaussianFilterType::New();
   //  Software Guide : EndCodeSnippet
 
 
@@ -637,8 +643,8 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Below we instantiate the type of the
-  //  \doxygen{ImageToSpatialObjectRegistrationMethod} method and instantiate a
-  //  registration object with the \code{New()} method. Note that the
+  //  \doxygen{ImageToSpatialObjectRegistrationMethod} method and instantiate
+  //  a registration object with the \code{New()} method. Note that the
   //  registration type is templated over the Image and the
   //  SpatialObject types. The spatial object in this case is the
   //  group of spatial objects.
@@ -652,7 +658,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using RegistrationType =
     itk::ImageToSpatialObjectRegistrationMethod<ImageType, GroupType>;
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto registration = RegistrationType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -668,7 +674,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using MetricType = SimpleImageToSpatialObjectMetric<ImageType, GroupType>;
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -680,8 +686,9 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using InterpolatorType = itk::LinearInterpolateImageFunction<ImageType, double>;
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  using InterpolatorType =
+    itk::LinearInterpolateImageFunction<ImageType, double>;
+  auto interpolator = InterpolatorType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -695,7 +702,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using OptimizerType = itk::OnePlusOneEvolutionaryOptimizer;
-  OptimizerType::Pointer optimizer = OptimizerType::New();
+  auto optimizer = OptimizerType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -709,7 +716,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using TransformType = itk::Euler2DTransform<>;
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -727,8 +734,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  itk::Statistics::NormalVariateGenerator::Pointer generator =
-    itk::Statistics::NormalVariateGenerator::New();
+  auto generator = itk::Statistics::NormalVariateGenerator::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -765,8 +771,8 @@ main(int argc, char * argv[])
   //  As in previous registration examples, we take care to normalize the
   //  dynamic range of the different transform parameters. In particular, the
   //  we must compensate for the ranges of the angle and translations of the
-  //  Euler2DTransform. In order to achieve this goal, we provide an array of scales to
-  //  the optimizer.
+  //  Euler2DTransform. In order to achieve this goal, we provide an array of
+  //  scales to the optimizer.
   //
   //  Software Guide : EndLatex
 
@@ -775,7 +781,7 @@ main(int argc, char * argv[])
   parametersScale.set_size(3);
   parametersScale[0] = 1000; // angle scale
 
-  for (unsigned int i = 1; i < 3; i++)
+  for (unsigned int i = 1; i < 3; ++i)
   {
     parametersScale[i] = 2; // offset scale
   }
@@ -787,15 +793,15 @@ main(int argc, char * argv[])
   //
   //  Here we instantiate the Command object that will act as an
   //  observer of the registration method and print out parameters at each
-  //  iteration. Earlier, we defined this command as a class templated over the
-  //  optimizer type. Once it is created with the \code{New()} method, we
+  //  iteration. Earlier, we defined this command as a class templated over
+  //  the optimizer type. Once it is created with the \code{New()} method, we
   //  connect the optimizer to the command.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using IterationCallbackType = IterationCallback<OptimizerType>;
-  IterationCallbackType::Pointer callback = IterationCallbackType::New();
+  auto callback = IterationCallbackType::New();
   callback->SetOptimizer(optimizer);
   // Software Guide : EndCodeSnippet
 
@@ -805,8 +811,8 @@ main(int argc, char * argv[])
   //  All the components are plugged into the
   //  ImageToSpatialObjectRegistrationMethod object. The typical
   //  \code{Set()} methods are used here. Note the use of the
-  //  \code{SetMovingSpatialObject()} method for connecting the spatial object.
-  //  We provide the blurred version of the original synthetic binary
+  //  \code{SetMovingSpatialObject()} method for connecting the spatial
+  //  object. We provide the blurred version of the original synthetic binary
   //  image as the input image.
   //
   //  \index{itk::Image\-To\-Spatial\-Object\-Registration\-Method!SetFixedImage()}
@@ -831,15 +837,16 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  The initial set of transform parameters is passed to the registration
-  //  method using the \code{SetInitialTransformParameters()} method. Note that
-  //  since our original model is already registered with the synthetic image,
-  //  we introduce an artificial mis-registration in order to initialize
-  //  the optimization at some point away from the optimal value.
+  //  method using the \code{SetInitialTransformParameters()} method. Note
+  //  that since our original model is already registered with the synthetic
+  //  image, we introduce an artificial mis-registration in order to
+  //  initialize the optimization at some point away from the optimal value.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TransformType::ParametersType initialParameters(transform->GetNumberOfParameters());
+  TransformType::ParametersType initialParameters(
+    transform->GetNumberOfParameters());
 
   initialParameters[0] = 0.2; // Angle
   initialParameters[1] = 7.0; // Offset X
@@ -852,12 +859,12 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Due to the character of the metric used to evaluate the fitness
-  //  between the spatial object and the image, we must tell the optimizer that
-  //  we are interested in finding the maximum value of the metric. Some
-  //  metrics associate low numeric values with good matching, while others associate
-  //  high numeric values with good matching. The \code{MaximizeOn()} and
-  //  \code{MaximizeOff()} methods allow the user to deal with both types of
-  //  metrics.
+  //  between the spatial object and the image, we must tell the optimizer
+  //  that we are interested in finding the maximum value of the metric. Some
+  //  metrics associate low numeric values with good matching, while others
+  //  associate high numeric values with good matching. The
+  //  \code{MaximizeOn()} and \code{MaximizeOff()} methods allow the user to
+  //  deal with both types of metrics.
   //
   //  \index{itk::Optimizer!MaximizeOn()}
   //  \index{itk::Optimizer!MaximizeOff()}
@@ -889,7 +896,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught ! " << std::endl;
     std::cerr << exp << std::endl;
@@ -911,7 +918,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  RegistrationType::ParametersType finalParameters =
+  const RegistrationType::ParametersType finalParameters =
     registration->GetLastTransformParameters();
 
   std::cout << "Final Solution is : " << finalParameters << std::endl;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #ifndef itkLevelSetEquationPropagationTerm_hxx
 #define itkLevelSetEquationPropagationTerm_hxx
 
-#include "itkLevelSetEquationPropagationTerm.h"
 #include "itkCastImageFilter.h"
 
 namespace itk
@@ -41,7 +40,7 @@ LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::
   if (this->m_PropagationImage.IsNull())
   {
     using CastFilterType = CastImageFilter<TInput, TPropagationImage>;
-    typename CastFilterType::Pointer castFilter = CastFilterType::New();
+    auto castFilter = CastFilterType::New();
     castFilter->SetInput(this->m_Input);
     castFilter->Update();
 
@@ -50,40 +49,22 @@ LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::
 }
 
 template <typename TInput, typename TLevelSetContainer, typename TPropagationImage>
-void
-LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::Initialize(
-  const LevelSetInputIndexType &)
-{}
-
-template <typename TInput, typename TLevelSetContainer, typename TPropagationImage>
-void
-LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::Update()
-{}
-
-template <typename TInput, typename TLevelSetContainer, typename TPropagationImage>
-void
-LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::UpdatePixel(
-  const LevelSetInputIndexType & itkNotUsed(iP),
-  const LevelSetOutputRealType & itkNotUsed(oldValue),
-  const LevelSetOutputRealType & itkNotUsed(newValue))
-{}
-
-template <typename TInput, typename TLevelSetContainer, typename TPropagationImage>
-typename LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::LevelSetOutputRealType
+auto
 LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::PropagationSpeed(
-  const LevelSetInputIndexType & iP) const
+  const LevelSetInputIndexType & iP) const -> LevelSetOutputRealType
 {
   return (static_cast<LevelSetOutputRealType>(this->m_PropagationImage->GetPixel(iP)));
 }
 
 template <typename TInput, typename TLevelSetContainer, typename TPropagationImage>
-typename LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::LevelSetOutputRealType
+auto
 LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::Value(const LevelSetInputIndexType & iP)
+  -> LevelSetOutputRealType
 {
   LevelSetGradientType backwardGradient = this->m_CurrentLevelSetPointer->EvaluateBackwardGradient(iP);
   LevelSetGradientType forwardGradient = this->m_CurrentLevelSetPointer->EvaluateForwardGradient(iP);
 
-  const LevelSetOutputRealType zero = NumericTraits<LevelSetOutputRealType>::ZeroValue();
+  constexpr LevelSetOutputRealType zero{};
 
   //
   // Construct upwind gradient values for use in the propagation speed term:
@@ -94,7 +75,7 @@ LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::
   //
   LevelSetOutputRealType propagation_gradient = zero;
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     propagation_gradient +=
       itk::Math::sqr(std::max(backwardGradient[i], zero)) + itk::Math::sqr(std::min(forwardGradient[i], zero));
@@ -106,14 +87,15 @@ LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::
 }
 
 template <typename TInput, typename TLevelSetContainer, typename TPropagationImage>
-typename LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::LevelSetOutputRealType
+auto
 LevelSetEquationPropagationTerm<TInput, TLevelSetContainer, TPropagationImage>::Value(const LevelSetInputIndexType & iP,
                                                                                       const LevelSetDataType & iData)
+  -> LevelSetOutputRealType
 {
-  const LevelSetOutputRealType zero = NumericTraits<LevelSetOutputRealType>::ZeroValue();
-  LevelSetOutputRealType       propagation_gradient = zero;
+  constexpr LevelSetOutputRealType zero{};
+  LevelSetOutputRealType           propagation_gradient = zero;
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     propagation_gradient += itk::Math::sqr(std::max(iData.BackwardGradient.m_Value[i], zero)) +
                             itk::Math::sqr(std::min(iData.ForwardGradient.m_Value[i], zero));

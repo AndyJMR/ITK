@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 
 #include "itkSimpleFilterWatcher.h"
 #include "itkAreaOpeningImageFilter.h"
+#include "itkTestingMacros.h"
 
 int
 itkAreaOpeningImageFilterTest(int argc, char * argv[])
@@ -28,54 +29,34 @@ itkAreaOpeningImageFilterTest(int argc, char * argv[])
 
   if (argc != 6)
   {
-    std::cerr << "usage: " << argv[0] << " inputImage outputImage lambda conn use_spacing" << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << " inputImage outputImage lambda conn use_spacing" << std::endl;
     std::cerr << "  inputImage: The input image." << std::endl;
     std::cerr << "  outputImage: The output image." << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr int dim = 3;
+  constexpr int dim{ 3 };
 
   using PType = unsigned char;
   using IType = itk::Image<PType, dim>;
 
   using ReaderType = itk::ImageFileReader<IType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   using FilterType = itk::AreaOpeningImageFilter<IType, IType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  //
-  // Tests for raising code coverage
-  //
-  filter->FullyConnectedOn();
-  if (!filter->GetFullyConnected())
-  {
-    std::cerr << "Set/GetFullyConnected() error" << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, AreaOpeningImageFilter, AttributeMorphologyBaseImageFilter);
 
-  filter->FullyConnectedOff();
-  if (filter->GetFullyConnected())
-  {
-    std::cerr << "Set/GetFullyConnected() error" << std::endl;
-    return EXIT_FAILURE;
-  }
 
-  filter->UseImageSpacingOn();
-  if (!filter->GetUseImageSpacing())
-  {
-    std::cerr << "Set/GetUseImageSpacing() error" << std::endl;
-    return EXIT_FAILURE;
-  }
+  auto fullyConnected = false;
+  ITK_TEST_SET_GET_BOOLEAN(filter, FullyConnected, fullyConnected);
 
-  filter->UseImageSpacingOff();
-  if (filter->GetUseImageSpacing())
-  {
-    std::cerr << "Set/GetUseImageSpacing() error" << std::endl;
-    return EXIT_FAILURE;
-  }
+  auto useImageSpacing = false;
+  ITK_TEST_SET_GET_BOOLEAN(filter, UseImageSpacing, useImageSpacing);
 
 
   filter->SetInput(reader->GetOutput());
@@ -88,14 +69,14 @@ itkAreaOpeningImageFilterTest(int argc, char * argv[])
   }
 
   filter->SetFullyConnected(std::stoi(argv[4]));
-  if (filter->GetFullyConnected() != (bool)std::stoi(argv[4]))
+  if (filter->GetFullyConnected() != static_cast<bool>(std::stoi(argv[4])))
   {
     std::cerr << "Set/Get FullyConnected problem." << std::endl;
     return EXIT_FAILURE;
   }
 
   filter->SetUseImageSpacing(std::stoi(argv[5]));
-  if (filter->GetUseImageSpacing() != (bool)std::stoi(argv[5]))
+  if (filter->GetUseImageSpacing() != static_cast<bool>(std::stoi(argv[5])))
   {
     std::cerr << "Set/Get UseImageSpacing problem." << std::endl;
     return EXIT_FAILURE;
@@ -104,19 +85,12 @@ itkAreaOpeningImageFilterTest(int argc, char * argv[])
   itk::SimpleFilterWatcher watcher(filter, "filter");
 
   using WriterType = itk::ImageFileWriter<IType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(filter->GetOutput());
   writer->SetFileName(argv[2]);
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
 
   return EXIT_SUCCESS;
 }

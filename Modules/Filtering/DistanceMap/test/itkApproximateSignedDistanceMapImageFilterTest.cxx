@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,17 +32,16 @@ template <typename TPoint>
 double
 SimpleSignedDistance(const TPoint & p)
 {
-  TPoint center;
-  center.Fill(32);
-  double radius = 16;
+  auto             center = itk::MakeFilled<TPoint>(32);
+  constexpr double radius{ 16 };
 
   double accum = 0.0;
-  for (unsigned int j = 0; j < TPoint::PointDimension; j++)
+  for (unsigned int j = 0; j < TPoint::PointDimension; ++j)
   {
     accum += itk::Math::sqr(p[j] - center[j]);
   }
   accum = std::sqrt(accum);
-  return (accum - radius);
+  return accum - radius;
 }
 
 } // namespace
@@ -57,7 +56,7 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
 
   using InputPixelType = unsigned int;
   using OutputPixelType = float;
@@ -72,12 +71,11 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
   // Make a binary input image based on the signed distance function
   // using the inside and outside values
   const InputPixelType     insideValue = std::stoi(argv[1]);
-  constexpr InputPixelType outsideValue = 0;
+  constexpr InputPixelType outsideValue{ 0 };
 
-  InputImageType::Pointer  image = InputImageType::New();
-  InputImageType::SizeType size;
-  size.Fill(64);
-  InputImageType::RegionType region(size);
+  auto                             image = InputImageType::New();
+  auto                             size = InputImageType::SizeType::Filled(64);
+  const InputImageType::RegionType region(size);
 
   image->SetRegions(region);
   image->Allocate();
@@ -96,7 +94,7 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
 
   // Set up the filter
   using DistanceMapFilterType = itk::ApproximateSignedDistanceMapImageFilter<InputImageType, OutputImageType>;
-  DistanceMapFilterType::Pointer signedDistanceMapFilter = DistanceMapFilterType::New();
+  auto signedDistanceMapFilter = DistanceMapFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(
     signedDistanceMapFilter, ApproximateSignedDistanceMapImageFilter, ImageToImageFilter);
@@ -114,7 +112,7 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
 
   // Write the output image
   using RescaleFilterType = itk::ShiftScaleImageFilter<OutputImageType, WriterImageType>;
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
 
   rescaler->SetInput(signedDistanceMapFilter->GetOutput());
   rescaler->SetScale(1000);
@@ -132,7 +130,7 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
   }
 
   using WriterType = itk::ImageFileWriter<WriterImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(rescaler->GetOutput());
   writer->SetFileName(argv[2]);
 
@@ -151,7 +149,7 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
   {
     PointType point;
     image->TransformIndexToPhysicalPoint(oIt.GetIndex(), point);
-    OutputPixelType distance = itk::Math::abs(oIt.Get() - SimpleSignedDistance(point));
+    const OutputPixelType distance = itk::Math::abs(oIt.Get() - SimpleSignedDistance(point));
     if (distance > maxDistance)
     {
       maxDistance = distance;
@@ -160,7 +158,7 @@ itkApproximateSignedDistanceMapImageFilterTest(int argc, char * argv[])
   }
 
   // Regression test
-  OutputPixelType maxAllowedDistance = 2;
+  constexpr OutputPixelType maxAllowedDistance{ 2 };
   if (maxDistance > maxAllowedDistance)
   {
     std::cout << "Test failed!" << std::endl;

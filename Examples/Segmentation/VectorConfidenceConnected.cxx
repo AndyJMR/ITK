@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -91,16 +91,7 @@ main(int argc, char * argv[])
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
 
-  // We instantiate reader and writer types
-  //
-  using ReaderType = itk::ImageFileReader<InputImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
+  const auto input = itk::ReadImage<InputImageType>(argv[1]);
 
 
   //  Software Guide : BeginLatex
@@ -112,7 +103,8 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ConnectedFilterType =
-    itk::VectorConfidenceConnectedImageFilter<InputImageType, OutputImageType>;
+    itk::VectorConfidenceConnectedImageFilter<InputImageType,
+                                              OutputImageType>;
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -123,7 +115,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ConnectedFilterType::Pointer confidenceConnected = ConnectedFilterType::New();
+  auto confidenceConnected = ConnectedFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -134,8 +126,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  confidenceConnected->SetInput(reader->GetOutput());
-  writer->SetInput(confidenceConnected->GetOutput());
+  confidenceConnected->SetInput(input);
   // Software Guide : EndCodeSnippet
 
 
@@ -252,9 +243,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   try
   {
-    writer->Update();
+    itk::WriteImage(confidenceConnected->GetOutput(), argv[2]);
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;
@@ -272,27 +263,29 @@ main(int argc, char * argv[])
   //  \begin{center}
   //  \begin{tabular}{|l|c|c|c|c|}
   //  \hline
-  //  Structure & Seed Index & Multiplier & Iterations & Output Image \\ \hline
+  //  Structure & Seed Index & Multiplier & Iterations
+  //  & Output Image \\ \hline
   //  Rectum & $(70,120)$ & 7 & 1 & Second from left in Figure
-  //  \ref{fig:VectorConfidenceConnectedOutput} \\ \hline Rectum & $(23, 93)$ & 7 & 1 &
-  //  Third  from left in Figure \ref{fig:VectorConfidenceConnectedOutput} \\ \hline
-  //  Vitreo & $(66, 66)$ & 3 & 1 & Fourth from left in Figure
-  //  \ref{fig:VectorConfidenceConnectedOutput} \\ \hline \end{tabular} \end{center}
+  //  \ref{fig:VectorConfidenceConnectedOutput} \\ \hline Rectum & $(23, 93)$
+  //  & 7 & 1 & Third  from left in Figure
+  //  \ref{fig:VectorConfidenceConnectedOutput} \\ \hline Vitreo & $(66, 66)$
+  //  & 3 & 1 & Fourth from left in Figure
+  //  \ref{fig:VectorConfidenceConnectedOutput} \\ \hline \end{tabular}
+  //  \end{center}
   //
-  // \begin{figure} \center
-  // \includegraphics[width=0.24\textwidth]{VisibleWomanEyeSlice}
-  // \includegraphics[width=0.24\textwidth]{VectorConfidenceConnectedOutput1}
-  // \includegraphics[width=0.24\textwidth]{VectorConfidenceConnectedOutput2}
-  // \includegraphics[width=0.24\textwidth]{VectorConfidenceConnectedOutput3}
-  // \itkcaption[VectorConfidenceConnected segmentation results]{Segmentation results of
-  // the VectorConfidenceConnected filter for various seed points.}
-  // \label{fig:VectorConfidenceConnectedOutput}
-  // \end{figure}
+  //  \begin{figure} \center
+  //  \includegraphics[width=0.24\textwidth]{VisibleWomanEyeSlice}
+  //  \includegraphics[width=0.24\textwidth]{VectorConfidenceConnectedOutput1}
+  //  \includegraphics[width=0.24\textwidth]{VectorConfidenceConnectedOutput2}
+  //  \includegraphics[width=0.24\textwidth]{VectorConfidenceConnectedOutput3}
+  //  \itkcaption[VectorConfidenceConnected segmentation results]{Segmentation
+  //  results of the VectorConfidenceConnected filter for various seed
+  //  points.} \label{fig:VectorConfidenceConnectedOutput} \end{figure}
   //
-  // The coloration of muscular tissue makes it easy to distinguish them from
-  // the surrounding anatomical structures. The optic vitrea on the other hand
-  // has a coloration that is not very homogeneous inside the eyeball and
-  // does not facilitate a full segmentation based only on color.
+  //  The coloration of muscular tissue makes it easy to distinguish them from
+  //  the surrounding anatomical structures. The optic vitrea on the other
+  //  hand has a coloration that is not very homogeneous inside the eyeball
+  //  and does not facilitate a full segmentation based only on color.
   //
   //  Software Guide : EndLatex
 
@@ -309,7 +302,8 @@ main(int argc, char * argv[])
   using CovarianceMatrixType = ConnectedFilterType::CovarianceMatrixType;
 
   const MeanVectorType &       mean = confidenceConnected->GetMean();
-  const CovarianceMatrixType & covariance = confidenceConnected->GetCovariance();
+  const CovarianceMatrixType & covariance =
+    confidenceConnected->GetCovariance();
 
   std::cout << "Mean vector = " << mean << std::endl;
   std::cout << "Covariance matrix = " << covariance << std::endl;

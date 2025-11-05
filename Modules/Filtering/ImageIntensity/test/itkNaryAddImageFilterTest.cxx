@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,22 +29,14 @@ template <typename ImageType>
 void
 InitializeImage(ImageType * image, const typename ImageType::PixelType & value)
 {
-  typename ImageType::Pointer inputImage(image);
+  const typename ImageType::Pointer inputImage(image);
 
   // Define their size, and start index
-  typename ImageType::SizeType size;
-  size.Fill(2);
+  auto size = ImageType::SizeType::Filled(2);
 
-  typename ImageType::IndexType start;
-  start.Fill(0);
+  const typename ImageType::RegionType region{ size };
 
-  typename ImageType::RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
-
-  inputImage->SetLargestPossibleRegion(region);
-  inputImage->SetBufferedRegion(region);
-  inputImage->SetRequestedRegion(region);
+  inputImage->SetRegions(region);
   inputImage->Allocate();
 
   inputImage->FillBuffer(value);
@@ -57,7 +49,7 @@ itkNaryAddImageFilterTest(int, char *[])
   bool testStatus = true;
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension3D = 3;
+  constexpr unsigned int Dimension3D{ 3 };
 
   // Declare the pixel types of the images
   using PixelType = float;
@@ -67,16 +59,16 @@ itkNaryAddImageFilterTest(int, char *[])
   using OutputImageType = itk::Image<PixelType, Dimension3D>;
 
   // Create some images
-  InputImageType::Pointer inputImageA = InputImageType::New();
-  InputImageType::Pointer inputImageB = InputImageType::New();
-  InputImageType::Pointer inputImageC = InputImageType::New();
+  auto inputImageA = InputImageType::New();
+  auto inputImageB = InputImageType::New();
+  auto inputImageC = InputImageType::New();
 
 
-  constexpr InputImageType::PixelType valueA = 12;
+  constexpr InputImageType::PixelType valueA{ 12 };
   InitializeImage<InputImageType>(inputImageA, valueA);
-  constexpr InputImageType::PixelType valueB = 17;
+  constexpr InputImageType::PixelType valueB{ 17 };
   InitializeImage<InputImageType>(inputImageB, valueB);
-  const InputImageType::PixelType valueC = -4;
+  constexpr InputImageType::PixelType valueC{ -4 };
   InitializeImage<InputImageType>(inputImageC, valueC);
 
 
@@ -84,7 +76,7 @@ itkNaryAddImageFilterTest(int, char *[])
   using FilterType = itk::NaryAddImageFilter<InputImageType, OutputImageType>;
 
   // Create the filter
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, NaryAddImageFilter, NaryFunctorImageFilter);
 
@@ -100,7 +92,7 @@ itkNaryAddImageFilterTest(int, char *[])
 
 
   // Get the filter output
-  OutputImageType::Pointer outputImage = filter->GetOutput();
+  const OutputImageType::Pointer outputImage = filter->GetOutput();
 
   // Test the validity of the output
   using InputImageIteratorType = itk::ImageRegionConstIterator<InputImageType>;
@@ -111,8 +103,8 @@ itkNaryAddImageFilterTest(int, char *[])
   InputImageIteratorType  iterC(inputImageC, inputImageA->GetRequestedRegion());
   OutputImageIteratorType oIt(outputImage, inputImageA->GetRequestedRegion());
 
-  const OutputImageType::PixelType epsilon = 1e-9;
-  unsigned int                     failures = 0;
+  constexpr OutputImageType::PixelType epsilon{ 1e-9 };
+  unsigned int                         failures = 0;
   while (!oIt.IsAtEnd())
   {
     auto expectedValue = static_cast<OutputImageType::PixelType>(iterA.Get() + iterB.Get() + iterC.Get());
@@ -167,7 +159,7 @@ itkNaryAddImageFilterTest(int, char *[])
   //
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension2D = 2;
+  constexpr unsigned int Dimension2D{ 2 };
 
   // Declare the pixel types of the images
   using ElementPixelType = int;
@@ -175,33 +167,30 @@ itkNaryAddImageFilterTest(int, char *[])
   using VectorPixelType = itk::Vector<ElementPixelType, Dimension2D>;
   using VectorImageType = itk::Image<VectorPixelType, Dimension2D>;
 
-  VectorImageType::Pointer vectorImageA = VectorImageType::New();
-  VectorImageType::Pointer vectorImageB = VectorImageType::New();
-  VectorImageType::Pointer vectorImageC = VectorImageType::New();
+  auto vectorImageA = VectorImageType::New();
+  auto vectorImageB = VectorImageType::New();
+  auto vectorImageC = VectorImageType::New();
 
-  VectorPixelType vectorImageValueA, vectorImageValueB, vectorImageValueC;
-
-  constexpr VectorImageType::PixelType::ValueType vectorValueA = 12;
-  vectorImageValueA.Fill(vectorValueA);
+  constexpr VectorImageType::PixelType::ValueType vectorValueA{ 12 };
+  auto                                            vectorImageValueA = itk::MakeFilled<VectorPixelType>(vectorValueA);
   vectorImageValueA[0] = 5;
 
-  constexpr VectorImageType::PixelType::ValueType vectorValueB = 17;
-  vectorImageValueB.Fill(vectorValueB);
+  constexpr VectorImageType::PixelType::ValueType vectorValueB{ 17 };
+  auto                                            vectorImageValueB = itk::MakeFilled<VectorPixelType>(vectorValueB);
   vectorImageValueB[0] = 9;
 
-  const VectorImageType::PixelType::ValueType vectorValueC = -4;
-  vectorImageValueC.Fill(vectorValueC);
+  constexpr VectorImageType::PixelType::ValueType vectorValueC{ -4 };
+  auto                                            vectorImageValueC = itk::MakeFilled<VectorPixelType>(vectorValueC);
   vectorImageValueC[0] = -80;
 
   InitializeImage<VectorImageType>(vectorImageA, vectorImageValueA);
   InitializeImage<VectorImageType>(vectorImageB, vectorImageValueB);
   InitializeImage<VectorImageType>(vectorImageC, vectorImageValueC);
 
-
   // Create an ADD Filter
   using VectorAdderType = itk::NaryAddImageFilter<VectorImageType, VectorImageType>;
 
-  VectorAdderType::Pointer vectorFilter = VectorAdderType::New();
+  auto vectorFilter = VectorAdderType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(vectorFilter, NaryAddImageFilter, NaryFunctorImageFilter);
 
@@ -212,7 +201,7 @@ itkNaryAddImageFilterTest(int, char *[])
   vectorFilter->SetInput(2, vectorImageC);
 
   // Get the filter output
-  VectorImageType::Pointer vectorOutputImage = vectorFilter->GetOutput();
+  const VectorImageType::Pointer vectorOutputImage = vectorFilter->GetOutput();
 
 
   // Execute the filter

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -40,29 +40,29 @@ itkMorphologicalWatershedFromMarkersImageFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using PixelType = unsigned char;
 
   using ImageType = itk::Image<PixelType, Dimension>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
-  ReaderType::Pointer reader2 = ReaderType::New();
+  auto reader2 = ReaderType::New();
   reader2->SetFileName(argv[2]);
 
   using FilterType = itk::MorphologicalWatershedFromMarkersImageFilter<ImageType, ImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, MorphologicalWatershedFromMarkersImageFilter, ImageToImageFilter);
 
 
-  bool markWatershedLine = std::stoi(argv[4]);
+  const bool markWatershedLine = std::stoi(argv[4]);
   ITK_TEST_SET_GET_BOOLEAN(filter, MarkWatershedLine, markWatershedLine);
 
-  bool fullyConnected = std::stoi(argv[5]);
+  const bool fullyConnected = std::stoi(argv[5]);
   ITK_TEST_SET_GET_BOOLEAN(filter, FullyConnected, fullyConnected);
 
 
@@ -81,13 +81,11 @@ itkMorphologicalWatershedFromMarkersImageFilterTest(int argc, char * argv[])
     size[i] = size[i] * 2;
   }
 
-  ImageType::RegionType::IndexType index;
-  index.Fill(0);
+  constexpr ImageType::RegionType::IndexType index{};
 
-  region.SetSize(size);
-  region.SetIndex(index);
+  region = { index, size };
 
-  FilterType::LabelImageType::Pointer largerMarkerImage = FilterType::LabelImageType::New();
+  const FilterType::LabelImageType::Pointer largerMarkerImage = FilterType::LabelImageType::New();
   largerMarkerImage->SetBufferedRegion(region);
   largerMarkerImage->SetLargestPossibleRegion(region);
   largerMarkerImage->Allocate();
@@ -97,18 +95,18 @@ itkMorphologicalWatershedFromMarkersImageFilterTest(int argc, char * argv[])
   ITK_TRY_EXPECT_EXCEPTION(filter->Update());
 
 
-  FilterType::LabelImageType::Pointer markerImage = reader2->GetOutput();
+  const FilterType::LabelImageType::Pointer markerImage = reader2->GetOutput();
   filter->SetInput2(markerImage);
   ITK_TEST_SET_GET_VALUE(markerImage, filter->GetMarkerImage());
 
-  itk::SimpleFilterWatcher watcher(filter, "MorphologicalWatershedFromMarkersImageFilter");
+  const itk::SimpleFilterWatcher watcher(filter, "MorphologicalWatershedFromMarkersImageFilter");
 
   ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
 
 
   // Write output image
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(filter->GetOutput());
   writer->SetFileName(argv[3]);
 
@@ -120,12 +118,12 @@ itkMorphologicalWatershedFromMarkersImageFilterTest(int argc, char * argv[])
     using RGBImageType = itk::Image<RGBPixelType, Dimension>;
 
     using OverlayType = itk::LabelOverlayImageFilter<ImageType, ImageType, RGBImageType>;
-    OverlayType::Pointer overlay = OverlayType::New();
+    auto overlay = OverlayType::New();
     overlay->SetInput(reader->GetOutput());
     overlay->SetLabelImage(filter->GetOutput());
 
     using RGBWriterType = itk::ImageFileWriter<RGBImageType>;
-    RGBWriterType::Pointer rgbwriter = RGBWriterType::New();
+    auto rgbwriter = RGBWriterType::New();
     rgbwriter->SetInput(overlay->GetOutput());
     rgbwriter->SetFileName(argv[6]);
 

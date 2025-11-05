@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,9 @@
 #ifndef itkRecursiveSeparableImageFilter_hxx
 #define itkRecursiveSeparableImageFilter_hxx
 
-#include "itkRecursiveSeparableImageFilter.h"
 #include "itkObjectFactory.h"
 #include "itkImageLinearIteratorWithIndex.h"
-#include <new>
+#include "itkMakeUniqueForOverwrite.h"
 
 namespace itk
 {
@@ -81,14 +80,14 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::GetInputImage()
  */
 template <typename TInputImage, typename TOutputImage>
 void
-RecursiveSeparableImageFilter<TInputImage, TOutputImage>::FilterDataArray(RealType *       outs,
-                                                                          const RealType * data,
-                                                                          RealType *       scratch,
-                                                                          SizeValueType    ln)
+RecursiveSeparableImageFilter<TInputImage, TOutputImage>::FilterDataArray(RealType * const       outs,
+                                                                          const RealType * const data,
+                                                                          RealType * const       scratch,
+                                                                          const SizeValueType    ln) const
 {
 
-  RealType * scratch1 = outs;
-  RealType * scratch2 = scratch;
+  RealType * const scratch1 = outs;
+  RealType * const scratch2 = scratch;
   /**
    * Causal direction pass
    */
@@ -114,7 +113,7 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::FilterDataArray(RealTy
   /**
    * Recursively filter the rest
    */
-  for (unsigned int i = 4; i < ln; i++)
+  for (unsigned int i = 4; i < ln; ++i)
   {
     MathEMAMAMAM(scratch1[i], data[i], m_N0, data[i - 1], m_N1, data[i - 2], m_N2, data[i - 3], m_N3);
     MathSMAMAMAM(
@@ -160,7 +159,7 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::FilterDataArray(RealTy
   /**
    * Roll the antiCausal part into the output
    */
-  for (unsigned int i = 0; i < ln; i++)
+  for (unsigned int i = 0; i < ln; ++i)
   {
     outs[i] += scratch2[i];
   }
@@ -183,7 +182,7 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::EnlargeOutputRequested
     // verify sane parameter
     if (this->m_Direction >= outputRegion.GetImageDimension())
     {
-      itkExceptionMacro("Direction selected for filtering is greater than ImageDimension")
+      itkExceptionStringMacro("Direction selected for filtering is greater than ImageDimension");
     }
 
     // expand output region to match largest in the "Direction" dimension
@@ -201,14 +200,14 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerate
 {
   using RegionType = ImageRegion<TInputImage::ImageDimension>;
 
-  typename TInputImage::ConstPointer inputImage(this->GetInputImage());
-  typename TOutputImage::Pointer     outputImage(this->GetOutput());
+  const typename TInputImage::ConstPointer inputImage(this->GetInputImage());
+  const typename TOutputImage::Pointer     outputImage(this->GetOutput());
 
   const unsigned int imageDimension = inputImage->GetImageDimension();
 
   if (this->m_Direction >= imageDimension)
   {
-    itkExceptionMacro("Direction selected for filtering is greater than ImageDimension");
+    itkExceptionStringMacro("Direction selected for filtering is greater than ImageDimension");
   }
 
   const typename InputImageType::SpacingType & pixelSize = inputImage->GetSpacing();
@@ -242,8 +241,8 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::GenerateData()
   this->BeforeThreadedGenerateData();
 
   using RegionType = ImageRegion<TInputImage::ImageDimension>;
-  typename TOutputImage::Pointer outputImage(this->GetOutput());
-  const RegionType               region = outputImage->GetRequestedRegion();
+  const typename TOutputImage::Pointer outputImage(this->GetOutput());
+  const RegionType                     region = outputImage->GetRequestedRegion();
 
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
   this->GetMultiThreader()->template ParallelizeImageRegionRestrictDirection<TOutputImage::ImageDimension>(
@@ -269,10 +268,10 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerat
 
   using RegionType = ImageRegion<TInputImage::ImageDimension>;
 
-  typename TInputImage::ConstPointer inputImage(this->GetInputImage());
-  typename TOutputImage::Pointer     outputImage(this->GetOutput());
+  const typename TInputImage::ConstPointer inputImage(this->GetInputImage());
+  const typename TOutputImage::Pointer     outputImage(this->GetOutput());
 
-  RegionType region = outputRegionForThread;
+  const RegionType region = outputRegionForThread;
 
   InputConstIteratorType inputIterator(inputImage, region);
   OutputIteratorType     outputIterator(outputImage, region);
@@ -282,59 +281,34 @@ RecursiveSeparableImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerat
 
   const SizeValueType ln = region.GetSize(this->m_Direction);
 
-  RealType * inps = nullptr;
-  RealType * outs = nullptr;
-  RealType * scratch = nullptr;
+  const auto inps = make_unique_for_overwrite<RealType[]>(ln);
+  const auto outs = make_unique_for_overwrite<RealType[]>(ln);
+  const auto scratch = make_unique_for_overwrite<RealType[]>(ln);
 
-  try
+  inputIterator.GoToBegin();
+  outputIterator.GoToBegin();
+
+  while (!inputIterator.IsAtEnd() && !outputIterator.IsAtEnd())
   {
-    inps = new RealType[ln];
-    outs = new RealType[ln];
-    scratch = new RealType[ln];
-
-    inputIterator.GoToBegin();
-    outputIterator.GoToBegin();
-
-    while (!inputIterator.IsAtEnd() && !outputIterator.IsAtEnd())
+    unsigned int i = 0;
+    while (!inputIterator.IsAtEndOfLine())
     {
-      unsigned int i = 0;
-      while (!inputIterator.IsAtEndOfLine())
-      {
-        inps[i++] = inputIterator.Get();
-        ++inputIterator;
-      }
-
-      this->FilterDataArray(outs, inps, scratch, ln);
-
-      unsigned int j = 0;
-      while (!outputIterator.IsAtEndOfLine())
-      {
-        outputIterator.Set(static_cast<OutputPixelType>(outs[j++]));
-        ++outputIterator;
-      }
-
-      inputIterator.NextLine();
-      outputIterator.NextLine();
+      inps[i++] = inputIterator.Get();
+      ++inputIterator;
     }
+
+    this->FilterDataArray(outs.get(), inps.get(), scratch.get(), ln);
+
+    unsigned int j = 0;
+    while (!outputIterator.IsAtEndOfLine())
+    {
+      outputIterator.Set(static_cast<OutputPixelType>(outs[j++]));
+      ++outputIterator;
+    }
+
+    inputIterator.NextLine();
+    outputIterator.NextLine();
   }
-  catch (...)
-  {
-    // Consider cases where memory allocation may fail or the process
-    // is aborted.
-
-    // release locally allocated memory, if memory allocation fails
-    // then we will delete a nullptr pointer, which is a valid operation
-    delete[] outs;
-    delete[] inps;
-    delete[] scratch;
-
-    // rethrow same exception
-    throw;
-  }
-
-  delete[] outs;
-  delete[] inps;
-  delete[] scratch;
 }
 
 template <typename TInputImage, typename TOutputImage>

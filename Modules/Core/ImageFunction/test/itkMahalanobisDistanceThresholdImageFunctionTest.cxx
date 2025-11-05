@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,7 @@ int
 itkMahalanobisDistanceThresholdImageFunctionTest(int, char *[])
 {
 
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
   using PixelComponentType = unsigned char;
   using PixelType = itk::RGBPixel<PixelComponentType>;
 
@@ -35,19 +35,10 @@ itkMahalanobisDistanceThresholdImageFunctionTest(int, char *[])
   using FunctionType = itk::MahalanobisDistanceThresholdImageFunction<ImageType>;
 
   // Create and allocate the image
-  ImageType::Pointer    image = ImageType::New();
-  ImageType::SizeType   size;
-  ImageType::IndexType  start;
-  ImageType::RegionType region;
-
-  size[0] = 50;
-  size[1] = 50;
-  size[2] = 50;
-
-  start.Fill(0);
-
-  region.SetIndex(start);
-  region.SetSize(size);
+  auto                  image = ImageType::New();
+  ImageType::SizeType   size{ 50, 50, 50 };
+  ImageType::IndexType  start{};
+  ImageType::RegionType region = { start, size };
 
   image->SetRegions(region);
   image->Allocate();
@@ -60,13 +51,13 @@ itkMahalanobisDistanceThresholdImageFunctionTest(int, char *[])
 
   image->FillBuffer(initialValue);
 
-  FunctionType::Pointer function = FunctionType::New();
+  auto function = FunctionType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(function, MahalanobisDistanceThresholdImageFunction, ImageFunction);
 
   function->SetInputImage(image);
 
-  constexpr double threshold = 5.0;
+  constexpr double threshold{ 5.0 };
   function->SetThreshold(threshold);
 
   FunctionType::CovarianceMatrixType covariance(Dimension, Dimension);
@@ -98,7 +89,7 @@ itkMahalanobisDistanceThresholdImageFunctionTest(int, char *[])
   const double distance = function->EvaluateDistanceAtIndex(index);
   std::cout << "function->EvaluateDistanceAtIndex( index ): " << distance << std::endl;
 
-  constexpr double expectedDistance = 0.244949;
+  constexpr double expectedDistance{ 0.244949 };
   if (!itk::Math::FloatAlmostEqual(distance, expectedDistance, 10, 1e-5))
   {
     std::cerr << "Error in distance computation in EvaluateDistanceAtIndex() !!" << std::endl;

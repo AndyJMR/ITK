@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,11 +19,10 @@
 #define itkGaussianSpatialObject_hxx
 
 #include <cmath>
-#include "itkGaussianSpatialObject.h"
 
 namespace itk
 {
-/** Constructor */
+
 template <unsigned int TDimension>
 GaussianSpatialObject<TDimension>::GaussianSpatialObject()
 {
@@ -36,7 +35,7 @@ GaussianSpatialObject<TDimension>::GaussianSpatialObject()
 
 template <unsigned int TDimension>
 void
-GaussianSpatialObject<TDimension>::Clear(void)
+GaussianSpatialObject<TDimension>::Clear()
 {
   Superclass::Clear();
 
@@ -48,35 +47,27 @@ GaussianSpatialObject<TDimension>::Clear(void)
   this->Modified();
 }
 
-/** The z-score is the root mean square of the z-scores along
- *  each principal axis. */
 template <unsigned int TDimension>
-typename GaussianSpatialObject<TDimension>::ScalarType
-GaussianSpatialObject<TDimension>::SquaredZScoreInObjectSpace(const PointType & point) const
+auto
+GaussianSpatialObject<TDimension>::SquaredZScoreInObjectSpace(const PointType & point) const -> ScalarType
 {
   ScalarType r = 0;
-  for (unsigned int i = 0; i < TDimension; i++)
+  for (unsigned int i = 0; i < TDimension; ++i)
   {
     r += point[i] * point[i];
   }
   return r / (m_SigmaInObjectSpace * m_SigmaInObjectSpace);
 }
 
-/** The z-score is the root mean square of the z-scores along
- *  each principal axis. */
 template <unsigned int TDimension>
-typename GaussianSpatialObject<TDimension>::ScalarType
-GaussianSpatialObject<TDimension>::SquaredZScoreInWorldSpace(const PointType & point) const
+auto
+GaussianSpatialObject<TDimension>::SquaredZScoreInWorldSpace(const PointType & point) const -> ScalarType
 {
-  PointType transformedPoint = this->GetObjectToWorldTransformInverse()->TransformPoint(point);
+  const PointType transformedPoint = this->GetObjectToWorldTransformInverse()->TransformPoint(point);
 
   return this->SquaredZScoreInObjectSpace(transformedPoint);
 }
 
-
-/** Test whether a point is inside or outside the object.
- *  For computational speed purposes, it is faster if the method does not
- *  check the name of the class and the current depth. */
 template <unsigned int TDimension>
 bool
 GaussianSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point) const
@@ -86,7 +77,7 @@ GaussianSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point
     if (this->GetMyBoundingBoxInObjectSpace()->IsInside(point))
     {
       double r = 0;
-      for (unsigned int i = 0; i < TDimension; i++)
+      for (unsigned int i = 0; i < TDimension; ++i)
       {
         r += (point[i] - m_CenterInObjectSpace[i]) * (point[i] - m_CenterInObjectSpace[i]);
       }
@@ -103,17 +94,15 @@ GaussianSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point
   return false;
 }
 
-/** Compute the bounds of the Gaussian (as determined by the
- *  specified radius). */
 template <unsigned int TDimension>
 void
 GaussianSpatialObject<TDimension>::ComputeMyBoundingBox()
 {
-  itkDebugMacro("Computing Guassian bounding box");
+  itkDebugMacro("Computing Gaussian bounding box");
 
   PointType pnt1;
   PointType pnt2;
-  for (unsigned int i = 0; i < TDimension; i++)
+  for (unsigned int i = 0; i < TDimension; ++i)
   {
     pnt1[i] = m_CenterInObjectSpace[i] - m_RadiusInObjectSpace;
     pnt2[i] = m_CenterInObjectSpace[i] + m_RadiusInObjectSpace;
@@ -125,7 +114,6 @@ GaussianSpatialObject<TDimension>::ComputeMyBoundingBox()
   this->GetModifiableMyBoundingBoxInObjectSpace()->ComputeBoundingBox();
 }
 
-/** Returns the value at one point. */
 template <unsigned int TDimension>
 bool
 GaussianSpatialObject<TDimension>::ValueAtInObjectSpace(const PointType &   point,
@@ -139,7 +127,7 @@ GaussianSpatialObject<TDimension>::ValueAtInObjectSpace(const PointType &   poin
     if (IsInsideInObjectSpace(point))
     {
       const double zsq = this->SquaredZScoreInObjectSpace(point);
-      value = m_Maximum * (ScalarType)std::exp(-zsq / 2.0);
+      value = m_Maximum * static_cast<ScalarType>(std::exp(-zsq / 2.0));
       return true;
     }
   }
@@ -156,14 +144,12 @@ GaussianSpatialObject<TDimension>::ValueAtInObjectSpace(const PointType &   poin
   return false;
 }
 
-/** Returns the sigma=m_Radius level set of the Gaussian function, as an
- * EllipseSpatialObject. */
 template <unsigned int TDimension>
 typename EllipseSpatialObject<TDimension>::Pointer
 GaussianSpatialObject<TDimension>::GetEllipsoid() const
 {
   using EllipseType = itk::EllipseSpatialObject<TDimension>;
-  typename EllipseType::Pointer ellipse = EllipseType::New();
+  auto ellipse = EllipseType::New();
 
   ellipse->SetRadiusInObjectSpace(m_RadiusInObjectSpace);
   ellipse->SetCenterInObjectSpace(m_CenterInObjectSpace);
@@ -177,7 +163,6 @@ GaussianSpatialObject<TDimension>::GetEllipsoid() const
   return ellipse;
 }
 
-/** InternalClone */
 template <unsigned int TDimension>
 typename LightObject::Pointer
 GaussianSpatialObject<TDimension>::InternalClone() const
@@ -186,10 +171,10 @@ GaussianSpatialObject<TDimension>::InternalClone() const
   // this to new transform.
   typename LightObject::Pointer loPtr = Superclass::InternalClone();
 
-  typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
+  const typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
   if (rval.IsNull())
   {
-    itkExceptionMacro(<< "downcast to type " << this->GetNameOfClass() << " failed.");
+    itkExceptionMacro("downcast to type " << this->GetNameOfClass() << " failed.");
   }
   rval->SetMaximum(this->GetMaximum());
   rval->SetRadiusInObjectSpace(this->GetRadiusInObjectSpace());
@@ -199,16 +184,15 @@ GaussianSpatialObject<TDimension>::InternalClone() const
   return loPtr;
 }
 
-/** Print Self function. */
 template <unsigned int TDimension>
 void
 GaussianSpatialObject<TDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << "Maximum: " << m_Maximum << std::endl;
-  os << "Radius: " << m_RadiusInObjectSpace << std::endl;
-  os << "Sigma: " << m_SigmaInObjectSpace << std::endl;
-  os << "Center: " << m_CenterInObjectSpace << std::endl;
+  os << indent << "Maximum: " << m_Maximum << std::endl;
+  os << indent << "Radius: " << m_RadiusInObjectSpace << std::endl;
+  os << indent << "Sigma: " << m_SigmaInObjectSpace << std::endl;
+  os << indent << "Center: " << m_CenterInObjectSpace << std::endl;
 }
 } // end namespace itk
 

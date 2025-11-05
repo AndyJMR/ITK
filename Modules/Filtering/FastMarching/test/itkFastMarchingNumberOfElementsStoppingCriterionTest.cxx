@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,7 @@
  *=========================================================================*/
 
 #include "itkFastMarchingNumberOfElementsStoppingCriterion.h"
+#include "itkTestingMacros.h"
 
 int
 itkFastMarchingNumberOfElementsStoppingCriterionTest(int, char *[])
@@ -25,21 +26,35 @@ itkFastMarchingNumberOfElementsStoppingCriterionTest(int, char *[])
 
   using ImageStoppingCriterionType = itk::FastMarchingNumberOfElementsStoppingCriterion<ImageType, ImageType>;
 
-  ImageStoppingCriterionType::Pointer image_criterion = ImageStoppingCriterionType::New();
-  if (image_criterion.IsNull())
-  {
-    return EXIT_FAILURE;
-  }
+  auto imageCriterion = ImageStoppingCriterionType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    imageCriterion, FastMarchingNumberOfElementsStoppingCriterion, FastMarchingStoppingCriterionBase);
+
+
+  itk::IdentifierType targetNumberOfElements = 10;
+  imageCriterion->SetTargetNumberOfElements(targetNumberOfElements);
+  ITK_TEST_SET_GET_VALUE(targetNumberOfElements, imageCriterion->GetTargetNumberOfElements());
+
+  std::cout << "Description: " << imageCriterion->GetDescription() << std::endl;
 
   using MeshType = itk::QuadEdgeMesh<float, 3>;
 
   using MeshStoppingCriterionType = itk::FastMarchingNumberOfElementsStoppingCriterion<MeshType, MeshType>;
 
-  MeshStoppingCriterionType::Pointer mesh_criterion = MeshStoppingCriterionType::New();
-  if (mesh_criterion.IsNull())
-  {
-    return EXIT_FAILURE;
-  }
+  auto meshCriterion = MeshStoppingCriterionType::New();
 
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    meshCriterion, FastMarchingNumberOfElementsStoppingCriterion, FastMarchingStoppingCriterionBase);
+
+
+  targetNumberOfElements = 8;
+  meshCriterion->SetTargetNumberOfElements(targetNumberOfElements);
+  ITK_TEST_SET_GET_VALUE(targetNumberOfElements, meshCriterion->GetTargetNumberOfElements());
+
+  std::cout << "Description: " << meshCriterion->GetDescription() << std::endl;
+
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

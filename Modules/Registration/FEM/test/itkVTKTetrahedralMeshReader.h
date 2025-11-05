@@ -39,7 +39,7 @@ template <typename TOutputMesh>
 class ITK_TEMPLATE_EXPORT VTKTetrahedralMeshReader : public MeshSource<TOutputMesh>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(VTKTetrahedralMeshReader);
+  ITK_DISALLOW_COPY_AND_MOVE(VTKTetrahedralMeshReader);
 
   /** Standard "Self" type alias. */
   using Self = VTKTetrahedralMeshReader;
@@ -50,8 +50,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(VTKTetrahedralMeshReader, MeshSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(VTKTetrahedralMeshReader);
 
   /** Hold on to the type information specified by the template parameters. */
   using OutputMeshType = TOutputMesh;
@@ -103,9 +103,9 @@ protected:
 
 private:
   /** Filename to read */
-  std::string m_FileName;
-  std::string m_Header;
-  std::string m_Version;
+  std::string m_FileName{};
+  std::string m_Header{};
+  std::string m_Version{};
 };
 
 } // end namespace itk

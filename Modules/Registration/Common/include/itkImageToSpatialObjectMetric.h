@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,18 +38,17 @@ namespace itk
  *  Moving object. This direction of the transform is the one that makes easier
  *  to resample the Moving object into the space of the Fixed object.
  *
- *  In the particular case of the ImageToSpatialObject registration, the
+ *  In the particular case of ImageToSpatialObject registration, the
  *  Transform to be computed is the one mapping points from the SpatialObject
- *  into the Image, despite the fact that the SpatialObject is called the
- *  "Moving" object and the image is called the "Fixed" object. This change of
- *  reference system is the consequence of using this type of registration in
- *  applications that are based on Visualization. In the context of such
- *  visualizations it is simpler to think in terms of the Transform that can be
- *  used for displaying the SpatialObject in the appropriate position with
- *  respect to the image. Since this process does not involve resampling, but
- *  providing a Transform to a visualization routine, it is usually more
- *  natural to use the Transform that maps points from the SpatialObject space
- *  the image space.
+ *  into the Image.  This allows the SpatialObject to drive the location and
+ *  geometry of the measurements made in the image - thereby if the spatial
+ *  object is sparse and/or contains varying geometric features, the metric
+ *  applied to measure how well that object matches with the image can be
+ *  rapidly computed only at the sparse locations and using measures that
+ *  match the local geometry that should be at those locations in the image.
+ *  This is particularly useful for fast intra-operative registration when the
+ *  pre-operative data is used to define a SpatialObject and can anticipate
+ *  how that object will appear in the intra-operative images.
  *
  *  A full discussion of the Transform directions in the ITK registration
  *  framework can be found in the ITK Software Guide.
@@ -61,7 +60,7 @@ template <typename TFixedImage, typename TMovingSpatialObject>
 class ITK_TEMPLATE_EXPORT ImageToSpatialObjectMetric : public SingleValuedCostFunction
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImageToSpatialObjectMetric);
+  ITK_DISALLOW_COPY_AND_MOVE(ImageToSpatialObjectMetric);
 
   using Self = ImageToSpatialObjectMetric;
   using Superclass = SingleValuedCostFunction;
@@ -97,7 +96,7 @@ public:
 
   using InterpolatorPointer = typename InterpolatorType::Pointer;
 
-  /** Typede of the vector type to return derivatives */
+  /** Typedef of the vector type to return derivatives */
   using VectorType = vnl_vector_fixed<double, Self::ObjectDimension>;
 
   /**  Type of the match measure */
@@ -122,17 +121,19 @@ public:
    *  It defines a position in the optimization search space. */
   using ParametersType = Superclass::ParametersType;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImageToSpatialObjectMetric, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImageToSpatialObjectMetric);
 
   /** Get/Set the FixedImage. */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(FixedImage, FixedImageType);
   itkGetConstObjectMacro(FixedImage, FixedImageType);
-
+  /** @ITKEndGrouping */
   /** Get/Set the MovingSpatialObject */
+  /** @ITKStartGrouping */
   itkSetConstObjectMacro(MovingSpatialObject, MovingSpatialObjectType);
   itkGetConstObjectMacro(MovingSpatialObject, MovingSpatialObjectType);
-
+  /** @ITKEndGrouping */
   /** Connect the Interpolator. */
   itkSetObjectMacro(Interpolator, InterpolatorType);
 
@@ -145,16 +146,16 @@ public:
                         MeasureType &          Value,
                         DerivativeType &       Derivative) const override = 0;
 
-  /** Return the number of parameters required by the Transform */
+  /** Return the number of parameters required by the Transform. */
   unsigned int
   GetNumberOfParameters() const override;
 
-  /** Initialize the metric */
+  /** Initialize the metric. */
   virtual void
   Initialize();
 
   /** Get the last transformation parameters visited by
-   * the optimizer. This function overload the superclass's one */
+   * the optimizer. This function overload the superclass's one. */
   itkGetConstReferenceMacro(LastTransformParameters, ParametersType);
 
   /** Set/Get the Transform. */
@@ -168,13 +169,13 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   MeasureType              m_MatchMeasure{ 0 };
-  DerivativeType           m_MatchMeasureDerivatives;
-  mutable TransformPointer m_Transform;
-  InterpolatorPointer      m_Interpolator;
+  DerivativeType           m_MatchMeasureDerivatives{};
+  mutable TransformPointer m_Transform{};
+  InterpolatorPointer      m_Interpolator{};
 
-  MovingSpatialObjectConstPointer m_MovingSpatialObject;
-  FixedImageConstPointer          m_FixedImage;
-  ParametersType                  m_LastTransformParameters;
+  MovingSpatialObjectConstPointer m_MovingSpatialObject{};
+  FixedImageConstPointer          m_FixedImage{};
+  ParametersType                  m_LastTransformParameters{};
 };
 } // end namespace itk
 

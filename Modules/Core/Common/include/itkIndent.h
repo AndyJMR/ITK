@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -64,7 +64,9 @@ public:
   }
 
   /** Construct the object with an initial indentation level. */
-  Indent(int ind = 0) { m_Indent = ind; }
+  Indent(int ind = 0)
+    : m_Indent(ind)
+  {}
 
   /** Return the name of the class. */
   static const char *
@@ -75,12 +77,12 @@ public:
 
   /** Determine the next indentation level. Keep indenting by two until the
    * a maximum of forty spaces is reached.  */
-  Indent
-  GetNextIndent();
+  [[nodiscard]] Indent
+  GetNextIndent() const;
 
   /** Print out the indentation. Basically output a bunch of spaces.  */
   friend ITKCommon_EXPORT std::ostream &
-                          operator<<(std::ostream & os, const Indent & o);
+                          operator<<(std::ostream & os, const Indent & ind);
 
 private:
   int m_Indent;

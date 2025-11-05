@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,7 @@
 //
 //  The \doxygen{ZeroCrossingBasedEdgeDetectionImageFilter} performs
 //  edge detection by combining a sequence of Gaussian smoothing,
-//  Laplacian filter, and Zero cross detections on the Laplacian.
+//  Laplacian filter, and Zero crossing detections on the Laplacian.
 //
 //  \index{itk::ZeroCrossingBasedEdgeDetectionImageFilter}
 //
@@ -57,7 +57,8 @@ main(int argc, char * argv[])
   if (argc < 5)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << "  inputImageFile   outputImageFile variance maxerror"
+    std::cerr << argv[0]
+              << "  inputImageFile   outputImageFile variance maxerror"
               << std::endl;
     return EXIT_FAILURE;
   }
@@ -80,23 +81,24 @@ main(int argc, char * argv[])
   using RescaleFilterType =
     itk::RescaleIntensityImageFilter<OutputImageType, CharImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
 
   using FilterType =
-    itk::ZeroCrossingBasedEdgeDetectionImageFilter<InputImageType, OutputImageType>;
-  FilterType::Pointer filter = FilterType::New();
+    itk::ZeroCrossingBasedEdgeDetectionImageFilter<InputImageType,
+                                                   OutputImageType>;
+  auto filter = FilterType::New();
 
 
   //  Software Guide : BeginLatex
   //
-  //  The filter requires two parameters. First the value of the variance to be
-  //  used by the Gaussian smoothing stage. This value is provided in the
+  //  The filter requires two parameters. First the value of the variance to
+  //  be used by the Gaussian smoothing stage. This value is provided in the
   //  method \code{SetVariance} and it is given in pixel units. Second the
   //  filter expects the acceptable error for computing the approximation to
   //  the Gaussian kernel. This error is expected to be in the range between 0
@@ -138,7 +140,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
   }

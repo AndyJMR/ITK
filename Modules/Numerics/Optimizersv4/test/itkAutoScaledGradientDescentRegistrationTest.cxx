@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,13 +35,13 @@
 
 template <typename TMovingTransform>
 int
-itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterations,
-                                                      double      shiftOfStep,
-                                                      std::string scalesOption,
-                                                      bool        usePhysicalSpaceForShift,
-                                                      bool        estimateLearningRateOnce,
-                                                      bool        estimateLearningRateAtEachIteration,
-                                                      bool        estimateScales)
+itkAutoScaledGradientDescentRegistrationTestTemplated(int                 numberOfIterations,
+                                                      double              shiftOfStep,
+                                                      const std::string & scalesOption,
+                                                      bool                usePhysicalSpaceForShift,
+                                                      bool                estimateLearningRateOnce,
+                                                      bool                estimateLearningRateAtEachIteration,
+                                                      bool                estimateScales)
 {
   const unsigned int Dimension = TMovingTransform::SpaceDimension;
   using PixelType = double;
@@ -78,12 +78,12 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
 
   // Transform for the moving image
   using MovingTransformType = TMovingTransform;
-  typename MovingTransformType::Pointer movingTransform = MovingTransformType::New();
+  auto movingTransform = MovingTransformType::New();
   movingTransform->SetIdentity();
 
   // Transform for the fixed image
   using FixedTransformType = itk::IdentityTransform<double, Dimension>;
-  typename FixedTransformType::Pointer fixedTransform = FixedTransformType::New();
+  auto fixedTransform = FixedTransformType::New();
   fixedTransform->SetIdentity();
 
   // ParametersType for the moving transform
@@ -91,7 +91,7 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
 
   // Metric
   using MetricType = itk::MeanSquaresImageToImageMetricv4<FixedImageType, MovingImageType, FixedImageType>;
-  typename MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
 
   // Assign images and transforms to the metric.
   metric->SetFixedImage(fixedImage);
@@ -106,14 +106,14 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
 
   // Optimizer
   using OptimizerType = itk::GradientDescentOptimizerv4;
-  OptimizerType::Pointer optimizer = OptimizerType::New();
+  auto optimizer = OptimizerType::New();
 
   optimizer->SetMetric(metric);
   optimizer->SetNumberOfIterations(numberOfIterations);
 
   // Instantiate an Observer to report the progress of the Optimization
   using CommandIterationType = itk::CommandIterationUpdate<OptimizerType>;
-  CommandIterationType::Pointer iterationCommand = CommandIterationType::New();
+  auto iterationCommand = CommandIterationType::New();
   iterationCommand->SetOptimizer(optimizer);
 
   // Optimizer parameter scales estimator
@@ -128,7 +128,7 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
     if (usePhysicalSpaceForShift)
     {
       std::cout << "Testing RegistrationParameterScalesFrom*Physical*Shift" << std::endl;
-      typename PhysicalShiftScalesEstimatorType::Pointer shiftScalesEstimator = PhysicalShiftScalesEstimatorType::New();
+      auto shiftScalesEstimator = PhysicalShiftScalesEstimatorType::New();
       shiftScalesEstimator->SetMetric(metric);
       shiftScalesEstimator->SetTransformForward(true); // default
       scalesEstimator = shiftScalesEstimator;
@@ -136,7 +136,7 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
     else
     {
       std::cout << "Testing RegistrationParameterScalesFrom*Index*Shift" << std::endl;
-      typename IndexShiftScalesEstimatorType::Pointer shiftScalesEstimator = IndexShiftScalesEstimatorType::New();
+      auto shiftScalesEstimator = IndexShiftScalesEstimatorType::New();
       shiftScalesEstimator->SetMetric(metric);
       shiftScalesEstimator->SetTransformForward(true); // default
       scalesEstimator = shiftScalesEstimator;
@@ -145,7 +145,7 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
   else
   {
     std::cout << "Testing RegistrationParameterScalesFrom*Jacobian*" << std::endl;
-    typename JacobianScalesEstimatorType::Pointer jacobianScalesEstimator = JacobianScalesEstimatorType::New();
+    auto jacobianScalesEstimator = JacobianScalesEstimatorType::New();
     jacobianScalesEstimator->SetMetric(metric);
     jacobianScalesEstimator->SetTransformForward(true); // default
     scalesEstimator = jacobianScalesEstimator;
@@ -167,7 +167,7 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
   // If no learning rate estimate is performed, test with a fixed value
   // close to the result of running this test with learning rate estimation
   // for only the first step.
-  constexpr OptimizerType::InternalComputationValueType fixedLearningRate = 0.01501010101010101;
+  constexpr OptimizerType::InternalComputationValueType fixedLearningRate{ 0.01501010101010101 };
   if (!estimateLearningRateOnce && !estimateLearningRateAtEachIteration)
   {
     optimizer->SetLearningRate(fixedLearningRate);
@@ -180,19 +180,8 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
   std::cout << "GetDoEstimateLearningRateAtEachIteration: " << optimizer->GetDoEstimateLearningRateAtEachIteration()
             << std::endl;
 
-  try
-  {
-    optimizer->StartOptimization();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cout << "Exception thrown ! " << std::endl;
-    std::cout << "An error occurred during Optimization:" << std::endl;
-    std::cout << e.GetLocation() << std::endl;
-    std::cout << e.GetDescription() << std::endl;
-    std::cout << e.what() << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(optimizer->StartOptimization());
+
 
   std::cout << "...finished. " << std::endl
             << "StopCondition: " << optimizer->GetStopConditionDescription() << std::endl
@@ -213,7 +202,7 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
   if (!estimateScales)
   {
     OptimizerType::ScalesType postScales = optimizer->GetScales();
-    for (itk::SizeValueType s = 0; s < postScales.Size(); s++)
+    for (itk::SizeValueType s = 0; s < postScales.Size(); ++s)
     {
       if (itk::Math::NotExactlyEquals(initScales[s], postScales[s]))
       {
@@ -230,8 +219,8 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
   //
   // results
   //
-  ParametersType finalParameters = movingTransform->GetParameters();
-  ParametersType fixedParameters = movingTransform->GetFixedParameters();
+  ParametersType       finalParameters = movingTransform->GetParameters();
+  const ParametersType fixedParameters = movingTransform->GetFixedParameters();
   std::cout << "Estimated scales = " << optimizer->GetScales() << std::endl;
   std::cout << "finalParameters = " << finalParameters << std::endl;
   std::cout << "fixedParameters = " << fixedParameters << std::endl;
@@ -245,9 +234,9 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
   // the end of the list of parameters.
   const unsigned int offsetOrder = finalParameters.Size() - actualParameters.Size();
 
-  constexpr double tolerance = 1.0; // equivalent to 1 pixel.
+  constexpr double tolerance{ 1.0 }; // equivalent to 1 pixel.
 
-  for (unsigned int i = 0; i < numbeOfParameters; i++)
+  for (unsigned int i = 0; i < numbeOfParameters; ++i)
   {
     // the parameters are negated in order to get the inverse transformation.
     // this only works for comparing translation parameters....
@@ -264,11 +253,9 @@ itkAutoScaledGradientDescentRegistrationTestTemplated(int         numberOfIterat
     std::cout << "Test FAILED." << std::endl;
     return EXIT_FAILURE;
   }
-  else
-  {
-    std::cout << "Test PASSED." << std::endl;
-    return EXIT_SUCCESS;
-  }
+
+  std::cout << "Test PASSED." << std::endl;
+  return EXIT_SUCCESS;
 }
 
 int
@@ -312,12 +299,12 @@ itkAutoScaledGradientDescentRegistrationTest(int argc, char ** const argv)
     estimateScales = std::stoi(argv[5]);
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   std::cout << std::endl << "Optimizing translation transform with shift scales" << std::endl;
   using TranslationTransformType = itk::TranslationTransform<double, Dimension>;
-  bool usePhysicalSpaceForShift = false;
-  int  ret1 =
+  constexpr bool usePhysicalSpaceForShift{ false };
+  const int      ret1 =
     itkAutoScaledGradientDescentRegistrationTestTemplated<TranslationTransformType>(numberOfIterations,
                                                                                     shiftOfStep,
                                                                                     "shift",
@@ -328,7 +315,7 @@ itkAutoScaledGradientDescentRegistrationTest(int argc, char ** const argv)
 
   std::cout << std::endl << "Optimizing translation transform with Jacobian scales" << std::endl;
   using TranslationTransformType = itk::TranslationTransform<double, Dimension>;
-  int ret2 =
+  const int ret2 =
     itkAutoScaledGradientDescentRegistrationTestTemplated<TranslationTransformType>(numberOfIterations,
                                                                                     0.0,
                                                                                     "jacobian",
@@ -341,8 +328,6 @@ itkAutoScaledGradientDescentRegistrationTest(int argc, char ** const argv)
   {
     return EXIT_SUCCESS;
   }
-  else
-  {
-    return EXIT_FAILURE;
-  }
+
+  return EXIT_FAILURE;
 }

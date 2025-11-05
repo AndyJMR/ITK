@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,9 +35,7 @@
 #include "itkVectorContainer.h"
 #include "ITKFEMExport.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /** \class FEMObject
  * \brief Implements N-dimensional Finite element (FE) models including
@@ -46,7 +44,7 @@ namespace fem
  * \par Overview
  * FEMObject was created to provide an object in ITK that specifies
  * the entire FE model. This model can then be passed to the itk::fem::Solver
- * to generate a solution for the model. The design for this class was modelled
+ * to generate a solution for the model. The design for this class was modeled
  * after the itk::Mesh structure. Presently, no direct I/O support for
  * the FEMObject exists. This must be done using the FEMSpatialObject.
  * The FEMObject simply serves as a storage container for the FE model.
@@ -75,7 +73,7 @@ template <unsigned int VDimension = 3>
 class ITK_TEMPLATE_EXPORT FEMObject : public DataObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FEMObject);
+  ITK_DISALLOW_COPY_AND_MOVE(FEMObject);
 
   /** Standard class type aliases. */
   using Self = FEMObject;
@@ -86,8 +84,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Standard part of every itk Object. */
-  itkTypeMacro(FEMObject, DataObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FEMObject);
 
   static constexpr unsigned int FEMDimension = VDimension;
   static constexpr unsigned int MaxDimensions = 3;
@@ -372,26 +370,26 @@ protected:
   /**
    * Number of global degrees of freedom in a system
    */
-  unsigned int m_NGFN;
+  unsigned int m_NGFN{};
 
   /**
    * Number of multi freedom constraints in a system.
    * This member is set in a AssembleK function.
    */
-  unsigned int m_NMFC;
+  unsigned int m_NMFC{};
 
-  ElementContainerPointer  m_ElementContainer;
-  NodeContainerPointer     m_NodeContainer;
-  LoadContainerPointer     m_LoadContainer;
-  MaterialContainerPointer m_MaterialContainer;
+  ElementContainerPointer  m_ElementContainer{};
+  NodeContainerPointer     m_NodeContainer{};
+  LoadContainerPointer     m_LoadContainer{};
+  MaterialContainerPointer m_MaterialContainer{};
 
 private:
   void
   AddNextLoadInternal(Load * l);
 };
 
-} // namespace fem
-} // namespace itk
+} // namespace itk::fem
+
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkFEMObject.hxx"

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 namespace itk
 {
 
-/** \class PhysicalPointImageSource
+/**
+ * \class PhysicalPointImageSource
  * \brief Generate an image of the physical locations of each pixel.
  *
  * This image source supports image which have a multi-component pixel
@@ -38,7 +39,7 @@ template <typename TOutputImage>
 class ITK_TEMPLATE_EXPORT PhysicalPointImageSource : public GenerateImageSource<TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PhysicalPointImageSource);
+  ITK_DISALLOW_COPY_AND_MOVE(PhysicalPointImageSource);
 
   using Self = PhysicalPointImageSource;
   using Superclass = GenerateImageSource<TOutputImage>;
@@ -56,14 +57,18 @@ public:
 
   using SizeType = typename RegionType::SizeType;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PhysicalPointImageSource, GenerateImageSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PhysicalPointImageSource);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
 protected:
-  PhysicalPointImageSource() { this->DynamicMultiThreadingOn(); };
+  PhysicalPointImageSource()
+  {
+    this->DynamicMultiThreadingOn();
+    this->ThreaderUpdateProgressOff();
+  }
   ~PhysicalPointImageSource() override = default;
 
   void

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,8 @@
  *=========================================================================*/
 #ifndef itkSTLConstContainerAdaptor_h
 #define itkSTLConstContainerAdaptor_h
+
+#include "itkMacro.h"
 
 namespace itk
 {
@@ -34,7 +36,7 @@ namespace itk
  * Here's a usage example of STLContainerAdaptor
  *
    \code
-       itk::STLConstContainerAdaptor<itk::VectorContainer<SizeValueType, ElementType>> vecAdaptor(aContainer);
+       itk::STLConstContainerAdaptor<itk::VectorContainer<ElementType>> vecAdaptor(aContainer);
        const std::vector<ElementType> & vec = vecAdaptor.GetSTLContainerRef();
        // do things with vec ...
    \endcode
@@ -46,6 +48,8 @@ template <typename TContainer>
 class STLConstContainerAdaptor
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(STLConstContainerAdaptor);
+
   using AdapteeType = const TContainer;
 
   using ElementType = const typename AdapteeType::Element;
@@ -53,14 +57,6 @@ public:
 
 private:
   AdapteeType & m_AdapteeRef;
-
-  /** hide the copy constructor to allow only direct construction of the adapter
-   */
-  STLConstContainerAdaptor(const STLConstContainerAdaptor & r) = delete;
-
-  /* hide and avoid operator= */
-  const STLConstContainerAdaptor &
-  operator=(const STLConstContainerAdaptor & r) = delete;
 
 public:
   STLConstContainerAdaptor(AdapteeType & adaptee)

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,8 @@
 
 //  Software Guide : BeginLatex
 //
-//  The first step required for using this filter is to include its header file
+//  The first step required for using this filter is to include its header
+//  file
 //
 //  \index{itk::SpatialObjectToImageFilter!header}
 //
@@ -46,9 +47,9 @@
 //
 //  This filter takes as input a SpatialObject. However, SpatialObject can be
 //  grouped together in a hierarchical structure in order to produce more
-//  complex shapes. In this case, we illustrate how to aggregate multiple basic
-//  shapes. We should, therefore, include the headers of the individual elementary
-//  SpatialObjects.
+//  complex shapes. In this case, we illustrate how to aggregate multiple
+//  basic shapes. We should, therefore, include the headers of the individual
+//  elementary SpatialObjects.
 //
 //  \index{itk::EllipseSpatialObject!header}
 //
@@ -96,7 +97,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using PixelType = signed short;
+  using PixelType = short;
   constexpr unsigned int Dimension = 3;
 
   using ImageType = itk::Image<PixelType, Dimension>;
@@ -106,8 +107,8 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Using the same dimension, we instantiate the types of the elementary
-  //  SpatialObjects that we plan to group, and we instantiate as well the type
-  //  of the SpatialObject that will hold the group together.
+  //  SpatialObjects that we plan to group, and we instantiate as well the
+  //  type of the SpatialObject that will hold the group together.
   //
   //  Software Guide : EndLatex
 
@@ -129,8 +130,7 @@ main(int argc, char * argv[])
   using SpatialObjectToImageFilterType =
     itk::SpatialObjectToImageFilter<GroupType, ImageType>;
 
-  SpatialObjectToImageFilterType::Pointer imageFilter =
-    SpatialObjectToImageFilterType::New();
+  auto imageFilter = SpatialObjectToImageFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -169,9 +169,9 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  EllipseType::Pointer ellipse = EllipseType::New();
-  TubeType::Pointer    tube1 = TubeType::New();
-  TubeType::Pointer    tube2 = TubeType::New();
+  auto ellipse = EllipseType::New();
+  auto tube1 = TubeType::New();
+  auto tube2 = TubeType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -234,9 +234,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using TransformType = GroupType::TransformType;
 
-  TransformType::Pointer transform1 = TransformType::New();
-  TransformType::Pointer transform2 = TransformType::New();
-  TransformType::Pointer transform3 = TransformType::New();
+  auto transform1 = TransformType::New();
+  auto transform2 = TransformType::New();
+  auto transform3 = TransformType::New();
 
   transform1->SetIdentity();
   transform2->SetIdentity();
@@ -283,7 +283,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  GroupType::Pointer group = GroupType::New();
+  auto group = GroupType::New();
   group->AddChild(ellipse);
   group->AddChild(tube1);
   group->AddChild(tube2);
@@ -300,17 +300,18 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  By default, the filter will rasterize the aggregation of elementary
-  //  shapes and will assign a pixel value to locations that fall inside of any
-  //  of the elementary shapes, and a different pixel value to locations that
-  //  fall outside of all of the elementary shapes. It is possible, however, to
-  //  generate richer images if we allow the filter to use the values that the
-  //  elementary spatial objects return via their \code{ValueAt} methods. This
-  //  is what we choose to do in this example, by using the following code.
+  //  shapes and will assign a pixel value to locations that fall inside of
+  //  any of the elementary shapes, and a different pixel value to locations
+  //  that fall outside of all of the elementary shapes. It is possible,
+  //  however, to generate richer images if we allow the filter to use the
+  //  values that the elementary spatial objects return via their
+  //  \code{ValueAt} methods. This is what we choose to do in this example, by
+  //  using the following code.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  const PixelType     airHounsfieldUnits = -1000;
+  constexpr PixelType airHounsfieldUnits = -1000;
   constexpr PixelType boneHounsfieldUnits = 800;
 
   ellipse->SetDefaultInsideValue(boneHounsfieldUnits);
@@ -330,14 +331,14 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Finally we are ready to run the filter. We use the typical invocation of
-  //  the \code{Update} method, and we instantiate an \code{ImageFileWriter} in
-  //  order to save the generated image into a file.
+  //  the \code{Update} method, and we instantiate an \code{ImageFileWriter}
+  //  in order to save the generated image into a file.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[1]);
   writer->SetInput(imageFilter->GetOutput());
@@ -347,7 +348,7 @@ main(int argc, char * argv[])
     imageFilter->Update();
     writer->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;

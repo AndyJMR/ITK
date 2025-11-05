@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,6 +18,7 @@
 
 #include "itkRandomImageSource.h"
 #include "itkThresholdImageFilter.h"
+#include "itkTestingMacros.h"
 #include "itkTextOutput.h"
 
 #include <sstream>
@@ -46,13 +47,14 @@ itkThresholdImageFilterTest(int, char *[])
   FloatImage2DType::PointValueType origin[2] = { 15, 400 };
   random->SetOrigin(origin);
 
-  std::ostringstream * os;
-
   // Test #1, filter goes out of scope
-  itk::OutputWindow::GetInstance()->DisplayText("Test #1: Filter goes out of scope -----------------");
+  itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "Test #1: Filter goes out of scope -----------------");
   {
     itk::ThresholdImageFilter<FloatImage2DType>::Pointer threshold;
     threshold = itk::ThresholdImageFilter<FloatImage2DType>::New();
+
+    ITK_EXERCISE_BASIC_OBJECT_METHODS(threshold, ThresholdImageFilter, InPlaceImageFilter);
+
     threshold->SetInput(random->GetOutput());
 
     // Exercise threshold setting functions
@@ -71,22 +73,20 @@ itkThresholdImageFilterTest(int, char *[])
     std::cout << "Output spacing: " << threshold->GetOutput()->GetSpacing()[0] << ", "
               << threshold->GetOutput()->GetSpacing()[1] << std::endl;
 
-    os = new std::ostringstream();
-    *os << "Filter: " << threshold.GetPointer();
-    itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
-    delete os;
-    os = new std::ostringstream();
-    *os << "Output #0: " << threshold->GetOutput(0);
-    itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
-    delete os;
+    std::ostringstream os;
+    os << "Filter: " << threshold.GetPointer();
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
+    os.str("");
+    os << "Output #0: " << threshold->GetOutput(0);
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
 
-
-    itk::OutputWindow::GetInstance()->DisplayText("Ending Test #1: filter goes out of scope");
-    itk::OutputWindow::GetInstance()->DisplayText("End of Test #1 -----------------------------------");
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "Ending Test #1: filter goes out of scope");
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "End of Test #1 -----------------------------------");
   }
 
   // Test #2, user keeps an extra handle to an output
-  itk::OutputWindow::GetInstance()->DisplayText("Test #2: User keeps an extra hold on an output  -----------------");
+  itk::OutputWindowDisplayGenericOutputText(
+    __FILE__, __LINE__, "Test #2: User keeps an extra hold on an output  -----------------");
   {
     FloatImage2DType::Pointer keep;
 
@@ -95,24 +95,23 @@ itkThresholdImageFilterTest(int, char *[])
     threshold->SetInput(random->GetOutput());
     threshold->Update();
 
-    os = new std::ostringstream();
-    *os << "Filter: " << threshold.GetPointer();
-    itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
-    delete os;
-    os = new std::ostringstream();
-    *os << "Output #0: " << threshold->GetOutput(0);
-    itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
-    delete os;
+    std::ostringstream os;
+    os << "Filter: " << threshold.GetPointer();
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
+    os.str("");
+    os << "Output #0: " << threshold->GetOutput(0);
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
 
     keep = threshold->GetOutput(0);
 
-    itk::OutputWindow::GetInstance()->DisplayText("End of Test #2: last handle on output 0 should go out of scope");
+    itk::OutputWindowDisplayGenericOutputText(
+      __FILE__, __LINE__, "End of Test #2: last handle on output 0 should go out of scope");
   }
-  itk::OutputWindow::GetInstance()->DisplayText("End of Test #2 -----------------------------------");
+  itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "End of Test #2 -----------------------------------");
 
   // Test #3, user disconnects a data object from the pipeline
-  itk::OutputWindow::GetInstance()->DisplayText(
-    "Test #3: user disconnects a data object from the pipeline  -----------------");
+  itk::OutputWindowDisplayGenericOutputText(
+    __FILE__, __LINE__, "Test #3: user disconnects a data object from the pipeline  -----------------");
   {
     FloatImage2DType::Pointer keep;
 
@@ -121,59 +120,68 @@ itkThresholdImageFilterTest(int, char *[])
     threshold->SetInput(random->GetOutput());
     threshold->Update();
 
-    os = new std::ostringstream;
-    *os << "Filter: " << threshold.GetPointer();
-    itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
-    delete os;
-    os = new std::ostringstream();
-    *os << "Output #0: " << threshold->GetOutput(0);
-    itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
-    delete os;
+    std::ostringstream os;
+    os << "Filter: " << threshold.GetPointer();
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
+    os.str("");
+    os << "Output #0: " << threshold->GetOutput(0);
+    itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
 
     keep = threshold->GetOutput(0);
     keep->DisconnectPipeline();
 
-    itk::OutputWindow::GetInstance()->DisplayText("End of Test #3: last handle on output 0 should go out of scope");
+    itk::OutputWindowDisplayGenericOutputText(
+      __FILE__, __LINE__, "End of Test #3: last handle on output 0 should go out of scope");
   }
-  itk::OutputWindow::GetInstance()->DisplayText("End of Test #3 -----------------------------------");
+  itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "End of Test #3 -----------------------------------");
 
   // Test #4, threshold values
-  itk::OutputWindow::GetInstance()->DisplayText("Test #4: threshold values  -----------------");
+  itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "Test #4: threshold values  -----------------");
   {
-    using IntImage1DType = itk::Image<int, 1>;
-    IntImage1DType::Pointer          input = IntImage1DType::New();
+    using PixelType = int;
+
+    using IntImage1DType = itk::Image<PixelType, 1>;
+    auto                             input = IntImage1DType::New();
     IntImage1DType::SpacingValueType inputSpacing[1] = { 0.7 };
     input->SetSpacing(inputSpacing);
     IntImage1DType::PointValueType inputOrigin[1] = { 15 };
     input->SetOrigin(inputOrigin);
-    IntImage1DType::SizeValueType inputSize = 1;
-    IntImage1DType::RegionType    inputRegion;
+    constexpr IntImage1DType::SizeValueType inputSize{ 1 };
+    IntImage1DType::RegionType              inputRegion;
     inputRegion.SetSize(0, inputSize);
     input->SetRegions(inputRegion);
     input->Allocate();
     // The inputValue can be any random value.
-    int inputValue = 9;
+    constexpr PixelType inputValue{ 9 };
     input->FillBuffer(inputValue);
 
     itk::ThresholdImageFilter<IntImage1DType>::Pointer threshold;
     threshold = itk::ThresholdImageFilter<IntImage1DType>::New();
-    threshold->SetInput(input);
-    int outsideValue = 99;
-    threshold->SetOutsideValue(outsideValue);
-    IntImage1DType::IndexType index;
-    index.Fill(0);
 
-    int outputValue;
+    threshold->SetInput(input);
+    constexpr PixelType outsideValue{ 99 };
+    threshold->SetOutsideValue(outsideValue);
+    ITK_TEST_SET_GET_VALUE(outsideValue, threshold->GetOutsideValue());
+    constexpr IntImage1DType::IndexType index{};
+
+    constexpr PixelType lower{ itk::NumericTraits<PixelType>::NonpositiveMin() };
+    threshold->SetLower(lower);
+    ITK_TEST_SET_GET_VALUE(lower, threshold->GetLower());
+
+    constexpr PixelType upper{ itk::NumericTraits<PixelType>::max() };
+    threshold->SetUpper(upper);
+    ITK_TEST_SET_GET_VALUE(upper, threshold->GetUpper());
+
     // Above inputValue-1
     threshold->ThresholdAbove(inputValue - 1);
     threshold->Update();
-    outputValue = threshold->GetOutput()->GetPixel(index);
+    PixelType outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != outsideValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter above failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter above failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -183,10 +191,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != inputValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter above failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter above failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -198,10 +206,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != inputValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter above failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter above failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -211,10 +219,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != inputValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter below failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter below failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -224,10 +232,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != outsideValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter below failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter below failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -239,10 +247,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != inputValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter below failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter below failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -252,10 +260,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != inputValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter outside failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter outside failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -267,10 +275,10 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != inputValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter outside failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter outside failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
 
@@ -280,14 +288,14 @@ itkThresholdImageFilterTest(int, char *[])
     outputValue = threshold->GetOutput()->GetPixel(index);
     if (outputValue != outsideValue)
     {
-      os = new std::ostringstream;
-      *os << "Filter above failed:"
-          << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
-      itk::OutputWindow::GetInstance()->DisplayText(os->str().c_str());
+      std::ostringstream os;
+      os << "Filter above failed:"
+         << " lower: " << threshold->GetLower() << " upper: " << threshold->GetUpper() << " output: " << outputValue;
+      itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, os.str().c_str());
       return EXIT_FAILURE;
     }
   }
-  itk::OutputWindow::GetInstance()->DisplayText("End of Test #4 -----------------------------------");
+  itk::OutputWindowDisplayGenericOutputText(__FILE__, __LINE__, "End of Test #4 -----------------------------------");
 
   return EXIT_SUCCESS;
 }

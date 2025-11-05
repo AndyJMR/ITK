@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,13 @@
 
 #define ITK_TEMPLATE_EXPLICIT_HDF5TransformIO
 #include "itkHDF5TransformIO.h"
+#include "itk_H5Cpp.h"
 #include "itksys/SystemTools.hxx"
 #include "itksys/SystemInformation.hxx"
 #include "itkCompositeTransform.h"
 #include "itkCompositeTransformIOHelper.h"
 #include "itkVersion.h"
+#include "itkMakeUniqueForOverwrite.h"
 #include <sstream>
 
 namespace itk
@@ -43,14 +45,14 @@ HDF5TransformIOTemplate<TParametersValueType>::CanReadFile(const char * fileName
   bool rval = true;
   try
   {
-    htri_t ishdf5 = H5Fis_hdf5(fileName);
+    const htri_t ishdf5 = H5Fis_hdf5(fileName);
 
     if (ishdf5 <= 0)
     {
       return false;
     }
 
-    H5::H5File h5file(fileName, H5F_ACC_RDONLY);
+    const H5::H5File h5file(fileName, H5F_ACC_RDONLY);
 
 #if (H5_VERS_MAJOR == 1) && (H5_VERS_MINOR < 10)
     // check the file has the "TransformGroup"
@@ -81,8 +83,8 @@ HDF5TransformIOTemplate<TParametersValueType>::CanWriteFile(const char * fileNam
   const char * extensions[] = {
     ".hdf", ".h4", ".hdf4", ".h5", ".hdf5", ".he4", ".he5", ".hd5", nullptr,
   };
-  std::string ext(itksys::SystemTools::GetFilenameLastExtension(fileName));
-  for (unsigned i = 0; extensions[i] != nullptr; i++)
+  const std::string ext(itksys::SystemTools::GetFilenameLastExtension(fileName));
+  for (unsigned int i = 0; extensions[i] != nullptr; ++i)
   {
     if (ext == extensions[i])
     {
@@ -101,12 +103,12 @@ HDF5TransformIOTemplate<TParametersValueType>::GetH5TypeFromString() const
   {
     return H5::PredType::NATIVE_DOUBLE;
   }
-  else if (!NameParametersValueTypeString.compare(std::string("float")))
+  if (!NameParametersValueTypeString.compare(std::string("float")))
   {
     return H5::PredType::NATIVE_FLOAT;
   }
 
-  itkExceptionMacro(<< "Wrong data precision type " << NameParametersValueTypeString << "for writing in HDF5 File");
+  itkExceptionMacro("Wrong data precision type " << NameParametersValueTypeString << "for writing in HDF5 File");
 }
 
 /** Write a Parameter array to the location specified by name */
@@ -115,13 +117,8 @@ void
 HDF5TransformIOTemplate<TParametersValueType>::WriteParameters(const std::string &    name,
                                                                const ParametersType & parameters)
 {
-  const hsize_t dim(parameters.Size());
-  auto *        buf = new ParametersValueType[dim];
-  for (hsize_t i{ 0 }; i < dim; i++)
-  {
-    buf[i] = parameters[i];
-  }
-  H5::DataSpace paramSpace(1, &dim);
+  const hsize_t       dim(parameters.Size());
+  const H5::DataSpace paramSpace(1, &dim);
 
   H5::DataSet paramSet;
 
@@ -133,9 +130,9 @@ HDF5TransformIOTemplate<TParametersValueType>::WriteParameters(const std::string
     // set up properties for chunked, compressed writes.
     // in this case, set the chunk size to be the N-1 dimension
     // region
-    H5::DSetCreatPropList plist;
+    const H5::DSetCreatPropList plist;
     plist.setDeflate(5); // Set intermediate compression level
-    constexpr hsize_t oneMegabyte = 1024 * 1024;
+    constexpr hsize_t oneMegabyte{ 1024 * 1024 };
     const hsize_t     chunksize = (dim > oneMegabyte) ? oneMegabyte : dim; // Use chunks of 1 MB if large, else use dim
     plist.setChunk(1, &chunksize);
 
@@ -145,9 +142,8 @@ HDF5TransformIOTemplate<TParametersValueType>::WriteParameters(const std::string
   {
     paramSet = this->m_H5File->createDataSet(name, h5StorageIdentifier, paramSpace);
   }
-  paramSet.write(buf, h5StorageIdentifier);
+  paramSet.write(parameters.data_block(), h5StorageIdentifier);
   paramSet.close();
-  delete[] buf;
 }
 
 template <typename TParametersValueType>
@@ -155,62 +151,53 @@ void
 HDF5TransformIOTemplate<TParametersValueType>::WriteFixedParameters(const std::string &         name,
                                                                     const FixedParametersType & fixedParameters)
 {
-  const hsize_t dim(fixedParameters.Size());
-  auto *        buf = new FixedParametersValueType[dim];
-  for (unsigned i(0); i < dim; i++)
-  {
-    buf[i] = fixedParameters[i];
-  }
-  H5::DataSpace paramSpace(1, &dim);
-  H5::DataSet   paramSet = this->m_H5File->createDataSet(name, H5::PredType::NATIVE_DOUBLE, paramSpace);
-  paramSet.write(buf, H5::PredType::NATIVE_DOUBLE);
+  const hsize_t       dim(fixedParameters.Size());
+  const H5::DataSpace paramSpace(1, &dim);
+  H5::DataSet         paramSet = this->m_H5File->createDataSet(name, H5::PredType::NATIVE_DOUBLE, paramSpace);
+  paramSet.write(fixedParameters.data_block(), H5::PredType::NATIVE_DOUBLE);
   paramSet.close();
-  delete[] buf;
 }
 
 /** read a parameter array from the location specified by name */
 template <typename TParametersValueType>
-typename HDF5TransformIOTemplate<TParametersValueType>::ParametersType
-HDF5TransformIOTemplate<TParametersValueType>::ReadParameters(const std::string & DataSetName) const
+auto
+HDF5TransformIOTemplate<TParametersValueType>::ReadParameters(const std::string & DataSetName) const -> ParametersType
 {
 
   H5::DataSet       paramSet = this->m_H5File->openDataSet(DataSetName);
   const H5T_class_t Type = paramSet.getTypeClass();
   if (Type != H5T_FLOAT)
   {
-    itkExceptionMacro(<< "Wrong data type for " << DataSetName << "in HDF5 File");
+    itkExceptionMacro("Wrong data type for " << DataSetName << "in HDF5 File");
   }
   const H5::DataSpace Space = paramSet.getSpace();
   if (Space.getSimpleExtentNdims() != 1)
   {
-    itkExceptionMacro(<< "Wrong # of dims for TransformType "
-                      << "in HDF5 File");
+    itkExceptionStringMacro("Wrong # of dims for TransformType in HDF5 File");
   }
-  hsize_t dim;
+  hsize_t dim = 0;
   Space.getSimpleExtentDims(&dim, nullptr);
   ParametersType ParameterArray;
   ParameterArray.SetSize(dim);
-  H5::FloatType ParamType = paramSet.getFloatType();
+  const H5::FloatType ParamType = paramSet.getFloatType();
 
   if (ParamType.getSize() == sizeof(double))
   {
-    auto * buf = new double[dim];
-    paramSet.read(buf, H5::PredType::NATIVE_DOUBLE);
-    for (unsigned i = 0; i < dim; i++)
+    const auto buf = make_unique_for_overwrite<double[]>(dim);
+    paramSet.read(buf.get(), H5::PredType::NATIVE_DOUBLE);
+    for (unsigned int i = 0; i < dim; ++i)
     {
       ParameterArray.SetElement(i, static_cast<ParametersValueType>(buf[i]));
     }
-    delete[] buf;
   }
   else
   {
-    auto * buf = new float[dim];
-    paramSet.read(buf, H5::PredType::NATIVE_FLOAT);
-    for (unsigned i = 0; i < dim; i++)
+    const auto buf = make_unique_for_overwrite<float[]>(dim);
+    paramSet.read(buf.get(), H5::PredType::NATIVE_FLOAT);
+    for (unsigned int i = 0; i < dim; ++i)
     {
       ParameterArray.SetElement(i, static_cast<ParametersValueType>(buf[i]));
     }
-    delete[] buf;
   }
   paramSet.close();
   return ParameterArray;
@@ -218,23 +205,23 @@ HDF5TransformIOTemplate<TParametersValueType>::ReadParameters(const std::string 
 
 /** read a parameter array from the location specified by name */
 template <typename TParametersValueType>
-typename HDF5TransformIOTemplate<TParametersValueType>::FixedParametersType
+auto
 HDF5TransformIOTemplate<TParametersValueType>::ReadFixedParameters(const std::string & DataSetName) const
+  -> FixedParametersType
 {
 
-  H5::DataSet paramSet = this->m_H5File->openDataSet(DataSetName);
-  H5T_class_t Type = paramSet.getTypeClass();
+  H5::DataSet       paramSet = this->m_H5File->openDataSet(DataSetName);
+  const H5T_class_t Type = paramSet.getTypeClass();
   if (Type != H5T_FLOAT)
   {
-    itkExceptionMacro(<< "Wrong data type for " << DataSetName << "in HDF5 File");
+    itkExceptionMacro("Wrong data type for " << DataSetName << "in HDF5 File");
   }
   const H5::DataSpace Space = paramSet.getSpace();
   if (Space.getSimpleExtentNdims() != 1)
   {
-    itkExceptionMacro(<< "Wrong # of dims for TransformType "
-                      << "in HDF5 File");
+    itkExceptionStringMacro("Wrong # of dims for TransformType in HDF5 File");
   }
-  hsize_t dim;
+  hsize_t dim = 0;
   Space.getSimpleExtentDims(&dim, nullptr);
   FixedParametersType FixedParameterArray;
 
@@ -243,23 +230,21 @@ HDF5TransformIOTemplate<TParametersValueType>::ReadFixedParameters(const std::st
 
   if (ParamType.getSize() == sizeof(double))
   {
-    auto * buf = new double[dim];
-    paramSet.read(buf, H5::PredType::NATIVE_DOUBLE);
-    for (unsigned i = 0; i < dim; i++)
+    const auto buf = make_unique_for_overwrite<double[]>(dim);
+    paramSet.read(buf.get(), H5::PredType::NATIVE_DOUBLE);
+    for (unsigned int i = 0; i < dim; ++i)
     {
       FixedParameterArray.SetElement(i, static_cast<FixedParametersValueType>(buf[i]));
     }
-    delete[] buf;
   }
   else
   {
-    auto * buf = new float[dim];
-    paramSet.read(buf, H5::PredType::NATIVE_FLOAT);
-    for (unsigned i = 0; i < dim; i++)
+    const auto buf = make_unique_for_overwrite<float[]>(dim);
+    paramSet.read(buf.get(), H5::PredType::NATIVE_FLOAT);
+    for (unsigned int i = 0; i < dim; ++i)
     {
       FixedParameterArray.SetElement(i, static_cast<FixedParametersValueType>(buf[i]));
     }
-    delete[] buf;
   }
   paramSet.close();
   return FixedParameterArray;
@@ -270,10 +255,10 @@ template <typename TParametersValueType>
 void
 HDF5TransformIOTemplate<TParametersValueType>::WriteString(const std::string & path, const std::string & value)
 {
-  hsize_t       numStrings(1);
-  H5::DataSpace strSpace(1, &numStrings);
-  H5::StrType   strType(H5::PredType::C_S1, H5T_VARIABLE);
-  H5::DataSet   strSet = this->m_H5File->createDataSet(path, strType, strSpace);
+  constexpr hsize_t   numStrings(1);
+  const H5::DataSpace strSpace(1, &numStrings);
+  const H5::StrType   strType(H5::PredType::C_S1, H5T_VARIABLE);
+  H5::DataSet         strSet = this->m_H5File->createDataSet(path, strType, strSpace);
   strSet.write(value, strType);
   strSet.close();
 }
@@ -305,13 +290,13 @@ HDF5TransformIOTemplate<TParametersValueType>::Read()
   // happens in a big try/catch clause
   try
   {
-    this->m_H5File.reset(new H5::H5File(this->GetFileName(), H5F_ACC_RDONLY));
+    this->m_H5File = std::make_unique<H5::H5File>(this->GetFileName(), H5F_ACC_RDONLY);
     // open /TransformGroup
     H5::Group transformGroup = this->m_H5File->openGroup(transformGroupName);
 
-    for (unsigned int i = 0; i < transformGroup.getNumObjs(); i++)
+    for (unsigned int i = 0; i < transformGroup.getNumObjs(); ++i)
     {
-      std::string transformName(GetTransformName(i));
+      const std::string transformName(GetTransformName(i));
 
       // open /TransformGroup/N
       H5::Group currentTransformGroup = this->m_H5File->openGroup(transformName);
@@ -319,10 +304,10 @@ HDF5TransformIOTemplate<TParametersValueType>::Read()
       // read transform type
       std::string transformType;
       {
-        hsize_t       numStrings(1);
-        H5::DataSpace strSpace(1, &numStrings);
-        H5::StrType   typeType(H5::PredType::C_S1, H5T_VARIABLE);
-        std::string   typeName(transformName);
+        constexpr hsize_t   numStrings(1);
+        const H5::DataSpace strSpace(1, &numStrings);
+        const H5::StrType   typeType(H5::PredType::C_S1, H5T_VARIABLE);
+        std::string         typeName(transformName);
         typeName += transformTypeName;
         H5::DataSet typeSet = this->m_H5File->openDataSet(typeName);
         typeSet.read(transformType, typeType, strSpace);
@@ -350,7 +335,7 @@ HDF5TransformIOTemplate<TParametersValueType>::Read()
 #endif
           fixedParamsName = transformName + transformFixedNameMisspelled;
         }
-        FixedParametersType fixedparams(this->ReadFixedParameters(fixedParamsName));
+        const FixedParametersType fixedparams(this->ReadFixedParameters(fixedParamsName));
         transform->SetFixedParameters(fixedparams);
 
         std::string paramsName(transformName + transformParamsName);
@@ -364,7 +349,7 @@ HDF5TransformIOTemplate<TParametersValueType>::Read()
 #endif
           paramsName = transformName + transformParamsNameMisspelled;
         }
-        ParametersType params = this->ReadParameters(paramsName);
+        const ParametersType params = this->ReadParameters(paramsName);
         transform->SetParametersByValue(params);
       }
       currentTransformGroup.close();
@@ -373,7 +358,7 @@ HDF5TransformIOTemplate<TParametersValueType>::Read()
     this->m_H5File->close();
   }
   // catch failure caused by the H5File operations
-  catch (H5::Exception & error)
+  catch (const H5::Exception & error)
   {
     itkExceptionMacro(<< error.getCDetailMsg());
   }
@@ -384,7 +369,7 @@ void
 HDF5TransformIOTemplate<TParametersValueType>::WriteOneTransform(const int             transformIndex,
                                                                  const TransformType * curTransform)
 {
-  std::string transformName(GetTransformName(transformIndex));
+  const std::string transformName(GetTransformName(transformIndex));
   this->m_H5File->createGroup(transformName);
   const std::string transformType = curTransform->GetTransformTypeAsString();
   //
@@ -400,19 +385,19 @@ HDF5TransformIOTemplate<TParametersValueType>::WriteOneTransform(const int      
   {
     if (transformIndex != 0)
     {
-      itkExceptionMacro(<< "Composite Transform can only be 1st transform in a file");
+      itkExceptionStringMacro("Composite Transform can only be 1st transform in a file");
     }
   }
   else
   {
     //
     // write out Fixed Parameters
-    FixedParametersType FixedtmpArray = curTransform->GetFixedParameters();
-    const std::string   fixedParamsName(transformName + transformFixedName);
+    const FixedParametersType FixedtmpArray = curTransform->GetFixedParameters();
+    const std::string         fixedParamsName(transformName + transformFixedName);
     this->WriteFixedParameters(fixedParamsName, FixedtmpArray);
     // parameters
-    ParametersType    tmpArray = curTransform->GetParameters();
-    const std::string paramsName(transformName + transformParamsName);
+    const ParametersType tmpArray = curTransform->GetParameters();
+    const std::string    paramsName(transformName + transformParamsName);
     this->WriteParameters(paramsName, tmpArray);
   }
 }
@@ -425,8 +410,8 @@ HDF5TransformIOTemplate<TParametersValueType>::Write()
   sysInfo.RunOSCheck();
   try
   {
-    H5::FileAccPropList fapl;
-#if (H5_VERS_MAJOR > 1) || (H5_VERS_MAJOR == 1) && (H5_VERS_MINOR > 10) ||                                             \
+    const H5::FileAccPropList fapl;
+#if (H5_VERS_MAJOR > 1) || (H5_VERS_MAJOR == 1) && (H5_VERS_MINOR > 10) || \
   (H5_VERS_MAJOR == 1) && (H5_VERS_MINOR == 10) && (H5_VERS_RELEASE >= 2)
     // File format which is backwards compatible with HDF5 version 1.8
     // Only HDF5 v1.10.2 has both setLibverBounds method and H5F_LIBVER_V18 constant
@@ -435,7 +420,8 @@ HDF5TransformIOTemplate<TParametersValueType>::Write()
 #  error The selected version of HDF5 library does not support setting backwards compatibility at run-time.\
   Please use a different version of HDF5, e.g. the one bundled with ITK (by setting ITK_USE_SYSTEM_HDF5 to OFF).
 #endif
-    this->m_H5File.reset(new H5::H5File(this->GetFileName(), H5F_ACC_TRUNC, H5::FileCreatPropList::DEFAULT, fapl));
+    this->m_H5File =
+      std::make_unique<H5::H5File>(this->GetFileName(), H5F_ACC_TRUNC, H5::FileCreatPropList::DEFAULT, fapl);
 
     this->WriteString(ItkVersion, Version::GetITKVersion());
     this->WriteString(HDFVersion, H5_VERS_INFO);
@@ -446,7 +432,11 @@ HDF5TransformIOTemplate<TParametersValueType>::Write()
 
     ConstTransformListType & transformList = this->GetWriteTransformList();
 
-    std::string compositeTransformType = transformList.front()->GetTransformTypeAsString();
+    if (transformList.empty())
+    {
+      itkExceptionMacro(<< "No transforms to write");
+    }
+    const std::string compositeTransformType = transformList.front()->GetTransformTypeAsString();
 
     CompositeTransformIOHelperTemplate<TParametersValueType> helper;
     //
@@ -458,18 +448,18 @@ HDF5TransformIOTemplate<TParametersValueType>::Write()
       transformList = helper.GetTransformList(transformList.front().GetPointer());
     }
 
-    typename ConstTransformListType::const_iterator end = transformList.end();
+    const auto end = transformList.end();
 
     int count = 0;
 
-    for (typename ConstTransformListType::const_iterator it = transformList.begin(); it != end; ++it, ++count)
+    for (auto it = transformList.begin(); it != end; ++it, ++count)
     {
-      this->WriteOneTransform(count, (*it).GetPointer());
+      this->WriteOneTransform(count, it->GetPointer());
     }
     this->m_H5File->close();
   }
   // catch failure caused by the H5File operations
-  catch (H5::Exception & error)
+  catch (const H5::Exception & error)
   {
     itkExceptionMacro(<< error.getCDetailMsg());
   }
@@ -503,13 +493,11 @@ const std::string HDF5CommonPathNames::OSVersion("/OSVersion");
 // Since (for now) transforms are ordered in a file, but
 // not named, I name them by their order in the file,
 // beginning with zero.
-const std::string
+std::string
 GetTransformName(int i)
 {
   std::stringstream s;
-  s << HDF5CommonPathNames::transformGroupName;
-  s << "/";
-  s << i;
+  s << HDF5CommonPathNames::transformGroupName << '/' << i;
   return s.str();
 }
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,7 +46,7 @@ namespace itk
  * \author Marius Staring, Leiden University Medical Center, The Netherlands.
  *
  * This class was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/1387
+ * https://doi.org/10.54294/4ids6q
  *
  * \ingroup GeometricTransform
  * \ingroup ITKDisplacementField
@@ -55,7 +55,7 @@ template <typename TOutputImage, typename TParametersValueType = double>
 class ITK_TEMPLATE_EXPORT TransformToDisplacementFieldFilter : public ImageSource<TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TransformToDisplacementFieldFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(TransformToDisplacementFieldFilter);
 
   /** Standard class type aliases. */
   using Self = TransformToDisplacementFieldFilter;
@@ -69,8 +69,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TransformToDisplacementFieldFilter, ImageSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TransformToDisplacementFieldFilter);
 
   /** Number of dimensions. */
   static constexpr unsigned int ImageDimension = TOutputImage::ImageDimension;
@@ -97,42 +97,48 @@ public:
    * Set the coordinate transform to use for resampling.  Note that this must
    * be in physical coordinates and it is the output-to-input transform, NOT
    * the input-to-output transform that you might naively expect. */
+  /** @ITKStartGrouping */
   using Superclass::SetInput;
   virtual void
-  SetInput(const TransformInputType * transform);
+  SetInput(const TransformInputType * input);
   const TransformInputType *
   GetInput() const;
   itkSetGetDecoratedObjectInputMacro(Transform, TransformType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the start index of the output largest possible region.
    * The default is an index of all zeros. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputStartIndex, IndexType);
   itkGetConstReferenceMacro(OutputStartIndex, IndexType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the size of the output image. */
+  /** @ITKStartGrouping */
   itkSetMacro(Size, SizeType);
   itkGetConstReferenceMacro(Size, SizeType);
-
+  /** @ITKEndGrouping */
   /** Set the output image spacing. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputSpacing, SpacingType);
   virtual void
-  SetOutputSpacing(const SpacePrecisionType * values);
-
+  SetOutputSpacing(const SpacePrecisionType * spacing);
+  /** @ITKEndGrouping */
   /** Get the output image spacing. */
   itkGetConstReferenceMacro(OutputSpacing, SpacingType);
 
   /** Set the output image origin. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputOrigin, OriginType);
   virtual void
-  SetOutputOrigin(const SpacePrecisionType * values);
-
+  SetOutputOrigin(const SpacePrecisionType * origin);
+  /** @ITKEndGrouping */
   /** Get the output image origin. */
   itkGetConstReferenceMacro(OutputOrigin, OriginType);
 
   /** Set the output direction cosine matrix. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputDirection, DirectionType);
   itkGetConstReferenceMacro(OutputDirection, DirectionType);
-
+  /** @ITKEndGrouping */
   /** Set a reference image to use to define the output information.
    *  By default, output information is specified through the
    *  SetOutputSpacing, Origin, and Direction methods.  Alternatively,
@@ -146,16 +152,13 @@ public:
 
   /** Turn on/off whether a specified reference image should be used to define
    *  the output information. */
+  /** @ITKStartGrouping */
   itkSetMacro(UseReferenceImage, bool);
   itkBooleanMacro(UseReferenceImage);
   itkGetConstMacro(UseReferenceImage, bool);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   static constexpr unsigned int PixelDimension = PixelType::Dimension;
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<ImageDimension, PixelDimension>));
-  // End concept checking
-#endif
 
 protected:
   TransformToDisplacementFieldFilter();
@@ -187,11 +190,11 @@ protected:
 
 private:
   /** Member variables. */
-  SizeType      m_Size;             // size of the output region
-  IndexType     m_OutputStartIndex; // start index of the output region
-  SpacingType   m_OutputSpacing;    // output image spacing
-  OriginType    m_OutputOrigin;     // output image origin
-  DirectionType m_OutputDirection;  // output image direction cosines
+  SizeType      m_Size{};             // size of the output region
+  IndexType     m_OutputStartIndex{}; // start index of the output region
+  SpacingType   m_OutputSpacing{};    // output image spacing
+  OriginType    m_OutputOrigin{};     // output image origin
+  DirectionType m_OutputDirection{};  // output image direction cosines
   bool          m_UseReferenceImage{ false };
 };
 } // end namespace itk

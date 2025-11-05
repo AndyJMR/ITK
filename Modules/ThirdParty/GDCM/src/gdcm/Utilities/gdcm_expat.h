@@ -17,9 +17,9 @@
 /* Use the expat library configured for gdcm.  */
 #include "gdcmTypes.h"
 #ifdef GDCM_USE_SYSTEM_EXPAT
-# include "expat.h"
+# include "itk_expat.h"
 #else
-# include <gdcmexpat/lib/expat.h>
+# include "gdcmexpat/lib/expat.h"
 #endif
 
 #endif

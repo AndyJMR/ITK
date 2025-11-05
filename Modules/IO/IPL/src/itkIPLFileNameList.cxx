@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,90 +25,83 @@ namespace itk
 struct IPLFileSortInfo_ascend_compare : public std::greater<IPLFileSortInfo *>
 {
 private:
-  int
-  qsort_IPLFileSortInfo_ascend_compar(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
+  bool
+  sort_IPLFileSortInfo_ascend_compare(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
   {
-    const int ImageNoDiff = item1->GetImageNumber() - item2->GetImageNumber();
 
-    if (ImageNoDiff < 0)
+    if (item1->GetImageNumber() < item2->GetImageNumber())
     {
       return true;
     }
-    if (ImageNoDiff > 0)
+    if (item1->GetImageNumber() > item2->GetImageNumber())
     {
       return false;
     }
-    const int echoNumDiff = item1->GetEchoNumber() - item2->GetEchoNumber();
-    if (echoNumDiff < 0)
+    if (item1->GetEchoNumber() < item2->GetEchoNumber())
     {
       return true;
     }
-    else if (echoNumDiff > 0)
+    if (item1->GetEchoNumber() > item2->GetEchoNumber())
     {
       return false;
     }
-    const float sliceGap = item1->GetSliceLocation() - item2->GetSliceLocation();
-    if (sliceGap < 0.0)
+    if (item1->GetSliceLocation() < item2->GetSliceLocation())
     {
       return true;
     }
-    if (sliceGap > 0.0)
+    if (item1->GetSliceLocation() > item2->GetSliceLocation())
     {
       return false;
     }
-    return (item1->GetImageFileName() < item2->GetImageFileName());
+    return item1->GetImageFileName() < item2->GetImageFileName();
   }
 
 public:
   bool
   operator()(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
   {
-    return qsort_IPLFileSortInfo_ascend_compar(item1, item2);
+    return sort_IPLFileSortInfo_ascend_compare(item1, item2);
   }
 };
 
 struct IPLFileSortInfo_descend_compare : public std::greater<IPLFileSortInfo *>
 {
 private:
-  int
-  qsort_IPLFileSortInfo_descend_compar(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
+  bool
+  sort_IPLFileSortInfo_descend_compare(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
   {
-    const int ImageNoDiff = item1->GetImageNumber() - item2->GetImageNumber();
-
-    if (ImageNoDiff < 0)
+    if (item1->GetImageNumber() < item2->GetImageNumber())
     {
       return false;
     }
-    if (ImageNoDiff > 0)
+    if (item1->GetImageNumber() > item2->GetImageNumber())
     {
       return true;
     }
-    const int echoNumDiff = item1->GetEchoNumber() - item2->GetEchoNumber();
-    if (echoNumDiff < 0)
+    if (item1->GetEchoNumber() < item2->GetEchoNumber())
     {
       return false;
     }
-    if (echoNumDiff > 0)
+    if (item1->GetEchoNumber() > item2->GetEchoNumber())
     {
       return true;
     }
-    const float sliceGap = item1->GetSliceLocation() - item2->GetSliceLocation();
-    if (sliceGap < 0.0)
+    if (item1->GetSliceLocation() < item2->GetSliceLocation())
     {
       return false;
     }
-    if (sliceGap > 0.0)
+    if (item1->GetSliceLocation() > item2->GetSliceLocation())
     {
       return true;
     }
-    return (item1->GetImageFileName() >= item2->GetImageFileName());
+    return item1->GetImageFileName() > item2->GetImageFileName();
   }
 
 public:
   bool
   operator()(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
   {
-    return qsort_IPLFileSortInfo_descend_compar(item1, item2);
+    return sort_IPLFileSortInfo_descend_compare(item1, item2);
   }
 };
 
@@ -118,7 +111,7 @@ public:
   bool
   operator()(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
   {
-    return (item1->GetImageFileName() < item2->GetImageFileName());
+    return item1->GetImageFileName() < item2->GetImageFileName();
   }
 };
 
@@ -128,7 +121,7 @@ public:
   bool
   operator()(IPLFileSortInfo * item1, IPLFileSortInfo * item2)
   {
-    return (item1->GetImageFileName() >= item2->GetImageFileName());
+    return item1->GetImageFileName() >= item2->GetImageFileName();
   }
 };
 
@@ -154,8 +147,8 @@ IPLFileNameList::~IPLFileNameList()
 
   while (it != itend)
   {
-    delete (*it);
-    it++;
+    delete *it;
+    ++it;
   }
 }
 
@@ -170,7 +163,7 @@ IPLFileNameList::sortImageListDescend()
 {
   //  qsort (fnList->Info, fnList->numImageInfoStructs, sizeof
   // (IPLFileSortInfo),
-  //     qsort_IPLFileSortInfo_descend_compar);
+  //     qsort_IPLFileSortInfo_descend_compare);
   std::sort(m_List.begin(), m_List.end(), IPLFileSortInfo_descend_compare());
 }
 

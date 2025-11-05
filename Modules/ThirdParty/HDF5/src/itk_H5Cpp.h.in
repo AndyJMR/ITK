@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@
 #ifdef ITK_USE_SYSTEM_HDF5
 # include <H5Cpp.h>
 #else
-# include "itkhdf5/cpp/H5Cpp.h"
+# include "itkhdf5/H5Cpp.h"
 #endif
 
 #endif

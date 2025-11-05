@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,7 +42,7 @@ CheckValueIsPhysicalPoint(const TImageType * img)
     for (unsigned int i = 0; i < TImageType::ImageDimension; ++i)
     {
       img->TransformIndexToPhysicalPoint(it.GetIndex(), pt);
-      if (!itk::Math::FloatAlmostEqual(pt[i], it.Get()[i]))
+      if (!itk::Math::FloatAlmostEqual<itk::SpacePrecisionType>(pt[i], it.Get()[i]))
       {
         typename TImageType::PointType::VectorType diff;
         for (unsigned int j = 0; j < TImageType::ImageDimension; ++j)
@@ -67,13 +67,13 @@ int
 itkBinShrinkImageFilterTest2(int, char *[])
 {
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
 
   using PixelType = itk::Vector<double, ImageDimension>;
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
   using SourceType = itk::PhysicalPointImageSource<ImageType>;
-  SourceType::Pointer source = SourceType::New();
+  auto source = SourceType::New();
 
   SourceType::SizeValueType size[] = { 512, 509 };
   source->SetSize(size);
@@ -91,20 +91,20 @@ itkBinShrinkImageFilterTest2(int, char *[])
     {
       factors[1] = yf;
 
-      std::cout << "Testing with shrink factors:" << xf << " " << yf << std::endl;
+      std::cout << "Testing with shrink factors:" << xf << ' ' << yf << std::endl;
 
       using FilterType = itk::BinShrinkImageFilter<ImageType, ImageType>;
-      FilterType::Pointer shrink = FilterType::New();
+      auto shrink = FilterType::New();
 
       shrink->SetInput(source->GetOutput());
 
-      std::cout << "Testing with shrink factors:" << xf << " " << yf << std::endl;
+      std::cout << "Testing with shrink factors:" << xf << ' ' << yf << std::endl;
       shrink->SetShrinkFactors(factors);
       shrink->UpdateLargestPossibleRegion();
       if (!CheckValueIsPhysicalPoint(shrink->GetOutput()))
       {
         pass = false;
-        std::cout << "== Failed with shrink factors " << factors[0] << " " << factors[1] << " == " << std::endl;
+        std::cout << "== Failed with shrink factors " << factors[0] << ' ' << factors[1] << " == " << std::endl;
       }
     }
   }
@@ -113,8 +113,6 @@ itkBinShrinkImageFilterTest2(int, char *[])
   {
     return EXIT_SUCCESS;
   }
-  else
-  {
-    return EXIT_FAILURE;
-  }
+
+  return EXIT_FAILURE;
 }

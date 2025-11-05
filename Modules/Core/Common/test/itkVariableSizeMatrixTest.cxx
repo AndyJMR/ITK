@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -56,10 +56,10 @@ itkVariableSizeMatrixTest(int, char *[])
 
   std::cout << "***** h" << std::endl << h << std::endl;
 
-  FloatVariableSizeMatrixType hDouble = h * 2.0;
+  const FloatVariableSizeMatrixType hDouble = h * 2.0;
   std::cout << "***** h * 2" << std::endl << hDouble << std::endl;
 
-  FloatVariableSizeMatrixType hHalf = h / 2.0;
+  const FloatVariableSizeMatrixType hHalf = h / 2.0;
   std::cout << "***** h / 2" << std::endl << hHalf << std::endl;
 
   if (hDouble == hHalf)
@@ -81,11 +81,11 @@ itkVariableSizeMatrixTest(int, char *[])
   }
 
   // Get each row separately
-  for (unsigned int i = 0; i < h.Rows(); i++)
+  for (unsigned int i = 0; i < h.Rows(); ++i)
   {
     float * row = h[i];
     std::cout << "h[" << i << "] = ";
-    for (unsigned int j = 0; j < h.Cols(); j++)
+    for (unsigned int j = 0; j < h.Cols(); ++j)
     {
       std::cout << *(row + j) << ", ";
     }
@@ -93,11 +93,11 @@ itkVariableSizeMatrixTest(int, char *[])
   }
 
   // Get each row separately, const version
-  for (unsigned int i = 0; i < h.Rows(); i++)
+  for (unsigned int i = 0; i < h.Rows(); ++i)
   {
     const float * row = h[i];
     std::cout << "h[" << i << "] = ";
-    for (unsigned int j = 0; j < h.Cols(); j++)
+    for (unsigned int j = 0; j < h.Cols(); ++j)
     {
       std::cout << *(row + j) << ", ";
     }
@@ -105,7 +105,7 @@ itkVariableSizeMatrixTest(int, char *[])
   }
 
   // Product by vnl_matrix
-  vnl_matrix<float> dVnl(2, 3, 10.0);
+  const vnl_matrix<float> dVnl(2, 3, 10.0);
   std::cout << "***** h" << std::endl << h << std::endl;
   std::cout << "***** dVnl" << std::endl << dVnl << std::endl;
   std::cout << "***** h * dVnl" << std::endl << h * dVnl << std::endl;
@@ -117,7 +117,7 @@ itkVariableSizeMatrixTest(int, char *[])
   d13(0, 1) = 1;
   d13(0, 2) = -2;
 
-  // Verify the 4 conditions of the pseudoinverse
+  // Verify the 4 conditions of the pseudo-inverse
   std::cout << "***** d13" << std::endl << d13 << std::endl;
   std::cout << "***** d13 inverse (d31+)" << std::endl << d13.GetInverse() << std::endl;
 
@@ -182,54 +182,54 @@ itkVariableSizeMatrixTest(int, char *[])
   {
     std::cout << d34 * darray << std::endl;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
-    (&e)->Print(std::cout);
+    e.Print(std::cout);
   }
 
   try
   {
     std::cout << d34 * d53 << std::endl;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
-    (&e)->Print(std::cout);
+    e.Print(std::cout);
   }
 
   try
   {
     std::cout << d34 + d53 << std::endl;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
-    (&e)->Print(std::cout);
+    e.Print(std::cout);
   }
 
   try
   {
     std::cout << d34 - d53 << std::endl;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
-    (&e)->Print(std::cout);
+    e.Print(std::cout);
   }
 
   try
   {
     d34 += d53;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
-    (&e)->Print(std::cout);
+    e.Print(std::cout);
   }
 
   try
   {
     d34 -= d53;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
-    (&e)->Print(std::cout);
+    e.Print(std::cout);
   }
 
   std::cout << "[PASSED]" << std::endl;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@
 //
 // \index{Iterators!speed}
 // The ``WithIndex'' family of iterators was designed for algorithms that
-// use both the value and the location of image pixels in calculations.  Unlike
+// use both the value and the location of image pixels in calculations. Unlike
 // \doxygen{ImageRegionIterator}, which calculates an index only when
 // asked for, \doxygen{ImageRegionIteratorWithIndex} maintains its
 // index location as a member variable that is updated during the increment or
@@ -66,8 +66,8 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // For this example, we will use an RGB pixel type so that we can process color
-  // images. Like most other ITK image iterator,
+  // For this example, we will use an RGB pixel type so that we can process
+  // color images. Like most other ITK image iterator,
   // ImageRegionIteratorWithIndex class expects the image type as its
   // single template parameter.
   //
@@ -82,18 +82,13 @@ main(int argc, char * argv[])
   using IteratorType = itk::ImageRegionIteratorWithIndex<ImageType>;
   // Software Guide : EndCodeSnippet
 
-  using ReaderType = itk::ImageFileReader<ImageType>;
-  using WriterType = itk::ImageFileWriter<ImageType>;
 
   ImageType::ConstPointer inputImage;
-  ReaderType::Pointer     reader = ReaderType::New();
-  reader->SetFileName(argv[1]);
   try
   {
-    reader->Update();
-    inputImage = reader->GetOutput();
+    inputImage = itk::ReadImage<ImageType>(argv[1]);
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -110,7 +105,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ImageType::Pointer outputImage = ImageType::New();
+  auto outputImage = ImageType::New();
   outputImage->SetRegions(inputImage->GetRequestedRegion());
   outputImage->CopyInformation(inputImage);
   outputImage->Allocate();
@@ -136,8 +131,10 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ImageType::IndexType requestedIndex = outputImage->GetRequestedRegion().GetIndex();
-  ImageType::SizeType  requestedSize = outputImage->GetRequestedRegion().GetSize();
+  ImageType::IndexType requestedIndex =
+    outputImage->GetRequestedRegion().GetIndex();
+  ImageType::SizeType requestedSize =
+    outputImage->GetRequestedRegion().GetSize();
 
   for (outputIt.GoToBegin(); !outputIt.IsAtEnd(); ++outputIt)
   {
@@ -147,14 +144,11 @@ main(int argc, char * argv[])
   }
   // Software Guide : EndCodeSnippet
 
-  WriterType::Pointer writer = WriterType::New();
-  writer->SetFileName(argv[2]);
-  writer->SetInput(outputImage);
   try
   {
-    writer->Update();
+    itk::WriteImage(outputImage, argv[2]);
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -163,17 +157,17 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // Let's run this example on the image \code{VisibleWomanEyeSlice.png} found in
-  // the \code{Examples/Data} directory.
-  // Figure~\ref{fig:ImageRegionIteratorWithIndexExample} shows how the original
-  // image has been mirrored across its $x$-axis in the output.
+  // Let's run this example on the image \code{VisibleWomanEyeSlice.png} found
+  // in the \code{Examples/Data} directory.
+  // Figure~\ref{fig:ImageRegionIteratorWithIndexExample} shows how the
+  // original image has been mirrored across its $x$-axis in the output.
   //
   // \begin{figure} \center
   // \includegraphics[width=0.44\textwidth]{VisibleWomanEyeSlice}
   // \includegraphics[width=0.44\textwidth]{ImageRegionIteratorWithIndexOutput}
   // \itkcaption[Using the ImageRegionIteratorWithIndex]{Results of using
-  // ImageRegionIteratorWithIndex to mirror an image across an axis. The original
-  // image is shown at left.  The mirrored output is shown at right.}
+  // ImageRegionIteratorWithIndex to mirror an image across an axis. The
+  // original image is shown at left.  The mirrored output is shown at right.}
   // \label{fig:ImageRegionIteratorWithIndexExample}
   // \end{figure}
   //

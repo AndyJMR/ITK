@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,12 +18,34 @@
 #ifndef itkFloatingPointExceptions_h
 #define itkFloatingPointExceptions_h
 
+#include <cstdint>
+
 #include "itkMacro.h" // for ITKCommon_EXPORT
 #include "itkSingletonMacro.h"
 
 namespace itk
 {
-/** \class itkFloatingPointExceptions
+/** \class FloatingPointExceptionsEnums
+ * \brief Contains all enum classes used by FloatingPointExceptions class.
+ * \ingroup ITKCommon
+ */
+class FloatingPointExceptionsEnums
+{
+public:
+  /**
+   * \ingroup ITKCommon
+   * defines what should happen when exceptions occur */
+  enum class ExceptionAction : uint8_t
+  {
+    ABORT,
+    EXIT
+  };
+};
+// Define how to print enumeration
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const FloatingPointExceptionsEnums::ExceptionAction value);
+
+/** \class FloatingPointExceptions
  *  \brief Allows floating point exceptions to be caught during program execution.
  *
  * Allows floating point exceptions to be caught during program execution.
@@ -35,8 +57,18 @@ struct ExceptionGlobals;
 class ITKCommon_EXPORT FloatingPointExceptions
 {
 public:
-  /** defines what should happen when exceptions occur */
-  using ExceptionAction = enum { ABORT, EXIT };
+  ITK_DISALLOW_COPY_AND_MOVE(FloatingPointExceptions);
+  // default constructor required for wrapping to succeed
+  FloatingPointExceptions() = default;
+  virtual ~FloatingPointExceptions() = default;
+
+  using ExceptionActionEnum = FloatingPointExceptionsEnums::ExceptionAction;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enum values at class level for backwards compatibility*/
+  using ExceptionAction = ExceptionActionEnum;
+  static constexpr ExceptionActionEnum ABORT = ExceptionActionEnum::ABORT;
+  static constexpr ExceptionActionEnum EXIT = ExceptionActionEnum::EXIT;
+#endif
 
   /** Enable floating point exceptions.
    *
@@ -72,10 +104,10 @@ public:
 
   /** Control whether exit(255) or abort() is called on an exception */
   static void
-  SetExceptionAction(ExceptionAction a);
+  SetExceptionAction(ExceptionActionEnum a);
 
   /** Access current ExceptionAction */
-  static ExceptionAction
+  static ExceptionActionEnum
   GetExceptionAction();
 
   /** Return if floating point exceptions are supported on this platform */
@@ -83,11 +115,6 @@ public:
   HasFloatingPointExceptionsSupport();
 
 private:
-  FloatingPointExceptions() = default;
-  FloatingPointExceptions(const FloatingPointExceptions &) = delete;
-  void
-  operator=(const FloatingPointExceptions &) = delete;
-
   itkGetGlobalDeclarationMacro(ExceptionGlobals, PimplGlobals);
   /** static member that controls what happens during an exception */
   static ExceptionGlobals * m_PimplGlobals;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,55 +29,22 @@ TransformIOFactoryTemplate<TParametersValueType>::~TransformIOFactoryTemplate() 
 
 template <typename TParametersValueType>
 typename TransformIOBaseTemplate<TParametersValueType>::Pointer
-TransformIOFactoryTemplate<TParametersValueType>::CreateTransformIO(const char *                   path,
-                                                                    TransformIOFactoryFileModeType mode)
+TransformIOFactoryTemplate<TParametersValueType>::CreateTransformIO(const char * path, IOFileModeEnum mode)
 {
-  typename std::list<typename TransformIOBaseTemplate<TParametersValueType>::Pointer> possibleTransformIO;
-  for (auto & allobject : ObjectFactoryBase::CreateAllInstance("itkTransformIOBaseTemplate"))
+  for (const auto & allobject : ObjectFactoryBase::CreateAllInstance("itkTransformIOBaseTemplate"))
   {
-    auto * io = dynamic_cast<TransformIOBaseTemplate<TParametersValueType> *>(allobject.GetPointer());
-    if (io)
+    auto * const io = dynamic_cast<TransformIOBaseTemplate<TParametersValueType> *>(allobject.GetPointer());
+
+    if (io != nullptr)
     {
-      possibleTransformIO.push_back(io);
-    }
-  }
-  for (auto k = possibleTransformIO.begin(); k != possibleTransformIO.end(); ++k)
-  {
-    if (mode == TransformIOFactoryFileModeType::ReadMode)
-    {
-      if ((*k)->CanReadFile(path))
+      if (((mode == IOFileModeEnum::ReadMode) && (io->CanReadFile(path))) ||
+          ((mode == IOFileModeEnum::WriteMode) && (io->CanWriteFile(path))))
       {
-        return *k;
-      }
-    }
-    else if (mode == TransformIOFactoryFileModeType::WriteMode)
-    {
-      if ((*k)->CanWriteFile(path))
-      {
-        return *k;
+        return io;
       }
     }
   }
   return nullptr;
-}
-
-/** Print enum values */
-std::ostream &
-operator<<(std::ostream & out, const TransformIOFactoryFileModeType value)
-{
-  const char * s = 0;
-  switch (value)
-  {
-    case TransformIOFactoryFileModeType::ReadMode:
-      s = "TransformIOFactoryFileModeType::ReadMode";
-      break;
-    case TransformIOFactoryFileModeType::WriteMode:
-      s = "TransformIOFactoryFileModeType::WriteMode";
-      break;
-    default:
-      s = "INVALID VALUE FOR TransformIOFactoryFileModeType";
-  }
-  return out << s;
 }
 
 ITK_GCC_PRAGMA_DIAG_PUSH()

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,58 +39,58 @@ namespace itk
  * \sphinxexample{Registration/Common/MutualInformation,Mutual Information}
  * \endsphinx
  */
-template <typename TParametersValueType = double, unsigned int NDimensions = 3>
-class ITK_TEMPLATE_EXPORT TranslationTransform : public Transform<TParametersValueType, NDimensions, NDimensions>
+template <typename TParametersValueType = double, unsigned int VDimension = 3>
+class ITK_TEMPLATE_EXPORT TranslationTransform : public Transform<TParametersValueType, VDimension, VDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TranslationTransform);
+  ITK_DISALLOW_COPY_AND_MOVE(TranslationTransform);
 
   /** Standard class type aliases. */
   using Self = TranslationTransform;
-  using Superclass = Transform<TParametersValueType, NDimensions, NDimensions>;
+  using Superclass = Transform<TParametersValueType, VDimension, VDimension>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
   /** New macro for creation of through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TranslationTransform, Transform);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TranslationTransform);
 
   /** Dimension of the domain space. */
-  static constexpr unsigned int SpaceDimension = NDimensions;
-  static constexpr unsigned int ParametersDimension = NDimensions;
+  static constexpr unsigned int SpaceDimension = VDimension;
+  static constexpr unsigned int ParametersDimension = VDimension;
 
   /** Standard scalar type for this class. */
-  using ScalarType = typename Superclass::ScalarType;
+  using typename Superclass::ScalarType;
 
   /** Standard parameters container. */
-  using FixedParametersType = typename Superclass::FixedParametersType;
-  using ParametersType = typename Superclass::ParametersType;
+  using typename Superclass::FixedParametersType;
+  using typename Superclass::ParametersType;
 
   /** Standard Jacobian containers. */
-  using JacobianType = typename Superclass::JacobianType;
-  using JacobianPositionType = typename Superclass::JacobianPositionType;
-  using InverseJacobianPositionType = typename Superclass::InverseJacobianPositionType;
+  using typename Superclass::JacobianType;
+  using typename Superclass::JacobianPositionType;
+  using typename Superclass::InverseJacobianPositionType;
 
   /** The number of parameters defining this transform. */
-  using NumberOfParametersType = typename Superclass::NumberOfParametersType;
+  using typename Superclass::NumberOfParametersType;
 
   /** Standard vector type for this class. */
-  using InputVectorType = Vector<TParametersValueType, NDimensions>;
-  using OutputVectorType = Vector<TParametersValueType, NDimensions>;
+  using InputVectorType = Vector<TParametersValueType, VDimension>;
+  using OutputVectorType = Vector<TParametersValueType, VDimension>;
 
   /** Standard covariant vector type for this class. */
-  using InputCovariantVectorType = CovariantVector<TParametersValueType, NDimensions>;
-  using OutputCovariantVectorType = CovariantVector<TParametersValueType, NDimensions>;
+  using InputCovariantVectorType = CovariantVector<TParametersValueType, VDimension>;
+  using OutputCovariantVectorType = CovariantVector<TParametersValueType, VDimension>;
 
   /** Standard vnl_vector type for this class. */
-  using InputVnlVectorType = vnl_vector_fixed<TParametersValueType, NDimensions>;
-  using OutputVnlVectorType = vnl_vector_fixed<TParametersValueType, NDimensions>;
+  using InputVnlVectorType = vnl_vector_fixed<TParametersValueType, VDimension>;
+  using OutputVnlVectorType = vnl_vector_fixed<TParametersValueType, VDimension>;
 
   /** Standard coordinate point type for this class. */
-  using InputPointType = Point<TParametersValueType, NDimensions>;
-  using OutputPointType = Point<TParametersValueType, NDimensions>;
+  using InputPointType = Point<TParametersValueType, VDimension>;
+  using OutputPointType = Point<TParametersValueType, VDimension>;
 
   /** Base inverse transform type. This type should not be changed to the
    * concrete inverse transform type or inheritance would be lost.*/
@@ -98,7 +98,7 @@ public:
   using InverseTransformBasePointer = typename InverseTransformBaseType::Pointer;
 
   /** Transform category type. */
-  using TransformCategoryType = typename Superclass::TransformCategoryType;
+  using typename Superclass::TransformCategoryEnum;
 
   /** This method returns the value of the offset of the
    * TranslationTransform. */
@@ -147,14 +147,14 @@ public:
 
   using Superclass::TransformVector;
   OutputVectorType
-  TransformVector(const InputVectorType & vector) const override;
+  TransformVector(const InputVectorType & vect) const override;
 
   OutputVnlVectorType
-  TransformVector(const InputVnlVectorType & vector) const override;
+  TransformVector(const InputVnlVectorType & vect) const override;
 
   using Superclass::TransformCovariantVector;
   OutputCovariantVectorType
-  TransformCovariantVector(const InputCovariantVectorType & vector) const override;
+  TransformCovariantVector(const InputCovariantVectorType & vect) const override;
 
   /** This method finds the point or vector that maps to a given
    * point or vector under the affine transformation defined by
@@ -163,13 +163,13 @@ public:
   BackTransform(const OutputPointType & point) const;
 
   inline InputVectorType
-  BackTransform(const OutputVectorType & vector) const;
+  BackTransform(const OutputVectorType & vect) const;
 
   inline InputVnlVectorType
-  BackTransform(const OutputVnlVectorType & vector) const;
+  BackTransform(const OutputVnlVectorType & vect) const;
 
   inline InputCovariantVectorType
-  BackTransform(const OutputCovariantVectorType & vector) const;
+  BackTransform(const OutputCovariantVectorType & vect) const;
 
   /** Find inverse of an affine transformation.
    * This method creates and returns a new TranslationTransform object
@@ -184,7 +184,7 @@ public:
 
   /** Compute the Jacobian Matrix of the transformation at one point */
   void
-  ComputeJacobianWithRespectToParameters(const InputPointType & point, JacobianType & j) const override;
+  ComputeJacobianWithRespectToParameters(const InputPointType & point, JacobianType & jacobian) const override;
 
 
   /** Get the jacobian with respect to position, which simply is an identity
@@ -199,11 +199,11 @@ public:
   void
   SetIdentity();
 
-  /** Return the number of parameters that completely define the Transfom  */
+  /** Return the number of parameters that completely define the Transform  */
   NumberOfParametersType
   GetNumberOfParameters() const override
   {
-    return NDimensions;
+    return VDimension;
   }
 
   /** Indicates that this transform is linear. That is, given two
@@ -211,7 +211,7 @@ public:
    *
    * \f[ T( a*P + b*Q ) = a * T(P) + b * T(Q) \f]
    */
-  bool
+  [[nodiscard]] bool
   IsLinear() const override
   {
     return true;
@@ -220,10 +220,10 @@ public:
   /** Indicates the category transform.
    *  e.g. an affine transform, or a local one, e.g. a deformation field.
    */
-  TransformCategoryType
+  TransformCategoryEnum
   GetTransformCategory() const override
   {
-    return Self::TransformCategoryType::Linear;
+    return Self::TransformCategoryEnum::Linear;
   }
 
   /** Set the fixed parameters and update internal transformation.
@@ -251,38 +251,42 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  JacobianType     m_IdentityJacobian;
-  OutputVectorType m_Offset; // Offset of the transformation
-};                           // class TranslationTransform
+  JacobianType     m_IdentityJacobian{};
+  OutputVectorType m_Offset{}; // Offset of the transformation
+}; // class TranslationTransform
 
 // Back transform a point
-template <typename TParametersValueType, unsigned int NDimensions>
-inline typename TranslationTransform<TParametersValueType, NDimensions>::InputPointType
-TranslationTransform<TParametersValueType, NDimensions>::BackTransform(const OutputPointType & point) const
+template <typename TParametersValueType, unsigned int VDimension>
+inline auto
+TranslationTransform<TParametersValueType, VDimension>::BackTransform(const OutputPointType & point) const
+  -> InputPointType
 {
   return point - m_Offset;
 }
 
 // Back transform a vector
-template <typename TParametersValueType, unsigned int NDimensions>
-inline typename TranslationTransform<TParametersValueType, NDimensions>::InputVectorType
-TranslationTransform<TParametersValueType, NDimensions>::BackTransform(const OutputVectorType & vect) const
+template <typename TParametersValueType, unsigned int VDimension>
+inline auto
+TranslationTransform<TParametersValueType, VDimension>::BackTransform(const OutputVectorType & vect) const
+  -> InputVectorType
 {
   return vect;
 }
 
 // Back transform a vnl_vector
-template <typename TParametersValueType, unsigned int NDimensions>
-inline typename TranslationTransform<TParametersValueType, NDimensions>::InputVnlVectorType
-TranslationTransform<TParametersValueType, NDimensions>::BackTransform(const OutputVnlVectorType & vect) const
+template <typename TParametersValueType, unsigned int VDimension>
+inline auto
+TranslationTransform<TParametersValueType, VDimension>::BackTransform(const OutputVnlVectorType & vect) const
+  -> InputVnlVectorType
 {
   return vect;
 }
 
 // Back Transform a CovariantVector
-template <typename TParametersValueType, unsigned int NDimensions>
-inline typename TranslationTransform<TParametersValueType, NDimensions>::InputCovariantVectorType
-TranslationTransform<TParametersValueType, NDimensions>::BackTransform(const OutputCovariantVectorType & vect) const
+template <typename TParametersValueType, unsigned int VDimension>
+inline auto
+TranslationTransform<TParametersValueType, VDimension>::BackTransform(const OutputCovariantVectorType & vect) const
+  -> InputCovariantVectorType
 {
   return vect;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,7 +38,8 @@ main(int argc, char * argv[])
   if (argc < 4)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << "  inputImageFile  outputImageFileBase numberOfSlices"
+    std::cerr << argv[0]
+              << "  inputImageFile  outputImageFileBase numberOfSlices"
               << std::endl;
     return EXIT_FAILURE;
   }
@@ -53,13 +54,14 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<InputImageType>;
 
   using FilterType =
-    itk::LaplacianRecursiveGaussianImageFilter<InputImageType, OutputImageType>;
+    itk::LaplacianRecursiveGaussianImageFilter<InputImageType,
+                                               OutputImageType>;
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
-  FilterType::Pointer laplacian = FilterType::New();
+  auto laplacian = FilterType::New();
 
   laplacian->SetNormalizeAcrossScale(true);
 
@@ -68,7 +70,7 @@ main(int argc, char * argv[])
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetInput(laplacian->GetOutput());
 
@@ -83,11 +85,12 @@ main(int argc, char * argv[])
 
 
   // Software Guide : BeginCodeSnippet
-  int numberOfSlices = std::stoi(argv[3]);
-  for (int slice = 0; slice < numberOfSlices; slice++)
+  const int numberOfSlices = std::stoi(argv[3]);
+  for (int slice = 0; slice < numberOfSlices; ++slice)
   {
     std::ostringstream filename;
-    filename << argv[2] << std::setfill('0') << std::setw(3) << slice << ".mhd";
+    filename << argv[2] << std::setfill('0') << std::setw(3) << slice
+             << ".mhd";
     writer->SetFileName(filename.str());
 
     const float sigma = static_cast<float>(slice) / 10.0 + 1.0;
@@ -103,8 +106,8 @@ main(int argc, char * argv[])
   //  The set of images can now be loaded in a Viewer, such as VolView or
   //  ParaView, and iso-surfaces can be traced at the zero value. These
   //  surfaces will correspond to the zero-crossings of the laplacian and
-  //  therefore their stability along Scales will represent the significance of
-  //  these features as edges in the original image.
+  //  therefore their stability along Scales will represent the significance
+  //  of these features as edges in the original image.
   //
   //  Software Guide : EndLatex
 

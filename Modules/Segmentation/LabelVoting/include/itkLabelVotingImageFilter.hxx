@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,9 @@
 #ifndef itkLabelVotingImageFilter_hxx
 #define itkLabelVotingImageFilter_hxx
 
-#include "itkLabelVotingImageFilter.h"
 
 #include "itkImageRegionIterator.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 
 #include "itkMath.h"
 
@@ -31,11 +30,13 @@ template <typename TInputImage, typename TOutputImage>
 LabelVotingImageFilter<TInputImage, TOutputImage>::LabelVotingImageFilter()
   : m_LabelForUndecidedPixels(0)
 
-{}
+{
+  this->ThreaderUpdateProgressOff();
+}
 
 template <typename TInputImage, typename TOutputImage>
-typename LabelVotingImageFilter<TInputImage, TOutputImage>::InputPixelType
-LabelVotingImageFilter<TInputImage, TOutputImage>::ComputeMaximumInputValue()
+auto
+LabelVotingImageFilter<TInputImage, TOutputImage>::ComputeMaximumInputValue() -> InputPixelType
 {
   InputPixelType maxLabel = 0;
 
@@ -76,7 +77,7 @@ LabelVotingImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerateData()
   }
 
   // Allocate the output image
-  typename TOutputImage::Pointer output = this->GetOutput();
+  const typename TOutputImage::Pointer output = this->GetOutput();
   output->SetBufferedRegion(output->GetRequestedRegion());
   output->Allocate();
 }
@@ -89,25 +90,26 @@ LabelVotingImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   using IteratorType = ImageRegionConstIterator<TInputImage>;
   using OutIteratorType = ImageRegionIterator<TOutputImage>;
 
-  typename TOutputImage::Pointer output = this->GetOutput();
+  const typename TOutputImage::Pointer output = this->GetOutput();
+
+  TotalProgressReporter progress(this, output->GetRequestedRegion().GetNumberOfPixels());
 
   // Record the number of indexed inputs
   const size_t numberOfInputIndexes = this->GetNumberOfIndexedInputs();
 
   // Create and initialize all input image iterators
-  auto * it = new IteratorType[numberOfInputIndexes];
+  std::vector<IteratorType> it(numberOfInputIndexes);
   for (size_t i = 0; i < numberOfInputIndexes; ++i)
   {
     it[i] = IteratorType(this->GetInput(i), outputRegionForThread);
   }
 
-  auto * votesByLabel = new unsigned int[this->m_TotalLabelCount];
+  std::vector<unsigned int> votesByLabel(this->m_TotalLabelCount);
 
-  OutIteratorType out = OutIteratorType(output, outputRegionForThread);
-  for (out.GoToBegin(); !out.IsAtEnd(); ++out)
+  for (OutIteratorType out(output, outputRegionForThread); !out.IsAtEnd(); ++out)
   {
     // Reset number of votes per label for all labels
-    std::fill_n(votesByLabel, this->m_TotalLabelCount, 0);
+    std::fill_n(votesByLabel.begin(), this->m_TotalLabelCount, 0);
 
     // count number of votes for the labels
     for (unsigned int i = 0; i < numberOfInputIndexes; ++i)
@@ -138,10 +140,8 @@ LabelVotingImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
         }
       }
     }
+    progress.CompletedPixel();
   }
-
-  delete[] it;
-  delete[] votesByLabel;
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -150,8 +150,10 @@ LabelVotingImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostream & os, 
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "m_HasLabelForUndecidedPixels = " << this->m_HasLabelForUndecidedPixels << std::endl;
-  os << indent << "m_LabelForUndecidedPixels = " << this->m_LabelForUndecidedPixels << std::endl;
+  os << indent << "LabelForUndecidedPixels: "
+     << static_cast<typename NumericTraits<OutputPixelType>::PrintType>(m_HasLabelForUndecidedPixels) << std::endl;
+  itkPrintSelfBooleanMacro(HasLabelForUndecidedPixels);
+  os << indent << "TotalLabelCount: " << m_TotalLabelCount << std::endl;
 }
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class ApproximateSignedDistanceMapImageFilter
+/**
+ * \class ApproximateSignedDistanceMapImageFilter
  * \brief Create a map of the approximate signed distance from the boundaries of
  * a binary image.
  *
@@ -42,7 +43,7 @@ namespace itk
  * resulting in completely incorrect (read: zero-valued) output.
  *
  * The distances computed by this filter are Chamfer distances, which are only
- * an approximation to Euclidian distances, and are not as exact approximations
+ * an approximation to Euclidean distances, and are not as exact approximations
  * as those calculated by the DanielssonDistanceMapImageFilter. On the other hand,
  * this filter is faster.
  *
@@ -75,7 +76,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT ApproximateSignedDistanceMapImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ApproximateSignedDistanceMapImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ApproximateSignedDistanceMapImageFilter);
 
   /** Standard type alias */
   using Self = ApproximateSignedDistanceMapImageFilter;
@@ -83,8 +84,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ApproximateSignedDistanceMapImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ApproximateSignedDistanceMapImageFilter);
 
   /** standard New() method support */
   itkNewMacro(Self);
@@ -104,6 +105,7 @@ public:
   /** Type of input image size and size value */
   using OutputSizeType = typename OutputImageType::SizeType;
   using OutputSizeValueType = typename OutputSizeType::SizeValueType;
+
   /** The dimension of the input image. */
   static constexpr unsigned int InputImageDimension = InputImageType::ImageDimension;
 
@@ -115,18 +117,16 @@ public:
 
   /** Set/Get intensity value representing the interior of objects in the mask.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(InsideValue, InputPixelType);
   itkGetConstMacro(InsideValue, InputPixelType);
-
+  /** @ITKEndGrouping */
   /** Set/Get intensity value representing non-objects in the mask. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutsideValue, InputPixelType);
   itkGetConstMacro(OutsideValue, InputPixelType);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(InputEqualityComparableCheck, (Concept::EqualityComparable<typename InputImageType::PixelType>));
-  // End concept checking
-#endif
 
 protected:
   ApproximateSignedDistanceMapImageFilter();
@@ -140,12 +140,12 @@ protected:
 private:
   using IsoContourType = IsoContourDistanceImageFilter<InputImageType, OutputImageType>;
   using ChamferType = FastChamferDistanceImageFilter<OutputImageType, OutputImageType>;
-  typename IsoContourType::Pointer m_IsoContourFilter;
+  typename IsoContourType::Pointer m_IsoContourFilter{};
 
-  typename ChamferType::Pointer m_ChamferFilter;
+  typename ChamferType::Pointer m_ChamferFilter{};
 
-  InputPixelType m_InsideValue;
-  InputPixelType m_OutsideValue;
+  InputPixelType m_InsideValue{};
+  InputPixelType m_OutsideValue{};
 };
 } // end of namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,7 +22,8 @@
 
 namespace itk
 {
-/** \class GeometricalQuadEdge
+/**
+ * \class GeometricalQuadEdge
  * \brief This class extends the QuadEdge by adding a reference to the Origin.
  *
  * The class is implemented in such a way that it can generate its own Dual.
@@ -44,12 +45,12 @@ namespace itk
  * and QEDual of \ref QuadEdgeMesh identical and would prevent any algorithm
  * requiring to distinguish those types (e.g. by relying on a
  * dynamic_cast<QEType*>) to be effective.  This justifies the existence of
- * last dummy template parameter and it's default value.
+ * last dummy template parameter and its default value.
  *
  * \author Alexandre Gouaillard, Leonardo Florez-Valencia, Eric Boix
  *
  * This implementation was contributed as a paper to the Insight Journal
- * https://hdl.handle.net/1926/306
+ * https://doi.org/10.54294/4mx7kk
  *
  * \sa QuadEdge
  *
@@ -87,6 +88,7 @@ public:
   using ConstIteratorGeom = QuadEdgeMeshConstIteratorGeom<Self>;
 
   /** Basic iterators methods. */
+  /** @ITKStartGrouping */
   inline itkQEDefineIteratorGeomMethodsMacro(Onext);
   inline itkQEDefineIteratorGeomMethodsMacro(Sym);
   inline itkQEDefineIteratorGeomMethodsMacro(Lnext);
@@ -100,7 +102,7 @@ public:
   inline itkQEDefineIteratorGeomMethodsMacro(InvLnext);
   inline itkQEDefineIteratorGeomMethodsMacro(InvRnext);
   inline itkQEDefineIteratorGeomMethodsMacro(InvDnext);
-
+  /** @ITKEndGrouping */
   /** QE macros. */
   itkQEAccessorsMacro(Superclass, Self, DualType);
 
@@ -112,7 +114,7 @@ public:
   operator=(const GeometricalQuadEdge &) = default;
   GeometricalQuadEdge &
   operator=(GeometricalQuadEdge &&) = default;
-  virtual ~GeometricalQuadEdge() override = default;
+  ~GeometricalQuadEdge() override = default;
 
   /** Set methods. */
   inline void
@@ -142,12 +144,12 @@ public:
   /**
    * Set the Left() of all the edges in the Lnext() ring of "this"
    * with the same given geometrical information.
-   * @param  faceGeom Looks at most maxSize edges in the Lnext() ring.
+   * @param  faceGeometry Looks at most maxSize edges in the Lnext() ring.
    * @param  maxSize Sets at most maxSize edges in the Lnext() ring.
    * @return Returns true on success. False otherwise.
    */
   bool
-  SetLnextRingWithSameLeftFace(const DualOriginRefType faceGeom, int maxSize = 100);
+  SetLnextRingWithSameLeftFace(const DualOriginRefType faceGeometry, int maxSize = 100);
 
   inline void
   UnsetOrigin()
@@ -171,43 +173,45 @@ public:
   }
 
   /** Get methods. */
+  /** @ITKStartGrouping */
   // ORIENTATION_NOTE: this definition of GetLeft (or GetRight)
   // implicitly assumes that the Onext order is counter-clockwise !
-  inline const OriginRefType
+  [[nodiscard]] inline const OriginRefType
   GetOrigin() const
   {
-    return (m_Origin);
+    return m_Origin;
   }
-  inline const OriginRefType
+  [[nodiscard]] inline const OriginRefType
   GetDestination() const
   {
-    return (GetSym()->GetOrigin());
+    return GetSym()->GetOrigin();
   }
-  inline const DualOriginRefType
+  [[nodiscard]] inline const DualOriginRefType
   GetRight() const
   {
-    return (GetRot()->GetOrigin());
+    return GetRot()->GetOrigin();
   }
-  inline const DualOriginRefType
+  [[nodiscard]] inline const DualOriginRefType
   GetLeft() const
   {
-    return (GetInvRot()->GetOrigin());
+    return GetInvRot()->GetOrigin();
   }
-
+  /** @ITKEndGrouping */
   /** Boolean accessors. */
-  bool
+  [[nodiscard]] bool
   IsOriginSet() const;
 
-  bool
+  [[nodiscard]] bool
   IsDestinationSet() const;
 
-  bool
+  [[nodiscard]] bool
   IsRightSet() const;
 
-  bool
+  [[nodiscard]] bool
   IsLeftSet() const;
 
   /** Extra data set methods. */
+  /** @ITKStartGrouping */
   inline void
   SetPrimalData(const PrimalDataType data)
   {
@@ -219,7 +223,7 @@ public:
   {
     this->GetRot()->SetPrimalData(data);
   }
-
+  /** @ITKEndGrouping */
   inline void
   SetPrimalData()
   {
@@ -243,29 +247,31 @@ public:
   }
 
   /** Extra data get methods. */
+  /** @ITKStartGrouping */
   inline PrimalDataType
   GetPrimalData()
   {
-    return (m_Data);
+    return m_Data;
   }
   inline DualDataType
   GetDualData()
   {
-    return (this->GetRot()->GetPrimalData());
+    return this->GetRot()->GetPrimalData();
   }
-
+  /** @ITKEndGrouping */
   /** Boolean accessors. */
+  /** @ITKStartGrouping */
   inline bool
   IsPrimalDataSet()
   {
-    return (m_DataSet);
+    return m_DataSet;
   }
   inline bool
   IsDualDataSet()
   {
-    return (this->GetRot()->IsPrimalDataSet());
+    return this->GetRot()->IsPrimalDataSet();
   }
-
+  /** @ITKEndGrouping */
   /**
    * @return Returns true when "this" has no faces set on both sides.
    *         Return false otherwise.
@@ -291,13 +297,13 @@ public:
    * @return Returns true when "this" has faces set on both sides.
    *         Return false otherwise.
    */
-  inline bool
+  [[nodiscard]] inline bool
   IsInternal() const
   {
-    return (this->IsLeftSet() && this->IsRightSet());
+    return this->IsLeftSet() && this->IsRightSet();
   }
 
-  bool
+  [[nodiscard]] bool
   IsOriginInternal() const;
 
   bool
@@ -322,22 +328,23 @@ public:
   ReorderOnextRingBeforeAddFace(Self * second);
 
   /** Disconnection methods. */
+  /** @ITKStartGrouping */
   inline bool
   IsOriginDisconnected()
   {
-    return (this == this->GetOnext());
+    return this == this->GetOnext();
   }
   inline bool
   IsDestinationDisconnected()
   {
-    return (this->GetSym()->IsOriginDisconnected());
+    return this->GetSym()->IsOriginDisconnected();
   }
   inline bool
   IsDisconnected()
   {
-    return (this->IsOriginDisconnected() && this->IsDestinationDisconnected());
+    return this->IsOriginDisconnected() && this->IsDestinationDisconnected();
   }
-
+  /** @ITKEndGrouping */
   void
   Disconnect();
 
@@ -349,7 +356,7 @@ public:
   inline LineCellIdentifier
   GetIdent()
   {
-    return (this->m_LineCellIdent);
+    return this->m_LineCellIdent;
   }
 
 public:
@@ -357,10 +364,10 @@ public:
   static const OriginRefType m_NoPoint;
 
 protected:
-  OriginRefType      m_Origin;           // Geometrical information
-  PrimalDataType     m_Data;             // User data associated to this edge.
+  OriginRefType      m_Origin{};         // Geometrical information
+  PrimalDataType     m_Data{};           // User data associated to this edge.
   bool               m_DataSet{ false }; // Indicates if the data is set.
-  LineCellIdentifier m_LineCellIdent;
+  LineCellIdentifier m_LineCellIdent{};
 };
 } // namespace itk
 

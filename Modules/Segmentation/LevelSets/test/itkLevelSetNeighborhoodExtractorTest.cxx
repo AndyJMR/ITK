@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,28 +22,26 @@
 int
 itkLevelSetNeighborhoodExtractorTest(int, char *[])
 {
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
   using PixelType = float;
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
   // Create an input image using fastmarching
   using SourceType = itk::FastMarchingImageFilter<ImageType>;
-  SourceType::Pointer source = SourceType::New();
+  auto source = SourceType::New();
 
-  ImageType::SizeType size;
-  size.Fill(17);
+  auto size = ImageType::SizeType::Filled(17);
 
   source->SetOutputSize(size);
 
   SourceType::NodeType node;
-  ImageType::IndexType index;
-  index.Fill(8);
+  auto                 index = ImageType::IndexType::Filled(8);
 
   node.SetIndex(index);
   node.SetValue(-4.0);
 
   using NodeContainerType = SourceType::NodeContainer;
-  NodeContainerType::Pointer container = NodeContainerType::New();
+  auto container = NodeContainerType::New();
 
   container->InsertElement(0, node);
 
@@ -52,7 +50,7 @@ itkLevelSetNeighborhoodExtractorTest(int, char *[])
   source->Update();
 
   using ExtractorType = itk::LevelSetNeighborhoodExtractor<ImageType>;
-  ExtractorType::Pointer extractor = ExtractorType::New();
+  auto extractor = ExtractorType::New();
 
   extractor->SetInputLevelSet(source->GetOutput());
   extractor->SetLevelSetValue(0.0);
@@ -61,24 +59,22 @@ itkLevelSetNeighborhoodExtractorTest(int, char *[])
   extractor->Locate();
 
   using Iterator = NodeContainerType::ConstIterator;
-  Iterator iter;
-  Iterator iterEnd;
 
   std::cout << "Inside Points" << std::endl;
-  iter = extractor->GetInsidePoints()->Begin();
-  iterEnd = extractor->GetInsidePoints()->End();
-  for (; iter != iterEnd; iter++)
+  Iterator iter = extractor->GetInsidePoints()->Begin();
+  Iterator iterEnd = extractor->GetInsidePoints()->End();
+  for (; iter != iterEnd; ++iter)
   {
-    std::cout << iter.Value().GetIndex() << " ";
+    std::cout << iter.Value().GetIndex() << ' ';
     std::cout << iter.Value().GetValue() << std::endl;
   }
 
   std::cout << "Outside Points" << std::endl;
   iter = extractor->GetOutsidePoints()->Begin();
   iterEnd = extractor->GetOutsidePoints()->End();
-  for (; iter != iterEnd; iter++)
+  for (; iter != iterEnd; ++iter)
   {
-    std::cout << iter.Value().GetIndex() << " ";
+    std::cout << iter.Value().GetIndex() << ' ';
     std::cout << iter.Value().GetValue() << std::endl;
   }
 
@@ -93,7 +89,7 @@ itkLevelSetNeighborhoodExtractorTest(int, char *[])
   std::cout << "InputNarrowBand: " << extractor->GetInputNarrowBand() << std::endl;
 
   // exercise error handling
-  bool passed;
+  bool passed = false;
   std::cout << "Testing nullptr inputs" << std::endl;
 
   try
@@ -102,7 +98,7 @@ itkLevelSetNeighborhoodExtractorTest(int, char *[])
     extractor->SetInputLevelSet(nullptr);
     extractor->Locate();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << err << std::endl;
     passed = true;
@@ -122,7 +118,7 @@ itkLevelSetNeighborhoodExtractorTest(int, char *[])
     extractor->SetInputNarrowBand(nullptr);
     extractor->Locate();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << err << std::endl;
     passed = true;

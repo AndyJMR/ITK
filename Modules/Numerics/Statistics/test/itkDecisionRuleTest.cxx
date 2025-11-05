@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,13 +18,8 @@
 
 #include "itkDecisionRule.h"
 
-namespace itk
+namespace itk::Statistics::DecisionRuleTest
 {
-namespace Statistics
-{
-namespace DecisionRuleTest
-{
-
 class MyDecisionRule : public DecisionRule
 {
 public:
@@ -34,8 +29,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Standard macros */
-  itkTypeMacro(MyDecisionRule, DecisionRule);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MyDecisionRule);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -54,8 +49,7 @@ public:
     double max = scoreVector[0];
 
     unsigned int maxIndex = 0;
-    unsigned int i;
-    for (i = 1; i < scoreVector.size(); i++)
+    for (unsigned int i = 1; i < scoreVector.size(); ++i)
     {
       if (scoreVector[i] > max)
       {
@@ -66,10 +60,8 @@ public:
     return maxIndex;
   }
 };
+} // namespace itk::Statistics::DecisionRuleTest
 
-} // namespace DecisionRuleTest
-} // namespace Statistics
-} // namespace itk
 int
 itkDecisionRuleTest(int, char *[])
 {
@@ -77,7 +69,7 @@ itkDecisionRuleTest(int, char *[])
 
   using MembershipVectorType = DecisionRuleType::MembershipVectorType;
 
-  DecisionRuleType::Pointer decisionRule = DecisionRuleType::New();
+  auto decisionRule = DecisionRuleType::New();
 
   std::cout << decisionRule->GetNameOfClass() << std::endl;
   std::cout << decisionRule->DecisionRuleType::Superclass::GetNameOfClass() << std::endl;
@@ -86,16 +78,13 @@ itkDecisionRuleTest(int, char *[])
 
   MembershipVectorType membershipScoreVector;
 
-  double membershipScore1;
-  membershipScore1 = 0.1;
+  constexpr double membershipScore1{ 0.1 };
   membershipScoreVector.push_back(membershipScore1);
 
-  double membershipScore2;
-  membershipScore2 = 0.5;
+  constexpr double membershipScore2{ 0.5 };
   membershipScoreVector.push_back(membershipScore2);
 
-  double membershipScore3;
-  membershipScore3 = 1.9;
+  constexpr double membershipScore3{ 1.9 };
   membershipScoreVector.push_back(membershipScore3);
 
   // the maximum score is the third component. The decision rule should

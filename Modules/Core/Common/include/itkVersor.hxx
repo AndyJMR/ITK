@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,56 +18,22 @@
 #ifndef itkVersor_hxx
 #define itkVersor_hxx
 
-#include "itkVersor.h"
 #include "itkNumericTraits.h"
 #include "itkMath.h"
 #include <vnl/vnl_det.h>
 
 namespace itk
 {
-/** Constructor to initialize entire vector to one value. */
-template <typename T>
-Versor<T>::Versor()
-  : m_X(NumericTraits<T>::ZeroValue())
-  , m_Y(NumericTraits<T>::ZeroValue())
-  , m_Z(NumericTraits<T>::ZeroValue())
-  , m_W(NumericTraits<T>::OneValue())
-{}
-
-/** Copy Constructor */
-template <typename T>
-Versor<T>::Versor(const Self & v)
-{
-  m_X = v.m_X;
-  m_Y = v.m_Y;
-  m_Z = v.m_Z;
-  m_W = v.m_W;
-}
-
-/** Assignment Operator */
-template <typename T>
-const Versor<T> &
-Versor<T>::operator=(const Self & v)
-{
-  m_X = v.m_X;
-  m_Y = v.m_Y;
-  m_Z = v.m_Z;
-  m_W = v.m_W;
-  return *this;
-}
-
-/** Set to an identity transform */
 template <typename T>
 void
 Versor<T>::SetIdentity()
 {
-  m_X = NumericTraits<T>::ZeroValue();
-  m_Y = NumericTraits<T>::ZeroValue();
-  m_Z = NumericTraits<T>::ZeroValue();
+  m_X = T{};
+  m_Y = T{};
+  m_Z = T{};
   m_W = NumericTraits<T>::OneValue();
 }
 
-/** Return a vnl_quaternion */
 template <typename T>
 vnl_quaternion<T>
 Versor<T>::GetVnlQuaternion() const
@@ -75,7 +41,6 @@ Versor<T>::GetVnlQuaternion() const
   return vnl_quaternion<T>(m_X, m_Y, m_Z, m_W);
 }
 
-/** Assignment and Composition Operator */
 template <typename T>
 const Versor<T> &
 Versor<T>::operator*=(const Self & v)
@@ -93,9 +58,9 @@ Versor<T>::operator*=(const Self & v)
   return *this;
 }
 
-/** Composition Operator */
 template <typename T>
-Versor<T> Versor<T>::operator*(const Self & v) const
+Versor<T>
+Versor<T>::operator*(const Self & v) const
 {
   Self result;
 
@@ -107,7 +72,6 @@ Versor<T> Versor<T>::operator*(const Self & v) const
   return result;
 }
 
-/** Division and Assignment Operator */
 template <typename T>
 const Versor<T> &
 Versor<T>::operator/=(const Self & v)
@@ -125,7 +89,6 @@ Versor<T>::operator/=(const Self & v)
   return *this;
 }
 
-/** Division Operator  */
 template <typename T>
 Versor<T>
 Versor<T>::operator/(const Self & v) const
@@ -140,27 +103,18 @@ Versor<T>::operator/(const Self & v) const
   return result;
 }
 
-/** Comparison operator */
-template <typename T>
-bool
-Versor<T>::operator!=(const Self & v) const
-{
-  return !(*this == v);
-}
-
-/** Comparison operator */
 template <typename T>
 bool
 Versor<T>::operator==(const Self & v) const
 {
   // Evaluate the quaternion ratio between them
-  Self ratio = *this * v.GetReciprocal();
+  const Self ratio = *this * v.GetReciprocal();
 
   const typename itk::NumericTraits<T>::AccumulateType square = ratio.m_W * ratio.m_W;
 
-  const double epsilon = 1e-300;
+  constexpr double epsilon{ 1e-300 };
 
-  if (std::fabs(1.0f - square) < epsilon)
+  if (itk::Math::abs(1.0f - square) < epsilon)
   {
     return true;
   }
@@ -168,7 +122,6 @@ Versor<T>::operator==(const Self & v) const
   return false;
 }
 
-/** Get Conjugate */
 template <typename T>
 Versor<T>
 Versor<T>::GetConjugate() const
@@ -183,7 +136,6 @@ Versor<T>::GetConjugate() const
   return result;
 }
 
-/** Get Reciprocal */
 template <typename T>
 Versor<T>
 Versor<T>::GetReciprocal() const
@@ -198,28 +150,25 @@ Versor<T>::GetReciprocal() const
   return result;
 }
 
-/** Get Tensor part */
 template <typename T>
-typename Versor<T>::ValueType
-Versor<T>::GetTensor() const
+auto
+Versor<T>::GetTensor() const -> ValueType
 {
   const auto tensor = static_cast<ValueType>(std::sqrt(m_X * m_X + m_Y * m_Y + m_Z * m_Z + m_W * m_W));
 
   return tensor;
 }
 
-/** Normalize */
 template <typename T>
 void
 Versor<T>::Normalize()
 {
   const ValueType tensor = this->GetTensor();
 
-  if (std::fabs(tensor) < 1e-20)
+  if (itk::Math::abs(tensor) < 1e-20)
   {
     ExceptionObject except;
-    except.SetDescription("Attempt to normalize a \
-                           itk::Versor with zero tensor");
+    except.SetDescription("Attempt to normalize a itk::Versor with zero tensor");
     except.SetLocation(__FILE__);
     throw except;
   }
@@ -229,10 +178,9 @@ Versor<T>::Normalize()
   m_W /= tensor;
 }
 
-/** Get Axis */
 template <typename T>
-typename Versor<T>::VectorType
-Versor<T>::GetAxis() const
+auto
+Versor<T>::GetAxis() const -> VectorType
 {
   VectorType axis;
 
@@ -242,11 +190,11 @@ Versor<T>::GetAxis() const
 
   const RealType vectorNorm = std::sqrt(ax * ax + ay * ay + az * az);
 
-  if (vectorNorm == NumericTraits<RealType>::ZeroValue())
+  if (vectorNorm == RealType{})
   {
-    axis[0] = NumericTraits<T>::ZeroValue();
-    axis[1] = NumericTraits<T>::ZeroValue();
-    axis[2] = NumericTraits<T>::ZeroValue();
+    axis[0] = T{};
+    axis[1] = T{};
+    axis[2] = T{};
   }
   else
   {
@@ -258,10 +206,9 @@ Versor<T>::GetAxis() const
   return axis;
 }
 
-/** Get Right part */
 template <typename T>
-typename Versor<T>::VectorType
-Versor<T>::GetRight() const
+auto
+Versor<T>::GetRight() const -> VectorType
 {
   VectorType axis;
 
@@ -272,18 +219,16 @@ Versor<T>::GetRight() const
   return axis;
 }
 
-/** Get Scalar part */
 template <typename T>
-typename Versor<T>::ValueType
-Versor<T>::GetScalar() const
+auto
+Versor<T>::GetScalar() const -> ValueType
 {
   return m_W;
 }
 
-/** Get Angle (in radians) */
 template <typename T>
-typename Versor<T>::ValueType
-Versor<T>::GetAngle() const
+auto
+Versor<T>::GetAngle() const -> ValueType
 {
   const auto ax = static_cast<RealType>(m_X);
   const auto ay = static_cast<RealType>(m_Y);
@@ -296,7 +241,6 @@ Versor<T>::GetAngle() const
   return angle;
 }
 
-/** Get the Square root of the unit quaternion */
 template <typename T>
 Versor<T>
 Versor<T>::SquareRoot() const
@@ -316,7 +260,6 @@ Versor<T>::SquareRoot() const
   return result;
 }
 
-/** Compute the Exponential of the quaternion */
 template <typename T>
 Versor<T>
 Versor<T>::Exponential(ValueType exponent) const
@@ -328,7 +271,6 @@ Versor<T>::Exponential(ValueType exponent) const
   return result;
 }
 
-/** Set Axis and Angle (in radians) */
 template <typename T>
 void
 Versor<T>::Set(const VectorType & axis, ValueType angle)
@@ -354,15 +296,14 @@ Versor<T>::Set(const VectorType & axis, ValueType angle)
   m_W = cosangle2;
 }
 
-/**  Set using an orthogonal matrix. */
 template <typename T>
 void
 Versor<T>::Set(const MatrixType & mat)
 {
-  // const double epsilon = 1e-30;
+  // constexpr double epsilon = 1e-30;
   // Keep the epsilon value large enough so that the alternate routes of
   // computing the quaternion are used to within floating point precision of the
-  // math to be used.  Using 1e-30 results in degenerate matries for rotations
+  // math to be used.  Using 1e-30 results in degenerate matrices for rotations
   // near itk::Math::pi due to imprecision of the math.  0.5/std::sqrt(trace) is
   // not accurate to 1e-30, so the resulting matrices would have very large
   // errors.  By decreasing this epsilon value to a higher tolerance, the
@@ -381,18 +322,18 @@ Versor<T>::Set(const MatrixType & mat)
 
   // check for orthonormality and that it isn't a reflection
   const vnl_matrix_fixed<T, 3, 3> & I = m * m.transpose();
-  if (std::abs(I[0][1]) > epsilon || std::abs(I[0][2]) > epsilon || std::abs(I[1][0]) > epsilon ||
-      std::abs(I[1][2]) > epsilon || std::abs(I[2][0]) > epsilon || std::abs(I[2][1]) > epsilon ||
-      std::abs(I[0][0] - itk::NumericTraits<T>::OneValue()) > epsilonDiff ||
-      std::abs(I[1][1] - itk::NumericTraits<T>::OneValue()) > epsilonDiff ||
-      std::abs(I[2][2] - itk::NumericTraits<T>::OneValue()) > epsilonDiff || vnl_det(I) < 0)
+  if (itk::Math::abs(I[0][1]) > epsilon || itk::Math::abs(I[0][2]) > epsilon || itk::Math::abs(I[1][0]) > epsilon ||
+      itk::Math::abs(I[1][2]) > epsilon || itk::Math::abs(I[2][0]) > epsilon || itk::Math::abs(I[2][1]) > epsilon ||
+      itk::Math::abs(I[0][0] - itk::NumericTraits<T>::OneValue()) > epsilonDiff ||
+      itk::Math::abs(I[1][1] - itk::NumericTraits<T>::OneValue()) > epsilonDiff ||
+      itk::Math::abs(I[2][2] - itk::NumericTraits<T>::OneValue()) > epsilonDiff || vnl_det(I) < 0)
   {
-    itkGenericExceptionMacro(<< "The following matrix does not represent rotation to within an epsion of " << epsilon
-                             << "." << std::endl
+    itkGenericExceptionMacro("The following matrix does not represent rotation to within an epsion of "
+                             << epsilon << '.' << std::endl
                              << m << std::endl
                              << "det(m * m transpose) is: " << vnl_det(I) << std::endl
                              << "m * m transpose is:" << std::endl
-                             << I << std::endl);
+                             << I);
   }
 
   const double trace = m(0, 0) + m(1, 1) + m(2, 2) + 1.0;
@@ -438,7 +379,6 @@ Versor<T>::Set(const MatrixType & mat)
   this->Normalize();
 }
 
-/** Set right Part (in radians) */
 template <typename T>
 void
 Versor<T>::Set(const VectorType & axis)
@@ -447,13 +387,12 @@ Versor<T>::Set(const VectorType & axis)
   if (sinangle2 > NumericTraits<ValueType>::OneValue())
   {
     ExceptionObject exception;
-    exception.SetDescription("Trying to initialize a Versor with "
-                             "a vector whose magnitude is greater than 1");
+    exception.SetDescription("Trying to initialize a Versor with a vector whose magnitude is greater than 1");
     exception.SetLocation("itk::Versor::Set( const VectorType )");
     throw exception;
   }
 
-  const ValueType cosangle2 = std::sqrt(NumericTraits<double>::OneValue() - sinangle2 * sinangle2);
+  const ValueType cosangle2 = std::sqrt(1.0 - sinangle2 * sinangle2);
 
   m_X = axis[0];
   m_Y = axis[1];
@@ -462,9 +401,6 @@ Versor<T>::Set(const VectorType & axis)
   m_W = cosangle2;
 }
 
-/** Set the Versor from four components.
- *  After assignment, the quaternion is normalized
- *  in order to get a consistent Versor (unit quaternion). */
 template <typename T>
 void
 Versor<T>::Set(T x, T y, T z, T w)
@@ -493,9 +429,6 @@ Versor<T>::Set(T x, T y, T z, T w)
   this->Normalize();
 }
 
-/** Set from a vnl_quaternion
- *  After assignment, the quaternion is normalized
- *  in order to get a consistent Versor (unit quaternion). */
 template <typename T>
 void
 Versor<T>::Set(const VnlQuaternionType & quaternion)
@@ -507,7 +440,6 @@ Versor<T>::Set(const VnlQuaternionType & quaternion)
   this->Normalize();
 }
 
-/** Set rotation around X axis */
 template <typename T>
 void
 Versor<T>::SetRotationAroundX(ValueType angle)
@@ -516,12 +448,11 @@ Versor<T>::SetRotationAroundX(ValueType angle)
   const ValueType cosangle2 = std::cos(angle / 2.0);
 
   m_X = sinangle2;
-  m_Y = NumericTraits<T>::ZeroValue();
-  m_Z = NumericTraits<T>::ZeroValue();
+  m_Y = T{};
+  m_Z = T{};
   m_W = cosangle2;
 }
 
-/** Set rotation around Y axis  */
 template <typename T>
 void
 Versor<T>::SetRotationAroundY(ValueType angle)
@@ -529,13 +460,12 @@ Versor<T>::SetRotationAroundY(ValueType angle)
   const ValueType sinangle2 = std::sin(angle / 2.0);
   const ValueType cosangle2 = std::cos(angle / 2.0);
 
-  m_X = NumericTraits<T>::ZeroValue();
+  m_X = T{};
   m_Y = sinangle2;
-  m_Z = NumericTraits<T>::ZeroValue();
+  m_Z = T{};
   m_W = cosangle2;
 }
 
-/**  Set rotation around Z axis  */
 template <typename T>
 void
 Versor<T>::SetRotationAroundZ(ValueType angle)
@@ -543,8 +473,8 @@ Versor<T>::SetRotationAroundZ(ValueType angle)
   const ValueType sinangle2 = std::sin(angle / 2.0);
   const ValueType cosangle2 = std::cos(angle / 2.0);
 
-  m_X = NumericTraits<T>::ZeroValue();
-  m_Y = NumericTraits<T>::ZeroValue();
+  m_X = T{};
+  m_Y = T{};
   m_Z = sinangle2;
   m_W = cosangle2;
 }
@@ -587,45 +517,38 @@ localTransformVectorMath(const InputVectorType & VectorObject,
 }
 } // namespace
 
-/** Transform a Vector */
 template <typename T>
-typename Versor<T>::VectorType
-Versor<T>::Transform(const VectorType & v) const
+auto
+Versor<T>::Transform(const VectorType & v) const -> VectorType
 {
   return localTransformVectorMath<VectorType, T, typename Versor<T>::VectorType>(
     v, this->m_X, this->m_Y, this->m_Z, this->m_W);
 }
 
-/** Transform a CovariantVector
- *  given that this is an orthogonal transformation
- *  CovariantVectors are transformed as vectors. */
 template <typename T>
-typename Versor<T>::CovariantVectorType
-Versor<T>::Transform(const CovariantVectorType & v) const
+auto
+Versor<T>::Transform(const CovariantVectorType & v) const -> CovariantVectorType
 {
   return localTransformVectorMath<CovariantVectorType, T, typename Versor<T>::CovariantVectorType>(
     v, this->m_X, this->m_Y, this->m_Z, this->m_W);
 }
 
-/** Transform a Point */
 template <typename T>
-typename Versor<T>::PointType
-Versor<T>::Transform(const PointType & v) const
+auto
+Versor<T>::Transform(const PointType & v) const -> PointType
 {
   return localTransformVectorMath<PointType, T, typename Versor<T>::PointType>(
     v, this->m_X, this->m_Y, this->m_Z, this->m_W);
 }
 
-/** Transform a VnlVector */
 template <typename T>
-typename Versor<T>::VnlVectorType
-Versor<T>::Transform(const VnlVectorType & v) const
+auto
+Versor<T>::Transform(const VnlVectorType & v) const -> VnlVectorType
 {
   return localTransformVectorMath<VnlVectorType, T, typename Versor<T>::VnlVectorType>(
     v, this->m_X, this->m_Y, this->m_Z, this->m_W);
 }
 
-/** Get Matrix representation */
 template <typename T>
 Matrix<T, 3, 3>
 Versor<T>::GetMatrix() const

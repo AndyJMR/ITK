@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,7 @@
  *=========================================================================*/
 
 #include "itkQuaternionRigidTransform.h"
+#include "itkMersenneTwisterRandomVariateGenerator.h"
 #include "itkMutualInformationImageToImageMetric.h"
 #include "itkQuaternionRigidTransformGradientDescentOptimizer.h"
 
@@ -64,13 +65,11 @@ F(itk::Vector<double, 3> & v);
 int
 itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
 {
-
   itk::OutputWindow::SetInstance(itk::TextOutput::New().GetPointer());
 
   bool pass = true;
 
-  constexpr unsigned int dimension = 3;
-  unsigned int           j;
+  constexpr unsigned int dimension{ 3 };
 
   using PixelType = float;
 
@@ -102,72 +101,63 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
   using RegistrationType = itk::MultiResolutionImageRegistrationMethod<FixedImageType, MovingImageType>;
 
 
-  MetricType::Pointer             metric = MetricType::New();
-  TransformType::Pointer          transform = TransformType::New();
-  OptimizerType::Pointer          optimizer = OptimizerType::New();
-  FixedImageType::Pointer         fixedImage = FixedImageType::New();
-  MovingImageType::Pointer        movingImage = MovingImageType::New();
-  InterpolatorType::Pointer       interpolator = InterpolatorType::New();
-  FixedImagePyramidType::Pointer  fixedImagePyramid = FixedImagePyramidType::New();
-  MovingImagePyramidType::Pointer movingImagePyramid = MovingImagePyramidType::New();
-  RegistrationType::Pointer       registration = RegistrationType::New();
+  auto metric = MetricType::New();
+  auto transform = TransformType::New();
+  auto optimizer = OptimizerType::New();
+  auto fixedImage = FixedImageType::New();
+  auto movingImage = MovingImageType::New();
+  auto interpolator = InterpolatorType::New();
+  auto fixedImagePyramid = FixedImagePyramidType::New();
+  auto movingImagePyramid = MovingImagePyramidType::New();
+  auto registration = RegistrationType::New();
 
   /*********************************************************
    * Set up the two input images.
    * One image rotated (xy plane) and shifted with respect to the other.
    **********************************************************/
-  double displacement[dimension] = { 7, 3, 2 };
-  double angle = 10.0 / 180.0 * itk::Math::pi;
+  constexpr double displacement[dimension]{ 7, 3, 2 };
+  constexpr double angle{ 10.0 / 180.0 * itk::Math::pi };
 
-  FixedImageType::SizeType   size = { { 100, 100, 40 } };
-  FixedImageType::IndexType  index = { { 0, 0, 0 } };
-  FixedImageType::RegionType region;
-  region.SetSize(size);
-  region.SetIndex(index);
+  FixedImageType::SizeType            size = { { 100, 100, 40 } };
+  constexpr FixedImageType::IndexType index{ 0, 0, 0 };
+  const FixedImageType::RegionType    region{ index, size };
 
-  fixedImage->SetLargestPossibleRegion(region);
-  fixedImage->SetBufferedRegion(region);
-  fixedImage->SetRequestedRegion(region);
+  fixedImage->SetRegions(region);
   fixedImage->Allocate();
 
-  movingImage->SetLargestPossibleRegion(region);
-  movingImage->SetBufferedRegion(region);
-  movingImage->SetRequestedRegion(region);
+  movingImage->SetRegions(region);
   movingImage->Allocate();
-
 
   using MovingImageIterator = itk::ImageRegionIterator<MovingImageType>;
   using FixedImageIterator = itk::ImageRegionIterator<FixedImageType>;
 
   itk::Point<double, dimension> center;
-  for (j = 0; j < dimension; j++)
+  for (unsigned int j = 0; j < dimension; ++j)
   {
-    center[j] = 0.5 * (double)region.GetSize()[j];
+    center[j] = 0.5 * static_cast<double>(region.GetSize()[j]);
   }
-
-  itk::Point<double, dimension>  p;
-  itk::Vector<double, dimension> d, d2;
 
   MovingImageIterator mIter(movingImage, region);
   FixedImageIterator  fIter(fixedImage, region);
 
   while (!mIter.IsAtEnd())
   {
-    for (j = 0; j < dimension; j++)
+    itk::Point<double, dimension> p;
+    for (unsigned int j = 0; j < dimension; ++j)
     {
       p[j] = mIter.GetIndex()[j];
     }
 
-    d = p - center;
+    itk::Vector<double, dimension> d = p - center;
 
-    fIter.Set((PixelType)F(d));
+    fIter.Set(static_cast<PixelType>(F(d)));
 
-
+    itk::Vector<double, dimension> d2;
     d2[0] = d[0] * std::cos(angle) + d[1] * std::sin(angle) + displacement[0];
     d2[1] = -d[0] * std::sin(angle) + d[1] * std::cos(angle) + displacement[1];
     d2[2] = d[2] + displacement[2];
 
-    mIter.Set((PixelType)F(d2));
+    mIter.Set(static_cast<PixelType>(F(d2)));
 
     ++fIter;
     ++mIter;
@@ -175,9 +165,9 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
 
   // set the image origin to be center of the image
   double transCenter[dimension];
-  for (j = 0; j < dimension; j++)
+  for (unsigned int j = 0; j < dimension; ++j)
   {
-    transCenter[j] = -0.5 * double(size[j]);
+    transCenter[j] = -0.5 * static_cast<double>(size[j]);
   }
 
   movingImage->SetOrigin(transCenter);
@@ -194,7 +184,7 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
 
   parametersScales.Fill(1.0);
 
-  for (j = 4; j < 7; j++)
+  for (unsigned int j = 4; j < 7; ++j)
   {
     parametersScales[j] = 0.0001;
   }
@@ -221,7 +211,7 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
   metric->SetMovingImageStandardDeviation(5.0);
   metric->SetFixedImageStandardDeviation(5.0);
   metric->SetNumberOfSpatialSamples(50);
-  metric->ReinitializeSeed(121212);
+  metric->ReinitializeSeed(itk::Statistics::MersenneTwisterRandomVariateGenerator::DefaultSeed);
 
   /******************************************************************
    * Set up the registrator.
@@ -250,15 +240,14 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
    ******************************************************************/
   SimpleMultiResolutionImageRegistrationUI2<RegistrationType> simpleUI(registration);
 
-  unsigned short numberOfLevels = 3;
+  constexpr unsigned short numberOfLevels{ 3 };
 
   itk::Array<unsigned int> niter(numberOfLevels);
-  itk::Array<double>       rates(numberOfLevels);
-
   niter[0] = 300;
   niter[1] = 300;
   niter[2] = 350;
 
+  itk::Array<double> rates(numberOfLevels);
   rates[0] = 1e-3;
   rates[1] = 5e-4;
   rates[2] = 1e-4;
@@ -272,7 +261,7 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
     registration->SetInitialTransformParameters(initialParameters);
     registration->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Registration failed" << std::endl;
     std::cout << "Reason " << e.GetDescription() << std::endl;
@@ -298,14 +287,14 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
 
   std::cout << "True solution is: " << trueParameters << std::endl;
 
-  for (j = 0; j < 4; j++)
+  for (unsigned int j = 0; j < 4; ++j)
   {
     if (itk::Math::abs(solution[j] - trueParameters[j]) > 0.025)
     {
       pass = false;
     }
   }
-  for (j = 4; j < 7; j++)
+  for (unsigned int j = 4; j < 7; ++j)
   {
     if (itk::Math::abs(solution[j] - trueParameters[j]) > 1.0)
     {
@@ -323,7 +312,7 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
   /*************************************************
    * Check for parzen window exception
    **************************************************/
-  double oldValue = metric->GetMovingImageStandardDeviation();
+  const double oldValue = metric->GetMovingImageStandardDeviation();
   metric->SetMovingImageStandardDeviation(0.005);
 
   try
@@ -331,7 +320,7 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
     pass = false;
     registration->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "Caught expected ExceptionObject" << std::endl;
     std::cout << err << std::endl;
@@ -359,7 +348,7 @@ itkMultiResolutionImageRegistrationMethodTest_2(int, char *[])
     pass = false;
     registration->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "Caught expected ExceptionObject" << std::endl;
     std::cout << err << std::endl;
@@ -392,12 +381,12 @@ F(itk::Vector<double, 3> & v)
   double           x = v[0];
   double           y = v[1];
   double           z = v[2];
-  constexpr double s = 50;
+  constexpr double s{ 50 };
   double           value = 200.0 * std::exp(-(x * x + y * y + z * z) / (s * s));
   x -= 8;
   y += 3;
   z += 0;
-  double r = std::sqrt(x * x + y * y + z * z);
+  const double r = std::sqrt(x * x + y * y + z * z);
   if (r > 35)
   {
     value = 2 * (itk::Math::abs(x) + 0.8 * itk::Math::abs(y) + 0.5 * itk::Math::abs(z));

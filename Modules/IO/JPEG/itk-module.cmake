@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains an ImageIO class for reading and
-writing files in the JPEG format.")
+set(
+  DOCUMENTATION
+  "This module contains an ImageIO class for reading and
+writing files in the JPEG format."
+)
 
-itk_module(ITKIOJPEG
+itk_module(
+  ITKIOJPEG
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -11,6 +15,5 @@ itk_module(ITKIOJPEG
     ITKTestKernel
   FACTORY_NAMES
     ImageIO::JPEG
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

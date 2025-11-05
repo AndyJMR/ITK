@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,15 +18,14 @@
 #ifndef itkImageToImageMetric_hxx
 #define itkImageToImageMetric_hxx
 
-#include "itkImageToImageMetric.h"
 #include "itkImageRandomConstIteratorWithIndex.h"
 #include "itkMath.h"
+#include "itkMakeUniqueForOverwrite.h"
+#include "itkPrintHelper.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedImage, typename TMovingImage>
 ImageToImageMetric<TFixedImage, TMovingImage>::ImageToImageMetric()
   : m_FixedImageIndexes(0)
@@ -37,8 +36,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ImageToImageMetric()
   m_MovingImage(nullptr)
   , // has to be provided by the user.
   m_Transform(nullptr)
-  , // has to be provided by the user.
-  m_ThreaderTransform(nullptr)
   , // constructed at initialization.
   m_Interpolator(nullptr)
   , // metric computes gradient by default
@@ -55,13 +52,11 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ImageToImageMetric()
   , m_BSplineParametersOffset()
   , m_BSplineTransformWeights()
   , m_BSplineTransformIndices()
-  , m_ThreaderBSplineTransformWeights(nullptr)
-  , m_ThreaderBSplineTransformIndices(nullptr)
   , m_BSplineInterpolator(nullptr)
   , m_DerivativeCalculator(nullptr)
   , m_Threader(MultiThreaderType::New())
+  , m_ConstSelfWrapper(std::make_unique<ConstantPointerWrapper>(this))
 {
-  m_ConstSelfWrapper = new ConstantPointerWrapper(this);
   this->m_NumberOfWorkUnits = this->m_Threader->GetNumberOfWorkUnits();
 
   /* if 100% backward compatible, we should include this...but...
@@ -76,45 +71,20 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ImageToImageMetric()
 }
 
 template <typename TFixedImage, typename TMovingImage>
-ImageToImageMetric<TFixedImage, TMovingImage>::~ImageToImageMetric()
-{
-  delete m_ConstSelfWrapper;
-
-  delete[] m_ThreaderNumberOfMovingImageSamples;
-  m_ThreaderNumberOfMovingImageSamples = nullptr;
-
-  delete[] m_ThreaderTransform;
-  m_ThreaderTransform = nullptr;
-
-  delete[] this->m_ThreaderBSplineTransformWeights;
-  this->m_ThreaderBSplineTransformWeights = nullptr;
-
-  delete[] this->m_ThreaderBSplineTransformIndices;
-  this->m_ThreaderBSplineTransformIndices = nullptr;
-}
-
-/**
- * Set the number of work units. This will be clamped by the
- * multithreader, so we must check to see if it is accepted.
- */
-template <typename TFixedImage, typename TMovingImage>
 void
-ImageToImageMetric<TFixedImage, TMovingImage>::SetNumberOfWorkUnits(ThreadIdType numberOfThreads)
+ImageToImageMetric<TFixedImage, TMovingImage>::SetNumberOfWorkUnits(ThreadIdType numberOfWorkUnits)
 {
-  m_Threader->SetNumberOfWorkUnits(numberOfThreads);
+  m_Threader->SetNumberOfWorkUnits(numberOfWorkUnits);
   m_NumberOfWorkUnits = m_Threader->GetNumberOfWorkUnits();
 }
 
-/**
- * Set the parameters that define a unique transform
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::SetTransformParameters(const ParametersType & parameters) const
 {
   if (!m_Transform)
   {
-    itkExceptionMacro(<< "Transform has not been assigned");
+    itkExceptionStringMacro("Transform has not been assigned");
   }
   m_Transform->SetParameters(parameters);
 }
@@ -141,7 +111,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SetFixedImageIndexes(const FixedI
   this->SetUseFixedImageIndexes(true);
   m_NumberOfFixedImageSamples = indexes.size();
   m_FixedImageIndexes.resize(m_NumberOfFixedImageSamples);
-  for (unsigned int i = 0; i < m_NumberOfFixedImageSamples; i++)
+  for (unsigned int i = 0; i < m_NumberOfFixedImageSamples; ++i)
   {
     m_FixedImageIndexes[i] = indexes[i];
   }
@@ -249,53 +219,44 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SetUseSequentialSampling(bool use
   }
 }
 
-/**
- * Initialize
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::Initialize()
 {
   if (!m_Transform)
   {
-    itkExceptionMacro(<< "Transform is not present");
+    itkExceptionStringMacro("Transform is not present");
   }
   m_NumberOfParameters = m_Transform->GetNumberOfParameters();
 
   if (!m_Interpolator)
   {
-    itkExceptionMacro(<< "Interpolator is not present");
+    itkExceptionStringMacro("Interpolator is not present");
   }
 
   if (!m_MovingImage)
   {
-    itkExceptionMacro(<< "MovingImage is not present");
+    itkExceptionStringMacro("MovingImage is not present");
   }
 
   if (!m_FixedImage)
   {
-    itkExceptionMacro(<< "FixedImage is not present");
+    itkExceptionStringMacro("FixedImage is not present");
   }
 
   // If the image is provided by a source, update the source.
-  if (m_MovingImage->GetSource())
-  {
-    m_MovingImage->GetSource()->Update();
-  }
+  m_MovingImage->UpdateSource();
 
   // If the image is provided by a source, update the source.
-  if (m_FixedImage->GetSource())
-  {
-    m_FixedImage->GetSource()->Update();
-  }
+  m_FixedImage->UpdateSource();
 
   // The use of FixedImageIndexes and the use of FixedImageRegion
   // are mutually exclusive, so they should not both be checked.
-  if (this->m_UseFixedImageIndexes == true)
+  if (this->m_UseFixedImageIndexes)
   {
     if (this->m_FixedImageIndexes.empty())
     {
-      itkExceptionMacro(<< "FixedImageIndexes list is empty");
+      itkExceptionStringMacro("FixedImageIndexes list is empty");
     }
   }
   else
@@ -303,12 +264,12 @@ ImageToImageMetric<TFixedImage, TMovingImage>::Initialize()
     // Make sure the FixedImageRegion is within the FixedImage buffered region
     if (m_FixedImageRegion.GetNumberOfPixels() == 0)
     {
-      itkExceptionMacro(<< "FixedImageRegion is empty");
+      itkExceptionStringMacro("FixedImageRegion is empty");
     }
 
     if (!m_FixedImageRegion.Crop(m_FixedImage->GetBufferedRegion()))
     {
-      itkExceptionMacro(<< "FixedImageRegion does not overlap the fixed image buffered region");
+      itkExceptionStringMacro("FixedImageRegion does not overlap the fixed image buffered region");
     }
   }
 
@@ -324,21 +285,16 @@ ImageToImageMetric<TFixedImage, TMovingImage>::Initialize()
   this->InvokeEvent(InitializeEvent());
 }
 
-/**
- * MultiThreading Initialize
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::MultiThreadingInitialize()
 {
   this->SetNumberOfWorkUnits(m_NumberOfWorkUnits);
 
-  delete[] m_ThreaderNumberOfMovingImageSamples;
-  m_ThreaderNumberOfMovingImageSamples = new unsigned int[m_NumberOfWorkUnits - 1];
+  m_ThreaderNumberOfMovingImageSamples = make_unique_for_overwrite<unsigned int[]>(m_NumberOfWorkUnits - 1);
 
   // Allocate the array of transform clones to be used in every thread
-  delete[] m_ThreaderTransform;
-  m_ThreaderTransform = new TransformPointer[m_NumberOfWorkUnits - 1];
+  m_ThreaderTransform = make_unique_for_overwrite<TransformPointer[]>(m_NumberOfWorkUnits - 1);
   for (ThreadIdType ithread = 0; ithread < m_NumberOfWorkUnits - 1; ++ithread)
   {
     this->m_ThreaderTransform[ithread] = this->m_Transform->Clone();
@@ -379,13 +335,9 @@ ImageToImageMetric<TFixedImage, TMovingImage>::MultiThreadingInitialize()
   //  Otherwise, we instantiate an external central difference
   //  derivative calculator.
   //
-  m_InterpolatorIsBSpline = true;
-
   auto * testPtr = dynamic_cast<BSplineInterpolatorType *>(this->m_Interpolator.GetPointer());
   if (!testPtr)
   {
-    m_InterpolatorIsBSpline = false;
-
     m_DerivativeCalculator = DerivativeFunctionType::New();
     m_DerivativeCalculator->UseImageDirectionOn();
 
@@ -404,6 +356,10 @@ ImageToImageMetric<TFixedImage, TMovingImage>::MultiThreadingInitialize()
     itkDebugMacro("Interpolator is BSpline");
   }
 
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  m_InterpolatorIsBSpline = m_BSplineInterpolator != nullptr;
+#endif
+
   //
   //  Check if the transform is of type BSplineTransform.
   //
@@ -414,37 +370,33 @@ ImageToImageMetric<TFixedImage, TMovingImage>::MultiThreadingInitialize()
   //  [3] Precomputing the indices of the parameters within the
   //      the support region of each sample point.
   //
-  m_TransformIsBSpline = true;
-
   auto * testPtr2 = dynamic_cast<BSplineTransformType *>(this->m_Transform.GetPointer());
   if (!testPtr2)
   {
-    m_TransformIsBSpline = false;
     m_BSplineTransform = nullptr;
     itkDebugMacro("Transform is not BSplineDeformable");
   }
   else
   {
     m_BSplineTransform = testPtr2;
-    m_NumBSplineWeights = m_BSplineTransform->GetNumberOfWeights();
+    m_NumBSplineWeights = BSplineTransformType::NumberOfWeights;
     itkDebugMacro("Transform is BSplineDeformable");
   }
 
-  if (this->m_TransformIsBSpline)
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  m_TransformIsBSpline = m_BSplineTransform != nullptr;
+#endif
+
+  if (m_BSplineTransform)
   {
     // First, deallocate memory that may have been used from previous run of the Metric
     this->m_BSplineTransformWeightsArray.SetSize(1, 1);
     this->m_BSplineTransformIndicesArray.SetSize(1, 1);
     this->m_BSplinePreTransformPointsArray.resize(1);
     this->m_WithinBSplineSupportRegionArray.resize(1);
-    this->m_BSplineTransformWeights.SetSize(1);
-    this->m_BSplineTransformIndices.SetSize(1);
 
-    delete[] this->m_ThreaderBSplineTransformWeights;
-    this->m_ThreaderBSplineTransformWeights = nullptr;
-
-    delete[] this->m_ThreaderBSplineTransformIndices;
-    this->m_ThreaderBSplineTransformIndices = nullptr;
+    this->m_ThreaderBSplineTransformWeights.reset();
+    this->m_ThreaderBSplineTransformIndices.reset();
 
     if (this->m_UseCachingOfBSplineWeights)
     {
@@ -457,29 +409,19 @@ ImageToImageMetric<TFixedImage, TMovingImage>::MultiThreadingInitialize()
     }
     else
     {
-      this->m_BSplineTransformWeights.SetSize(this->m_NumBSplineWeights);
-      this->m_BSplineTransformIndices.SetSize(this->m_NumBSplineWeights);
-
-      this->m_ThreaderBSplineTransformWeights = new BSplineTransformWeightsType[m_NumberOfWorkUnits - 1];
-      this->m_ThreaderBSplineTransformIndices = new BSplineTransformIndexArrayType[m_NumberOfWorkUnits - 1];
-
-      for (ThreadIdType ithread = 0; ithread < m_NumberOfWorkUnits - 1; ++ithread)
-      {
-        this->m_ThreaderBSplineTransformWeights[ithread].SetSize(this->m_NumBSplineWeights);
-        this->m_ThreaderBSplineTransformIndices[ithread].SetSize(this->m_NumBSplineWeights);
-      }
+      this->m_ThreaderBSplineTransformWeights =
+        make_unique_for_overwrite<BSplineTransformWeightsType[]>(m_NumberOfWorkUnits - 1);
+      this->m_ThreaderBSplineTransformIndices =
+        make_unique_for_overwrite<BSplineTransformIndexArrayType[]>(m_NumberOfWorkUnits - 1);
     }
 
-    for (unsigned int j = 0; j < FixedImageDimension; j++)
+    for (unsigned int j = 0; j < FixedImageDimension; ++j)
     {
       this->m_BSplineParametersOffset[j] = j * this->m_BSplineTransform->GetNumberOfParametersPerDimension();
     }
   }
 }
 
-/**
- * Use the indexes that have been passed to the metric
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageIndexes(FixedImageSampleContainer & samples) const
@@ -493,24 +435,21 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageIndexes(FixedImag
   }
 
   iter = samples.begin();
-  for (SizeValueType i = 0; i < len; i++)
+  for (SizeValueType i = 0; i < len; ++i)
   {
     // Get sampled index
-    FixedImageIndexType index = m_FixedImageIndexes[i];
+    const FixedImageIndexType index = m_FixedImageIndexes[i];
     // Translate index to point
-    m_FixedImage->TransformIndexToPhysicalPoint(index, (*iter).point);
+    m_FixedImage->TransformIndexToPhysicalPoint(index, iter->point);
 
     // Get sampled fixed image value
-    (*iter).value = m_FixedImage->GetPixel(index);
-    (*iter).valueIndex = 0;
+    iter->value = m_FixedImage->GetPixel(index);
+    iter->valueIndex = 0;
 
     ++iter;
   }
 }
 
-/**
- * Sample the fixed image using a random walk
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImageSampleContainer & samples) const
@@ -532,8 +471,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImage
   {
     randIter.ReinitializeSeed(m_RandomSeed++);
   }
-  typename FixedImageSampleContainer::iterator       iter;
-  typename FixedImageSampleContainer::const_iterator end = samples.end();
+  typename FixedImageSampleContainer::iterator iter;
+  const auto                                   end = samples.end();
 
   if (m_FixedImageMask.IsNotNull() || m_UseFixedImageSamplesIntensityThreshold)
   {
@@ -554,9 +493,9 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImage
         SizeValueType count = 0;
         while (iter != end)
         {
-          (*iter).point = samples[count].point;
-          (*iter).value = samples[count].value;
-          (*iter).valueIndex = 0;
+          iter->point = samples[count].point;
+          iter->value = samples[count].value;
+          iter->valueIndex = 0;
           ++count;
           if (count >= samplesFound)
           {
@@ -568,13 +507,13 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImage
       }
 
       // Get sampled index
-      FixedImageIndexType index = randIter.GetIndex();
+      const FixedImageIndexType index = randIter.GetIndex();
       // Check if the Index is inside the mask, translate index to point
       m_FixedImage->TransformIndexToPhysicalPoint(index, inputPoint);
 
       if (m_FixedImageMask.IsNotNull())
       {
-        double val;
+        double val = NAN;
         if (m_FixedImageMask->ValueAtInWorldSpace(inputPoint, val))
         {
           if (Math::AlmostEquals(val, 0.0))
@@ -597,10 +536,10 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImage
       }
 
       // Translate index to point
-      (*iter).point = inputPoint;
+      iter->point = inputPoint;
       // Get sampled fixed image value
-      (*iter).value = randIter.Get();
-      (*iter).valueIndex = 0;
+      iter->value = randIter.Get();
+      iter->valueIndex = 0;
 
       ++samplesFound;
       ++randIter;
@@ -614,12 +553,12 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImage
     for (iter = samples.begin(); iter != end; ++iter)
     {
       // Get sampled index
-      FixedImageIndexType index = randIter.GetIndex();
+      const FixedImageIndexType index = randIter.GetIndex();
       // Translate index to point
-      m_FixedImage->TransformIndexToPhysicalPoint(index, (*iter).point);
+      m_FixedImage->TransformIndexToPhysicalPoint(index, iter->point);
       // Get sampled fixed image value
-      (*iter).value = randIter.Get();
-      (*iter).valueIndex = 0;
+      iter->value = randIter.Get();
+      iter->valueIndex = 0;
 
       // Jump to random position
       ++randIter;
@@ -627,9 +566,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFixedImageRegion(FixedImage
   }
 }
 
-/**
- * Sample the fixed image domain using all pixels in the Fixed image region
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::SampleFullFixedImageRegion(FixedImageSampleContainer & samples) const
@@ -645,8 +581,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFullFixedImageRegion(FixedI
 
   regionIter.GoToBegin();
 
-  typename FixedImageSampleContainer::iterator       iter;
-  typename FixedImageSampleContainer::const_iterator end = samples.end();
+  typename FixedImageSampleContainer::iterator iter;
+  const auto                                   end = samples.end();
 
   if (m_FixedImageMask.IsNotNull() || m_UseFixedImageSamplesIntensityThreshold)
   {
@@ -657,7 +593,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFullFixedImageRegion(FixedI
     while (iter != end)
     {
       // Get sampled index
-      FixedImageIndexType index = regionIter.GetIndex();
+      const FixedImageIndexType index = regionIter.GetIndex();
       // Check if the Index is inside the mask, translate index to point
       m_FixedImage->TransformIndexToPhysicalPoint(index, inputPoint);
 
@@ -686,10 +622,10 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFullFixedImageRegion(FixedI
       }
 
       // Translate index to point
-      (*iter).point = inputPoint;
+      iter->point = inputPoint;
       // Get sampled fixed image value
-      (*iter).value = regionIter.Get();
-      (*iter).valueIndex = 0;
+      iter->value = regionIter.Get();
+      iter->valueIndex = 0;
 
       ++regionIter;
       if (regionIter.IsAtEnd())
@@ -704,13 +640,13 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFullFixedImageRegion(FixedI
     for (iter = samples.begin(); iter != end; ++iter)
     {
       // Get sampled index
-      FixedImageIndexType index = regionIter.GetIndex();
+      const FixedImageIndexType index = regionIter.GetIndex();
 
       // Translate index to point
-      m_FixedImage->TransformIndexToPhysicalPoint(index, (*iter).point);
+      m_FixedImage->TransformIndexToPhysicalPoint(index, iter->point);
       // Get sampled fixed image value
-      (*iter).value = regionIter.Get();
-      (*iter).valueIndex = 0;
+      iter->value = regionIter.Get();
+      iter->valueIndex = 0;
 
       ++regionIter;
       if (regionIter.IsAtEnd())
@@ -721,20 +657,17 @@ ImageToImageMetric<TFixedImage, TMovingImage>::SampleFullFixedImageRegion(FixedI
   }
 }
 
-/**
- * Compute the gradient image and assign it to m_GradientImage.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::ComputeGradient()
 {
-  GradientImageFilterPointer gradientFilter = GradientImageFilterType::New();
+  const GradientImageFilterPointer gradientFilter = GradientImageFilterType::New();
 
   gradientFilter->SetInput(m_MovingImage);
 
   const typename MovingImageType::SpacingType & spacing = m_MovingImage->GetSpacing();
   double                                        maximumSpacing = 0.0;
-  for (unsigned int i = 0; i < MovingImageDimension; i++)
+  for (unsigned int i = 0; i < MovingImageDimension; ++i)
   {
     if (spacing[i] > maximumSpacing)
     {
@@ -750,7 +683,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ComputeGradient()
   m_GradientImage = gradientFilter->GetOutput();
 }
 
-// Method to reinitialize the seed of the random number generator
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::ReinitializeSeed()
@@ -758,7 +690,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ReinitializeSeed()
   m_ReseedIterator = true;
 }
 
-// Method to reinitialize the seed of the random number generator
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::ReinitializeSeed(int seed)
@@ -767,9 +698,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ReinitializeSeed(int seed)
   m_RandomSeed = seed;
 }
 
-/**
- * Cache pre-transformed points, weights and indices.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::PreComputeTransformValues()
@@ -797,21 +725,21 @@ ImageToImageMetric<TFixedImage, TMovingImage>::PreComputeTransformValues()
   m_Transform->SetParameters(dummyParameters);
 
   // Cycle through each sampled fixed image point
-  BSplineTransformWeightsType    weights(m_NumBSplineWeights);
-  BSplineTransformIndexArrayType indices(m_NumBSplineWeights);
-  bool                           valid;
+  BSplineTransformWeightsType    weights;
+  BSplineTransformIndexArrayType indices;
+  bool                           valid = false;
   MovingImagePointType           mappedPoint;
 
   // Declare iterators for iteration over the sample container
   typename FixedImageSampleContainer::const_iterator fiter;
-  typename FixedImageSampleContainer::const_iterator fend = m_FixedImageSamples.end();
+  const auto                                         fend = m_FixedImageSamples.end();
   SizeValueType                                      counter = 0;
 
   for (fiter = m_FixedImageSamples.begin(); fiter != fend; ++fiter, counter++)
   {
     m_BSplineTransform->TransformPoint(m_FixedImageSamples[counter].point, mappedPoint, weights, indices, valid);
 
-    for (SizeValueType k = 0; k < m_NumBSplineWeights; k++)
+    for (SizeValueType k = 0; k < m_NumBSplineWeights; ++k)
     {
       m_BSplineTransformWeightsArray[counter][k] = weights[k];
       m_BSplineTransformIndicesArray[counter][k] = indices[k];
@@ -825,10 +753,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::PreComputeTransformValues()
   // m_Transform->SetParameters( *previousParameters );
 }
 
-/**
- * Transform a point from FixedImage domain to MovingImage domain.
- * This function also checks if mapped point is within support region.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int           sampleNumber,
@@ -838,7 +762,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int      
                                                               ThreadIdType           threadId) const
 {
   sampleOk = true;
-  TransformType * transform;
+  TransformType * transform = nullptr;
 
   if (threadId > 0)
   {
@@ -849,7 +773,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int      
     transform = this->m_Transform;
   }
 
-  if (!m_TransformIsBSpline)
+  if (!m_BSplineTransform)
   {
     // Use generic transform to compute mapped position
     mappedPoint = transform->TransformPoint(m_FixedImageSamples[sampleNumber].point);
@@ -868,15 +792,15 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int      
         const WeightsValueType * weights = m_BSplineTransformWeightsArray[sampleNumber];
         const IndexValueType *   indices = m_BSplineTransformIndicesArray[sampleNumber];
 
-        for (unsigned int j = 0; j < FixedImageDimension; j++)
+        for (unsigned int j = 0; j < FixedImageDimension; ++j)
         {
           mappedPoint[j] = m_BSplinePreTransformPointsArray[sampleNumber][j];
         }
 
         const ParametersType & LocalParameters = m_Transform->GetParameters();
-        for (unsigned int k = 0; k < m_NumBSplineWeights; k++)
+        for (unsigned int k = 0; k < m_NumBSplineWeights; ++k)
         {
-          for (unsigned int j = 0; j < FixedImageDimension; j++)
+          for (unsigned int j = 0; j < FixedImageDimension; ++j)
           {
             mappedPoint[j] += weights[k] * LocalParameters[indices[k] + m_BSplineParametersOffset[j]];
           }
@@ -885,8 +809,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int      
     }
     else
     {
-      BSplineTransformWeightsType *    weightsHelper;
-      BSplineTransformIndexArrayType * indicesHelper;
+      BSplineTransformWeightsType *    weightsHelper = nullptr;
+      BSplineTransformIndexArrayType * indicesHelper = nullptr;
 
       if (threadId > 0)
       {
@@ -916,7 +840,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int      
       sampleOk = sampleOk && m_MovingImageMask->IsInsideInWorldSpace(mappedPoint);
     }
 
-    if (m_InterpolatorIsBSpline)
+    if (m_BSplineInterpolator)
     {
       // Check if mapped point inside image buffer
       sampleOk = sampleOk && m_BSplineInterpolator->IsInsideBuffer(mappedPoint);
@@ -937,10 +861,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPoint(unsigned int      
   }
 }
 
-/**
- * Transform a point from FixedImage domain to MovingImage domain.
- * This function also checks if mapped point is within support region.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(unsigned int           sampleNumber,
@@ -950,7 +870,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(uns
                                                                              ImageDerivativesType & movingImageGradient,
                                                                              ThreadIdType           threadId) const
 {
-  TransformType * transform;
+  TransformType * transform = nullptr;
 
   sampleOk = true;
 
@@ -963,7 +883,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(uns
     transform = this->m_Transform;
   }
 
-  if (!m_TransformIsBSpline)
+  if (!m_BSplineTransform)
   {
     // Use generic transform to compute mapped position
     mappedPoint = transform->TransformPoint(m_FixedImageSamples[sampleNumber].point);
@@ -983,14 +903,14 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(uns
         const IndexValueType *   indices = m_BSplineTransformIndicesArray[sampleNumber];
 
         const ParametersType & Local_Parameters = this->m_Transform->GetParameters();
-        for (unsigned int j = 0; j < FixedImageDimension; j++)
+        for (unsigned int j = 0; j < FixedImageDimension; ++j)
         {
           mappedPoint[j] = m_BSplinePreTransformPointsArray[sampleNumber][j];
         }
 
-        for (unsigned int k = 0; k < m_NumBSplineWeights; k++)
+        for (unsigned int k = 0; k < m_NumBSplineWeights; ++k)
         {
-          for (unsigned int j = 0; j < FixedImageDimension; j++)
+          for (unsigned int j = 0; j < FixedImageDimension; ++j)
           {
             mappedPoint[j] += weights[k] * Local_Parameters[indices[k] + m_BSplineParametersOffset[j]];
           }
@@ -999,8 +919,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(uns
     }
     else
     {
-      BSplineTransformWeightsType *    weightsHelper;
-      BSplineTransformIndexArrayType * indicesHelper;
+      BSplineTransformWeightsType *    weightsHelper = nullptr;
+      BSplineTransformIndexArrayType * indicesHelper = nullptr;
 
       if (threadId > 0)
       {
@@ -1032,7 +952,7 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(uns
       sampleOk = sampleOk && m_MovingImageMask->IsInsideInWorldSpace(mappedPoint);
     }
 
-    if (m_InterpolatorIsBSpline)
+    if (m_BSplineInterpolator)
     {
       // Check if mapped point inside image buffer
       sampleOk = sampleOk && m_BSplineInterpolator->IsInsideBuffer(mappedPoint);
@@ -1055,18 +975,13 @@ ImageToImageMetric<TFixedImage, TMovingImage>::TransformPointWithDerivatives(uns
   }
 }
 
-/**
- * Compute image derivatives using a central difference function
- * if we are not using a BSplineInterpolator, which includes
- * derivatives.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::ComputeImageDerivatives(const MovingImagePointType & mappedPoint,
                                                                        ImageDerivativesType &       gradient,
                                                                        ThreadIdType                 threadId) const
 {
-  if (m_InterpolatorIsBSpline)
+  if (m_BSplineInterpolator)
   {
     // Computed moving image gradient using derivative BSpline kernel.
     gradient = m_BSplineInterpolator->EvaluateDerivative(mappedPoint, threadId);
@@ -1075,8 +990,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::ComputeImageDerivatives(const Mov
   {
     if (m_ComputeGradient)
     {
-      ContinuousIndex<double, MovingImageDimension> tempIndex;
-      m_MovingImage->TransformPhysicalPointToContinuousIndex(mappedPoint, tempIndex);
+      const ContinuousIndex<double, MovingImageDimension> tempIndex =
+        m_MovingImage->template TransformPhysicalPointToContinuousIndex<double>(mappedPoint);
       MovingImageIndexType mappedIndex;
       mappedIndex.CopyWithRound(tempIndex);
       gradient = m_GradientImage->GetPixel(mappedIndex);
@@ -1095,10 +1010,9 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueMultiThreadedInitiate() c
 {
   this->SynchronizeTransforms();
 
-  m_Threader->SetSingleMethod(GetValueMultiThreaded, static_cast<void *>(m_ConstSelfWrapper));
-  m_Threader->SingleMethodExecute();
+  m_Threader->SetSingleMethodAndExecute(GetValueMultiThreaded, static_cast<void *>(m_ConstSelfWrapper.get()));
 
-  for (ThreadIdType threadId = 0; threadId < m_NumberOfWorkUnits - 1; threadId++)
+  for (ThreadIdType threadId = 0; threadId < m_NumberOfWorkUnits - 1; ++threadId)
   {
     this->m_NumberOfPixelsCounted += m_ThreaderNumberOfMovingImageSamples[threadId];
   }
@@ -1108,13 +1022,10 @@ template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::GetValueMultiThreadedPostProcessInitiate() const
 {
-  m_Threader->SetSingleMethod(GetValueMultiThreadedPostProcess, static_cast<void *>(m_ConstSelfWrapper));
-  m_Threader->SingleMethodExecute();
+  m_Threader->SetSingleMethodAndExecute(GetValueMultiThreadedPostProcess,
+                                        static_cast<void *>(m_ConstSelfWrapper.get()));
 }
 
-/**
- * Get the match Measure
- */
 template <typename TFixedImage, typename TMovingImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 ImageToImageMetric<TFixedImage, TMovingImage>::GetValueMultiThreaded(void * workunitInfoAsVoid)
@@ -1125,9 +1036,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueMultiThreaded(void * work
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
 }
 
-/**
- * Get the match Measure
- */
 template <typename TFixedImage, typename TMovingImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 ImageToImageMetric<TFixedImage, TMovingImage>::GetValueMultiThreadedPostProcess(void * workunitInfoAsVoid)
@@ -1164,8 +1072,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueThread(ThreadIdType threa
   for (int count = 0; count < chunkSize; ++count, ++fixedImageSample)
   {
     MovingImagePointType mappedPoint;
-    bool                 sampleOk;
-    double               movingImageValue;
+    bool                 sampleOk = false;
+    double               movingImageValue = NAN;
     // Get moving image value
     this->TransformPoint(fixedImageSample, mappedPoint, sampleOk, movingImageValue, threadId);
 
@@ -1200,10 +1108,10 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeMultiThreade
 {
   this->SynchronizeTransforms();
 
-  m_Threader->SetSingleMethod(GetValueAndDerivativeMultiThreaded, static_cast<void *>(m_ConstSelfWrapper));
-  m_Threader->SingleMethodExecute();
+  m_Threader->SetSingleMethodAndExecute(GetValueAndDerivativeMultiThreaded,
+                                        static_cast<void *>(m_ConstSelfWrapper.get()));
 
-  for (ThreadIdType threadId = 0; threadId < m_NumberOfWorkUnits - 1; threadId++)
+  for (ThreadIdType threadId = 0; threadId < m_NumberOfWorkUnits - 1; ++threadId)
   {
     this->m_NumberOfPixelsCounted += m_ThreaderNumberOfMovingImageSamples[threadId];
   }
@@ -1213,13 +1121,10 @@ template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeMultiThreadedPostProcessInitiate() const
 {
-  m_Threader->SetSingleMethod(GetValueAndDerivativeMultiThreadedPostProcess, static_cast<void *>(m_ConstSelfWrapper));
-  m_Threader->SingleMethodExecute();
+  m_Threader->SetSingleMethodAndExecute(GetValueAndDerivativeMultiThreadedPostProcess,
+                                        static_cast<void *>(m_ConstSelfWrapper.get()));
 }
 
-/**
- * Get the match Measure
- */
 template <typename TFixedImage, typename TMovingImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeMultiThreaded(void * workunitInfoAsVoid)
@@ -1230,9 +1135,6 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeMultiThreade
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
 }
 
-/**
- * Get the match Measure
- */
 template <typename TFixedImage, typename TMovingImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeMultiThreadedPostProcess(void * workunitInfoAsVoid)
@@ -1267,8 +1169,8 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeThread(Threa
 
   // Process the samples
   MovingImagePointType mappedPoint;
-  bool                 sampleOk;
-  double               movingImageValue;
+  bool                 sampleOk = false;
+  double               movingImageValue = NAN;
   ImageDerivativesType movingImageGradientValue;
   for (int count = 0; count < chunkSize; ++count, ++fixedImageSample)
   {
@@ -1302,91 +1204,149 @@ ImageToImageMetric<TFixedImage, TMovingImage>::GetValueAndDerivativeThread(Threa
   }
 }
 
-/**
- * PrintSelf
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "NumberOfFixedImageSamples: ";
-  os << m_NumberOfFixedImageSamples << std::endl;
-
+  itkPrintSelfBooleanMacro(UseFixedImageIndexes);
+  os << indent << "FixedImageIndexes: " << m_FixedImageIndexes << std::endl;
+  itkPrintSelfBooleanMacro(UseFixedImageSamplesIntensityThreshold);
   os << indent << "FixedImageSamplesIntensityThreshold: "
      << static_cast<typename NumericTraits<FixedImagePixelType>::PrintType>(m_FixedImageSamplesIntensityThreshold)
      << std::endl;
+  os << indent << "FixedImageSamples: " << m_FixedImageSamples << std::endl;
+  os << indent
+     << "NumberOfParameters: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfParameters)
+     << std::endl;
+  os << indent << "NumberOfFixedImageSamples: "
+     << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfFixedImageSamples) << std::endl;
+  os << indent << "NumberOfPixelsCounted: "
+     << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfPixelsCounted) << std::endl;
 
-  os << indent << "UseFixedImageSamplesIntensityThreshold: ";
-  os << m_UseFixedImageSamplesIntensityThreshold << std::endl;
+  itkPrintSelfObjectMacro(MovingImage);
+  itkPrintSelfObjectMacro(FixedImage);
+  itkPrintSelfObjectMacro(Transform);
 
-  if (m_UseFixedImageIndexes)
+  os << indent << "ThreaderTransform: ";
+  if (m_ThreaderTransform.get() != nullptr)
   {
-    os << indent << "Use Fixed Image Indexes: True" << std::endl;
-    os << indent << "Number of Fixed Image Indexes = " << m_FixedImageIndexes.size() << std::endl;
+    os << *m_ThreaderTransform.get() << std::endl;
   }
   else
   {
-    os << indent << "Use Fixed Image Indexes: False" << std::endl;
+    os << "(null)" << std::endl;
   }
 
-  if (m_UseSequentialSampling)
-  {
-    os << indent << "Use Sequential Sampling: True" << std::endl;
-  }
-  else
-  {
-    os << indent << "Use Sequential Sampling: False" << std::endl;
-  }
+  itkPrintSelfObjectMacro(Interpolator);
 
-  os << indent << "UseAllPixels: ";
-  os << m_UseAllPixels << std::endl;
+  itkPrintSelfBooleanMacro(ComputeGradient);
 
-  os << indent << "ReseedIterator: " << m_ReseedIterator << std::endl;
+  itkPrintSelfObjectMacro(GradientImage);
+  itkPrintSelfObjectMacro(MovingImageMask);
+  itkPrintSelfObjectMacro(FixedImageMask);
+
+  os << indent
+     << "NumberOfWorkUnits: " << static_cast<typename NumericTraits<ThreadIdType>::PrintType>(m_NumberOfWorkUnits)
+     << std::endl;
+  itkPrintSelfBooleanMacro(UseAllPixels);
+  itkPrintSelfBooleanMacro(UseSequentialSampling);
+  itkPrintSelfBooleanMacro(ReseedIterator);
   os << indent << "RandomSeed: " << m_RandomSeed << std::endl;
 
-  os << indent << "Threader: " << m_Threader << std::endl;
-  os << indent << "Number of Work units: " << m_NumberOfWorkUnits << std::endl;
-  os << indent << "ThreaderParameter: " << std::endl;
-  os << indent << "ThreaderNumberOfMovingImageSamples: " << std::endl;
-  if (m_ThreaderNumberOfMovingImageSamples)
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  itkPrintSelfBooleanMacro(TransformIsBSpline);
+#endif
+
+  os << indent
+     << "NumBSplineWeights: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumBSplineWeights)
+     << std::endl;
+
+  itkPrintSelfObjectMacro(BSplineTransform);
+
+  os << indent << "BSplineTransformWeightsArray: " << m_BSplineTransformWeightsArray << std::endl;
+  os << indent << "BSplineTransformIndicesArray: " << m_BSplineTransformIndicesArray << std::endl;
+  os << indent << "BSplinePreTransformPointsArray: " << m_BSplinePreTransformPointsArray << std::endl;
+  os << indent << "WithinBSplineSupportRegionArray: " << m_WithinBSplineSupportRegionArray << std::endl;
+  os << indent << "BSplineParametersOffset: "
+     << static_cast<typename NumericTraits<BSplineParametersOffsetType>::PrintType>(m_BSplineParametersOffset)
+     << std::endl;
+
+  itkPrintSelfBooleanMacro(UseCachingOfBSplineWeights);
+  os << indent << "BSplineTransformWeights: "
+     << static_cast<typename NumericTraits<BSplineTransformWeightsType>::PrintType>(m_BSplineTransformWeights)
+     << std::endl;
+  os << indent << "BSplineTransformIndices: "
+     << static_cast<typename NumericTraits<BSplineTransformIndexArrayType>::PrintType>(m_BSplineTransformIndices)
+     << std::endl;
+
+  os << indent << "ThreaderBSplineTransformWeights: ";
+  if (m_ThreaderBSplineTransformWeights.get() != nullptr)
   {
-    for (ThreadIdType i = 0; i < m_NumberOfWorkUnits - 1; i++)
-    {
-      os << "  Thread[" << i << "]= " << (unsigned int)m_ThreaderNumberOfMovingImageSamples[i] << std::endl;
-    }
+    os << *m_ThreaderBSplineTransformWeights.get() << std::endl;
+  }
+  else
+  {
+    os << "(null)" << std::endl;
   }
 
-  os << indent << "ComputeGradient: " << static_cast<typename NumericTraits<bool>::PrintType>(m_ComputeGradient)
-     << std::endl;
-  os << indent << "Moving Image: " << m_MovingImage.GetPointer() << std::endl;
-  os << indent << "Fixed  Image: " << m_FixedImage.GetPointer() << std::endl;
-  os << indent << "Gradient Image: " << m_GradientImage.GetPointer() << std::endl;
-  os << indent << "Transform:    " << m_Transform.GetPointer() << std::endl;
-  os << indent << "Interpolator: " << m_Interpolator.GetPointer() << std::endl;
-  os << indent << "FixedImageRegion: " << m_FixedImageRegion << std::endl;
-  os << indent << "Moving Image Mask: " << m_MovingImageMask.GetPointer() << std::endl;
-  os << indent << "Fixed Image Mask: " << m_FixedImageMask.GetPointer() << std::endl;
-  os << indent << "Number of Moving Image Samples: " << m_NumberOfPixelsCounted << std::endl;
+  os << indent << "ThreaderBSplineTransformIndices: ";
+  if (m_ThreaderBSplineTransformIndices.get() != nullptr)
+  {
+    os << *m_ThreaderBSplineTransformIndices.get() << std::endl;
+  }
+  else
+  {
+    os << "(null)" << std::endl;
+  }
 
-  os << indent << "UseCachingOfBSplineWeights: ";
-  os << this->m_UseCachingOfBSplineWeights << std::endl;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  itkPrintSelfBooleanMacro(InterpolatorIsBSpline);
+#endif
+
+  itkPrintSelfObjectMacro(BSplineInterpolator);
+  itkPrintSelfObjectMacro(DerivativeCalculator);
+
+  itkPrintSelfObjectMacro(Threader);
+
+  os << indent << "ConstSelfWrapper: ";
+  if (m_ConstSelfWrapper.get() != nullptr)
+  {
+    os << m_ConstSelfWrapper.get() << std::endl;
+  }
+  else
+  {
+    os << "(null)" << std::endl;
+  }
+
+  os << indent << "ThreaderNumberOfMovingImageSamples: ";
+  if (m_ThreaderNumberOfMovingImageSamples.get() != nullptr)
+  {
+    os << *m_ThreaderNumberOfMovingImageSamples.get() << std::endl;
+  }
+  else
+  {
+    os << "(null)" << std::endl;
+  }
+
+  itkPrintSelfBooleanMacro(WithinThreadPreProcess);
+  itkPrintSelfBooleanMacro(WithinThreadPostProcess);
+
+  os << indent << "FixedImageRegion: " << m_FixedImageRegion << std::endl;
 }
 
-/** This method can be const because we are not altering the m_ThreaderTransform
- *  pointer. We are altering the object that m_ThreaderTransform[idx] points at.
- *  This is allowed under C++ const rules.
- */
 template <typename TFixedImage, typename TMovingImage>
 void
 ImageToImageMetric<TFixedImage, TMovingImage>::SynchronizeTransforms() const
 {
-  for (ThreadIdType threadId = 0; threadId < m_NumberOfWorkUnits - 1; threadId++)
+  for (ThreadIdType threadId = 0; threadId < m_NumberOfWorkUnits - 1; ++threadId)
   {
-    /** Set the fixed parameters first. Some transforms have parameters which depend on
-        the values of the fixed parameters. For instance, the BSplineTransform
-        checks the grid size (part of the fixed parameters) before setting the parameters. */
+    // Set the fixed parameters first. Some transforms have parameters which depend on
+    // the values of the fixed parameters. For instance, the BSplineTransform
+    // checks the grid size (part of the fixed parameters) before setting the parameters.
     this->m_ThreaderTransform[threadId]->SetFixedParameters(this->m_Transform->GetFixedParameters());
     this->m_ThreaderTransform[threadId]->SetParameters(this->m_Transform->GetParameters());
   }

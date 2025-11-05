@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,12 +25,9 @@
 namespace itk
 {
 /** \class Array2D
- *  \brief Array2D class representing a 2D array with size defined
- *  at construction time.
+ *  \brief Array2D class representing a 2D array.
  *
  * This class derives from the vnl_matrix<> class.
- * Its size is assigned at construction time (run time) and can not be
- * changed afterwards.
  *
  * The class is templated over the type of the elements.
  *
@@ -50,25 +47,58 @@ public:
   using Self = Array2D;
   using VnlMatrixType = vnl_matrix<TValue>;
 
+  /** Default-constructor. Creates a matrix of size zero (0 rows and 0 columns). */
   Array2D() = default;
-  Array2D(unsigned int rows, unsigned int cols);
-  Array2D(const Self & array);
+
+  /** Constructs a matrix of the specified number of rows and columns. */
+  Array2D(unsigned int numberOfRows, unsigned int numberOfCols);
+
+  /** Constructs a matrix of the specified number of rows and columns, with each element having the specified initial
+   * value. */
+  Array2D(unsigned int numberOfRows, unsigned int numberOfCols, const TValue & initialValue);
+
+  /** Copy-constructor. */
+  Array2D(const Self &) = default;
+
+  /** Move-constructor.
+   * \note This move-constructor is `noexcept`, even while the move-constructor of its base class (`vnl_matrix`) is not
+   * `noexcept`, because unlike `vnl_matrix`, `Array2D` always manages its own memory. */
+  Array2D(Self && array) noexcept
+    : vnl_matrix<TValue>(std::move(array))
+  {
+    // Note: GCC <= 9.5 does not yet support "defaulting" (`= default`) this `noexcept` move-constructor.
+  }
+
+  /** Converting constructor. Implicitly converts the specified matrix to an Array2D. */
   Array2D(const VnlMatrixType & matrix);
 
-  const Self &
-  operator=(const Self & array);
+  /** Copy-assignment operator. */
+  Self &
+  operator=(const Self &) = default;
 
-  const Self &
+  /** Move-assignment operator.
+   * \note This move-assignment operator is `noexcept`, even while the move-assignment operator of its base class
+   * (`vnl_matrix`) is not `noexcept`, because unlike `vnl_matrix`, `Array2D` always manages its own memory. */
+  Self &
+  operator=(Self && array) noexcept
+  {
+    // Note: GCC <= 9.5 does not yet support "defaulting" (`= default`) this `noexcept` move-assignment operator.
+    this->VnlMatrixType::operator=(std::move(array));
+    return *this;
+  }
+
+  /** Assigns the specified matrix to an Array2D. */
+  Self &
   operator=(const VnlMatrixType & matrix);
 
   void
-  Fill(TValue const & v)
+  Fill(const TValue & v)
   {
     this->fill(v);
   }
 
   /** Get one element */
-  const TValue &
+  [[nodiscard]] const TValue &
   GetElement(SizeValueType row, SizeValueType col) const
   {
     return this->operator()(static_cast<unsigned int>(row), static_cast<unsigned int>(col));
@@ -85,9 +115,8 @@ public:
   void
   SetSize(unsigned int m, unsigned int n);
 
-  /** This destructor is not virtual for performance reasons. However, this
-   * means that subclasses cannot allocate memory. */
-  ~Array2D() = default;
+  /** Destructor. */
+  ~Array2D() override = default;
 };
 
 template <typename TValue>
@@ -99,7 +128,7 @@ operator<<(std::ostream & os, const Array2D<TValue> & arr)
 
   for (unsigned int r = 0; r < numberOfRows; ++r)
   {
-    os << "[";
+    os << '[';
     if (numberOfColumns >= 1)
     {
       const unsigned int lastColumn = numberOfColumns - 1;
@@ -109,7 +138,7 @@ operator<<(std::ostream & os, const Array2D<TValue> & arr)
       }
       os << arr(r, lastColumn);
     }
-    os << "]" << std::endl;
+    os << ']' << std::endl;
   }
 
   return os;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -53,7 +53,7 @@ itkFEMElement2DStrainTest(int, char *[])
 
   using ElasticityType = itk::fem::MaterialLinearElasticity;
 
-  ElasticityType::Pointer m = ElasticityType::New();
+  auto m = ElasticityType::New();
 
   m->SetGlobalNumber(0);
   m->SetYoungsModulus(30000.0);
@@ -62,7 +62,7 @@ itkFEMElement2DStrainTest(int, char *[])
 
   using StrainType = itk::fem::Element2DC0LinearQuadrilateralStrain;
 
-  StrainType::Pointer e0 = StrainType::New();
+  auto e0 = StrainType::New();
 
   e0->SetGlobalNumber(0);
   e0->SetNode(0, n0);

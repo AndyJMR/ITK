@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 #include "itkBinaryThresholdImageFilter.h"
 #include "itkBinaryMedianImageFilter.h"
 #include "itkTextOutput.h"
+#include "itkTestingMacros.h"
 
 int
 itkBinaryMedianImageFilterTest(int, char *[])
@@ -45,8 +46,8 @@ itkBinaryMedianImageFilterTest(int, char *[])
   ImageType::PointValueType origin[2] = { 15, 400 };
   random->SetOrigin(origin);
 
-  ImageType::PixelType foreground = 97; // prime numbers are good testers
-  ImageType::PixelType background = 29;
+  constexpr ImageType::PixelType foreground{ 97 }; // prime numbers are good testers
+  constexpr ImageType::PixelType background{ 29 };
 
   itk::BinaryThresholdImageFilter<ImageType, ImageType>::Pointer thresholder;
   thresholder = itk::BinaryThresholdImageFilter<ImageType, ImageType>::New();
@@ -59,9 +60,16 @@ itkBinaryMedianImageFilterTest(int, char *[])
   // Create a median image
   itk::BinaryMedianImageFilter<ImageType, ImageType>::Pointer median;
   median = itk::BinaryMedianImageFilter<ImageType, ImageType>::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(median, BinaryMedianImageFilter, ImageToImageFilter);
+
+
   median->SetInput(thresholder->GetOutput());
   median->SetForegroundValue(foreground);
+  ITK_TEST_SET_GET_VALUE(foreground, median->GetForegroundValue());
+
   median->SetBackgroundValue(background);
+  ITK_TEST_SET_GET_VALUE(background, median->GetBackgroundValue());
 
 
   // define the neighborhood size used for the median filter (5x5)
@@ -69,6 +77,7 @@ itkBinaryMedianImageFilterTest(int, char *[])
   neighRadius[0] = 1;
   neighRadius[1] = 1;
   median->SetRadius(neighRadius);
+  ITK_TEST_SET_GET_VALUE(neighRadius, median->GetRadius());
 
   // run the algorithm
   median->Update();
@@ -76,10 +85,9 @@ itkBinaryMedianImageFilterTest(int, char *[])
   itk::ImageRegionIterator<ImageType> it;
   it = itk::ImageRegionIterator<ImageType>(random->GetOutput(), random->GetOutput()->GetBufferedRegion());
   std::cout << "Input image" << std::endl;
-  unsigned int i;
-  for (i = 1; !it.IsAtEnd(); ++i, ++it)
+  for (unsigned int i = 1; !it.IsAtEnd(); ++i, ++it)
   {
-    std::cout << "\t" << it.Get();
+    std::cout << '\t' << it.Get();
     if ((i % 8) == 0)
     {
       std::cout << std::endl;
@@ -89,9 +97,9 @@ itkBinaryMedianImageFilterTest(int, char *[])
   it = itk::ImageRegionIterator<ImageType>(thresholder->GetOutput(), thresholder->GetOutput()->GetBufferedRegion());
   std::cout << "Binary image" << std::endl;
 
-  for (i = 1; !it.IsAtEnd(); ++i, ++it)
+  for (unsigned int i = 1; !it.IsAtEnd(); ++i, ++it)
   {
-    std::cout << "\t" << it.Get();
+    std::cout << '\t' << it.Get();
     if ((i % 8) == 0)
     {
       std::cout << std::endl;
@@ -101,9 +109,9 @@ itkBinaryMedianImageFilterTest(int, char *[])
 
   std::cout << "Output image" << std::endl;
   it = itk::ImageRegionIterator<ImageType>(median->GetOutput(), median->GetOutput()->GetBufferedRegion());
-  for (i = 1; !it.IsAtEnd(); ++i, ++it)
+  for (unsigned int i = 1; !it.IsAtEnd(); ++i, ++it)
   {
-    std::cout << "\t" << it.Get();
+    std::cout << '\t' << it.Get();
     if ((i % 8) == 0)
     {
       std::cout << std::endl;

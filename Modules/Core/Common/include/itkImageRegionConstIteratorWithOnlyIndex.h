@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,7 @@ namespace itk
  * an image region and is specialized to keep track of its index location
  * and safely support images of type ImageBase.
  *
- * The "WithOnlyIndex" family of iteators was designed for algorithms that use only
+ * The "WithOnlyIndex" family of iterators was designed for algorithms that use only
  * the locations of image pixels in calculations. Unlike
  * ImageRegionIterator, which calculates an index only when requested,
  * ImageRegionIteratorWithOnlyIndex maintains its index location as a member
@@ -122,6 +122,7 @@ namespace itk
  * \sa NeighborhoodIterator \sa PathConstIterator  \sa PathIterator
  * \sa ShapedNeighborhoodIterator  \sa SliceIterator
  * \sa ImageConstIteratorWithIndex
+ * \sa ImageRegionIndexRange
  *
  * \ingroup ITKCommon
  *
@@ -135,23 +136,24 @@ public:
   using Superclass = ImageConstIteratorWithOnlyIndex<TImage>;
 
   /**
-   * Index type alias support While these were already typdef'ed in the superclass
+   * Index type alias support While these were already typedef'ed in the superclass
    * they need to be redone here for this subclass to compile properly with gcc.
    */
+
   /** Types inherited from the Superclass */
-  using IndexType = typename Superclass::IndexType;
-  using SizeType = typename Superclass::SizeType;
-  using OffsetType = typename Superclass::OffsetType;
-  using RegionType = typename Superclass::RegionType;
-  using ImageType = typename Superclass::ImageType;
+  using typename Superclass::IndexType;
+  using typename Superclass::SizeType;
+  using typename Superclass::OffsetType;
+  using typename Superclass::RegionType;
+  using typename Superclass::ImageType;
 
   /** Default constructor. Needed since we provide a cast constructor. */
   ImageRegionConstIteratorWithOnlyIndex()
     : ImageConstIteratorWithOnlyIndex<TImage>()
   {}
 
-  /** Constructor establishes an iterator to walk a particular image and a
-   * particular region of that image. */
+  /** Constructor establishes an iterator to walk a particular image and a particular region of that image. Initializes
+   * the iterator at the begin of the region. */
   ImageRegionConstIteratorWithOnlyIndex(const TImage * ptr, const RegionType & region)
     : ImageConstIteratorWithOnlyIndex<TImage>(ptr, region)
   {}

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,7 +41,7 @@ namespace itk
 class ITKIOStimulate_EXPORT StimulateImageIOFactory : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(StimulateImageIOFactory);
+  ITK_DISALLOW_COPY_AND_MOVE(StimulateImageIOFactory);
 
   /** Standard class type aliases. */
   using Self = StimulateImageIOFactory;
@@ -59,14 +59,14 @@ public:
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(StimulateImageIOFactory, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(StimulateImageIOFactory);
 
   /** Register one factory of this type  */
   static void
   RegisterOneFactory()
   {
-    StimulateImageIOFactory::Pointer stimulateFactory = StimulateImageIOFactory::New();
+    auto stimulateFactory = StimulateImageIOFactory::New();
 
     ObjectFactoryBase::RegisterFactoryInternal(stimulateFactory);
   }

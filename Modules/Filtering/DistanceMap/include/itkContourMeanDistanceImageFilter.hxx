@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkContourMeanDistanceImageFilter_hxx
 #define itkContourMeanDistanceImageFilter_hxx
 
-#include "itkContourMeanDistanceImageFilter.h"
 
 #include "itkImageRegionIterator.h"
 #include "itkProgressAccumulator.h"
@@ -28,12 +27,10 @@ namespace itk
 {
 template <typename TInputImage1, typename TInputImage2>
 ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::ContourMeanDistanceImageFilter()
+  : m_MeanDistance(RealType{})
 {
   // this filter requires two input images
   this->SetNumberOfRequiredInputs(2);
-
-  m_MeanDistance = NumericTraits<RealType>::ZeroValue();
-  m_UseImageSpacing = true;
 }
 
 template <typename TInputImage1, typename TInputImage2>
@@ -51,16 +48,16 @@ ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::SetInput2(const TInp
 }
 
 template <typename TInputImage1, typename TInputImage2>
-const typename ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::InputImage1Type *
-ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GetInput1()
+auto
+ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GetInput1() -> const InputImage1Type *
 {
   return this->GetInput();
 }
 
 
 template <typename TInputImage1, typename TInputImage2>
-const typename ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::InputImage2Type *
-ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GetInput2()
+auto
+ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GetInput2() -> const InputImage2Type *
 {
   return itkDynamicCastInDebugMode<const TInputImage2 *>(this->ProcessObject::GetInput(1));
 }
@@ -76,12 +73,12 @@ ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GenerateInputRequest
   // - the corresponding region of the second image
   if (this->GetInput1())
   {
-    InputImage1Pointer image1 = const_cast<InputImage1Type *>(this->GetInput1());
+    const InputImage1Pointer image1 = const_cast<InputImage1Type *>(this->GetInput1());
     image1->SetRequestedRegionToLargestPossibleRegion();
 
     if (this->GetInput2())
     {
-      InputImage2Pointer image2 = const_cast<InputImage2Type *>(this->GetInput2());
+      const InputImage2Pointer image2 = const_cast<InputImage2Type *>(this->GetInput2());
       image2->SetRequestedRegion(this->GetInput1()->GetRequestedRegion());
     }
   }
@@ -100,17 +97,17 @@ void
 ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GenerateData()
 {
   // Pass the first input through as the output
-  InputImage1Pointer image = const_cast<TInputImage1 *>(this->GetInput1());
+  const InputImage1Pointer image = const_cast<TInputImage1 *>(this->GetInput1());
 
   this->GraftOutput(image);
 
   // Create a process accumulator for tracking the progress of this minipipeline
-  ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
   progress->SetMiniPipelineFilter(this);
 
   using Filter12Type = ContourDirectedMeanDistanceImageFilter<InputImage1Type, InputImage2Type>;
 
-  typename Filter12Type::Pointer filter12 = Filter12Type::New();
+  auto filter12 = Filter12Type::New();
 
   filter12->SetInput1(this->GetInput1());
   filter12->SetInput2(this->GetInput2());
@@ -119,7 +116,7 @@ ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GenerateData()
 
   using Filter21Type = ContourDirectedMeanDistanceImageFilter<InputImage2Type, InputImage1Type>;
 
-  typename Filter21Type::Pointer filter21 = Filter21Type::New();
+  auto filter21 = Filter21Type::New();
 
   filter21->SetInput1(this->GetInput2());
   filter21->SetInput2(this->GetInput1());
@@ -132,9 +129,9 @@ ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::GenerateData()
   progress->RegisterInternalFilter(filter21, .5f);
 
   filter12->Update();
-  RealType distance12 = filter12->GetContourDirectedMeanDistance();
+  const RealType distance12 = filter12->GetContourDirectedMeanDistance();
   filter21->Update();
-  RealType distance21 = filter21->GetContourDirectedMeanDistance();
+  const RealType distance21 = filter21->GetContourDirectedMeanDistance();
 
   if (distance12 > distance21)
   {
@@ -152,7 +149,7 @@ ContourMeanDistanceImageFilter<TInputImage1, TInputImage2>::PrintSelf(std::ostre
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "UseImageSpacing: " << m_UseImageSpacing << std::endl;
+  itkPrintSelfBooleanMacro(UseImageSpacing);
   os << indent << "MeanDistance: " << m_MeanDistance << std::endl;
 }
 } // end namespace itk

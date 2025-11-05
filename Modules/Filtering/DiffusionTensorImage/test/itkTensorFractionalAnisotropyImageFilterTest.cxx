@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,7 @@
 #include "itkHessianRecursiveGaussianImageFilter.h"
 #include "itkTensorFractionalAnisotropyImageFilter.h"
 #include "itkDiffusionTensor3D.h"
+#include "itkTestingMacros.h"
 
 
 int
@@ -26,7 +27,7 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
 {
 
   // Define the dimension of the images
-  constexpr unsigned int myDimension = 3;
+  constexpr unsigned int myDimension{ 3 };
 
   // Declare the types of the images
   using myImageType = itk::Image<float, myDimension>;
@@ -41,26 +42,16 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
   using myRegionType = itk::ImageRegion<myDimension>;
 
   // Create the image
-  myImageType::Pointer inputImage = myImageType::New();
+  auto inputImage = myImageType::New();
 
 
   // Define their size, and start index
-  mySizeType size;
-  size[0] = 8;
-  size[1] = 8;
-  size[2] = 8;
-
-  myIndexType start;
-  start.Fill(0);
-
-  myRegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  mySizeType   size{ 8, 8, 8 };
+  myIndexType  start{};
+  myRegionType region{ start, size };
 
   // Initialize Image A
-  inputImage->SetLargestPossibleRegion(region);
-  inputImage->SetBufferedRegion(region);
-  inputImage->SetRequestedRegion(region);
+  inputImage->SetRegions(region);
   inputImage->Allocate();
 
   // Declare Iterator type for the input image
@@ -85,8 +76,7 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
   start[2] = 2;
 
   // Create one iterator for an internal region
-  region.SetSize(size);
-  region.SetIndex(start);
+  region = { start, size };
   myIteratorType itb(inputImage, region);
 
   // Initialize the content the internal region
@@ -108,7 +98,7 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
 
 
   // Create a  Filter
-  myFilterType::Pointer filter = myFilterType::New();
+  auto filter = myFilterType::New();
 
 
   // Connect the input images
@@ -120,7 +110,10 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
 
   using FAFilterType = itk::TensorFractionalAnisotropyImageFilter<myDTIImageType, myFaImageType>;
 
-  FAFilterType::Pointer fractionalAnisotropyFilter = FAFilterType::New();
+  auto fractionalAnisotropyFilter = FAFilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    fractionalAnisotropyFilter, TensorFractionalAnisotropyImageFilter, UnaryFunctorImageFilter);
 
   fractionalAnisotropyFilter->SetInput(filter->GetOutput());
 
@@ -132,7 +125,7 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
   // It is important to do it AFTER the filter is Updated
   // Because the object connected to the output may be changed
   // by another during GenerateData() call
-  myFaImageType::Pointer outputImage = fractionalAnisotropyFilter->GetOutput();
+  const myFaImageType::Pointer outputImage = fractionalAnisotropyFilter->GetOutput();
 
   // Declare Iterator type for the output image
   using myOutputIteratorType = itk::ImageRegionIteratorWithIndex<myFaImageType>;
@@ -140,7 +133,7 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
   // Create an iterator for going through the output image
   myOutputIteratorType itg(outputImage, outputImage->GetRequestedRegion());
 
-  //  Print the content of the result image
+  // Print the content of the result image
   std::cout << " Result " << std::endl;
   itg.GoToBegin();
   while (!itg.IsAtEnd())
@@ -150,6 +143,6 @@ itkTensorFractionalAnisotropyImageFilterTest(int, char *[])
   }
 
 
-  // All objects should be automatically destroyed at this point
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

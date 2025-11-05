@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,28 +33,15 @@
 
 namespace itk
 {
-/** \class BSplineL2ResampleImageFilterBase
+/**
+ * \class BSplineL2ResampleImageFilterBase
  * \brief Uses the "Centered l2" B-Spline pyramid implementation of B-Spline Filters
  *        to up/down sample an image by a factor of 2.
  *
  * This class defines N-Dimension B-Spline transformation.
- * It is based on:
- *    [1] M. Unser,
- *       "Splines: A Perfect Fit for Signal and Image Processing,"
- *        IEEE Signal Processing Magazine, vol. 16, no. 6, pp. 22-38,
- *        November 1999.
- *    [2] M. Unser, A. Aldroubi and M. Eden,
- *        "B-Spline Signal Processing: Part I--Theory,"
- *        IEEE Transactions on Signal Processing, vol. 41, no. 2, pp. 821-832,
- *        February 1993.
- *    [3] M. Unser, A. Aldroubi and M. Eden,
- *        "B-Spline Signal Processing: Part II--Efficient Design and Applications,"
- *        IEEE Transactions on Signal Processing, vol. 41, no. 2, pp. 834-848,
- *        February 1993.
- *    [4] P. Brigger, F. Miller, K. Illgner, M. Unser, "Centered Pyramids,"
- *        IEEE Transactions on Image Processing, vol. 8, no. 9, pp. 1254-1264,
- *        September 1999.
- * And code obtained from bigwww.epfl.ch by Philippe Thevenaz
+ * It is based on \cite unser1999, \cite unser1993,
+ * \cite unser1993a, and \cite brigger1999.
+ * Code obtained from bigwww.epfl.ch by Philippe Thevenaz
  *
  * Limitations:  Spline order for the centered l2 pyramid must be 0,1,3, or 5.
  *               This code cannot be multi-threaded since the entire image must be
@@ -84,7 +71,7 @@ class ITK_TEMPLATE_EXPORT BSplineL2ResampleImageFilterBase
   : public BSplineResampleImageFilterBase<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BSplineL2ResampleImageFilterBase);
+  ITK_DISALLOW_COPY_AND_MOVE(BSplineL2ResampleImageFilterBase);
 
   /** Standard class type aliases. */
   using Self = BSplineL2ResampleImageFilterBase;
@@ -92,8 +79,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BSplineL2ResampleImageFilterBase, BSplineResampleImageFilterBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BSplineL2ResampleImageFilterBase);
 
 protected:
   void

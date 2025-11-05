@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,42 +18,25 @@
 #include "itkPNGImageIO.h"
 #include "itk_png.h"
 #include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 #include <string>
 #include <csetjmp>
 
-namespace itk
-{
 extern "C"
 {
-  /* The PNG library does not expect the error function to return.
-     Therefore we must use this ugly longjmp call.  */
   void
   itkPNGWriteErrorFunction(png_structp png_ptr, png_const_charp itkNotUsed(error_msg))
   {
     longjmp(png_jmpbuf(png_ptr), 1);
   }
-}
 
-extern "C"
-{
   void
   itkPNGWriteWarningFunction(png_structp itkNotUsed(png_ptr), png_const_charp itkNotUsed(warning_msg))
   {}
 }
 
-namespace
+namespace itk
 {
-// Wrap setjmp call to avoid warnings about variable clobbering.
-bool
-wrapSetjmp(png_structp & png_ptr)
-{
-  if (setjmp(png_jmpbuf(png_ptr)))
-  {
-    return true;
-  }
-  return false;
-}
-} // namespace
 
 // simple class to call fopen on construct and
 // fclose on destruct
@@ -61,10 +44,8 @@ class PNGFileWrapper
 {
 public:
   PNGFileWrapper(const char * const fname, const char * const openMode)
-    : m_FilePointer(nullptr)
-  {
-    m_FilePointer = fopen(fname, openMode);
-  }
+    : m_FilePointer(fopen(fname, openMode))
+  {}
 
   virtual ~PNGFileWrapper()
   {
@@ -74,34 +55,34 @@ public:
     }
   }
 
-  FILE * m_FilePointer;
+  FILE * volatile m_FilePointer{ nullptr };
 };
 
 bool
 PNGImageIO::CanReadFile(const char * file)
 {
   // First check the filename
-  std::string filename = file;
+  const std::string filename = file;
 
   if (filename.empty())
   {
-    itkDebugMacro(<< "No filename specified.");
+    itkDebugMacro("No filename specified.");
     return false;
   }
 
   // Now check the file header
-  PNGFileWrapper pngfp(file, "rb");
+  const PNGFileWrapper pngfp(file, "rb");
   if (pngfp.m_FilePointer == nullptr)
   {
     return false;
   }
   unsigned char header[8];
-  size_t        temp = fread(header, 1, 8, pngfp.m_FilePointer);
+  const size_t  temp = fread(header, 1, 8, pngfp.m_FilePointer);
   if (temp != 8)
   {
     return false;
   }
-  bool is_png = !png_sig_cmp(header, 0, 8);
+  const bool is_png = !png_sig_cmp(header, 0, 8);
   if (!is_png)
   {
     return false;
@@ -139,15 +120,15 @@ PNGImageIO::Read(void * buffer)
 {
   itkDebugMacro("Read: file dimensions = " << this->GetNumberOfDimensions());
   // use this class so return will call close
-  PNGFileWrapper pngfp(this->GetFileName(), "rb");
-  FILE *         fp = pngfp.m_FilePointer;
+  const PNGFileWrapper pngfp(this->GetFileName(), "rb");
+  FILE *               fp = pngfp.m_FilePointer;
   if (!fp)
   {
     itkExceptionMacro("PNGImageIO could not open file: " << this->GetFileName() << " for reading." << std::endl
                                                          << "Reason: " << itksys::SystemTools::GetLastSystemError());
   }
   unsigned char header[8];
-  size_t        temp = fread(header, 1, 8, fp);
+  const size_t  temp = fread(header, 1, 8, fp);
   if (temp != 8)
   {
     itkExceptionMacro("PNGImageIO failed to read header for file: " << this->GetFileName() << std::endl
@@ -155,7 +136,7 @@ PNGImageIO::Read(void * buffer)
                                                                     << " instead of 8");
   }
 
-  bool is_png = !png_sig_cmp(header, 0, 8);
+  const bool is_png = !png_sig_cmp(header, 0, 8);
   if (!is_png)
   {
     itkExceptionMacro("File is not png type: " << this->GetFileName());
@@ -180,23 +161,24 @@ PNGImageIO::Read(void * buffer)
     itkExceptionMacro("File is not png type " << this->GetFileName());
   }
 
-  //  VS 7.1 has problems with setjmp/longjmp in C++ code
-#if !defined(MSC_VER) || _MSC_VER != 1310
-  if (wrapSetjmp(png_ptr))
+  if (setjmp(png_jmpbuf(png_ptr)))
   {
     png_destroy_read_struct(&png_ptr, &info_ptr, &end_info);
-    itkExceptionMacro("File is not png type " << this->GetFileName());
+    itkExceptionMacro("PNG critical error in " << this->GetFileName());
   }
-#endif
 
   png_init_io(png_ptr, fp);
   png_set_sig_bytes(png_ptr, 8);
 
   png_read_info(png_ptr, info_ptr);
 
-  png_uint_32 width, height;
-  int         bitDepth, colorType, interlaceType;
-  int         compression_type, filter_method;
+  png_uint_32 width = 0;
+  png_uint_32 height = 0;
+  int         bitDepth = 0;
+  int         colorType = 0;
+  int         interlaceType = 0;
+  int         compression_type = 0;
+  int         filter_method = 0;
   png_get_IHDR(
     png_ptr, info_ptr, &width, &height, &bitDepth, &colorType, &interlaceType, &compression_type, &filter_method);
 
@@ -244,7 +226,7 @@ PNGImageIO::Read(void * buffer)
 #else
   if (png_get_valid(png_ptr, info_ptr, PNG_INFO_sBIT))
   {
-    png_color_8p bits;
+    png_color_8p bits = nullptr;
     png_get_sBIT(png_ptr, info_ptr, &bits);
     png_set_shift(png_ptr, bits);
   }
@@ -254,9 +236,9 @@ PNGImageIO::Read(void * buffer)
   // update the info now that we have defined the filters
   png_read_update_info(png_ptr, info_ptr);
 
-  auto                               rowbytes = static_cast<SizeValueType>(png_get_rowbytes(png_ptr, info_ptr));
-  auto *                             tempImage = static_cast<unsigned char *>(buffer);
-  const std::unique_ptr<png_bytep[]> row_pointers(new png_bytep[height]);
+  auto       rowbytes = static_cast<SizeValueType>(png_get_rowbytes(png_ptr, info_ptr));
+  auto *     tempImage = static_cast<unsigned char *>(buffer);
+  const auto row_pointers = make_unique_for_overwrite<png_bytep[]>(height);
   for (unsigned int ui = 0; ui < height; ++ui)
   {
     row_pointers[ui] = tempImage + rowbytes * ui;
@@ -266,7 +248,7 @@ PNGImageIO::Read(void * buffer)
   if (setjmp(png_jmpbuf(png_ptr)))
   {
     png_destroy_read_struct(&png_ptr, &info_ptr, &end_info);
-    itkExceptionMacro("Error while reading file: " << this->GetFileName() << std::endl);
+    itkExceptionMacro("Error while reading file: " << this->GetFileName());
   }
   png_read_image(png_ptr, row_pointers.get());
   // close the file
@@ -279,8 +261,8 @@ PNGImageIO::PNGImageIO()
 {
   this->SetNumberOfDimensions(2);
 
-  m_ComponentType = UCHAR;
-  m_PixelType = SCALAR;
+  m_ComponentType = IOComponentEnum::UCHAR;
+  m_PixelType = IOPixelEnum::SCALAR;
 
   this->Self::UseCompressionOff();
 
@@ -296,8 +278,7 @@ PNGImageIO::PNGImageIO()
   m_Origin[0] = 0.0;
   m_Origin[1] = 0.0;
 
-  const char * extensions[] = { ".png", ".PNG" };
-
+  constexpr const char * const extensions[] = { ".png", ".PNG" };
 
   for (auto ext : extensions)
   {
@@ -319,7 +300,7 @@ PNGImageIO::PrintSelf(std::ostream & os, Indent indent) const
     os << indent << "ColorPalette:" << std::endl;
     for (unsigned int i = 0; i < m_ColorPalette.size(); ++i)
     {
-      os << indent << "[" << i << "]" << itk::NumericTraits<PaletteType::value_type>::PrintType(m_ColorPalette[i])
+      os << indent << '[' << i << ']' << itk::NumericTraits<PaletteType::value_type>::PrintType(m_ColorPalette[i])
          << std::endl;
     }
   }
@@ -335,14 +316,14 @@ PNGImageIO::ReadImageInformation()
   m_Origin[1] = 0.0;
 
   // use this class so return will call close
-  PNGFileWrapper pngfp(m_FileName.c_str(), "rb");
-  FILE *         fp = pngfp.m_FilePointer;
+  const PNGFileWrapper pngfp(m_FileName.c_str(), "rb");
+  FILE *               fp = pngfp.m_FilePointer;
   if (!fp)
   {
     return;
   }
   unsigned char header[8];
-  size_t        temp = fread(header, 1, 8, fp);
+  const size_t  temp = fread(header, 1, 8, fp);
   if (temp != 8)
   {
     itkExceptionMacro("PNGImageIO failed to read header for file: " << this->GetFileName() << std::endl
@@ -350,7 +331,7 @@ PNGImageIO::ReadImageInformation()
                                                                     << " instead of 8");
   }
 
-  bool is_png = !png_sig_cmp(header, 0, 8);
+  const bool is_png = !png_sig_cmp(header, 0, 8);
   if (!is_png)
   {
     return;
@@ -375,14 +356,24 @@ PNGImageIO::ReadImageInformation()
     return;
   }
 
+  if (setjmp(png_jmpbuf(png_ptr)))
+  {
+    png_destroy_read_struct(&png_ptr, &info_ptr, &end_info);
+    itkExceptionMacro("PNG critical error in " << this->GetFileName());
+  }
+
   png_init_io(png_ptr, fp);
   png_set_sig_bytes(png_ptr, 8);
 
   png_read_info(png_ptr, info_ptr);
 
-  png_uint_32 width, height;
-  int         bitDepth, colorType, interlaceType;
-  int         compression_type, filter_method;
+  png_uint_32 width = 0;
+  png_uint_32 height = 0;
+  int         bitDepth = 0;
+  int         colorType = 0;
+  int         interlaceType = 0;
+  int         compression_type = 0;
+  int         filter_method = 0;
   png_get_IHDR(
     png_ptr, info_ptr, &width, &height, &bitDepth, &colorType, &interlaceType, &compression_type, &filter_method);
 
@@ -400,12 +391,14 @@ PNGImageIO::ReadImageInformation()
 
       m_IsReadAsScalarPlusPalette = true;
 
-      png_colorp palette;
-      int        num_entry;
+      png_colorp palette = nullptr;
+      int        num_entry = 0;
       png_get_PLTE(png_ptr, info_ptr, &palette, &num_entry);
 
       if (num_entry < 0)
+      {
         num_entry = 0;
+      }
       auto num_entryI(static_cast<size_t>(num_entry));
 
       m_ColorPalette.resize(num_entryI);
@@ -448,23 +441,23 @@ PNGImageIO::ReadImageInformation()
   m_Dimensions[1] = height;
   if (bitDepth <= 8)
   {
-    m_PixelType = SCALAR;
-    m_ComponentType = UCHAR;
+    m_PixelType = IOPixelEnum::SCALAR;
+    m_ComponentType = IOComponentEnum::UCHAR;
   }
   else
   {
-    m_PixelType = SCALAR;
-    m_ComponentType = USHORT;
+    m_PixelType = IOPixelEnum::SCALAR;
+    m_ComponentType = IOComponentEnum::USHORT;
   }
   this->SetNumberOfComponents(png_get_channels(png_ptr, info_ptr));
 
   if (this->GetNumberOfComponents() == 3)
   {
-    m_PixelType = RGB;
+    m_PixelType = IOPixelEnum::RGB;
   }
   else if (this->GetNumberOfComponents() == 4)
   {
-    m_PixelType = RGBA;
+    m_PixelType = IOPixelEnum::RGBA;
   }
 
   // see if the PNG file stored spacing information,
@@ -494,7 +487,7 @@ PNGImageIO::ReadImageInformation()
 bool
 PNGImageIO::CanWriteFile(const char * name)
 {
-  std::string filename = name;
+  const std::string filename = name;
 
   if (filename.empty())
   {
@@ -515,11 +508,11 @@ PNGImageIO::Write(const void * buffer)
 }
 
 void
-PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
+PNGImageIO::WriteSlice(const std::string & fileName, const void * const buffer)
 {
   // use this class so return will call close
-  PNGFileWrapper pngfp(fileName.c_str(), "wb");
-  FILE *         fp = pngfp.m_FilePointer;
+  const PNGFileWrapper pngfp(fileName.c_str(), "wb");
+  FILE *               fp = pngfp.m_FilePointer;
 
   if (!fp)
   {
@@ -530,18 +523,18 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
     //            of the Exception and prevent the catch() from recognizing it.
     //            For details, see Bug #1872 in the bugtracker.
 
-    ::itk::ExceptionObject excp(__FILE__, __LINE__, "Problem while opening the file.", ITK_LOCATION);
+    itk::ExceptionObject excp(__FILE__, __LINE__, "Problem while opening the file.", ITK_LOCATION);
     throw excp;
   }
 
-  volatile int bitDepth;
+  volatile int bitDepth = 0;
   switch (this->GetComponentType())
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
       bitDepth = 8;
       break;
 
-    case USHORT:
+    case IOComponentEnum::USHORT:
       bitDepth = 16;
       break;
 
@@ -554,7 +547,7 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
       //            of the Exception and prevent the catch() from recognizing
       // it.
       //            For details, see Bug #1872 in the bugtracker.
-      ::itk::ExceptionObject excp(__FILE__, __LINE__, "PNG supports unsigned char and unsigned short", ITK_LOCATION);
+      itk::ExceptionObject excp(__FILE__, __LINE__, "PNG supports unsigned char and unsigned short", ITK_LOCATION);
       throw excp;
     }
   }
@@ -562,30 +555,27 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
   png_structp png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, (png_voidp) nullptr, nullptr, nullptr);
   if (!png_ptr)
   {
-    itkExceptionMacro(<< "Unable to write PNG file! png_create_write_struct failed.");
+    itkExceptionStringMacro("Unable to write PNG file! png_create_write_struct failed.");
   }
 
   png_infop info_ptr = png_create_info_struct(png_ptr);
   if (!info_ptr)
   {
     png_destroy_write_struct(&png_ptr, (png_infopp) nullptr);
-    itkExceptionMacro(<< "Unable to write PNG file!. png_create_info_struct failed.");
+    itkExceptionStringMacro("Unable to write PNG file!. png_create_info_struct failed.");
   }
 
   png_init_io(png_ptr, fp);
 
-//  VS 7.1 has problems with setjmp/longjmp in C++ code
-#if !defined(_MSC_VER) || _MSC_VER != 1310
   png_set_error_fn(png_ptr, (png_voidp) nullptr, itkPNGWriteErrorFunction, itkPNGWriteWarningFunction);
-  if (wrapSetjmp(png_ptr))
+  if (setjmp(png_jmpbuf(png_ptr)))
   {
     itkExceptionMacro("Error while writing Slice to file: " << this->GetFileName() << std::endl
                                                             << "Reason: " << itksys::SystemTools::GetLastSystemError());
   }
-#endif
 
-  int          colorType;
-  unsigned int numComp = this->GetNumberOfComponents();
+  int                colorType = 0;
+  const unsigned int numComp = this->GetNumberOfComponents();
   switch (numComp)
   {
     case 1:
@@ -609,21 +599,11 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
       break;
   }
 
-  png_uint_32 width, height;
-  double      rowSpacing, colSpacing;
-  width = this->GetDimensions(0);
-  colSpacing = m_Spacing[0];
+  const png_uint_32 width = this->GetDimensions(0);
+  const double      colSpacing = m_Spacing[0];
 
-  if (m_NumberOfDimensions > 1)
-  {
-    height = this->GetDimensions(1);
-    rowSpacing = m_Spacing[1];
-  }
-  else
-  {
-    height = 1;
-    rowSpacing = 1;
-  }
+  const png_uint_32 height = (m_NumberOfDimensions > 1) ? this->GetDimensions(1) : 1;
+  const double      rowSpacing = (m_NumberOfDimensions > 1) ? m_Spacing[1] : 1;
 
   png_set_IHDR(png_ptr,
                info_ptr,
@@ -641,8 +621,8 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
   bool        paletteAllocated = false;
   if (colorType == PNG_COLOR_TYPE_PALETTE)
   {
-    unsigned inputPaletteLength = static_cast<unsigned>(m_ColorPalette.size());
-    unsigned PNGPaletteLength = inputPaletteLength;
+    auto         inputPaletteLength = static_cast<unsigned int>(m_ColorPalette.size());
+    unsigned int PNGPaletteLength = inputPaletteLength;
 
     // discard colors exceeding PNG max number
     PNGPaletteLength = (PNGPaletteLength <= PNG_MAX_PALETTE_LENGTH) ? PNGPaletteLength : PNG_MAX_PALETTE_LENGTH;
@@ -653,7 +633,7 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
     palette = static_cast<png_color *>(png_malloc(png_ptr, PNGPaletteLength * sizeof(png_color)));
     paletteAllocated = true;
 
-    for (unsigned i = 0; i < PNGPaletteLength; ++i)
+    for (unsigned int i = 0; i < PNGPaletteLength; ++i)
     {
       if (i < inputPaletteLength)
       {
@@ -700,12 +680,12 @@ PNGImageIO::WriteSlice(const std::string & fileName, const void * buffer)
     png_set_swap(png_ptr);
 #endif
   }
-  const std::unique_ptr<png_bytep[]> row_pointers(new png_bytep[height]);
+  const auto row_pointers = make_unique_for_overwrite<png_bytep[]>(height);
 
   {
     const int                      rowInc = width * numComp * bitDepth / 8;
-    volatile const unsigned char * outPtr = ((const unsigned char *)buffer);
-    for (unsigned int ui = 0; ui < height; ui++)
+    const volatile unsigned char * outPtr = (static_cast<const unsigned char *>(buffer));
+    for (unsigned int ui = 0; ui < height; ++ui)
     {
       row_pointers[ui] = const_cast<png_byte *>(outPtr);
       outPtr = const_cast<unsigned char *>(outPtr) + rowInc;

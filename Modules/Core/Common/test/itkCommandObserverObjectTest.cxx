@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -67,29 +67,26 @@ onAnyThrow(itk::Object *, const itk::EventObject &, void *)
 void
 onUserRemove(itk::Object * o, const itk::EventObject &, void * data)
 {
-  unsigned long idToRemove = *static_cast<unsigned long *>(data);
+  const unsigned long idToRemove = *static_cast<unsigned long *>(data);
   o->RemoveObserver(idToRemove);
 }
 
 int
 testDeleteObserverDuringEvent()
 {
-  itk::Object::Pointer o = itk::Object::New();
+  const itk::Object::Pointer o = itk::Object::New();
 
-
-  unsigned long idToRemove;
-
-  itk::CStyleCommand::Pointer removeCmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer removeCmd = itk::CStyleCommand::New();
   removeCmd->SetCallback(onUserRemove);
   removeCmd->SetObjectName("Remove Command");
 
-  itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
   cmd->SetCallback(onAny);
   cmd->SetObjectName("Any Command 1");
 
   // Add Order 1
   o->AddObserver(itk::UserEvent(), removeCmd);
-  idToRemove = o->AddObserver(itk::AnyEvent(), cmd);
+  unsigned long idToRemove = o->AddObserver(itk::AnyEvent(), cmd);
   o->AddObserver(itk::AnyEvent(), cmd);
   removeCmd->SetClientData(&idToRemove);
 
@@ -180,14 +177,14 @@ int
 testCommandConstObject()
 {
 
-  itk::Object::Pointer      o = itk::Object::New();
-  itk::Object::ConstPointer co = o;
+  const itk::Object::Pointer      o = itk::Object::New();
+  const itk::Object::ConstPointer co = o;
 
-  itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
   cmd->SetConstCallback(onAnyConst);
   cmd->SetObjectName("Any Command 1");
 
-  itk::CStyleCommand::Pointer removeCmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer removeCmd = itk::CStyleCommand::New();
   removeCmd->SetCallback(onUserRemove);
   removeCmd->SetObjectName("Remove Command");
 
@@ -215,25 +212,23 @@ testCommandRecursiveObject()
   // a Command.
   // This is a super-mean test that is not likely to really be used.
 
-  itk::Object::Pointer      o = itk::Object::New();
-  itk::Object::ConstPointer co = o;
+  const itk::Object::Pointer      o = itk::Object::New();
+  const itk::Object::ConstPointer co = o;
 
-  unsigned long idToRemove;
-
-  itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
   cmd->SetCallback(onAny);
   cmd->SetObjectName("Any Command 1");
 
-  itk::CStyleCommand::Pointer removeCmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer removeCmd = itk::CStyleCommand::New();
   removeCmd->SetCallback(onUserRemove);
   removeCmd->SetObjectName("Remove Command");
 
-  itk::CStyleCommand::Pointer cmdInvoke = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer cmdInvoke = itk::CStyleCommand::New();
   cmdInvoke->SetCallback(onAnyInvokeUser);
   cmdInvoke->SetObjectName("Any Invoke User");
 
   // On 1 Remove 1
-  idToRemove = o->AddObserver(itk::AnyEvent(), cmdInvoke);
+  unsigned long idToRemove = o->AddObserver(itk::AnyEvent(), cmdInvoke);
   o->AddObserver(itk::UserEvent(), removeCmd);
   o->AddObserver(itk::AnyEvent(), cmd);
   removeCmd->SetClientData(&idToRemove);
@@ -274,14 +269,51 @@ bool
 testDeleteEventThrow()
 {
   // check the case where an exception in thrown in the DeleteEvent
-  itk::Object::Pointer o = itk::Object::New();
+  const itk::Object::Pointer o = itk::Object::New();
 
-  itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
+  const itk::CStyleCommand::Pointer cmd = itk::CStyleCommand::New();
   cmd->SetCallback(onAnyThrow);
 
   o->AddObserver(itk::DeleteEvent(), cmd);
   return EXIT_SUCCESS;
 }
+
+int
+testLambdaCommand()
+{
+  // spell-check-disable
+  // NOTE: cnt needs to be defined BEFORE "o" because it MUST exist when the "DeleteEvent()" is causes the
+  //      FIRST OBSERVER LAMBDA to be called.  If 'cnt' is defined after 'o' then when the scope
+  //      ends, 'cnt' is deleted first, followed by deleting 'o' which tries to increment 'cnt' when
+  //      the 'DeleteEvent' tries to be processed.
+  // spell-check-enable
+  int cnt = 0;
+  int name_of_class_cnt = 0;
+
+  {
+    // check the case where an exception in thrown in the DeleteEvent
+    const itk::Object::Pointer o = itk::Object::New();
+    /*----- FIRST OBSERVER LAMBDA */
+    o->AddObserver(itk::AnyEvent(), [&cnt](const itk::EventObject &) { ++cnt; });
+
+    auto & objRef = *o.GetPointer();
+    /*----- SECOND OBSERVER LAMBDA */
+    o->AddObserver(itk::AnyEvent(), [&objRef, &name_of_class_cnt](const itk::EventObject & event) {
+      ++name_of_class_cnt;
+      std::cout << "Invocation # " << name_of_class_cnt << "\nObject: " << objRef.GetNameOfClass()
+                << " Event: " << event << std::endl;
+    });
+
+    o->InvokeEvent(itk::AnyEvent());
+    ITK_TEST_EXPECT_EQUAL(1, cnt);
+    ITK_TEST_EXPECT_EQUAL(1, name_of_class_cnt);
+
+  } // A DeleteEvent is called here! as object "o" is deleted
+  ITK_TEST_EXPECT_EQUAL(2, cnt); // Verify that cnt really was incremented during DeleteEvent!
+  ITK_TEST_EXPECT_EQUAL(2, name_of_class_cnt);
+  return EXIT_SUCCESS;
+}
+
 
 } // end namespace
 
@@ -295,6 +327,7 @@ itkCommandObserverObjectTest(int, char *[])
   ret &= (testCommandConstObject() == EXIT_SUCCESS);
   ret &= (testCommandRecursiveObject() == EXIT_SUCCESS);
   ret &= (testDeleteEventThrow() == EXIT_SUCCESS);
+  ret &= (testLambdaCommand() == EXIT_SUCCESS);
 
   return ret ? EXIT_SUCCESS : EXIT_FAILURE;
 }

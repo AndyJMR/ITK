@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,15 +20,13 @@
 
 #include "itkFEMElement2DC0LinearTriangularMembrane.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 void
-Element2DC0QuadraticTriangular ::GetIntegrationPointAndWeight(unsigned int i,
-                                                              VectorType & pt,
-                                                              Float &      w,
-                                                              unsigned int order) const
+Element2DC0QuadraticTriangular::GetIntegrationPointAndWeight(unsigned int i,
+                                                             VectorType & pt,
+                                                             Float &      w,
+                                                             unsigned int order) const
 {
   // default integration order
   if (order == 0 || order > 5)
@@ -40,7 +38,7 @@ Element2DC0QuadraticTriangular ::GetIntegrationPointAndWeight(unsigned int i,
 
   /**
    * We provide implementation for 5 different integration rules
-   * as defined in chapter 24 - Implementation of Iso-P Truangular
+   * as defined in chapter 24 - Implementation of Iso-P Triangular
    * Elements, of http://titan.colorado.edu/courses.d/IFEM.d/.
    *
    * Note that the order parameter here does not correspond to the
@@ -59,7 +57,7 @@ Element2DC0QuadraticTriangular ::GetIntegrationPointAndWeight(unsigned int i,
 }
 
 unsigned int
-Element2DC0QuadraticTriangular ::GetNumberOfIntegrationPoints(unsigned int order) const
+Element2DC0QuadraticTriangular::GetNumberOfIntegrationPoints(unsigned int order) const
 {
   // default integration order
   if (order == 0 || order > 5)
@@ -71,7 +69,7 @@ Element2DC0QuadraticTriangular ::GetNumberOfIntegrationPoints(unsigned int order
 }
 
 Element2DC0QuadraticTriangular::VectorType
-Element2DC0QuadraticTriangular ::ShapeFunctions(const VectorType & pt) const
+Element2DC0QuadraticTriangular::ShapeFunctions(const VectorType & pt) const
 {
   // Quadratic triangular element has 6 shape functions
   VectorType shapeF(6);
@@ -90,7 +88,7 @@ Element2DC0QuadraticTriangular ::ShapeFunctions(const VectorType & pt) const
 }
 
 void
-Element2DC0QuadraticTriangular ::ShapeFunctionDerivatives(const VectorType & pt, MatrixType & shapeD) const
+Element2DC0QuadraticTriangular::ShapeFunctionDerivatives(const VectorType & pt, MatrixType & shapeD) const
 {
   VectorType::element_type p2 = 1.0 - pt[0] - pt[1];
 
@@ -111,41 +109,37 @@ Element2DC0QuadraticTriangular ::ShapeFunctionDerivatives(const VectorType & pt,
 }
 
 Element2DC0QuadraticTriangular::Float
-Element2DC0QuadraticTriangular ::JacobianDeterminant(const VectorType & pt, const MatrixType * pJ) const
+Element2DC0QuadraticTriangular::JacobianDeterminant(const VectorType & pt, const MatrixType * pJ) const
 {
   //  return Superclass::JacobianDeterminant( pt, pJ );
 
-  MatrixType * pJlocal = nullptr;
+  MatrixType jlocal{};
 
   // If Jacobian was not provided, we
   // need to compute it here
   if (pJ == nullptr)
   {
-    pJlocal = new MatrixType();
-    this->Jacobian(pt, *pJlocal);
-    pJ = pJlocal;
+    this->Jacobian(pt, jlocal);
+    pJ = &jlocal;
   }
 
   Float det = (((*pJ)[1][0] - (*pJ)[0][0]) * ((*pJ)[2][1] - (*pJ)[0][1])) -
               (((*pJ)[0][1] - (*pJ)[1][1]) * ((*pJ)[0][0] - (*pJ)[2][0]));
 
-  delete pJlocal;
-
   return det;
 }
 
 void
-Element2DC0QuadraticTriangular ::JacobianInverse(const VectorType & pt, MatrixType & invJ, const MatrixType * pJ) const
+Element2DC0QuadraticTriangular::JacobianInverse(const VectorType & pt, MatrixType & invJ, const MatrixType * pJ) const
 {
-  MatrixType * pJlocal = nullptr;
+  MatrixType jlocal{};
 
   // If Jacobian was not provided, we
   // need to compute it here
   if (pJ == nullptr)
   {
-    pJlocal = new MatrixType();
-    this->Jacobian(pt, *pJlocal);
-    pJ = pJlocal;
+    this->Jacobian(pt, jlocal);
+    pJ = &jlocal;
   }
 
   // Note that inverse of Jacobian is not quadratic matrix
@@ -159,8 +153,6 @@ Element2DC0QuadraticTriangular ::JacobianInverse(const VectorType & pt, MatrixTy
   invJ[1][0] = idet * ((*pJ)[2][0] - (*pJ)[1][0]);
   invJ[1][1] = idet * ((*pJ)[0][0] - (*pJ)[2][0]);
   invJ[1][2] = idet * ((*pJ)[1][0] - (*pJ)[0][0]);
-
-  delete pJlocal;
 }
 
 bool
@@ -170,16 +162,14 @@ Element2DC0QuadraticTriangular::GetLocalFromGlobalCoordinates(const VectorType &
   int LinearTris[4][3] = { { 0, 3, 5 }, { 3, 1, 4 }, { 5, 4, 2 }, { 4, 5, 3 } };
 
   VectorType pc(3);
-  int        i, subId;
+  int        subId;
   bool       returnStatus = false;
   VectorType tempWeights(3);
   VectorType closest(3);
 
-  itk::fem::Element2DC0LinearTriangularMembrane::Pointer e1;
-
-  e1 = itk::fem::Element2DC0LinearTriangularMembrane::New();
+  auto e1 = itk::fem::Element2DC0LinearTriangularMembrane::New();
   // four linear triangles are used
-  for (i = 0; i < 4; i++)
+  for (int i = 0; i < 4; ++i)
   {
     e1->SetNode(0, this->GetNode(LinearTris[i][0]));
     e1->SetNode(1, this->GetNode(LinearTris[i][1]));
@@ -254,5 +244,4 @@ Element2DC0QuadraticTriangular::PrintSelf(std::ostream & os, Indent indent) cons
   Superclass::PrintSelf(os, indent);
 }
 
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem

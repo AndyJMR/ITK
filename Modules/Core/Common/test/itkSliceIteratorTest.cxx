@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,40 +21,41 @@
 #include "itkNeighborhoodIterator.h"
 #include <iostream>
 
-template <typename T, unsigned int N>
+template <typename TPixelType, unsigned int VDimension>
 void
-FillRegionSequential(itk::SmartPointer<itk::Image<T, N>> I)
+FillRegionSequential(itk::SmartPointer<itk::Image<TPixelType, VDimension>> I)
 {
-  unsigned int      iDim, ArrayLength, i;
-  itk::Size<N>      Index;
-  unsigned long int Location[N];
-  unsigned int      mult;
-  T                 value;
+  itk::Size<VDimension> Index;
+  unsigned long         Location[VDimension];
 
-  itk::ImageRegionIterator<itk::Image<T, N>> data(I, I->GetRequestedRegion());
+
+  itk::ImageRegionIterator<itk::Image<TPixelType, VDimension>> data(I, I->GetRequestedRegion());
 
   Index = (I->GetRequestedRegion()).GetSize();
 
-  for (ArrayLength = 1, iDim = 0; iDim < N; ++iDim)
+  unsigned int ArrayLength = 1;
+  for (unsigned int iDim = 0; iDim < VDimension; ++iDim)
   {
     Location[iDim] = 0;
     ArrayLength *= Index[iDim];
   }
 
-  for (i = 0; i < ArrayLength; ++i, ++data)
+  for (unsigned int i = 0; i < ArrayLength; ++i, ++data)
   {
-    for (iDim = 0, mult = 1, value = 0; iDim < N; ++iDim, mult *= 10)
+    TPixelType   value = 0;
+    unsigned int mult = 1;
+    for (unsigned int iDim = 0; iDim < VDimension; ++iDim, mult *= 10)
     {
-      value += mult * Location[N - iDim - 1];
+      value += mult * Location[VDimension - iDim - 1];
     }
     data.Set(value);
 
-    iDim = N - 1;
-    bool done = false;
+    unsigned int iDim = VDimension - 1;
+    bool         done = false;
     while (!done)
     {
       ++Location[iDim];
-      if (Location[iDim] == Index[(N - 1) - iDim])
+      if (Location[iDim] == Index[(VDimension - 1) - iDim])
       {
         Location[iDim] = 0;
       }
@@ -74,34 +75,33 @@ FillRegionSequential(itk::SmartPointer<itk::Image<T, N>> I)
   }
 }
 
-template <typename T, unsigned int VDimension>
+template <typename TPixelType, unsigned int VDimension>
 void
-PrintRegion(itk::SmartPointer<itk::Image<T, VDimension>> I)
+PrintRegion(itk::SmartPointer<itk::Image<TPixelType, VDimension>> I)
 {
-  unsigned int iDim;
-  long         rsz[VDimension];
-  long         Location[VDimension];
+  long rsz[VDimension];
+  long Location[VDimension];
 
   std::copy(I->GetRequestedRegion().GetSize().m_InternalArray,
             I->GetRequestedRegion().GetSize().m_InternalArray + VDimension,
             rsz);
   std::fill_n(Location, VDimension, 0);
 
-  for (iDim = 0; iDim < VDimension; ++iDim)
+  for (unsigned int iDim = 0; iDim < VDimension; ++iDim)
   {
     std::cout << "iDim = " << iDim << std::endl;
     std::cout << "\tRegionSize = " << I->GetRequestedRegion().GetSize().m_InternalArray[iDim] << std::endl;
     std::cout << "\tRegionStartIndex = " << I->GetRequestedRegion().GetIndex()[iDim] << std::endl;
   }
 
-  itk::ImageRegionIterator<itk::Image<T, VDimension>> iter(I, I->GetRequestedRegion());
+  itk::ImageRegionIterator<itk::Image<TPixelType, VDimension>> iter(I, I->GetRequestedRegion());
 
   for (; !iter.IsAtEnd(); ++iter)
   {
-    std::cout << iter.Get() << " ";
+    std::cout << iter.Get() << ' ';
 
-    iDim = VDimension - 1;
-    bool done = false;
+    unsigned int iDim = VDimension - 1;
+    bool         done = false;
     while (!done)
     {
       ++Location[iDim];
@@ -128,14 +128,14 @@ PrintRegion(itk::SmartPointer<itk::Image<T, VDimension>> I)
 
 template <typename TContainer>
 void
-PrintSlice(TContainer s)
+PrintSlice(TContainer s_container)
 {
-  std::cout << "[";
-  for (s = s.Begin(); s < s.End(); s++)
+  std::cout << '[';
+  for (auto iter = s_container.Begin(); iter < s_container.End(); ++iter)
   {
-    std::cout << *s << " ";
+    std::cout << *iter << ' ';
   }
-  std::cout << "]" << std::endl;
+  std::cout << ']' << std::endl;
 }
 
 
@@ -146,23 +146,19 @@ itkSliceIteratorTest(int, char *[])
   // tests non-const slice iterator
   try
   {
-    itk::ImageRegion<2> reg;
-    itk::Size<2>        hoodRadius;
-    itk::Size<2>        imgSize;
-    itk::Index<2>       zeroIndex;
-    zeroIndex[0] = zeroIndex[1] = 0;
-    imgSize[0] = imgSize[1] = 20;
-    hoodRadius[0] = hoodRadius[1] = 2;
-    reg.SetIndex(zeroIndex);
-    reg.SetSize(imgSize);
 
-    std::slice                                              hslice(10, 5, 1); // slice through the horizontal center
-    std::slice                                              vslice(2, 5, 5);  // slice through the vertical center
-    itk::Neighborhood<int, 2>                               temp;
-    itk::SliceIterator<int, itk::Neighborhood<int, 2>>      hnsi(&temp, hslice);
-    itk::SliceIterator<int, itk::Neighborhood<int, 2>>      vnsi(&temp, vslice);
-    itk::ConstSliceIterator<int, itk::Neighborhood<int, 2>> hnsi2(&temp, hslice);
-    itk::ConstSliceIterator<int, itk::Neighborhood<int, 2>> vnsi2(&temp, vslice);
+    constexpr itk::Size<2>  hoodRadius{ 2, 2 };
+    constexpr itk::Size<2>  imgSize{ 20, 20 };
+    constexpr itk::Index<2> zeroIndex{};
+    itk::ImageRegion<2>     reg = { zeroIndex, imgSize };
+
+    const std::slice                                         hslice(10, 5, 1); // slice through the horizontal center
+    const std::slice                                         vslice(2, 5, 5);  // slice through the vertical center
+    itk::Neighborhood<int, 2>                                temp;
+    const itk::SliceIterator<int, itk::Neighborhood<int, 2>> hnsi(&temp, hslice);
+    const itk::SliceIterator<int, itk::Neighborhood<int, 2>> vnsi(&temp, vslice);
+    const itk::ConstSliceIterator<int, itk::Neighborhood<int, 2>> hnsi2(&temp, hslice);
+    const itk::ConstSliceIterator<int, itk::Neighborhood<int, 2>> vnsi2(&temp, vslice);
 
     itk::Neighborhood<int, 2> op;
     op.SetRadius(hoodRadius);
@@ -170,10 +166,8 @@ itkSliceIteratorTest(int, char *[])
     itk::Index<2> idx;
     idx[0] = idx[1] = 0;
 
-    itk::Image<int, 2>::Pointer ip = itk::Image<int, 2>::New();
-    ip->SetRequestedRegion(reg);
-    ip->SetBufferedRegion(reg);
-    ip->SetLargestPossibleRegion(reg);
+    const itk::Image<int, 2>::Pointer ip = itk::Image<int, 2>::New();
+    ip->SetRegions(reg);
     ip->Allocate();
 
     FillRegionSequential<int, 2>(ip);
@@ -191,9 +185,9 @@ itkSliceIteratorTest(int, char *[])
       PrintSlice(vnsi2);
     }
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
-    (&err)->Print(std::cerr);
+    err.Print(std::cerr);
     return 2;
   }
 

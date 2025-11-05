@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains classes for reading and writing XML
-files with the expat library.")
+set(
+  DOCUMENTATION
+  "This module contains classes for reading and writing XML
+files with the expat library."
+)
 
-itk_module(ITKIOXML
+itk_module(
+  ITKIOXML
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -9,6 +13,5 @@ itk_module(ITKIOXML
     ITKExpat
   TEST_DEPENDS
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

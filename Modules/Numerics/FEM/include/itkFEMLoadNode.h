@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,13 +19,13 @@
 #ifndef itkFEMLoadNode_h
 #define itkFEMLoadNode_h
 
+#include <utility>
+
 #include "itkFEMLoadBase.h"
 #include "ITKFEMExport.h"
 #include "vnl/vnl_vector.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
  * \class LoadNode
@@ -50,8 +50,8 @@ public:
   /** New macro for creation of through the object factory. */
   itkSimpleNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LoadNode, Load);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LoadNode);
 
   using Float = Element::Node::Float;
 
@@ -79,19 +79,18 @@ public:
   int
   GetNode() const;
 
-  LoadNode()
-    : m_Point(0)
-  {} // default constructor
+  LoadNode() = default;
+
   LoadNode(Element::ConstPointer element_, unsigned int pt_, vnl_vector<Float> F_)
     : m_Point(pt_)
-    , m_Force(F_)
+    , m_Force(std::move(F_))
   {
     this->m_Element = element_;
   }
 
   /** CreateAnother method will clone the existing instance of this type,
    * including its internal member variables. */
-  ::itk::LightObject::Pointer
+  itk::LightObject::Pointer
   CreateAnother() const override;
 
 protected:
@@ -101,15 +100,14 @@ protected:
   /**
    * Point within the element on which the force acts.
    */
-  unsigned int m_Point;
+  unsigned int m_Point{ 0 };
 
   /**
    * Force applied on the node. Dimension of F should equal
    * element->GetNumberOfDegreesOfFreedomPerNode().
    */
-  vnl_vector<Float> m_Force;
+  vnl_vector<Float> m_Force{};
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif // itkFEMLoadNode_h

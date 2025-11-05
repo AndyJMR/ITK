@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,28 +18,23 @@
 #ifndef itkMahalanobisDistanceMembershipFunction_hxx
 #define itkMahalanobisDistanceMembershipFunction_hxx
 
-#include "itkMahalanobisDistanceMembershipFunction.h"
 
 #include "vnl/vnl_vector.h"
 #include "vnl/vnl_matrix.h"
 #include "vnl/algo/vnl_matrix_inverse.h"
 
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 template <typename TVector>
 MahalanobisDistanceMembershipFunction<TVector>::MahalanobisDistanceMembershipFunction()
+  : m_InverseCovariance(m_Covariance)
+  , m_CovarianceNonsingular(true)
 {
   NumericTraits<MeanVectorType>::SetLength(m_Mean, this->GetMeasurementVectorSize());
   m_Mean.Fill(0.0f);
 
   m_Covariance.SetSize(this->GetMeasurementVectorSize(), this->GetMeasurementVectorSize());
   m_Covariance.SetIdentity();
-
-  m_InverseCovariance = m_Covariance;
-
-  m_CovarianceNonsingular = true;
 }
 
 template <typename TVector>
@@ -73,14 +68,13 @@ MahalanobisDistanceMembershipFunction<TVector>::SetCovariance(const CovarianceMa
   // Sanity check
   if (cov.GetVnlMatrix().rows() != cov.GetVnlMatrix().cols())
   {
-    itkExceptionMacro(<< "Covariance matrix must be square");
+    itkExceptionStringMacro("Covariance matrix must be square");
   }
   if (this->GetMeasurementVectorSize())
   {
     if (cov.GetVnlMatrix().rows() != this->GetMeasurementVectorSize())
     {
-      itkExceptionMacro(<< "Length of measurement vectors must be"
-                        << " the same as the size of the covariance.");
+      itkExceptionStringMacro("Length of measurement vectors must be the same as the size of the covariance.");
     }
   }
   else
@@ -98,18 +92,18 @@ MahalanobisDistanceMembershipFunction<TVector>::SetCovariance(const CovarianceMa
   m_Covariance = cov;
 
   // the inverse of the covariance matrix is first computed by SVD
-  vnl_matrix_inverse<double> inv_cov(m_Covariance.GetVnlMatrix());
+  const vnl_matrix_inverse<double> inv_cov(m_Covariance.GetVnlMatrix());
 
   // the determinant is then costless this way
-  double det = inv_cov.determinant_magnitude();
+  const double det = inv_cov.determinant_magnitude();
 
   if (det < 0.)
   {
-    itkExceptionMacro(<< "det( m_Covariance ) < 0");
+    itkExceptionStringMacro("det( m_Covariance ) < 0");
   }
 
   // 1e-6 is an arbitrary value!!!
-  const double singularThreshold = 1.0e-6;
+  constexpr double singularThreshold{ 1.0e-6 };
   m_CovarianceNonsingular = (det > singularThreshold);
 
   if (m_CovarianceNonsingular)
@@ -123,7 +117,7 @@ MahalanobisDistanceMembershipFunction<TVector>::SetCovariance(const CovarianceMa
     // diagonal. value chosen so (X-M)'inv(C)*(X-M) will usually stay
     // below NumericTraits<double>::max()
     const double aLargeDouble =
-      std::pow(NumericTraits<double>::max(), 1.0 / 3.0) / (double)this->GetMeasurementVectorSize();
+      std::pow(NumericTraits<double>::max(), 1.0 / 3.0) / static_cast<double>(this->GetMeasurementVectorSize());
     m_InverseCovariance.SetSize(this->GetMeasurementVectorSize(), this->GetMeasurementVectorSize());
     m_InverseCovariance.SetIdentity();
     m_InverseCovariance *= aLargeDouble;
@@ -139,7 +133,7 @@ MahalanobisDistanceMembershipFunction<TVector>::Evaluate(const MeasurementVector
   const MeasurementVectorSizeType measurementVectorSize = this->GetMeasurementVectorSize();
 
   // Our inverse covariance is always well formed. When the covariance
-  // is singular, we use a diagonal inverse covariance with a large diagnonal
+  // is singular, we use a diagonal inverse covariance with a large diagonal
 
   // temp = ( y - mean )^t * InverseCovariance * ( y - mean )
   //
@@ -178,11 +172,11 @@ template <typename TVector>
 typename LightObject::Pointer
 MahalanobisDistanceMembershipFunction<TVector>::InternalClone() const
 {
-  LightObject::Pointer   loPtr = Superclass::InternalClone();
-  typename Self::Pointer membershipFunction = dynamic_cast<Self *>(loPtr.GetPointer());
+  LightObject::Pointer         loPtr = Superclass::InternalClone();
+  const typename Self::Pointer membershipFunction = dynamic_cast<Self *>(loPtr.GetPointer());
   if (membershipFunction.IsNull())
   {
-    itkExceptionMacro(<< "downcast to type " << this->GetNameOfClass() << " failed.");
+    itkExceptionMacro("downcast to type " << this->GetNameOfClass() << " failed.");
   }
 
   membershipFunction->SetMeasurementVectorSize(this->GetMeasurementVectorSize());
@@ -192,7 +186,6 @@ MahalanobisDistanceMembershipFunction<TVector>::InternalClone() const
   return loPtr;
 }
 
-} // end namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

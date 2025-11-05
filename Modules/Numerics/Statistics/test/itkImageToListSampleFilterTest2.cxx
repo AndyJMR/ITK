@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,23 +26,23 @@
 int
 itkImageToListSampleFilterTest2(int, char *[])
 {
-  constexpr unsigned int MeasurementVectorSize = 8;
+  constexpr unsigned int MeasurementVectorSize{ 8 };
   using MeasurementComponentType = unsigned long;
   using PixelType = itk::FixedArray<MeasurementComponentType, MeasurementVectorSize>;
 
-  constexpr unsigned int ImageDimension = 3;
+  constexpr unsigned int ImageDimension{ 3 };
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
   using MaskImageType = itk::Image<unsigned char, ImageDimension>;
 
-  ImageType::Pointer   image = ImageType::New();
+  auto                 image = ImageType::New();
   ImageType::IndexType start;
   ImageType::SizeType  size;
 
   start.Fill(0);
   size.Fill(10);
 
-  ImageType::RegionType region(start, size);
+  const ImageType::RegionType region(start, size);
   image->SetRegions(region);
   image->Allocate();
   using IteratorType = itk::ImageRegionIteratorWithIndex<ImageType>;
@@ -51,7 +51,7 @@ itkImageToListSampleFilterTest2(int, char *[])
   while (!it.IsAtEnd())
   {
     PixelType value;
-    for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
     {
       value[i] = i + it.GetIndex()[0];
     }
@@ -59,10 +59,9 @@ itkImageToListSampleFilterTest2(int, char *[])
     ++it;
   }
 
-  MaskImageType::Pointer maskImage = MaskImageType::New();
+  auto maskImage = MaskImageType::New();
   maskImage->SetRegions(region);
-  maskImage->Allocate(true); // initialize
-                             // buffer to zero
+  maskImage->AllocateInitialized();
   MaskImageType::IndexType startMask;
   MaskImageType::SizeType  sizeMask;
 
@@ -74,19 +73,19 @@ itkImageToListSampleFilterTest2(int, char *[])
   sizeMask[1] = 3;
   sizeMask[2] = 4;
 
-  MaskImageType::RegionType regionMask(startMask, sizeMask);
+  const MaskImageType::RegionType regionMask(startMask, sizeMask);
   using MaskIteratorType = itk::ImageRegionIteratorWithIndex<MaskImageType>;
   MaskIteratorType mit(maskImage, regionMask);
   mit.GoToBegin();
   while (!mit.IsAtEnd())
   {
-    mit.Set((unsigned char)255);
+    mit.Set(static_cast<unsigned char>(255));
     ++mit;
   }
 
   // Generate a list sample from "image" confined to the mask, "maskImage".
   using ImageToListSampleFilterType = itk::Statistics::ImageToListSampleFilter<ImageType, MaskImageType>;
-  ImageToListSampleFilterType::Pointer filter = ImageToListSampleFilterType::New();
+  auto filter = ImageToListSampleFilterType::New();
 
   filter->SetInput(image);
   filter->SetMaskImage(maskImage);
@@ -96,7 +95,7 @@ itkImageToListSampleFilterTest2(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;

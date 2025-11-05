@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,63 +15,51 @@
  *  limitations under the License.
  *
  *=========================================================================*/
-#ifndef _itkCumulativeGaussianCostFunction_cxx
-#define _itkCumulativeGaussianCostFunction_cxx
 
 #include "itkCumulativeGaussianCostFunction.h"
 #include "itkMath.h"
 
 namespace itk
 {
-CumulativeGaussianCostFunction ::CumulativeGaussianCostFunction()
-{
-  // Initial values for fit error and range dimension.
-  m_RangeDimension = 0;
-  m_OriginalDataArray = new MeasureType();
-  m_MeasurePointer = new MeasureType();
-}
+CumulativeGaussianCostFunction::CumulativeGaussianCostFunction() = default;
 
-CumulativeGaussianCostFunction ::~CumulativeGaussianCostFunction()
-{
-  delete m_OriginalDataArray;
-  delete m_MeasurePointer;
-}
+CumulativeGaussianCostFunction::~CumulativeGaussianCostFunction() = default;
 
 void
-CumulativeGaussianCostFunction ::SetOriginalDataArray(MeasureType * setOriginalDataArray)
+CumulativeGaussianCostFunction::SetOriginalDataArray(MeasureType * setOriginalDataArray)
 {
   // Set the original data array.
-  m_OriginalDataArray->SetSize(m_RangeDimension);
+  m_OriginalDataArray.SetSize(m_RangeDimension);
 
-  for (int i = 0; i < (int)(setOriginalDataArray->GetNumberOfElements()); i++)
+  for (int i = 0; i < static_cast<int>(setOriginalDataArray->GetNumberOfElements()); ++i)
   {
-    m_OriginalDataArray->put(i, setOriginalDataArray->get(i));
+    m_OriginalDataArray.put(i, setOriginalDataArray->get(i));
   }
 }
 
 double
-CumulativeGaussianCostFunction ::CalculateFitError(MeasureType * setTestArray)
+CumulativeGaussianCostFunction::CalculateFitError(MeasureType * setTestArray)
 {
   // Use root mean square error as a measure of fit quality.
-  unsigned int numberOfElements = m_OriginalDataArray->GetNumberOfElements();
+  const unsigned int numberOfElements = m_OriginalDataArray.GetNumberOfElements();
 
   if (numberOfElements != setTestArray->GetNumberOfElements())
   {
     return 1;
   }
   double fitError = 0.0;
-  for (int i = 0; i < (int)(numberOfElements); i++)
+  for (int i = 0; i < static_cast<int>(numberOfElements); ++i)
   {
-    fitError += std::pow((setTestArray->get(i) - m_OriginalDataArray->get(i)), 2);
+    fitError += Math::sqr(setTestArray->get(i) - m_OriginalDataArray.get(i));
   }
   return (std::sqrt((1 / numberOfElements) * fitError));
 }
 
 double
-CumulativeGaussianCostFunction ::EvaluateCumulativeGaussian(double argument) const
+CumulativeGaussianCostFunction::EvaluateCumulativeGaussian(double argument) const
 {
   // Evaluate the Cumulative Gaussian for a given argument.
-  double erfValue;
+  double erfValue = NAN;
 
   // Out of bounds of the table, but it's close to 1 or -1.
   if (argument < -3 || argument > 3)
@@ -85,12 +73,10 @@ CumulativeGaussianCostFunction ::EvaluateCumulativeGaussian(double argument) con
       erfValue = -1;
     }
   }
-
-  // Interpolation between table lookup entries.
-  else
+  else // Interpolation between table lookup entries.
   {
     // Tabulated error function evaluated for 0 to 299.
-    double y[300] = {
+    const double y[300] = {
       0,          .011283416, .022564575, .033841222, .045111106, .056371978, .067621594, .07885772,  .090078126,
       .101280594, .112462916, .123622896, .134758352, .145867115, .156947033, .167995971, .179011813, .189992461,
       .200935839, .211839892, .222702589, .233521923, .244295911, .255022599, .265700058, .276326389, .286899723,
@@ -129,31 +115,33 @@ CumulativeGaussianCostFunction ::EvaluateCumulativeGaussian(double argument) con
 
     if (argument > 0)
     {
-      auto temp = (int)(argument * 100);
+      auto temp = static_cast<int>(argument * 100);
       if (Math::AlmostEquals(argument, temp))
       {
         erfValue = .999976474;
       }
       else
       {
-        double slope = (y[temp + 1] - y[temp]) / (((float)temp + 1) / 100 - ((float)temp / 100));
-        erfValue = slope * (argument - ((float)temp + 1) / 100) + y[temp + 1];
+        const double slope =
+          (y[temp + 1] - y[temp]) / ((static_cast<float>(temp) + 1) / 100 - (static_cast<float>(temp) / 100));
+        erfValue = slope * (argument - (static_cast<float>(temp) + 1) / 100) + y[temp + 1];
       }
     }
     else
     {
-      int    temp = -(int)(argument * 100);
-      double slope = (-y[temp + 1] + y[temp]) / (-((float)temp + 1) / 100 + ((float)temp / 100));
-      erfValue = (slope * (argument + ((float)temp + 1) / 100) - y[temp + 1]);
+      const int    temp = -static_cast<int>(argument * 100);
+      const double slope =
+        (-y[temp + 1] + y[temp]) / (-(static_cast<float>(temp) + 1) / 100 + (static_cast<float>(temp) / 100));
+      erfValue = (slope * (argument + (static_cast<float>(temp) + 1) / 100) - y[temp + 1]);
     }
   }
   return erfValue;
 }
 
 CumulativeGaussianCostFunction::MeasureType
-CumulativeGaussianCostFunction ::GetValue(const ParametersType & parameters) const
+CumulativeGaussianCostFunction::GetValue(const ParametersType & parameters) const
 {
-  for (unsigned int i = 0; i < m_RangeDimension; i++)
+  for (unsigned int i = 0; i < m_RangeDimension; ++i)
   {
     m_Measure[i] =
       parameters.get(2) +
@@ -165,38 +153,38 @@ CumulativeGaussianCostFunction ::GetValue(const ParametersType & parameters) con
 }
 
 CumulativeGaussianCostFunction::MeasureType *
-CumulativeGaussianCostFunction ::GetValuePointer(ParametersType & parameters)
+CumulativeGaussianCostFunction::GetValuePointer(ParametersType & parameters)
 {
-  m_MeasurePointer->SetSize(m_RangeDimension);
+  m_MeasurePointer.SetSize(m_RangeDimension);
 
-  for (unsigned int i = 0; i < m_RangeDimension; i++)
+  for (unsigned int i = 0; i < m_RangeDimension; ++i)
   {
-    m_MeasurePointer->put(
+    m_MeasurePointer.put(
       i,
       parameters.get(2) +
         ((parameters.get(3) - parameters.get(2)) *
          (EvaluateCumulativeGaussian((i - parameters.get(0)) / (parameters.get(1) * std::sqrt(2.0))) + 1) / 2));
   }
 
-  return m_MeasurePointer;
+  return &m_MeasurePointer;
 }
 
 unsigned int
-CumulativeGaussianCostFunction ::GetNumberOfParameters() const
+CumulativeGaussianCostFunction::GetNumberOfParameters() const
 {
   // Return the number of parameters.
   return SpaceDimension;
 }
 
 unsigned int
-CumulativeGaussianCostFunction ::GetNumberOfValues() const
+CumulativeGaussianCostFunction::GetNumberOfValues() const
 {
   // Return the number of data samples.
   return m_RangeDimension;
 }
 
 void
-CumulativeGaussianCostFunction ::Initialize(unsigned int rangeDimension)
+CumulativeGaussianCostFunction::Initialize(unsigned int rangeDimension)
 {
   // Initialize the arrays.
   m_RangeDimension = rangeDimension;
@@ -204,10 +192,20 @@ CumulativeGaussianCostFunction ::Initialize(unsigned int rangeDimension)
 }
 
 void
-CumulativeGaussianCostFunction ::PrintSelf(std::ostream & os, Indent indent) const
+CumulativeGaussianCostFunction::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Range Dimension = " << m_RangeDimension << std::endl;
+
+  os << indent << "OriginalDataArray: ";
+  os << m_OriginalDataArray << std::endl;
+
+  os << indent << "RangeDimension: " << m_RangeDimension << std::endl;
+
+  os << indent << "Measure: " << m_Measure << std::endl;
+
+  os << indent << "MeasurePointer: ";
+  os << m_MeasurePointer << std::endl;
+
+  os << indent << "Parameters: " << m_Parameters << std::endl;
 }
 } // end namespace itk
-#endif

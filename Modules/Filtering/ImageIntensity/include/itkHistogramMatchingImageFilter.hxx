@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkHistogramMatchingImageFilter_hxx
 #define itkHistogramMatchingImageFilter_hxx
 
-#include "itkHistogramMatchingImageFilter.h"
 #include "itkImageRegionIterator.h"
 #include "itkNumericTraits.h"
 #include "itkMath.h"
@@ -28,10 +27,10 @@ namespace itk
 {
 template <typename TInputImage, typename TOutputImage, typename THistogramMeasurement>
 HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::HistogramMatchingImageFilter()
-  : m_SourceMinValue(NumericTraits<THistogramMeasurement>::ZeroValue())
-  , m_SourceMaxValue(NumericTraits<THistogramMeasurement>::ZeroValue())
-  , m_ReferenceMinValue(NumericTraits<THistogramMeasurement>::ZeroValue())
-  , m_ReferenceMaxValue(NumericTraits<THistogramMeasurement>::ZeroValue())
+  : m_SourceMinValue(THistogramMeasurement{})
+  , m_SourceMaxValue(THistogramMeasurement{})
+  , m_ReferenceMinValue(THistogramMeasurement{})
+  , m_ReferenceMaxValue(THistogramMeasurement{})
   , m_SourceHistogram(HistogramType::New())
   , m_OutputHistogram(HistogramType::New())
 
@@ -91,7 +90,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 {
   this->Superclass::GenerateInputRequestedRegion();
   {
-    InputImageType * source_image = const_cast<InputImageType *>(this->GetSourceImage());
+    auto * source_image = const_cast<InputImageType *>(this->GetSourceImage());
     if (source_image)
     {
       source_image->SetRequestedRegionToLargestPossibleRegion();
@@ -100,7 +99,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
   if (this->m_GenerateReferenceHistogramFromImage)
   {
-    InputImageType * reference_image = const_cast<InputImageType *>(this->GetReferenceImage());
+    auto * reference_image = const_cast<InputImageType *>(this->GetReferenceImage());
     if (reference_image)
     {
       reference_image->SetRequestedRegionToLargestPossibleRegion();
@@ -111,7 +110,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
 template <typename TInputImage, typename TOutputImage, typename THistogramMeasurement>
 void
-HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::VerifyPreconditions() ITKv5_CONST
+HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::VerifyPreconditions() const
 {
   Superclass::VerifyPreconditions();
 
@@ -119,14 +118,14 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
   {
     if (this->GetReferenceImage() == nullptr)
     {
-      itkExceptionMacro(<< "ReferenceImage required when GenerateReferenceHistogramFromImage is true.")
+      itkExceptionStringMacro("ReferenceImage required when GenerateReferenceHistogramFromImage is true.");
     }
   }
   else
   {
     if (this->GetReferenceHistogram() == nullptr)
     {
-      itkExceptionMacro(<< "ReferenceHistogram required when GenerateReferenceHistogramFromImage is false.")
+      itkExceptionStringMacro("ReferenceHistogram required when GenerateReferenceHistogramFromImage is false.");
     }
   }
 }
@@ -144,10 +143,10 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
   if (m_GenerateReferenceHistogramFromImage)
   {
-    InputImageConstPointer reference = this->GetReferenceImage();
+    const InputImageConstPointer reference = this->GetReferenceImage();
     if (reference.IsNull())
     {
-      itkExceptionMacro(<< "ERROR: ReferenceImage required when GenerateReferenceHistogramFromImage is true.\n")
+      itkExceptionStringMacro("ERROR: ReferenceImage required when GenerateReferenceHistogramFromImage is true.\n");
     }
     this->ComputeMinMaxMean(reference, m_ReferenceMinValue, m_ReferenceMaxValue, referenceMeanValue);
     if (m_ThresholdAtMeanIntensity)
@@ -159,7 +158,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
       referenceIntensityThreshold = static_cast<InputPixelType>(m_ReferenceMinValue);
     }
     {
-      HistogramPointer tempHistptr = HistogramType::New();
+      const HistogramPointer tempHistptr = HistogramType::New();
       this->ConstructHistogramFromIntensityRange(reference,
                                                  tempHistptr,
                                                  referenceIntensityThreshold,
@@ -174,7 +173,8 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
     const HistogramType * const referenceHistogram = this->GetReferenceHistogram();
     if (referenceHistogram == nullptr)
     {
-      itkExceptionMacro(<< "ERROR: ReferenceHistogram required when GenerateReferenceHistogramFromImage is false.\n")
+      itkExceptionStringMacro(
+        "ERROR: ReferenceHistogram required when GenerateReferenceHistogramFromImage is false.\n");
     }
 
     // If the reference histogram is provided, then extract summary statistics
@@ -197,7 +197,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
     }
   }
 
-  InputImageConstPointer source = this->GetSourceImage();
+  const InputImageConstPointer source = this->GetSourceImage();
 
   this->ComputeMinMaxMean(source, m_SourceMinValue, m_SourceMaxValue, sourceMeanValue);
 
@@ -223,7 +223,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
   {
     const double                delta = 1.0 / (static_cast<double>(m_NumberOfMatchPoints) + 1.0);
     const HistogramType * const referenceHistogram = this->GetReferenceHistogram();
-    for (SizeValueType j = 1; j < m_NumberOfMatchPoints + 1; j++)
+    for (SizeValueType j = 1; j < m_NumberOfMatchPoints + 1; ++j)
     {
       m_QuantileTable[0][j] = m_SourceHistogram->Quantile(0, static_cast<double>(j) * delta);
       m_QuantileTable[1][j] = referenceHistogram->Quantile(0, static_cast<double>(j) * delta);
@@ -232,7 +232,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
   // Fill in the gradient array.
   m_Gradients.set_size(m_NumberOfMatchPoints + 1);
-  for (SizeValueType j = 0; j < m_NumberOfMatchPoints + 1; j++)
+  for (SizeValueType j = 0; j < m_NumberOfMatchPoints + 1; ++j)
   {
     const double denominator = m_QuantileTable[0][j + 1] - m_QuantileTable[0][j];
     if (Math::NotAlmostEquals(denominator, 0.0))
@@ -282,7 +282,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
   OutputPixelType outputIntensityThreshold;
 
-  OutputImagePointer output = this->GetOutput();
+  const OutputImagePointer output = this->GetOutput();
 
   this->ComputeMinMaxMean(output, outputMinValue, outputMaxValue, outputMeanValue);
 
@@ -305,7 +305,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
   const double delta = 1.0 / (static_cast<double>(m_NumberOfMatchPoints) + 1.0);
 
-  for (SizeValueType j = 1; j < m_NumberOfMatchPoints + 1; j++)
+  for (SizeValueType j = 1; j < m_NumberOfMatchPoints + 1; ++j)
   {
     m_QuantileTable[2][j] = m_OutputHistogram->Quantile(0, static_cast<double>(j) * delta);
   }
@@ -317,8 +317,8 @@ void
 HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::DynamicThreadedGenerateData(
   const OutputImageRegionType & outputRegionForThread)
 {
-  InputImageConstPointer input = this->GetSourceImage();
-  OutputImagePointer     output = this->GetOutput();
+  const InputImageConstPointer input = this->GetSourceImage();
+  const OutputImagePointer     output = this->GetOutput();
 
   // Transform the source image and write to output.
   using InputConstIterator = ImageRegionConstIterator<InputImageType>;
@@ -329,9 +329,9 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
 
   for (SizeValueType i = 0; !outIter.IsAtEnd(); ++inIter, ++outIter, i++)
   {
-    const double  srcValue = static_cast<double>(inIter.Get());
+    const auto    srcValue = static_cast<double>(inIter.Get());
     SizeValueType j = 0;
-    for (; j < m_NumberOfMatchPoints + 2; j++)
+    for (; j < m_NumberOfMatchPoints + 2; ++j)
     {
       if (srcValue < m_QuantileTable[0][j])
       {
@@ -339,23 +339,20 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
       }
     }
 
-    double mappedValue;
-    if (j == 0)
-    {
-      // Linear interpolate from min to point[0]
-      mappedValue = m_ReferenceMinValue + (srcValue - m_SourceMinValue) * m_LowerGradient;
-    }
-    else if (j == m_NumberOfMatchPoints + 2)
-    {
-      // Linear interpolate from point[m_NumberOfMatchPoints+1] to max
-      mappedValue = m_ReferenceMaxValue + (srcValue - m_SourceMaxValue) * m_UpperGradient;
-    }
-    else
-    {
-      // Linear interpolate from point[j] and point[j+1].
-      mappedValue = m_QuantileTable[1][j - 1] + (srcValue - m_QuantileTable[0][j - 1]) * m_Gradients[j - 1];
-    }
-
+    const double mappedValue = [this, j, srcValue]() -> double {
+      if (j == 0)
+      {
+        // Linearly interpolate from min to point[0]
+        return m_ReferenceMinValue + (srcValue - m_SourceMinValue) * m_LowerGradient;
+      }
+      if (j == m_NumberOfMatchPoints + 2)
+      {
+        // Linearly interpolate from point[m_NumberOfMatchPoints+1] to max
+        return m_ReferenceMaxValue + (srcValue - m_SourceMaxValue) * m_UpperGradient;
+      }
+      // Linearly interpolate from point[j] and point[j+1].
+      return m_QuantileTable[1][j - 1] + (srcValue - m_QuantileTable[0][j - 1]) * m_Gradients[j - 1];
+    }();
     outIter.Set(static_cast<OutputPixelType>(mappedValue));
   }
 }
@@ -426,7 +423,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
     lowerBound.Fill(minHistogramValidValue);
     upperBound.Fill(maxHistogramValidValue);
 
-    // Initialize with equally spaced bins withing the valid region.
+    // Initialize with equally spaced bins within the valid region.
     histogram->Initialize(size, lowerBound, upperBound);
 
     // Now expand the first and last bin to represent the true reference image range
@@ -438,7 +435,7 @@ HistogramMatchingImageFilter<TInputImage, TOutputImage, THistogramMeasurement>::
   typename HistogramType::IndexType             index(1);
   typename HistogramType::MeasurementVectorType measurement(1);
   using MeasurementType = typename HistogramType::MeasurementType;
-  measurement[0] = NumericTraits<MeasurementType>::ZeroValue();
+  measurement[0] = MeasurementType{};
 
   {
     // put each image pixel into the histogram

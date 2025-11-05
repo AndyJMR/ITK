@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,17 +29,17 @@ namespace itk
  * ConnectedComponentImageFilter labels the objects in a binary image
  * (non-zero pixels are considered to be objects, zero-valued pixels
  * are considered to be background).
- * Each distinct object is assigned a unique label. The filter experiments
- * with some improvements to the existing implementation, and is based on
+ * Each distinct object is assigned a unique label. The filter is based on
  * run length encoding along raster lines.
  * If the output background value is set to zero (the default), the final
  * object labels start with 1 and are consecutive. If the output background
  * is set to a non-zero value (by calling the SetBackgroundValue() routine of the filter),
  * the final labels start at 0, and remain consecutive except for skipping the background
  * value as needed. Objects that are reached earlier by a raster order scan have a lower
- * label. This is different to the behaviour of the original connected
- * component image filter which did not produce consecutive labels or
- * impose any particular ordering.
+ * label.
+ *
+ * By default, connectivity is defined as face-connected (e.g. 4-connected on a 2D image).
+ * Use SetFullyConnected(true) to change to fully-connected (e.g. 8-connected on a 2D image).
  *
  * After the filter is executed, ObjectCount holds the number of connected components.
  *
@@ -53,14 +53,13 @@ namespace itk
  * Binary Image} \sphinxexample{Segmentation/ConnectedComponents/ExtraLargestConnectComponentFromBinaryImage,Extra
  * Largest Connect Component From Binary Image} \endsphinx
  */
-
 template <typename TInputImage, typename TOutputImage, typename TMaskImage = TInputImage>
 class ITK_TEMPLATE_EXPORT ConnectedComponentImageFilter
   : public ImageToImageFilter<TInputImage, TOutputImage>
   , protected ScanlineFilterCommon<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ConnectedComponentImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ConnectedComponentImageFilter);
 
   /**
    * Standard "Self" & Superclass typedef.
@@ -73,7 +72,7 @@ public:
   /**
    * Types from the Superclass
    */
-  using InputImagePointer = typename Superclass::InputImagePointer;
+  using typename Superclass::InputImagePointer;
 
   /**
    * Extract some information from the image types.  Dimensionality
@@ -116,7 +115,7 @@ public:
   /**
    * Run-time type information (and related methods)
    */
-  itkTypeMacro(ConnectedComponentImageFilter, ImageToImageFilter);
+  itkOverrideGetNameOfClassMacro(ConnectedComponentImageFilter);
 
   /**
    * Method for creation through the object factory.
@@ -129,10 +128,11 @@ public:
    * FullyConnectedOff.  For objects that are 1 pixel wide, use
    * FullyConnectedOn.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(FullyConnected, bool);
   itkGetConstReferenceMacro(FullyConnected, bool);
   itkBooleanMacro(FullyConnected);
-
+  /** @ITKEndGrouping */
   /** Type used as identifier of the different component labels. */
   using LabelType = IdentifierType;
 
@@ -149,22 +149,12 @@ public:
    * regions of the image in the output. Note that this does NOT set
    * the background value to be used in the input image.
    */
+  /** @ITKStartGrouping */
   itkSetMacro(BackgroundValue, OutputImagePixelType);
   itkGetConstMacro(BackgroundValue, OutputImagePixelType);
-
+  /** @ITKEndGrouping */
 protected:
-  ConnectedComponentImageFilter()
-    : ScanlineFilterCommon<TInputImage, TOutputImage>(this)
-    , m_BackgroundValue(NumericTraits<OutputPixelType>::NonpositiveMin())
-  {
-    m_ObjectCount = 0;
-
-    // implicit
-    // #0 "Primary" required
-
-    //  #1 "MaskImage" optional
-    Self::AddOptionalInputName("MaskImage", 1);
-  }
+  ConnectedComponentImageFilter();
 
   ~ConnectedComponentImageFilter() override = default;
   void
@@ -208,10 +198,10 @@ protected:
   using WorkUnitData = typename ScanlineFunctions::WorkUnitData;
 
 private:
-  OutputPixelType m_BackgroundValue;
-  LabelType       m_ObjectCount;
+  OutputPixelType m_BackgroundValue{};
+  LabelType       m_ObjectCount = 0;
 
-  typename TInputImage::ConstPointer m_Input;
+  typename TInputImage::ConstPointer m_Input{};
 };
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,9 +23,7 @@
 #include "itkFEMLoadBase.h"
 #include "ITKFEMExport.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
  * \class LoadBCMFC
@@ -66,12 +64,12 @@ public:
   /** Method for creation through the object factory. */
   itkSimpleNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LoadBCMFC, Load);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LoadBCMFC);
 
   /** CreateAnother method will clone the existing instance of this type,
    * including its internal member variables. */
-  ::itk::LightObject::Pointer
+  itk::LightObject::Pointer
   CreateAnother() const override;
 
   /**
@@ -115,8 +113,7 @@ public:
 
   /** Default constructor */
   LoadBCMFC()
-    : m_Index(0)
-    , m_LeftHandSide()
+    : m_LeftHandSide()
     , m_RightHandSide()
   {}
 
@@ -139,7 +136,7 @@ public:
   /** Get the index variable for the multi freedom displacement constraint. This is used
   internally by itk::FEM::Solver*/
   int
-  GetIndex();
+  GetIndex() const;
 
   /** Add terms to the left hand side of multi freedom displacement constraint*/
   void
@@ -187,9 +184,9 @@ protected:
   // private:  // FIXME: CrankNicolsonSolver class, which is derived from Solver
   // class also needs access to Index.
   /** used internally by the Solver class */
-  int m_Index;
+  int m_Index{ 0 };
 
-  LhsType m_LeftHandSide;
+  LhsType m_LeftHandSide{};
 
   /**
    * Right hand side of the linear equation that defines the constraints.
@@ -197,9 +194,8 @@ protected:
    * Which value is applied to the master force vector is defined by optional
    * dim parameter (defaults to 0) in AssembleF function in solver.
    */
-  vnl_vector<Element::Float> m_RightHandSide;
+  vnl_vector<Element::Float> m_RightHandSide{};
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif // itkFEMLoadBCMFC_h

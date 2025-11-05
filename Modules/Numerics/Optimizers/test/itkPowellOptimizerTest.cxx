@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,7 @@
  *=========================================================================*/
 
 #include "itkPowellOptimizer.h"
+#include "itkTestingMacros.h"
 
 int POWELL_CALLS_TO_GET_VALUE = 0;
 
@@ -44,7 +45,7 @@ public:
   using Pointer = itk::SmartPointer<Self>;
   using ConstPointer = itk::SmartPointer<const Self>;
   itkNewMacro(Self);
-  itkTypeMacro(PowellBoundedCostFunction, SingleValuedCostFunction);
+  itkOverrideGetNameOfClassMacro(PowellBoundedCostFunction);
 
   enum
   {
@@ -67,14 +68,14 @@ public:
   {
     ++POWELL_CALLS_TO_GET_VALUE;
 
-    double x = parameters[0];
-    double y = parameters[1];
+    const double x = parameters[0];
+    const double y = parameters[1];
 
     std::cout << "      GetValue( ";
-    std::cout << x << " ";
+    std::cout << x << ' ';
     std::cout << y << ") = ";
 
-    MeasureType measure = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
+    const MeasureType measure = 0.5 * (3 * x * x + 4 * x * y + 6 * y * y) - 2 * x + 8 * y;
 
     std::cout << measure << std::endl;
 
@@ -91,19 +92,28 @@ private:
 };
 
 int
-itkPowellOptimizerTest(int, char *[])
+itkPowellOptimizerTest(int argc, char * argv[])
 {
-  std::cout << "Powell Optimizer Test ";
-  std::cout << std::endl << std::endl;
+  if (argc != 9)
+  {
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv)
+              << " maximize stepLength stepTolerance valueTolerance maximumIteration maximumLineIteration "
+                 "catchGetValueException metricWorstPossibleValue"
+              << std::endl;
+    return EXIT_FAILURE;
+  }
 
   using OptimizerType = itk::PowellOptimizer;
 
-  // Declaration of a itkOptimizer
-  OptimizerType::Pointer itkOptimizer = OptimizerType::New();
+  // Declaration of an itkOptimizer
+  auto itkOptimizer = OptimizerType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(itkOptimizer, PowellOptimizer, SingleValuedNonLinearOptimizer);
 
 
   // Declaration of the CostFunction
-  PowellBoundedCostFunction::Pointer costFunction = PowellBoundedCostFunction::New();
+  auto costFunction = PowellBoundedCostFunction::New();
 
 
   itkOptimizer->SetCostFunction(costFunction);
@@ -119,11 +129,36 @@ itkPowellOptimizerTest(int, char *[])
   initialPosition[0] = 100;
   initialPosition[1] = -100;
 
-  itkOptimizer->SetMaximize(false);
-  itkOptimizer->SetStepLength(10);
-  itkOptimizer->SetStepTolerance(0.01);
-  itkOptimizer->SetValueTolerance(0.1);
-  itkOptimizer->SetMaximumIteration(100);
+  auto maximize = static_cast<bool>(std::stoi(argv[1]));
+  ITK_TEST_SET_GET_BOOLEAN(itkOptimizer, Maximize, maximize);
+
+  auto stepLength = std::stod(argv[2]);
+  itkOptimizer->SetStepLength(stepLength);
+  ITK_TEST_SET_GET_VALUE(stepLength, itkOptimizer->GetStepLength());
+
+  auto stepTolerance = std::stod(argv[3]);
+  itkOptimizer->SetStepTolerance(stepTolerance);
+  ITK_TEST_SET_GET_VALUE(stepTolerance, itkOptimizer->GetStepTolerance());
+
+  auto valueTolerance = std::stod(argv[4]);
+  itkOptimizer->SetValueTolerance(valueTolerance);
+  ITK_TEST_SET_GET_VALUE(valueTolerance, itkOptimizer->GetValueTolerance());
+
+  auto maximumIteration = static_cast<unsigned int>(std::stoi(argv[5]));
+  itkOptimizer->SetMaximumIteration(maximumIteration);
+  ITK_TEST_SET_GET_VALUE(maximumIteration, itkOptimizer->GetMaximumIteration());
+
+  auto maximumLineIteration = static_cast<unsigned int>(std::stoi(argv[6]));
+  itkOptimizer->SetMaximumLineIteration(maximumLineIteration);
+  ITK_TEST_SET_GET_VALUE(maximumLineIteration, itkOptimizer->GetMaximumLineIteration());
+
+  auto catchGetValueException = static_cast<bool>(std::stoi(argv[7]));
+  itkOptimizer->SetCatchGetValueException(catchGetValueException);
+  ITK_TEST_SET_GET_VALUE(catchGetValueException, itkOptimizer->GetCatchGetValueException());
+
+  auto metricWorstPossibleValue = std::stod(argv[8]);
+  itkOptimizer->SetMetricWorstPossibleValue(metricWorstPossibleValue);
+  ITK_TEST_SET_GET_VALUE(metricWorstPossibleValue, itkOptimizer->GetMetricWorstPossibleValue());
 
   itkOptimizer->SetInitialPosition(initialPosition);
 
@@ -131,7 +166,7 @@ itkPowellOptimizerTest(int, char *[])
   {
     itkOptimizer->StartOptimization();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "Exception thrown ! " << std::endl;
     std::cout << "An error occurred during Optimization" << std::endl;
@@ -142,28 +177,30 @@ itkPowellOptimizerTest(int, char *[])
 
   ParametersType finalPosition = itkOptimizer->GetCurrentPosition();
   std::cout << "Solution        = (";
-  std::cout << finalPosition[0] << ",";
-  std::cout << finalPosition[1] << ")" << std::endl;
+  std::cout << finalPosition[0] << ',';
+  std::cout << finalPosition[1] << ')' << std::endl;
 
   //
   // check results to see if it is within range
   //
-  bool   pass = true;
-  double trueParameters[2] = { 2, -2 };
-  for (unsigned int j = 0; j < 2; j++)
+  bool             pass = true;
+  constexpr double trueParameters[2]{ 2, -2 };
+  for (unsigned int j = 0; j < 2; ++j)
   {
     if (itk::Math::abs(finalPosition[j] - trueParameters[j]) > 0.01)
+    {
       pass = false;
+    }
   }
 
   // Exercise various member functions.
-  std::cout << "Maximize: " << itkOptimizer->GetMaximize() << std::endl;
-  std::cout << "StepLength: " << itkOptimizer->GetStepLength();
-  std::cout << std::endl;
-  std::cout << "CurrentIteration: " << itkOptimizer->GetCurrentIteration();
-  std::cout << std::endl;
+  std::cout << "CurrentIteration: " << itkOptimizer->GetCurrentIteration() << std::endl;
 
-  itkOptimizer->Print(std::cout);
+  ITK_TEST_EXPECT_EQUAL(itkOptimizer->GetValue(), itkOptimizer->GetCurrentCost());
+
+  std::cout << "Value: " << itkOptimizer->GetValue() << std::endl;
+  std::cout << "CurrentCost: " << itkOptimizer->GetCurrentCost() << std::endl;
+  std::cout << "CurrentLineIteration: " << itkOptimizer->GetCurrentLineIteration() << std::endl;
 
   std::cout << "Calls to GetValue = " << POWELL_CALLS_TO_GET_VALUE << std::endl;
 

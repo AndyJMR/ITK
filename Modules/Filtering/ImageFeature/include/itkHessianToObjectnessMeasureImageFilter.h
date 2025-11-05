@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,11 +23,13 @@
 
 namespace itk
 {
-/** \class HessianToObjectnessMeasureImageFilter
+/**
+ * \class HessianToObjectnessMeasureImageFilter
  * \brief A filter to enhance M-dimensional objects in N-dimensional images
  *
- * The objectness measure is a generalization of Frangi's vesselness measure,
- * which is based on the analysis of the the Hessian eigen system. The filter
+ * The objectness measure is a generalization of Frangi's vesselness
+ * measure \cite frangi1998,
+ * which is based on the analysis of the Hessian eigen system. The filter
  * can enhance blob-like structures (M=0), vessel-like structures (M=1), 2D
  * plate-like structures (M=2), hyper-plate-like structures (M=3) in N-dimensional
  * images, with M<N.
@@ -35,15 +37,8 @@ namespace itk
  * pixels ) and produces an enhanced image. The Hessian input image can be produced
  * using itk::HessianRecursiveGaussianImageFilter.
  *
- *
- * \par References
- * Frangi, AF, Niessen, WJ, Vincken, KL, & Viergever, MA (1998). Multiscale Vessel
- * Enhancement Filtering. In Wells, WM, Colchester, A, & Delp, S, Editors, MICCAI '98
- * Medical Image Computing and Computer-Assisted Intervention, Lecture Notes in Computer
- * Science, pages 130-137, Springer Verlag, 1998.
- *
  * Additional information can be from in the Insight Journal:
- * https://hdl.handle.net/1926/576
+ * https://doi.org/10.54294/urgadx
  *
  * \author Luca Antiga Ph.D.  Medical Imaging Unit,
  *                            Bioengineering Department, Mario Negri Institute, Italy.
@@ -60,7 +55,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT HessianToObjectnessMeasureImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HessianToObjectnessMeasureImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(HessianToObjectnessMeasureImageFilter);
 
   /** Standard class type aliases. */
   using Self = HessianToObjectnessMeasureImageFilter;
@@ -68,14 +63,14 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  using InputImageType = typename Superclass::InputImageType;
-  using OutputImageType = typename Superclass::OutputImageType;
+  using typename Superclass::InputImageType;
+  using typename Superclass::OutputImageType;
   using InputPixelType = typename InputImageType::PixelType;
   using OutputPixelType = typename OutputImageType::PixelType;
   using OutputImageRegionType = typename OutputImageType::RegionType;
 
   /** Image dimension */
-  static constexpr unsigned int ImageDimension = InputImageType ::ImageDimension;
+  static constexpr unsigned int ImageDimension = InputImageType::ImageDimension;
 
   using EigenValueType = double;
   using EigenValueArrayType = itk::FixedArray<EigenValueType, Self::ImageDimension>;
@@ -83,49 +78,51 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(HessianToObjectnessMeasureImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(HessianToObjectnessMeasureImageFilter);
 
   /** Set/Get Alpha, the weight corresponding to R_A
    * (the ratio of the smallest eigenvalue that has to be large to the larger ones).
    * Smaller values lead to increased sensitivity to the object dimensionality. */
+  /** @ITKStartGrouping */
   itkSetMacro(Alpha, double);
   itkGetConstMacro(Alpha, double);
-
+  /** @ITKEndGrouping */
   /** Set/Get Beta, the weight corresponding to R_B
    * (the ratio of the largest eigenvalue that has to be small to the larger ones).
    * Smaller values lead to increased sensitivity to the object dimensionality. */
+  /** @ITKStartGrouping */
   itkSetMacro(Beta, double);
   itkGetConstMacro(Beta, double);
-
+  /** @ITKEndGrouping */
   /** Set/Get Gamma, the weight corresponding to S
    * (the Frobenius norm of the Hessian matrix, or second-order structureness) */
+  /** @ITKStartGrouping */
   itkSetMacro(Gamma, double);
   itkGetConstMacro(Gamma, double);
-
+  /** @ITKEndGrouping */
   /** Toggle scaling the objectness measure with the magnitude of the largest
     absolute eigenvalue */
+  /** @ITKStartGrouping */
   itkSetMacro(ScaleObjectnessMeasure, bool);
   itkGetConstMacro(ScaleObjectnessMeasure, bool);
   itkBooleanMacro(ScaleObjectnessMeasure);
-
+  /** @ITKEndGrouping */
   /** Set/Get the dimensionality of the object (0: points (blobs),
    * 1: lines (vessels), 2: planes (plate-like structures), 3: hyper-planes.
    * ObjectDimension must be smaller than ImageDimension. */
+  /** @ITKStartGrouping */
   itkSetMacro(ObjectDimension, unsigned int);
   itkGetConstMacro(ObjectDimension, unsigned int);
-
+  /** @ITKEndGrouping */
   /** Enhance bright structures on a dark background if true, the opposite if
     false. Default is "On" (equivalent to vesselness). */
+  /** @ITKStartGrouping */
   itkSetMacro(BrightObject, bool);
   itkGetConstMacro(BrightObject, bool);
   itkBooleanMacro(BrightObject);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(DoubleConvertibleToOutputCheck, (Concept::Convertible<double, OutputPixelType>));
-  // End concept checking
-#endif
 
 protected:
   HessianToObjectnessMeasureImageFilter();
@@ -134,7 +131,7 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   void
-  VerifyPreconditions() ITKv5_CONST override;
+  VerifyPreconditions() const override;
 
   void
   DynamicThreadedGenerateData(const OutputImageRegionType & outputRegionForThread) override;
@@ -144,7 +141,7 @@ private:
   // functor used to sort the eigenvalues are to be sorted
   // |e1|<=|e2|<=...<=|eN|
   //
-  // Returns ( abs(a) < abs(b) )
+  // Returns ( itk::Math::abs(a) < itk::Math::abs(b) )
   struct AbsLessCompare
   {
     bool

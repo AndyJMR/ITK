@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,9 +28,7 @@ namespace itk
 /** \class ParticleSwarmOptimizerBase
  * \brief Abstract implementation of a Particle Swarm Optimization (PSO) algorithm.
  *
- * The PSO algorithm was originally presented in:<br>
- * J. Kennedy, R. Eberhart, "Particle Swarm Optimization",
- * Proc. IEEE Int. Neural Networks, 1995.<br>
+ * The PSO algorithm was originally presented in \cite kennedy1995.
  *
  * The algorithm is a stochastic global search optimization approach.
  * Optimization is performed by maintaining a swarm of particles that traverse
@@ -56,7 +54,7 @@ namespace itk
 class ITKOptimizers_EXPORT ParticleSwarmOptimizerBase : public SingleValuedNonLinearOptimizer
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ParticleSwarmOptimizerBase);
+  ITK_DISALLOW_COPY_AND_MOVE(ParticleSwarmOptimizerBase);
 
   /** Standard "Self" type alias. */
   using Self = ParticleSwarmOptimizerBase;
@@ -64,10 +62,10 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ParticleSwarmOptimizerBase, SingleValuedNonLinearOptimizer)
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ParticleSwarmOptimizerBase);
 
-    using ParameterBoundsType = std::vector<std::pair<ParametersType::ValueType, ParametersType::ValueType>>;
+  using ParameterBoundsType = std::vector<std::pair<ParametersType::ValueType, ParametersType::ValueType>>;
 
   struct ParticleData
   {
@@ -91,54 +89,67 @@ public:
    * If the optimum is expected to be near the initial value it is likely
    * that initializing with a normal distribution will result in faster
    * convergence.*/
-  itkSetMacro(InitializeNormalDistribution, bool) itkGetMacro(InitializeNormalDistribution, bool)
-    itkBooleanMacro(InitializeNormalDistribution)
-
-    /**
-     * Specify the initial swarm. Useful for evaluating PSO variants. If the
-     * initial swarm is set it will be used. To revert to random initialization
-     * (uniform or normal particle distributions) set using an empty swarm.
-     */
-    void SetInitialSwarm(const SwarmType & initialSwarm);
+  /** @ITKStartGrouping */
+  itkSetMacro(InitializeNormalDistribution, bool);
+  itkGetMacro(InitializeNormalDistribution, bool);
+  itkBooleanMacro(InitializeNormalDistribution);
+  /** @ITKEndGrouping */
+  /**
+   * Specify the initial swarm. Useful for evaluating PSO variants. If the
+   * initial swarm is set it will be used. To revert to random initialization
+   * (uniform or normal particle distributions) set using an empty swarm.
+   */
+  /** @ITKStartGrouping */
+  void
+  SetInitialSwarm(const SwarmType & initialSwarm);
   void
   ClearSwarm();
-
+  /** @ITKEndGrouping */
   /**
    * Indicate whether or not to output the swarm information when printing an
    * object. By default this option is turned off as it generates too much
    * information.
    */
-  itkSetMacro(PrintSwarm, bool) itkGetMacro(PrintSwarm, bool) itkBooleanMacro(PrintSwarm)
-
-    /** Start optimization. */
-    void StartOptimization() override;
+  /** @ITKStartGrouping */
+  itkSetMacro(PrintSwarm, bool);
+  itkGetMacro(PrintSwarm, bool);
+  itkBooleanMacro(PrintSwarm);
+  /** @ITKEndGrouping */
+  /** Start optimization. */
+  void
+  StartOptimization() override;
 
 
   /** Set/Get number of particles in the swarm - the maximal number of function
       evaluations is m_MaximalNumberOfIterations*m_NumberOfParticles */
+  /** @ITKStartGrouping */
   void
   SetNumberOfParticles(NumberOfParticlesType n);
-  itkGetMacro(NumberOfParticles, NumberOfParticlesType)
-
-    /** Set/Get maximal number of iterations - the maximal number of function
-        evaluations is m_MaximalNumberOfIterations*m_NumberOfParticles */
-    itkSetMacro(MaximalNumberOfIterations, NumberOfIterationsType)
-      itkGetMacro(MaximalNumberOfIterations, NumberOfIterationsType)
-
-    /** Set/Get the number of generations to continue with minimal improvement in
-     *  the function value, |f_best(g_i) - f_best(g_k)|<threshold where
-     *  k <= i+NumberOfGenerationsWithMinimalImprovement
-     *  Minimal value is one.*/
-    itkSetMacro(NumberOfGenerationsWithMinimalImprovement, NumberOfGenerationsType)
-      itkGetMacro(NumberOfGenerationsWithMinimalImprovement, NumberOfGenerationsType)
-
-    /**Set/Get the parameter bounds. Search for optimal value is inside these
-       bounds. NOTE: It is assumed that the first entry is the minimal value,
-       second is the maximal value. */
-    virtual void SetParameterBounds(ParameterBoundsType & bounds);
+  itkGetMacro(NumberOfParticles, NumberOfParticlesType);
+  /** @ITKEndGrouping */
+  /** Set/Get maximal number of iterations - the maximal number of function
+      evaluations is m_MaximalNumberOfIterations*m_NumberOfParticles */
+  /** @ITKStartGrouping */
+  itkSetMacro(MaximalNumberOfIterations, NumberOfIterationsType);
+  itkGetMacro(MaximalNumberOfIterations, NumberOfIterationsType);
+  /** @ITKEndGrouping */
+  /** Set/Get the number of generations to continue with minimal improvement in
+   *  the function value, |f_best(g_i) - f_best(g_k)|<threshold where
+   *  k <= i+NumberOfGenerationsWithMinimalImprovement
+   *  Minimal value is one.*/
+  /** @ITKStartGrouping */
+  itkSetMacro(NumberOfGenerationsWithMinimalImprovement, NumberOfGenerationsType);
+  itkGetMacro(NumberOfGenerationsWithMinimalImprovement, NumberOfGenerationsType);
+  /** @ITKEndGrouping */
+  /** Set/Get the parameter bounds. Search for optimal value is inside these
+     bounds. NOTE: It is assumed that the first entry is the minimal value,
+     second is the maximal value. */
+  /** @ITKStartGrouping */
+  virtual void
+  SetParameterBounds(ParameterBoundsType & bounds);
   void
   SetParameterBounds(std::pair<ParametersType::ValueType, ParametersType::ValueType> & bounds, unsigned int n);
-
+  /** @ITKEndGrouping */
   ParameterBoundsType
   GetParameterBounds() const;
 
@@ -156,32 +167,42 @@ public:
    *         translation). Alternatively, we could use ITK's parameter scaling
    *         approach. The current approach seems more intuitive.
    */
-  itkSetMacro(FunctionConvergenceTolerance, MeasureType) itkGetMacro(FunctionConvergenceTolerance, MeasureType)
-    /**Set parameters convergence tolerance using the same value for all, sz,
-       parameters*/
-    void SetParametersConvergenceTolerance(ValueType convergenceTolerance, unsigned int sz);
-  itkSetMacro(ParametersConvergenceTolerance, ParametersType)
-    itkGetMacro(ParametersConvergenceTolerance, ParametersType) itkGetMacro(PercentageParticlesConverged, double)
-      itkSetMacro(PercentageParticlesConverged, double)
+  itkSetMacro(FunctionConvergenceTolerance, MeasureType);
+  itkGetMacro(FunctionConvergenceTolerance, MeasureType);
 
-    /**Set the random number seed for the swarm. Use this method to
-     * produce reaptible results, typically, for testing.
-     */
-    itkSetMacro(Seed, RandomVariateGeneratorType::IntegerType)
-      itkGetMacro(Seed, RandomVariateGeneratorType::IntegerType)
-
-    /** Use a specific seed to initialize the random number
-     * generator. If On, use m_Seed to seed the random number
-     * generator. Default is Off. */
-    itkSetMacro(UseSeed, bool) itkGetMacro(UseSeed, bool) itkBooleanMacro(UseSeed)
-
-    /** Get the function value for the current position.
-     *  NOTE: This value is only valid during and after the execution of the
-     *        StartOptimization() method.*/
-    MeasureType GetValue() const;
+  /** Set parameters convergence tolerance using the same value for all, sz,
+     parameters*/
+  /** @ITKStartGrouping */
+  void
+  SetParametersConvergenceTolerance(ValueType convergenceTolerance, unsigned int sz);
+  itkSetMacro(ParametersConvergenceTolerance, ParametersType);
+  itkGetMacro(ParametersConvergenceTolerance, ParametersType);
+  itkGetMacro(PercentageParticlesConverged, double);
+  itkSetMacro(PercentageParticlesConverged, double);
+  /** @ITKEndGrouping */
+  /** Set the random number seed for the swarm. Use this method to
+   * produce repeatable results, typically, for testing.
+   */
+  /** @ITKStartGrouping */
+  itkSetMacro(Seed, RandomVariateGeneratorType::IntegerType);
+  itkGetMacro(Seed, RandomVariateGeneratorType::IntegerType);
+  /** @ITKEndGrouping */
+  /** Use a specific seed to initialize the random number
+   * generator. If On, use m_Seed to seed the random number
+   * generator. Default is Off. */
+  /** @ITKStartGrouping */
+  itkSetMacro(UseSeed, bool);
+  itkGetMacro(UseSeed, bool);
+  itkBooleanMacro(UseSeed);
+  /** @ITKEndGrouping */
+  /** Get the function value for the current position.
+   *  NOTE: This value is only valid during and after the execution of the
+   *        StartOptimization() method.*/
+  MeasureType
+  GetValue() const;
 
   /** Get the reason for termination */
-  const std::string
+  std::string
   GetStopConditionDescription() const override;
 
   /** Print the swarm information to the given output stream. Each line
@@ -218,23 +239,23 @@ protected:
   void
   FileInitialization();
 
-  bool                                    m_PrintSwarm;
-  std::ostringstream                      m_StopConditionDescription;
-  bool                                    m_InitializeNormalDistribution;
-  NumberOfParticlesType                   m_NumberOfParticles;
-  NumberOfIterationsType                  m_MaximalNumberOfIterations;
-  NumberOfGenerationsType                 m_NumberOfGenerationsWithMinimalImprovement;
-  ParameterBoundsType                     m_ParameterBounds;
-  ParametersType                          m_ParametersConvergenceTolerance;
-  double                                  m_PercentageParticlesConverged;
-  CostFunctionType::MeasureType           m_FunctionConvergenceTolerance;
-  std::vector<ParticleData>               m_Particles;
+  bool                                    m_PrintSwarm{};
+  std::ostringstream                      m_StopConditionDescription{};
+  bool                                    m_InitializeNormalDistribution{};
+  NumberOfParticlesType                   m_NumberOfParticles{};
+  NumberOfIterationsType                  m_MaximalNumberOfIterations{};
+  NumberOfGenerationsType                 m_NumberOfGenerationsWithMinimalImprovement{};
+  ParameterBoundsType                     m_ParameterBounds{};
+  ParametersType                          m_ParametersConvergenceTolerance{};
+  double                                  m_PercentageParticlesConverged{};
+  CostFunctionType::MeasureType           m_FunctionConvergenceTolerance{};
+  std::vector<ParticleData>               m_Particles{};
   CostFunctionType::MeasureType           m_FunctionBestValue{ 0 };
-  std::vector<MeasureType>                m_FunctionBestValueMemory;
-  ParametersType                          m_ParametersBestValue;
+  std::vector<MeasureType>                m_FunctionBestValueMemory{};
+  ParametersType                          m_ParametersBestValue{};
   NumberOfIterationsType                  m_IterationIndex{ 0 };
-  RandomVariateGeneratorType::IntegerType m_Seed;
-  bool                                    m_UseSeed;
+  RandomVariateGeneratorType::IntegerType m_Seed{};
+  bool                                    m_UseSeed{};
 };
 } // end namespace itk
 

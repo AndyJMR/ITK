@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,7 +31,7 @@ itkLabelMapTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int dim = 3;
+  constexpr unsigned int dim{ 3 };
 
   using LabelObjectType = itk::LabelObject<unsigned long, dim>;
   using IndexType = LabelObjectType::IndexType;
@@ -41,41 +41,33 @@ itkLabelMapTest(int argc, char * argv[])
   using LabelObjectVectorType = LabelMapType::LabelObjectVectorType;
   using LabelVectorType = LabelMapType::LabelVectorType;
 
-  LabelMapType::Pointer map = LabelMapType::New();
+  auto map = LabelMapType::New();
 
-  SizeType sizeIn;
-  sizeIn[0] = 10;
-  sizeIn[1] = 20;
-  sizeIn[2] = 30;
+  SizeType sizeIn{ 10, 20, 30 };
   map->SetRegions(sizeIn);
   map->Allocate();
 
   RegionType regionIn;
   regionIn.SetSize(sizeIn);
 
-  RegionType regionOut;
-  regionOut = map->GetRequestedRegion();
+  RegionType regionOut = map->GetRequestedRegion();
   itkAssertOrThrowMacro((regionOut == regionIn), "SetRegions (size) failed");
   map->Initialize();
 
-  IndexType index;
-  index[0] = 1;
-  index[1] = 3;
-  index[2] = 5;
+  constexpr IndexType index{ 1, 2, 3 };
 
   sizeIn[0] = 100;
   sizeIn[1] = 200;
   sizeIn[2] = 300;
 
-  regionIn.SetIndex(index);
-  regionIn.SetSize(sizeIn);
+  regionIn = { index, sizeIn };
   map->SetRegions(regionIn);
   map->Allocate();
 
   regionOut = map->GetRequestedRegion();
   itkAssertOrThrowMacro((regionOut == regionIn), "SetRegions (region) failed");
 
-  LabelMapType::Pointer mapGraft = LabelMapType::New();
+  auto mapGraft = LabelMapType::New();
   mapGraft->Graft(map);
   regionOut = mapGraft->GetRequestedRegion();
   itkAssertOrThrowMacro((regionOut == regionIn), "Graft failed");
@@ -83,7 +75,7 @@ itkLabelMapTest(int argc, char * argv[])
   mapGraft->SetBackgroundValue(255);
   itkAssertOrThrowMacro((mapGraft->GetBackgroundValue() == 255), "Set/GetBackground failed.");
 
-  LabelObjectType::Pointer lo = LabelObjectType::New();
+  auto lo = LabelObjectType::New();
   lo->SetLabel(1);
 
   IndexType idx;
@@ -134,7 +126,7 @@ itkLabelMapTest(int argc, char * argv[])
   loLabels = map->GetLabels();
   itkAssertOrThrowMacro((loLabels[0] == 1), "GetLabels failed");
 
-  LabelObjectType::Pointer lo2 = LabelObjectType::New();
+  auto lo2 = LabelObjectType::New();
 
   idx[0] = 1;
   idx[1] = 21;

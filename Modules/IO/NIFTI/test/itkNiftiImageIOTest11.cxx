@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,46 +22,39 @@
 // Specific ImageIO test
 
 int
-itkNiftiImageIOTest11(int ac, char * av[])
+itkNiftiImageIOTest11(int argc, char * argv[])
 {
   std::string testfilename;
-  if (ac > 1)
+  if (argc > 1)
   {
-    char * testdir = *++av;
+    char * testdir = *++argv;
     itksys::SystemTools::ChangeDirectory(testdir);
   }
   else
   {
     return EXIT_FAILURE;
   }
-  if (ac > 2)
+  if (argc > 2)
   {
-    testfilename = *++av;
+    testfilename = *++argv;
   }
   else
   {
     return EXIT_FAILURE;
   }
-  using ImageType = itk::Image<char, 3>;
-  ImageType::RegionType    imageRegion;
-  ImageType::SizeType      size;
-  ImageType::IndexType     index;
-  ImageType::SpacingType   spacing;
-  ImageType::PointType     origin;
-  ImageType::DirectionType myDirection;
+  using ImageType = itk::Image<signed char, 3>;
 
-  size[0] = static_cast<long int>(itk::NumericTraits<short>::max()) * 2;
+  ImageType::SizeType size;
+  size[0] = static_cast<long>(itk::NumericTraits<short>::max()) * 2;
   size[1] = 1;
   size[2] = 1;
 
-  index.Fill(0);
-  spacing.Fill(1.0);
-  origin.Fill(0.0);
+  constexpr ImageType::IndexType index{};
+  const ImageType::RegionType    imageRegion{ index, size };
 
-  imageRegion.SetSize(size);
-  imageRegion.SetIndex(index);
-  ImageType::Pointer       im = itk::IOTestHelper::AllocateImageFromRegionAndSpacing<ImageType>(imageRegion, spacing);
-  ImageType::DirectionType dir(CORDirCosines<ImageType>());
+  auto                     spacing = itk::MakeFilled<ImageType::SpacingType>(1.0);
+  const ImageType::Pointer im = itk::IOTestHelper::AllocateImageFromRegionAndSpacing<ImageType>(imageRegion, spacing);
+  const ImageType::DirectionType dir(CORDirCosines<ImageType>());
   std::cout << "itkNiftiImageIOTest11" << std::endl;
   std::cout << "Direction = " << dir << std::endl;
   im->SetDirection(dir);
@@ -71,7 +64,7 @@ itkNiftiImageIOTest11(int ac, char * av[])
     std::cerr << "FAILED to catch expected exception" << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cout << "EXPECTED exception in file writer " << std::endl;
     std::cout << e.GetDescription() << std::endl;

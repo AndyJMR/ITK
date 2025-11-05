@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -71,9 +71,10 @@ main(int argc, char * argv[])
   //  Then we must decide what pixel types to use for the input and output
   //  images. Since the output will contain distances measured in pixels, the
   //  pixel type should be able to represent at least the width of the image,
-  //  or said in $N$-dimensional terms, the maximum extension along all the dimensions.
-  //  The input, output (distance map), and voronoi partition image types are
-  //  now defined using their respective pixel type and dimension.
+  //  or said in $N$-dimensional terms, the maximum extension along all the
+  //  dimensions. The input, output (distance map), and voronoi partition
+  //  image types are now defined using their respective pixel type and
+  //  dimension.
   //
   //  Software Guide : EndLatex
 
@@ -101,21 +102,22 @@ main(int argc, char * argv[])
 
   using LabelerType =
     itk::ConnectedComponentImageFilter<InputImageType, InputImageType>;
-  LabelerType::Pointer labeler = LabelerType::New();
+  auto labeler = LabelerType::New();
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::
-    DanielssonDistanceMapImageFilter<InputImageType, OutputImageType, VoronoiImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  using FilterType = itk::DanielssonDistanceMapImageFilter<InputImageType,
+                                                           OutputImageType,
+                                                           VoronoiImageType>;
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
   using RescalerType =
     itk::RescaleIntensityImageFilter<OutputImageType, OutputImageType>;
-  RescalerType::Pointer scaler = RescalerType::New();
+  auto scaler = RescalerType::New();
 
   using VoronoiRescalerType =
     itk::RescaleIntensityImageFilter<VoronoiImageType, VoronoiImageType>;
-  VoronoiRescalerType::Pointer voronoiScaler = VoronoiRescalerType::New();
+  auto voronoiScaler = VoronoiRescalerType::New();
 
   //
   // Reader and Writer types are instantiated.
@@ -124,9 +126,9 @@ main(int argc, char * argv[])
   using WriterType = itk::ImageFileWriter<OutputImageType>;
   using VoronoiWriterType = itk::ImageFileWriter<VoronoiImageType>;
 
-  ReaderType::Pointer        reader = ReaderType::New();
-  WriterType::Pointer        writer = WriterType::New();
-  VoronoiWriterType::Pointer voronoiWriter = VoronoiWriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
+  auto voronoiWriter = VoronoiWriterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
@@ -189,9 +191,9 @@ main(int argc, char * argv[])
   //  Figure \ref{fig:DanielssonDistanceMapImageFilterInputOutput} illustrates
   //  the effect of this filter on a binary image with a set of points. The
   //  input image is shown at the left, and the distance map at the center and
-  //  the Voronoi partition at the right. This filter computes distance maps in
-  //  N-dimensions and is therefore capable of producing $N$-dimensional Voronoi
-  //  partitions.
+  //  the Voronoi partition at the right. This filter computes distance maps
+  //  in N-dimensions and is therefore capable of producing $N$-dimensional
+  //  Voronoi partitions.
   //
   //  \index{Voronoi partitions}
   //  \index{Voronoi partitions!itk::Danielsson\-Distance\-Map\-Image\-Filter}
@@ -224,7 +226,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using WriterOffsetType = itk::ImageFileWriter<OffsetImageType>;
-  WriterOffsetType::Pointer offsetWriter = WriterOffsetType::New();
+  auto offsetWriter = WriterOffsetType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -256,7 +258,7 @@ main(int argc, char * argv[])
   {
     offsetWriter->Update();
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << exp << std::endl;

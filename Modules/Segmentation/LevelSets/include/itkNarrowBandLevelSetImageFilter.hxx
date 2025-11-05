@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkNarrowBandLevelSetImageFilter_hxx
 #define itkNarrowBandLevelSetImageFilter_hxx
 
-#include "itkNarrowBandLevelSetImageFilter.h"
 #include <cstdio>
 #include "itkMath.h"
 
@@ -31,27 +30,30 @@ NarrowBandLevelSetImageFilter<TInputImage, TFeatureImage, TOutputPixelType, TOut
   Indent         indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "m_ReverseExpansionDirection = " << m_ReverseExpansionDirection << std::endl;
-  os << indent << "m_SegmentationFunction = " << m_SegmentationFunction << std::endl;
+
+  os << indent << "ReverseExpansionDirection: " << m_ReverseExpansionDirection << std::endl;
+
+  itkPrintSelfObjectMacro(IsoFilter);
+  itkPrintSelfObjectMacro(ChamferFilter);
+
+  os << indent << "SegmentationFunction: " << m_SegmentationFunction << std::endl;
 }
 
 template <typename TInputImage, typename TFeatureImage, typename TOutputPixelType, typename TOutputImage>
 NarrowBandLevelSetImageFilter<TInputImage, TFeatureImage, TOutputPixelType, TOutputImage>::
   NarrowBandLevelSetImageFilter()
+  : m_IsoFilter(IsoFilterType::New())
+  , m_ChamferFilter(ChamferFilterType::New())
+  , m_SegmentationFunction(nullptr)
 {
   this->SetNumberOfRequiredInputs(2);
   // this->SetNarrowBandInnerRadius();
   // this->SetNarrowBandTotalRadius();
-  m_SegmentationFunction = nullptr;
-
-  m_IsoFilter = IsoFilterType::New();
-  m_ChamferFilter = ChamferFilterType::New();
 
   // Provide some reasonable defaults which will at least prevent infinite
   // looping.
   this->SetMaximumRMSError(0.02);
   this->SetNumberOfIterations(1000);
-  m_ReverseExpansionDirection = false;
 }
 
 template <typename TInputImage, typename TFeatureImage, typename TOutputPixelType, typename TOutputImage>
@@ -59,12 +61,10 @@ void
 NarrowBandLevelSetImageFilter<TInputImage, TFeatureImage, TOutputPixelType, TOutputImage>::SetSegmentationFunction(
   SegmentationFunctionType * s)
 {
-  unsigned int i;
-
   m_SegmentationFunction = s;
 
   typename SegmentationFunctionType::RadiusType r;
-  for (i = 0; i < Self::ImageDimension; ++i)
+  for (unsigned int i = 0; i < Self::ImageDimension; ++i)
   {
     r[i] = 1;
   }
@@ -80,12 +80,12 @@ NarrowBandLevelSetImageFilter<TInputImage, TFeatureImage, TOutputPixelType, TOut
 {
   if (m_SegmentationFunction == nullptr)
   {
-    itkExceptionMacro("No finite difference function was specified.");
+    itkExceptionStringMacro("No finite difference function was specified.");
   }
 
   // A positive speed value causes surface expansion, the opposite of the
   // default.  Flip the sign of the propagation and advection weights.
-  if (m_ReverseExpansionDirection == true)
+  if (m_ReverseExpansionDirection)
   {
     this->GetSegmentationFunction()->ReverseExpansionDirection();
   }
@@ -106,7 +106,7 @@ NarrowBandLevelSetImageFilter<TInputImage, TFeatureImage, TOutputPixelType, TOut
   Superclass::GenerateData();
 
   // Reset all the signs of the weights.
-  if (m_ReverseExpansionDirection == true)
+  if (m_ReverseExpansionDirection)
   {
     this->GetSegmentationFunction()->ReverseExpansionDirection();
   }
@@ -116,7 +116,7 @@ template <typename TInputImage, typename TFeatureImage, typename TOutputPixelTyp
 void
 NarrowBandLevelSetImageFilter<TInputImage, TFeatureImage, TOutputPixelType, TOutputImage>::CreateNarrowBand()
 {
-  typename OutputImageType::Pointer levelset = this->GetOutput();
+  const typename OutputImageType::Pointer levelset = this->GetOutput();
 
   if (!this->m_NarrowBand->Empty())
   {

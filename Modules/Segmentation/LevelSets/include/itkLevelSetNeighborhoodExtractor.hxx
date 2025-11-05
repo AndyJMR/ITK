@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkLevelSetNeighborhoodExtractor_hxx
 #define itkLevelSetNeighborhoodExtractor_hxx
 
-#include "itkLevelSetNeighborhoodExtractor.h"
 #include "itkImageRegionIterator.h"
 #include "itkNumericTraits.h"
 #include "itkMath.h"
@@ -27,9 +26,7 @@
 
 namespace itk
 {
-/**
- *
- */
+
 template <typename TLevelSet>
 LevelSetNeighborhoodExtractor<TLevelSet>::LevelSetNeighborhoodExtractor()
   : m_InsidePoints(nullptr)
@@ -42,26 +39,28 @@ LevelSetNeighborhoodExtractor<TLevelSet>::LevelSetNeighborhoodExtractor()
   m_NodesUsed.resize(SetDimension);
 }
 
-/*
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Input level set: " << m_InputLevelSet.GetPointer();
-  os << std::endl;
-  os << indent << "Level set value: " << m_LevelSetValue << std::endl;
-  os << indent << "Narrow bandwidth: " << m_NarrowBandwidth << std::endl;
-  os << indent << "Narrowbanding: " << m_NarrowBanding << std::endl;
-  os << indent << "Input narrow band: ";
-  os << m_InputNarrowBand.GetPointer() << std::endl;
+
+  os << indent << "LevelSetValue: " << m_LevelSetValue << std::endl;
+
+  os << indent << "InsidePoints: " << m_InsidePoints << std::endl;
+  os << indent << "OutsidePoints: " << m_OutsidePoints << std::endl;
+  os << indent << "InputLevelSet: " << m_InputLevelSet << std::endl;
+  itkPrintSelfBooleanMacro(NarrowBanding);
+  os << indent << "NarrowBandwidth: " << m_NarrowBandwidth << std::endl;
+  os << indent << "InputNarrowBand: " << m_InputNarrowBand << std::endl;
+  os << indent << "ImageRegion: " << m_ImageRegion << std::endl;
+  os << indent << "LargeValue: " << static_cast<typename NumericTraits<PixelType>::PrintType>(m_LargeValue)
+     << std::endl;
+  // ToDo
+  // os << indent << "NodesUsed: " << m_NodesUsed << std::endl;
+  itkPrintSelfBooleanMacro(LastPointIsInside);
 }
 
-/*
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::SetInputNarrowBand(NodeContainer * ptr)
@@ -73,9 +72,6 @@ LevelSetNeighborhoodExtractor<TLevelSet>::SetInputNarrowBand(NodeContainer * ptr
   }
 }
 
-/**
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::Locate()
@@ -83,30 +79,24 @@ LevelSetNeighborhoodExtractor<TLevelSet>::Locate()
   this->GenerateData();
 }
 
-/**
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::Initialize()
 {
-  // create new emtpy points containers
+  // create new empty points containers
   m_InsidePoints = NodeContainer::New();
   m_OutsidePoints = NodeContainer::New();
 
   m_ImageRegion = this->m_InputLevelSet->GetBufferedRegion();
 }
 
-/*
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::GenerateData()
 {
   if (!m_InputLevelSet)
   {
-    itkExceptionMacro(<< "Input level set is nullptr");
+    itkExceptionStringMacro("Input level set is nullptr");
   }
 
   this->Initialize();
@@ -120,13 +110,10 @@ LevelSetNeighborhoodExtractor<TLevelSet>::GenerateData()
     this->GenerateDataFull();
   }
 
-  itkDebugMacro(<< "No. inside points: " << m_InsidePoints->Size());
-  itkDebugMacro(<< "No. outside points: " << m_OutsidePoints->Size());
+  itkDebugMacro("No. inside points: " << m_InsidePoints->Size());
+  itkDebugMacro("No. outside points: " << m_OutsidePoints->Size());
 }
 
-/*
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::GenerateDataFull()
@@ -137,20 +124,19 @@ LevelSetNeighborhoodExtractor<TLevelSet>::GenerateDataFull()
 
   IndexType inputIndex;
 
-  SizeValueType totalPixels = m_InputLevelSet->GetBufferedRegion().GetNumberOfPixels();
-  SizeValueType updateVisits = totalPixels / 10;
+  const SizeValueType totalPixels = m_InputLevelSet->GetBufferedRegion().GetNumberOfPixels();
+  SizeValueType       updateVisits = totalPixels / 10;
   if (updateVisits < 1)
   {
     updateVisits = 1;
   }
 
-  SizeValueType i;
-  for (i = 0; !inIt.IsAtEnd(); ++inIt, ++i)
+  for (SizeValueType i = 0; !inIt.IsAtEnd(); ++inIt, ++i)
   {
     // update progress
     if (!(i % updateVisits))
     {
-      this->UpdateProgress((float)i / (float)totalPixels);
+      this->UpdateProgress(static_cast<float>(i) / static_cast<float>(totalPixels));
     }
 
     inputIndex = inIt.GetIndex();
@@ -158,16 +144,13 @@ LevelSetNeighborhoodExtractor<TLevelSet>::GenerateDataFull()
   }
 }
 
-/**
- *
- */
 template <typename TLevelSet>
 void
 LevelSetNeighborhoodExtractor<TLevelSet>::GenerateDataNarrowBand()
 {
   if (!m_InputNarrowBand)
   {
-    itkExceptionMacro(<< "InputNarrowBand has not been set");
+    itkExceptionStringMacro("InputNarrowBand has not been set");
   }
 
   typename NodeContainer::ConstIterator pointsIter;
@@ -175,23 +158,22 @@ LevelSetNeighborhoodExtractor<TLevelSet>::GenerateDataNarrowBand()
 
   pointsIter = m_InputNarrowBand->Begin();
   pointsEnd = m_InputNarrowBand->End();
-  NodeType node;
-  double   maxValue = m_NarrowBandwidth / 2.0;
+  NodeType     node;
+  const double maxValue = m_NarrowBandwidth / 2.0;
 
-  SizeValueType totalPixels = m_InputNarrowBand->Size();
-  SizeValueType updateVisits = totalPixels / 10;
+  const SizeValueType totalPixels = m_InputNarrowBand->Size();
+  SizeValueType       updateVisits = totalPixels / 10;
   if (updateVisits < 1)
   {
     updateVisits = 1;
   }
 
-  unsigned int i;
-  for (i = 0; pointsIter != pointsEnd; ++pointsIter, ++i)
+  for (unsigned int i = 0; pointsIter != pointsEnd; ++pointsIter, ++i)
   {
     // update progress
     if (!(i % updateVisits))
     {
-      this->UpdateProgress((float)i / (float)totalPixels);
+      this->UpdateProgress(static_cast<float>(i) / static_cast<float>(totalPixels));
     }
 
     node = pointsIter.Value();
@@ -202,9 +184,6 @@ LevelSetNeighborhoodExtractor<TLevelSet>::GenerateDataNarrowBand()
   }
 }
 
-/**
- *
- */
 template <typename TLevelSet>
 double
 LevelSetNeighborhoodExtractor<TLevelSet>::CalculateDistance(IndexType & index)
@@ -212,10 +191,8 @@ LevelSetNeighborhoodExtractor<TLevelSet>::CalculateDistance(IndexType & index)
   m_LastPointIsInside = false;
 
   typename LevelSetImageType::PixelType centerValue;
-  PixelType                             inputPixel;
-
-  inputPixel = m_InputLevelSet->GetPixel(index);
-  centerValue = (double)inputPixel;
+  PixelType                             inputPixel = m_InputLevelSet->GetPixel(index);
+  centerValue = static_cast<double>(inputPixel);
   centerValue -= m_LevelSetValue;
 
   NodeType centerNode;
@@ -229,20 +206,17 @@ LevelSetNeighborhoodExtractor<TLevelSet>::CalculateDistance(IndexType & index)
     return 0.0;
   }
 
-  bool inside = (centerValue <= 0.0);
+  const bool inside = (centerValue <= 0.0);
 
-  IndexType                             neighIndex = index;
-  typename LevelSetImageType::PixelType neighValue;
-  NodeType                              neighNode;
-  SpacePrecisionType                    distance;
-  SpacePrecisionType                    spacing;
+  IndexType neighIndex = index;
+  NodeType  neighNode;
 
   // In each dimension, find the distance to the zero set
   // by linear interpolating along the grid line.
-  for (unsigned int j = 0; j < SetDimension; j++)
+  for (unsigned int j = 0; j < SetDimension; ++j)
   {
     neighNode.SetValue(m_LargeValue);
-    spacing = m_InputLevelSet->GetSpacing()[j];
+    SpacePrecisionType spacing = m_InputLevelSet->GetSpacing()[j];
 
     for (int s = -1; s < 2; s = s + 2)
     {
@@ -254,12 +228,12 @@ LevelSetNeighborhoodExtractor<TLevelSet>::CalculateDistance(IndexType & index)
       }
 
       inputPixel = m_InputLevelSet->GetPixel(neighIndex);
-      neighValue = inputPixel;
+      typename LevelSetImageType::PixelType neighValue = inputPixel;
       neighValue -= m_LevelSetValue;
 
       if ((neighValue > 0 && inside) || (neighValue < 0 && !inside))
       {
-        distance = centerValue / (centerValue - neighValue) * spacing;
+        SpacePrecisionType distance = centerValue / (centerValue - neighValue) * spacing;
 
         if (neighNode.GetValue() > distance)
         {
@@ -281,8 +255,8 @@ LevelSetNeighborhoodExtractor<TLevelSet>::CalculateDistance(IndexType & index)
 
   // The final distance is given by the minimum distance to the plane
   // crossing formed by the zero set crossing points.
-  distance = 0.0;
-  for (unsigned int j = 0; j < SetDimension; j++)
+  SpacePrecisionType distance = 0.0;
+  for (unsigned int j = 0; j < SetDimension; ++j)
   {
     neighNode = m_NodesUsed[j];
 
@@ -291,7 +265,7 @@ LevelSetNeighborhoodExtractor<TLevelSet>::CalculateDistance(IndexType & index)
       break;
     }
 
-    distance += 1.0 / itk::Math::sqr((double)neighNode.GetValue());
+    distance += 1.0 / itk::Math::sqr(static_cast<double>(neighNode.GetValue()));
   }
 
   if (distance == 0.0)

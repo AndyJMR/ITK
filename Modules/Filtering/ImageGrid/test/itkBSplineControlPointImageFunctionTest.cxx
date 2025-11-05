@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,14 +26,14 @@ itkBSplineControlPointImageFunctionTest(int, char *[])
   // + 1/6.  This is done using a cubic order spline with controls points
   // (1, 0, 0, 1)
 
-  constexpr unsigned int ParametricDimension = 1;
-  constexpr unsigned int DataDimension = 1;
+  constexpr unsigned int ParametricDimension{ 1 };
+  constexpr unsigned int DataDimension{ 1 };
 
   using RealType = float;
   using VectorType = itk::Vector<RealType, DataDimension>;
   using VectorImageType = itk::Image<VectorType, ParametricDimension>;
 
-  VectorImageType::Pointer phiLattice = VectorImageType::New();
+  auto phiLattice = VectorImageType::New();
 
   VectorImageType::SizeType    size;
   VectorImageType::SpacingType spacing;
@@ -45,8 +45,7 @@ itkBSplineControlPointImageFunctionTest(int, char *[])
   phiLattice->SetOrigin(origin);
   phiLattice->SetSpacing(spacing);
   phiLattice->SetRegions(size);
-  phiLattice->Allocate();
-  phiLattice->FillBuffer(VectorType(0.0));
+  phiLattice->AllocateInitialized();
 
   // To create the specified function, the first and last control points have
   // a value of 1.0;
@@ -61,7 +60,7 @@ itkBSplineControlPointImageFunctionTest(int, char *[])
   phiLattice->SetPixel(index, value);
 
   using BSplinerType = itk::BSplineControlPointImageFunction<VectorImageType>;
-  BSplinerType::Pointer bspliner = BSplinerType::New();
+  auto bspliner = BSplinerType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(bspliner, BSplineControlPointImageFunction, ImageFunction);
 
@@ -71,9 +70,41 @@ itkBSplineControlPointImageFunctionTest(int, char *[])
   size.Fill(101);
 
   bspliner->SetOrigin(origin);
+  ITK_TEST_SET_GET_VALUE(origin, bspliner->GetOrigin());
+
   bspliner->SetSpacing(spacing);
+  ITK_TEST_SET_GET_VALUE(spacing, bspliner->GetSpacing());
+
   bspliner->SetSize(size);
-  bspliner->SetSplineOrder(3);
+  ITK_TEST_SET_GET_VALUE(size, bspliner->GetSize());
+
+  constexpr unsigned int bSplineOrderValue{ 3 };
+  bspliner->SetSplineOrder(bSplineOrderValue);
+  for (auto i : bspliner->GetSplineOrder())
+  {
+    if (i != bSplineOrderValue)
+    {
+      std::cerr << "Test failed!" << std::endl;
+      std::cerr << "Error in itk::BSplineControlPointImageFunction::GetSplineOrder" << std::endl;
+      std::cerr << "Expected: " << bSplineOrderValue << ", but got: " << i << std::endl;
+      return EXIT_FAILURE;
+    }
+  }
+
+  auto bSplineOrder = itk::MakeFilled<BSplinerType::ArrayType>(bSplineOrderValue);
+  bspliner->SetSplineOrder(bSplineOrder);
+  ITK_TEST_SET_GET_VALUE(bSplineOrder, bspliner->GetSplineOrder());
+
+  constexpr BSplinerType::ArrayType::ValueType closeDimensionValue{ 0 };
+  auto closeDimension = itk::MakeFilled<BSplinerType::ArrayType>(closeDimensionValue);
+  bspliner->SetCloseDimension(closeDimension);
+  ITK_TEST_SET_GET_VALUE(closeDimension, bspliner->GetCloseDimension());
+
+  constexpr BSplinerType::RealType bSplineEpsilon{ 1e-3 };
+  bspliner->SetBSplineEpsilon(bSplineEpsilon);
+  ITK_TEST_SET_GET_VALUE(bSplineEpsilon, bspliner->GetBSplineEpsilon());
+
+
   bspliner->SetInputImage(phiLattice);
 
   BSplinerType::PointType    point;
@@ -149,5 +180,7 @@ itkBSplineControlPointImageFunctionTest(int, char *[])
     return EXIT_FAILURE;
   }
 
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,40 +17,39 @@
  *=========================================================================*/
 #ifndef itkThinPlateSplineKernelTransform_hxx
 #define itkThinPlateSplineKernelTransform_hxx
-#include "itkThinPlateSplineKernelTransform.h"
 
 namespace itk
 {
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-ThinPlateSplineKernelTransform<TParametersValueType, NDimensions>::ComputeG(const InputVectorType & x,
-                                                                            GMatrixType &           gmatrix) const
+ThinPlateSplineKernelTransform<TParametersValueType, VDimension>::ComputeG(const InputVectorType & x,
+                                                                           GMatrixType &           gmatrix) const
 {
   const TParametersValueType r = x.GetNorm();
 
-  gmatrix.fill(NumericTraits<TParametersValueType>::ZeroValue());
-  for (unsigned int i = 0; i < NDimensions; i++)
+  gmatrix.fill(TParametersValueType{});
+  for (unsigned int i = 0; i < VDimension; ++i)
   {
     gmatrix[i][i] = r;
   }
 }
 
-template <typename TParametersValueType, unsigned int NDimensions>
+template <typename TParametersValueType, unsigned int VDimension>
 void
-ThinPlateSplineKernelTransform<TParametersValueType, NDimensions>::ComputeDeformationContribution(
+ThinPlateSplineKernelTransform<TParametersValueType, VDimension>::ComputeDeformationContribution(
   const InputPointType & thisPoint,
   OutputPointType &      result) const
 {
-  unsigned long numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
+  const unsigned long numberOfLandmarks = this->m_SourceLandmarks->GetNumberOfPoints();
 
   PointsIterator sp = this->m_SourceLandmarks->GetPoints()->Begin();
 
-  for (unsigned int lnd = 0; lnd < numberOfLandmarks; lnd++)
+  for (unsigned int lnd = 0; lnd < numberOfLandmarks; ++lnd)
   {
-    InputVectorType            position = thisPoint - sp->Value();
+    const InputVectorType      position = thisPoint - sp->Value();
     const TParametersValueType r = position.GetNorm();
 
-    for (unsigned int odim = 0; odim < NDimensions; odim++)
+    for (unsigned int odim = 0; odim < VDimension; ++odim)
     {
       result[odim] += r * this->m_DMatrix(odim, lnd);
     }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,7 +32,7 @@ itkImageFileReaderStreamingTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  unsigned int numberOfDataPieces = 4;
+  constexpr unsigned int numberOfDataPieces{ 4 };
 
   bool expectedToStream = true;
   if (argc > 2)
@@ -57,17 +57,19 @@ itkImageFileReaderStreamingTest(int argc, char * argv[])
   using ImageType = itk::Image<PixelType, 3>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
-  reader->SetUseStreaming(true);
+
+  constexpr bool useStreaming{ true };
+  ITK_TEST_SET_GET_BOOLEAN(reader, UseStreaming, useStreaming);
 
   using MonitorFilter = itk::PipelineMonitorImageFilter<ImageType>;
-  MonitorFilter::Pointer monitor = MonitorFilter::New();
+  auto monitor = MonitorFilter::New();
   monitor->SetInput(reader->GetOutput());
 
 
   using StreamingFilter = itk::StreamingImageFilter<ImageType, ImageType>;
-  StreamingFilter::Pointer streamer = StreamingFilter::New();
+  auto streamer = StreamingFilter::New();
   streamer->SetInput(monitor->GetOutput());
   streamer->SetNumberOfStreamDivisions(numberOfDataPieces);
 
@@ -83,7 +85,7 @@ itkImageFileReaderStreamingTest(int argc, char * argv[])
       streamer->Update();
     }
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;

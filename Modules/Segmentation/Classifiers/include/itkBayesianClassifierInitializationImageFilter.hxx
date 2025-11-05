@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,6 @@
 #ifndef itkBayesianClassifierInitializationImageFilter_hxx
 #define itkBayesianClassifierInitializationImageFilter_hxx
 
-#include "itkBayesianClassifierInitializationImageFilter.h"
 #include "itkScalarImageKmeansImageFilter.h"
 
 #include "itkGaussianMembershipFunction.h"
@@ -38,10 +37,8 @@ namespace itk
 template <typename TInputImage, typename TProbabilityPrecisionType>
 BayesianClassifierInitializationImageFilter<TInputImage,
                                             TProbabilityPrecisionType>::BayesianClassifierInitializationImageFilter()
-
-{
-  m_MembershipFunctionContainer = nullptr;
-}
+  : m_MembershipFunctionContainer(nullptr)
+{}
 
 // GenerateOutputInformation method. Here we force update on the entire input
 // image. It does not make sense having K-Means etc otherwise.
@@ -53,7 +50,7 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   Superclass::GenerateOutputInformation();
 
   // get pointers to the input and output
-  typename OutputImageType::Pointer outputPtr = this->GetOutput();
+  const typename OutputImageType::Pointer outputPtr = this->GetOutput();
   if (!outputPtr)
   {
     return;
@@ -65,7 +62,7 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
 
   if (m_NumberOfClasses == 0)
   {
-    itkExceptionMacro(<< "Number of classes unspecified");
+    itkExceptionStringMacro("Number of classes unspecified");
   }
   outputPtr->SetVectorLength(m_NumberOfClasses);
 }
@@ -89,11 +86,11 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
     VectorContainer<unsigned short, typename GaussianMembershipFunctionType::CovarianceMatrixType *>;
 
   // Run k means to get the means from the input image
-  typename KMeansFilterType::Pointer kmeansFilter = KMeansFilterType::New();
+  auto kmeansFilter = KMeansFilterType::New();
   kmeansFilter->SetInput(this->GetInput());
   kmeansFilter->SetUseNonContiguousLabels(false);
 
-  for (unsigned k = 0; k < m_NumberOfClasses; k++)
+  for (unsigned int k = 0; k < m_NumberOfClasses; ++k)
   {
     const double userProvidedInitialMean = k;
     // TODO: Choose more reasonable defaults for specifying the initial means
@@ -105,10 +102,10 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   {
     kmeansFilter->Update();
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
     // Pass exception to caller
-    throw err;
+    throw;
   }
 
   typename KMeansFilterType::ParametersType estimatedMeans = kmeansFilter->GetFinalMeans(); // mean of each class
@@ -138,9 +135,9 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   sums.Fill(0.0);
   classCount.Fill(0);
 
-  const InputImageType *              inputImage = this->GetInput();
-  typename InputImageType::RegionType imageRegion = inputImage->GetLargestPossibleRegion();
-  InputImageIteratorType              itrInputImage(inputImage, imageRegion);
+  const InputImageType *                    inputImage = this->GetInput();
+  const typename InputImageType::RegionType imageRegion = inputImage->GetLargestPossibleRegion();
+  InputImageIteratorType                    itrInputImage(inputImage, imageRegion);
 
   itrInputImage.GoToBegin();
   itrKMeansImage.GoToBegin();
@@ -149,17 +146,18 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   // output labelmap
   while (!itrInputImage.IsAtEnd())
   {
-    sumsOfSquares[(unsigned int)itrKMeansImage.Get()] =
-      sumsOfSquares[(unsigned int)itrKMeansImage.Get()] + itrInputImage.Get() * itrInputImage.Get();
-    sums[(unsigned int)itrKMeansImage.Get()] = sums[(unsigned int)itrKMeansImage.Get()] + itrInputImage.Get();
-    ++classCount[(unsigned int)itrKMeansImage.Get()];
+    sumsOfSquares[static_cast<unsigned int>(itrKMeansImage.Get())] =
+      sumsOfSquares[static_cast<unsigned int>(itrKMeansImage.Get())] + itrInputImage.Get() * itrInputImage.Get();
+    sums[static_cast<unsigned int>(itrKMeansImage.Get())] =
+      sums[static_cast<unsigned int>(itrKMeansImage.Get())] + itrInputImage.Get();
+    ++classCount[static_cast<unsigned int>(itrKMeansImage.Get())];
     ++itrInputImage;
     ++itrKMeansImage;
   }
 
   // calculate the class covariances using the sumsOfSquares, sums, and
   // classCount information
-  itkDebugMacro(<< "Estimated parameters after Kmeans filter");
+  itkDebugMacro("Estimated parameters after Kmeans filter");
   for (unsigned int i = 0; i < m_NumberOfClasses; ++i)
   {
     estimatedCovariances[i] =
@@ -169,20 +167,18 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
     {
       estimatedCovariances[i] = 0.0000001;
     }
-    itkDebugMacro(<< "cluster[" << i << "]-- ");
-    itkDebugMacro(<< " estimated mean : " << estimatedMeans[i]);
-    itkDebugMacro(<< " estimated covariance : " << estimatedCovariances[i]);
+    itkDebugMacro("cluster[" << i << "]-- ");
+    itkDebugMacro(" estimated mean : " << estimatedMeans[i]);
+    itkDebugMacro(" estimated covariance : " << estimatedCovariances[i]);
   }
 
   // Create gaussian membership functions.
-  typename MeanEstimatorsContainerType::Pointer       meanEstimatorsContainer = MeanEstimatorsContainerType::New();
-  typename CovarianceEstimatorsContainerType::Pointer covarianceEstimatorsContainer =
-    CovarianceEstimatorsContainerType::New();
+  auto meanEstimatorsContainer = MeanEstimatorsContainerType::New();
+  auto covarianceEstimatorsContainer = CovarianceEstimatorsContainerType::New();
   meanEstimatorsContainer->Reserve(m_NumberOfClasses);
   covarianceEstimatorsContainer->Reserve(m_NumberOfClasses);
 
   m_MembershipFunctionContainer = MembershipFunctionContainerType::New();
-  m_MembershipFunctionContainer->Initialize(); // Clear elements
   for (unsigned int i = 0; i < m_NumberOfClasses; ++i)
   {
     meanEstimatorsContainer->InsertElement(i, new typename GaussianMembershipFunctionType::MeanVectorType(1));
@@ -196,7 +192,7 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
 
     meanEstimators->Fill(estimatedMeans[i]);
     covarianceEstimators->Fill(estimatedCovariances[i]);
-    typename GaussianMembershipFunctionType::Pointer gaussianDensityFunction = GaussianMembershipFunctionType::New();
+    auto gaussianDensityFunction = GaussianMembershipFunctionType::New();
     gaussianDensityFunction->SetMean(*(meanEstimatorsContainer->GetElement(i)));
     gaussianDensityFunction->SetCovariance(*(covarianceEstimatorsContainer->GetElement(i)));
 
@@ -225,8 +221,8 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   // TODO Check if we need a progress accumulator
   const InputImageType * inputImage = this->GetInput();
 
-  typename InputImageType::RegionType imageRegion = inputImage->GetLargestPossibleRegion();
-  InputImageIteratorType              itrInputImage(inputImage, imageRegion);
+  const typename InputImageType::RegionType imageRegion = inputImage->GetLargestPossibleRegion();
+  InputImageIteratorType                    itrInputImage(inputImage, imageRegion);
 
   if (!m_UserSuppliesMembershipFunctions)
   {
@@ -237,7 +233,7 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
 
   if (m_MembershipFunctionContainer->Size() != m_NumberOfClasses)
   {
-    itkExceptionMacro(<< "Number of membership functions should be the same as the number of classes");
+    itkExceptionStringMacro("Number of membership functions should be the same as the number of classes");
   }
 
   this->AllocateOutputs();
@@ -254,7 +250,7 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   while (!itrMembershipImage.IsAtEnd())
   {
     mv[0] = itrInputImage.Get();
-    for (unsigned int i = 0; i < m_NumberOfClasses; i++)
+    for (unsigned int i = 0; i < m_NumberOfClasses; ++i)
     {
       membershipPixel[i] = (m_MembershipFunctionContainer->GetElement(i))->Evaluate(mv);
     }
@@ -273,7 +269,7 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
   {
     if (membershipFunction->Size() != m_NumberOfClasses)
     {
-      itkExceptionMacro(<< "Number of membership functions should be the same as the number of classes");
+      itkExceptionStringMacro("Number of membership functions should be the same as the number of classes");
     }
   }
   else
@@ -292,19 +288,11 @@ BayesianClassifierInitializationImageFilter<TInputImage, TProbabilityPrecisionTy
                                                                                                Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
+
+  itkPrintSelfBooleanMacro(UserSuppliesMembershipFunctions);
   os << indent << "NumberOfClasses: " << m_NumberOfClasses << std::endl;
-  if (m_MembershipFunctionContainer)
-  {
-    os << indent << "Membership function container:" << m_MembershipFunctionContainer << std::endl;
-  }
-  if (m_UserSuppliesMembershipFunctions)
-  {
-    os << indent << "Membership functions provided" << std::endl;
-  }
-  else
-  {
-    os << indent << "Membership functions not provided" << std::endl;
-  }
+
+  itkPrintSelfObjectMacro(MembershipFunctionContainer);
 }
 } // end namespace itk
 

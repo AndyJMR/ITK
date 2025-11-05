@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,6 +19,8 @@
 #include <iostream>
 
 #include "itkScaleTransform.h"
+#include "itkTestingMacros.h"
+
 
 int
 itkScaleTransformTest(int, char *[])
@@ -28,8 +30,8 @@ itkScaleTransformTest(int, char *[])
   using TransformType = itk::ScaleTransform<double>;
 
 
-  const double           epsilon = 1e-10;
-  constexpr unsigned int N = 3;
+  constexpr double       epsilon{ 1e-10 };
+  constexpr unsigned int N{ 3 };
 
 
   bool Ok = true;
@@ -37,22 +39,33 @@ itkScaleTransformTest(int, char *[])
 
   /* Create a 3D identity transformation and show its parameters */
   {
-    TransformType::Pointer   identityTransform = TransformType::New();
+    auto                     identityTransform = TransformType::New();
     TransformType::ScaleType scale = identityTransform->GetScale();
     std::cout << "Scale from instantiating an identity transform:  ";
-    for (unsigned int j = 0; j < N; j++)
+    for (unsigned int j = 0; j < N; ++j)
     {
-      std::cout << scale[j] << " ";
+      std::cout << scale[j] << ' ';
     }
     std::cout << std::endl;
-    for (unsigned int i = 0; i < N; i++)
+    for (unsigned int i = 0; i < N; ++i)
     {
-      if (std::fabs(scale[i] - 1.0) > epsilon)
+      if (itk::Math::abs(scale[i] - 1.0) > epsilon)
       {
         Ok = false;
         break;
       }
     }
+
+    // Set a non-identity value to the transform and then set it to the identity
+    scale = 2.0;
+    identityTransform->SetScale(scale);
+    ITK_TEST_SET_GET_VALUE(scale, identityTransform->GetScale());
+
+    identityTransform->SetIdentity();
+
+    typename TransformType::ScaleType identityScale{ 1.0 };
+    ITK_TEST_SET_GET_VALUE(identityScale, identityTransform->GetScale());
+
     if (!Ok)
     {
       std::cerr << "Identity doesn't have a unit scale " << std::endl;
@@ -62,7 +75,7 @@ itkScaleTransformTest(int, char *[])
 
   /* Create a Scale transform */
   {
-    TransformType::Pointer scaleTransform = TransformType::New();
+    auto scaleTransform = TransformType::New();
 
     TransformType::ScaleType::ValueType iscaleInit[3] = { 1, 4, 9 };
     TransformType::ScaleType            iscale = iscaleInit;
@@ -76,15 +89,15 @@ itkScaleTransformTest(int, char *[])
     }
     TransformType::ScaleType scale = scaleTransform->GetScale();
     std::cout << "scale initialization  test:  ";
-    for (unsigned int j = 0; j < N; j++)
+    for (unsigned int j = 0; j < N; ++j)
     {
-      std::cout << scale[j] << " ";
+      std::cout << scale[j] << ' ';
     }
     std::cout << std::endl;
 
-    for (unsigned int i = 0; i < N; i++)
+    for (unsigned int i = 0; i < N; ++i)
     {
-      if (std::fabs(scale[i] - iscale[i]) > epsilon)
+      if (itk::Math::abs(scale[i] - iscale[i]) > epsilon)
       {
         Ok = false;
         break;
@@ -98,18 +111,17 @@ itkScaleTransformTest(int, char *[])
 
     {
       // scale an itk::Point
-      TransformType::InputPointType::ValueType pInit[3] = { 10, 10, 10 };
-      TransformType::InputPointType            p = pInit;
-      TransformType::InputPointType            q;
-      for (unsigned int j = 0; j < N; j++)
+      constexpr TransformType::InputPointType::ValueType pInit[3]{ 10, 10, 10 };
+      TransformType::InputPointType                      p = pInit;
+      TransformType::InputPointType                      q;
+      for (unsigned int j = 0; j < N; ++j)
       {
         q[j] = p[j] * iscale[j];
       }
-      TransformType::OutputPointType r;
-      r = scaleTransform->TransformPoint(p);
-      for (unsigned int i = 0; i < N; i++)
+      TransformType::OutputPointType r = scaleTransform->TransformPoint(p);
+      for (unsigned int i = 0; i < N; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -122,10 +134,8 @@ itkScaleTransformTest(int, char *[])
         std::cerr << "Reported Result is  : " << r << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok scaling an itk::Point " << std::endl;
-      }
+
+      std::cout << "Ok scaling an itk::Point " << std::endl;
     }
 
     {
@@ -133,15 +143,14 @@ itkScaleTransformTest(int, char *[])
       TransformType::InputVectorType::ValueType pInit[3] = { 10, 10, 10 };
       TransformType::InputVectorType            p = pInit;
       TransformType::OutputVectorType           q;
-      for (unsigned int j = 0; j < N; j++)
+      for (unsigned int j = 0; j < N; ++j)
       {
         q[j] = p[j] * iscale[j];
       }
-      TransformType::OutputVectorType r;
-      r = scaleTransform->TransformVector(p);
-      for (unsigned int i = 0; i < N; i++)
+      TransformType::OutputVectorType r = scaleTransform->TransformVector(p);
+      for (unsigned int i = 0; i < N; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -153,10 +162,8 @@ itkScaleTransformTest(int, char *[])
         std::cerr << "Reported Result is      : " << q << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok scaling an itk::Vector " << std::endl;
-      }
+
+      std::cout << "Ok scaling an itk::Vector " << std::endl;
     }
 
     {
@@ -164,15 +171,14 @@ itkScaleTransformTest(int, char *[])
       TransformType::InputCovariantVectorType::ValueType pInit[3] = { 10, 10, 10 };
       TransformType::InputCovariantVectorType            p = pInit;
       TransformType::OutputCovariantVectorType           q;
-      for (unsigned int j = 0; j < N; j++)
+      for (unsigned int j = 0; j < N; ++j)
       {
         q[j] = p[j] / iscale[j];
       }
-      TransformType::OutputCovariantVectorType r;
-      r = scaleTransform->TransformCovariantVector(p);
-      for (unsigned int i = 0; i < N; i++)
+      TransformType::OutputCovariantVectorType r = scaleTransform->TransformCovariantVector(p);
+      for (unsigned int i = 0; i < N; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -184,10 +190,8 @@ itkScaleTransformTest(int, char *[])
         std::cerr << "Reported Result is      : " << q << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok scaling an itk::CovariantVector " << std::endl;
-      }
+
+      std::cout << "Ok scaling an itk::CovariantVector " << std::endl;
     }
 
     {
@@ -197,15 +201,14 @@ itkScaleTransformTest(int, char *[])
       p[1] = 7;
       p[2] = 15;
       TransformType::OutputVnlVectorType q;
-      for (unsigned int j = 0; j < N; j++)
+      for (unsigned int j = 0; j < N; ++j)
       {
         q[j] = p[j] * iscale[j];
       }
-      TransformType::OutputVnlVectorType r;
-      r = scaleTransform->TransformVector(p);
-      for (unsigned int i = 0; i < N; i++)
+      TransformType::OutputVnlVectorType r = scaleTransform->TransformVector(p);
+      for (unsigned int i = 0; i < N; ++i)
       {
-        if (std::fabs(q[i] - r[i]) > epsilon)
+        if (itk::Math::abs(q[i] - r[i]) > epsilon)
         {
           Ok = false;
           break;
@@ -217,10 +220,8 @@ itkScaleTransformTest(int, char *[])
         std::cerr << "Reported Result is      : " << q << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok scaling an vnl_Vector " << std::endl;
-      }
+
+      std::cout << "Ok scaling an vnl_Vector " << std::endl;
     }
 
 
@@ -234,7 +235,7 @@ itkScaleTransformTest(int, char *[])
 
       scaleTransform->SetCenter(center);
 
-      CenterType c2 = scaleTransform->GetCenter();
+      const CenterType c2 = scaleTransform->GetCenter();
       if (c2.EuclideanDistanceTo(center) > 1e-5)
       {
         std::cerr << "Error in Set/Get center." << std::endl;
@@ -242,10 +243,8 @@ itkScaleTransformTest(int, char *[])
         std::cerr << "but GetCenter() returned : " << c2 << std::endl;
         return EXIT_FAILURE;
       }
-      else
-      {
-        std::cout << "Ok SetCenter() / GetCenter() " << std::endl;
-      }
+
+      std::cout << "Ok SetCenter() / GetCenter() " << std::endl;
     }
   }
 

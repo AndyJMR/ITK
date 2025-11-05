@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,14 +23,13 @@
 
 namespace itk
 {
-/** \class BinaryThresholdProjectionImageFilter
+/**
+ * \class BinaryThresholdProjectionImageFilter
  * \brief BinaryThreshold projection
  *
  *
- * This class was contributed to the Insight Journal by Gaetan Lehmann.
- * the original paper can be found at
- *   https://hdl.handle.net/1926/164
- *
+ * This class was contributed to the Insight Journal by Gaetan Lehmann
+ * \cite Lehmann_2006_a.
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction,
  * INRA de Jouy-en-Josas, France.
@@ -77,10 +76,8 @@ public:
     {
       return m_ForegroundValue;
     }
-    else
-    {
-      return m_BackgroundValue;
-    }
+
+    return m_BackgroundValue;
   }
 
   bool m_IsForeground;
@@ -99,7 +96,7 @@ class BinaryThresholdProjectionImageFilter
       Function::BinaryThresholdAccumulator<typename TInputImage::PixelType, typename TOutputImage::PixelType>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BinaryThresholdProjectionImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(BinaryThresholdProjectionImageFilter);
 
   using Self = BinaryThresholdProjectionImageFilter;
   using Superclass = ProjectionImageFilter<
@@ -110,8 +107,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Runtime information support. */
-  itkTypeMacro(BinaryThresholdProjectionImageFilter, ProjectionImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BinaryThresholdProjectionImageFilter);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -124,37 +121,35 @@ public:
   using InputPixelType = typename InputImageType::PixelType;
   using OutputPixelType = typename OutputImageType::PixelType;
 
-  using AccumulatorType = typename Superclass::AccumulatorType;
+  using typename Superclass::AccumulatorType;
 
   /** Set/Get the output value used as "foreground". Defaults to
    * maximum value of PixelType. */
+  /** @ITKStartGrouping */
   itkSetMacro(ForegroundValue, OutputPixelType);
   itkGetConstMacro(ForegroundValue, OutputPixelType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the output value used as "background". Defaults to
    * NumericTraits<PixelType>::NonpositiveMin(). */
+  /** @ITKStartGrouping */
   itkSetMacro(BackgroundValue, OutputPixelType);
   itkGetConstMacro(BackgroundValue, OutputPixelType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the input value consider as "threshold". Defaults to
    *  NumericTraits<InputPixelType>::max() */
+  /** @ITKStartGrouping */
   itkSetMacro(ThresholdValue, InputPixelType);
   itkGetConstMacro(ThresholdValue, InputPixelType);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(InputPixelTypeGreaterThanComparable, (Concept::GreaterThanComparable<InputPixelType>));
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputPixelType>));
-  // End concept checking
-#endif
 
 protected:
   BinaryThresholdProjectionImageFilter()
-  {
-    m_ForegroundValue = NumericTraits<OutputPixelType>::max();
-    m_BackgroundValue = NumericTraits<OutputPixelType>::NonpositiveMin();
-    m_ThresholdValue = NumericTraits<InputPixelType>::ZeroValue();
-  }
+    : m_ForegroundValue(NumericTraits<OutputPixelType>::max())
+    , m_BackgroundValue(NumericTraits<OutputPixelType>::NonpositiveMin())
+    , m_ThresholdValue(InputPixelType{})
+  {}
 
   ~BinaryThresholdProjectionImageFilter() override = default;
 
@@ -186,13 +181,13 @@ protected:
   }
 
   /** Pixel value for output foreground */
-  OutputPixelType m_ForegroundValue;
+  OutputPixelType m_ForegroundValue{};
 
   /** Pixel value for output background */
-  OutputPixelType m_BackgroundValue;
+  OutputPixelType m_BackgroundValue{};
 
   /** Pixel value for input Threshold */
-  InputPixelType m_ThresholdValue;
+  InputPixelType m_ThresholdValue{};
 }; // end BinaryThresholdProjectionImageFilter
 } // end namespace itk
 

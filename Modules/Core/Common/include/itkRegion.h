@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,6 +29,7 @@
 #define itkRegion_h
 
 #include "itkObject.h"
+#include "itkCommonEnums.h"
 
 namespace itk
 {
@@ -64,22 +65,24 @@ namespace itk
 class ITKCommon_EXPORT Region
 {
 public:
+  ITK_DEFAULT_COPY_AND_MOVE(Region);
+
   /** Standard class type aliases. */
   using Self = Region;
 
-  /** Enums used to describe the extent types. */
-  enum RegionType
-  {
-    ITK_UNSTRUCTURED_REGION,
-    ITK_STRUCTURED_REGION
-  };
+  using RegionEnum = ObjectEnums::RegionEnum;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr RegionEnum ITK_UNSTRUCTURED_REGION = RegionEnum::ITK_UNSTRUCTURED_REGION;
+  static constexpr RegionEnum ITK_STRUCTURED_REGION = RegionEnum::ITK_STRUCTURED_REGION;
+#endif
 
-  /** Standard part of all itk objects. */
-  itkTypeMacroNoParent(Region);
+  /** \see LightObject::GetNameOfClass() */
+  itkVirtualGetNameOfClassMacro(Region);
 
   /** Subclasses must return a region type describing whether the region
    * is structured or unstructured. */
-  virtual RegionType
+  [[nodiscard]] virtual RegionEnum
   GetRegionType() const = 0;
 
   /** Print the region. */

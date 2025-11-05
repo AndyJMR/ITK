@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -93,23 +93,23 @@ public:
   using Superclass = Neighborhood<bool, VDimension>;
 
   /** External support for pixel type. */
-  using PixelType = typename Superclass::PixelType;
+  using typename Superclass::PixelType;
 
   /** Iterator type alias support Note the naming is intentional, i.e.,
    * AllocatorType::iterator and AllocatorType::const_iterator, because the
    * allocator may be a vnl object or other type, which uses this form. */
-  using Iterator = typename Superclass::Iterator;
-  using ConstIterator = typename Superclass::ConstIterator;
+  using typename Superclass::Iterator;
+  using typename Superclass::ConstIterator;
 
   /** Size and value type alias support */
-  using SizeType = typename Superclass::SizeType;
-  using OffsetType = typename Superclass::OffsetType;
+  using typename Superclass::SizeType;
+  using typename Superclass::OffsetType;
 
   /** Radius type alias support */
-  using RadiusType = typename Superclass::RadiusType;
+  using typename Superclass::RadiusType;
 
-  /** External slice iterator type type alias support */
-  using SliceIteratorType = typename Superclass::SliceIteratorType;
+  /** External slice iterator type alias support */
+  using typename Superclass::SliceIteratorType;
 
   /** External support for dimensionality. */
   static constexpr unsigned int NeighborhoodDimension = VDimension;
@@ -124,11 +124,7 @@ public:
   ~FlatStructuringElement() override = default;
 
   /** Default constructor. */
-  FlatStructuringElement()
-  {
-    m_Decomposable = false;
-    m_RadiusIsParametric = false;
-  }
+  FlatStructuringElement() = default;
 
   /** Various constructors */
 
@@ -157,14 +153,15 @@ public:
    * lines is the number of elements in the decomposition
    */
   static Self
-  Polygon(RadiusType radius, unsigned lines);
+  Polygon(RadiusType radius, unsigned int lines);
 
   /**
    * Returns whether the structuring element is decomposable or not. If the
    * structuring is decomposable, the set of lines associated with the
    * structuring may be used by an algorithm instead of the standard buffer.
    */
-  bool
+  /** @ITKStartGrouping */
+  [[nodiscard]] bool
   GetDecomposable() const
   {
     return m_Decomposable;
@@ -174,20 +171,21 @@ public:
   {
     m_Decomposable = v;
   }
-
+  /** @ITKEndGrouping */
   /** Return the lines associated with the structuring element */
-  const DecompType &
+  /** @ITKStartGrouping */
+  [[nodiscard]] const DecompType &
   GetLines() const
   {
-    return (m_Lines);
+    return m_Lines;
   }
   void
   AddLine(LType l)
   {
     m_Lines.push_back(l);
   }
-
-  bool
+  /** @ITKEndGrouping */
+  [[nodiscard]] bool
   CheckParallel(LType NewVec) const;
 
   /**
@@ -202,7 +200,8 @@ public:
    * corresponds to the radius that was specified.
    * This defaults to "off" for backward compatibility.
    */
-  bool
+  /** @ITKStartGrouping */
+  [[nodiscard]] bool
   GetRadiusIsParametric() const
   {
     return m_RadiusIsParametric;
@@ -213,7 +212,7 @@ public:
     m_RadiusIsParametric = flag;
   }
   itkBooleanMacro(RadiusIsParametric);
-
+  /** @ITKEndGrouping */
   /** Create a FlatStructureElement from a bool
    *  image. Image must be odd in all dimensions.*/
   static Self
@@ -224,9 +223,9 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  bool m_Decomposable;
+  bool m_Decomposable{};
 
-  DecompType m_Lines;
+  DecompType m_Lines{};
 
   template <unsigned int VDimension3>
   struct StructuringElementFacet
@@ -237,16 +236,18 @@ private:
 
   template <typename TStructuringElement, typename TRadius>
   static void
-              GeneratePolygon(TStructuringElement & res, TRadius radius, unsigned lines);
-  static void GeneratePolygon(itk::FlatStructuringElement<2> & res, itk::Size<2> radius, unsigned lines);
-  static void GeneratePolygon(itk::FlatStructuringElement<3> & res, itk::Size<3> radius, unsigned lines);
+  GeneratePolygon(TStructuringElement & res, TRadius radius, unsigned int lines);
+  static void
+  GeneratePolygon(itk::FlatStructuringElement<2> & res, itk::Size<2> radius, unsigned int lines);
+  static void
+  GeneratePolygon(itk::FlatStructuringElement<3> & res, itk::Size<3> radius, unsigned int lines);
 
   using LType2 = Vector<float, 2>;
 
   using LType3 = Vector<float, 3>;
   using FacetType3 = StructuringElementFacet<3>;
 
-  bool m_RadiusIsParametric;
+  bool m_RadiusIsParametric{};
 
   /** Check for correct odd size image.
    *  Return image size. Called in constructor FromImage.*/

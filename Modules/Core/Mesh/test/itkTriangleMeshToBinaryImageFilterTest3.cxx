@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,12 +36,12 @@ itkTriangleMeshToBinaryImageFilterTest3(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   using MeshType = itk::Mesh<float, Dimension>;
   using ReaderType = itk::MeshFileReader<MeshType>;
 
-  ReaderType::Pointer polyDataReader = ReaderType::New();
+  auto polyDataReader = ReaderType::New();
 
   polyDataReader->SetFileName(argv[1]);
 
@@ -49,7 +49,7 @@ itkTriangleMeshToBinaryImageFilterTest3(int argc, char * argv[])
   {
     polyDataReader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error during Update() " << std::endl;
     std::cerr << excp << std::endl;
@@ -60,7 +60,7 @@ itkTriangleMeshToBinaryImageFilterTest3(int argc, char * argv[])
 
   using TriangleImageType = itk::TriangleMeshToBinaryImageFilter<MeshType, ImageType>;
 
-  TriangleImageType::Pointer imageFilter = TriangleImageType::New();
+  auto imageFilter = TriangleImageType::New();
 
   imageFilter->SetInput(polyDataReader->GetOutput());
 
@@ -161,13 +161,7 @@ itkTriangleMeshToBinaryImageFilterTest3(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  using WriterType = itk::ImageFileWriter<ImageType>;
-
-  WriterType::Pointer imageWriter = WriterType::New();
-  imageWriter->SetInput(imageFilter->GetOutput());
-  imageWriter->SetFileName(argv[2]);
-  imageWriter->UseCompressionOn();
-  imageWriter->Update();
+  itk::WriteImage(imageFilter->GetOutput(), argv[2], true);
 
   std::cout << "[TEST DONE]" << std::endl;
   return EXIT_SUCCESS;

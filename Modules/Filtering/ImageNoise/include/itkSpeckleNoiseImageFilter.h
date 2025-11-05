@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 namespace itk
 {
 
-/** \class SpeckleNoiseImageFilter
+/**
+ * \class SpeckleNoiseImageFilter
  *
  * \brief Alter an image with speckle (multiplicative) noise.
  *
@@ -34,19 +35,19 @@ namespace itk
  * It can be modeled as:
  *
  * \par
- * \f$ I = I_0 \ast G \f$
+ * \f$ I = I_0 \ast G \f$
  *
  * \par
  * where \f$ G \f$ is a is a gamma distributed random variable of mean 1 and
  * variance proportional to the noise level:
  *
  * \par
- * \f$ G \sim \Gamma(\frac{1}{\sigma^2}, \sigma^2) \f$
+ * \f$ G \sim \Gamma(\frac{1}{\sigma^2}, \sigma^2) \f$
  *
  * \author Gaetan Lehmann
  *
  * This code was contributed in the Insight Journal paper "Noise
- * Simulation". https://hdl.handle.net/10380/3158
+ * Simulation". https://doi.org/10.54294/vh6vbw
  *
  * \ingroup ITKImageNoise
  */
@@ -54,7 +55,7 @@ template <class TInputImage, class TOutputImage = TInputImage>
 class ITK_TEMPLATE_EXPORT SpeckleNoiseImageFilter : public NoiseBaseImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SpeckleNoiseImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(SpeckleNoiseImageFilter);
 
   /** Standard class type aliases. */
   using Self = SpeckleNoiseImageFilter;
@@ -65,14 +66,14 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(SpeckleNoiseImageFilter, NoiseBaseImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SpeckleNoiseImageFilter);
 
   /** Superclass type alias. */
-  using OutputImageType = typename Superclass::OutputImageType;
-  using OutputImagePointer = typename Superclass::OutputImagePointer;
-  using OutputImageRegionType = typename Superclass::OutputImageRegionType;
-  using OutputImagePixelType = typename Superclass::OutputImagePixelType;
+  using typename Superclass::OutputImageType;
+  using typename Superclass::OutputImagePointer;
+  using typename Superclass::OutputImageRegionType;
+  using typename Superclass::OutputImagePixelType;
 
   /** Some convenient type alias. */
   using InputImageType = TInputImage;
@@ -83,15 +84,12 @@ public:
 
   /** Set/Get the standard deviation of the gamma distribution.
    * Defaults to 1.0. */
+  /** @ITKStartGrouping */
   itkGetConstMacro(StandardDeviation, double);
   itkSetMacro(StandardDeviation, double);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  /** Begin concept checking */
+  /** @ITKEndGrouping */
   itkConceptMacro(InputConvertibleToOutputCheck,
                   (Concept::Convertible<typename TInputImage::PixelType, typename TOutputImage::PixelType>));
-  /** End concept checking */
-#endif
 
 protected:
   SpeckleNoiseImageFilter();
@@ -101,7 +99,7 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
   void
-  DynamicThreadedGenerateData(const OutputImageRegionType & outputRegionForThread) override;
+  ThreadedGenerateData(const OutputImageRegionType & outputRegionForThread, ThreadIdType threadId) override;
 
 private:
   double m_StandardDeviation{ 1.0 };

@@ -82,7 +82,7 @@ basic_zip_streambuf<charT, traits>::basic_zip_streambuf(ostream_reference ostrea
 /** Destructor
  */
 template <class charT, class traits>
-basic_zip_streambuf<charT, traits>::~basic_zip_streambuf(void)
+basic_zip_streambuf<charT, traits>::~basic_zip_streambuf()
 {
     flush();
  //   _ostream.flush(); CM already done in flush()
@@ -94,7 +94,7 @@ basic_zip_streambuf<charT, traits>::~basic_zip_streambuf(void)
  * document correctly!
  */
 template <class charT, class traits>
-int basic_zip_streambuf<charT, traits>::sync(void)
+int basic_zip_streambuf<charT, traits>::sync()
 {
     if(this->pptr() && this->pptr() > this->pbase())
     {
@@ -141,11 +141,9 @@ basic_zip_streambuf<charT, traits>::overflow(int_type c)
  *    multiple times, will lower the compression ratio.
  */
 template <class charT, class traits>
-std::streamsize basic_zip_streambuf<charT, traits>::flush(void)
+std::streamsize basic_zip_streambuf<charT, traits>::flush()
 {
-    std::streamsize written_byte_size = 0, total_written_byte_size = 0;
-
-    size_t remainder = 0;
+    std::streamsize total_written_byte_size = 0;
 
     // updating crc
     _crc = crc32(_crc,  _zip_stream.next_in,
@@ -156,14 +154,15 @@ std::streamsize basic_zip_streambuf<charT, traits>::flush(void)
         _err = deflate(&_zip_stream, Z_FINISH);
         if(_err == Z_OK || _err == Z_STREAM_END)
         {
-            written_byte_size = static_cast<std::streamsize>(_output_buffer.size()) - _zip_stream.avail_out;
+            std::streamsize written_byte_size = static_cast<std::streamsize>(_output_buffer.size()) - _zip_stream.avail_out;
             total_written_byte_size += written_byte_size;
-            // ouput buffer is full, dumping to ostream
+            // output buffer is full, dumping to ostream
             _ostream.write( (const char_type*) &(_output_buffer[0]),
                             static_cast<std::streamsize>(written_byte_size/sizeof(char_type)*sizeof(char)));
 
             // checking if some bytes were not written.
-            if((remainder = written_byte_size%sizeof(char_type)) != 0)
+            size_t remainder = written_byte_size%sizeof(char_type);
+            if(remainder != 0)
             {
                 // copy to the beginning of the stream
 				std::streamsize theDiff = written_byte_size-remainder;
@@ -189,7 +188,7 @@ std::streamsize basic_zip_streambuf<charT, traits>::flush(void)
  */
 template <class charT, class traits> inline
 typename basic_zip_streambuf<charT, traits>::ostream_reference
-basic_zip_streambuf<charT, traits>::get_ostream(void) const
+basic_zip_streambuf<charT, traits>::get_ostream() const
 {
     return _ostream;
 }
@@ -197,7 +196,7 @@ basic_zip_streambuf<charT, traits>::get_ostream(void) const
 /** returns the latest zlib error status
  */
 template <class charT, class traits> inline
-int basic_zip_streambuf<charT, traits>::get_zerr(void) const
+int basic_zip_streambuf<charT, traits>::get_zerr() const
 {
     return _err;
 }
@@ -206,7 +205,7 @@ int basic_zip_streambuf<charT, traits>::get_zerr(void) const
  */
 template <class charT, class traits> inline
 unsigned long
-basic_zip_streambuf<charT, traits>:: get_crc(void) const
+basic_zip_streambuf<charT, traits>:: get_crc() const
 {
     return _crc;
 }
@@ -215,7 +214,7 @@ basic_zip_streambuf<charT, traits>:: get_crc(void) const
  */
 template <class charT, class traits> inline
 unsigned long
-basic_zip_streambuf<charT, traits>::get_in_size(void) const
+basic_zip_streambuf<charT, traits>::get_in_size() const
 {
     return _zip_stream.total_in;
 }
@@ -224,7 +223,7 @@ basic_zip_streambuf<charT, traits>::get_in_size(void) const
  */
 template <class charT, class traits> inline
 long
-basic_zip_streambuf<charT, traits>::get_out_size(void) const
+basic_zip_streambuf<charT, traits>::get_out_size() const
 {
     return _zip_stream.total_out;
 }
@@ -242,13 +241,12 @@ bool basic_zip_streambuf<charT, traits>::zip_to_stream(
     char_type *buffer,
     std::streamsize buffer_size)
 {
-    std::streamsize written_byte_size = 0, total_written_byte_size = 0;
+    std::streamsize total_written_byte_size = 0;
 
     _zip_stream.next_in = (byte_buffer_type) buffer;
     _zip_stream.avail_in = static_cast<uInt>(buffer_size * sizeof(char_type));
     _zip_stream.avail_out = static_cast<uInt>(_output_buffer.size());
     _zip_stream.next_out = &_output_buffer[0];
-    size_t remainder = 0;
 
     // updating crc
     _crc = crc32(_crc, _zip_stream.next_in,
@@ -260,20 +258,21 @@ bool basic_zip_streambuf<charT, traits>::zip_to_stream(
 
         if (_err == Z_OK  || _err == Z_STREAM_END)
         {
-            written_byte_size= static_cast<std::streamsize>(_output_buffer.size()) -
+            std::streamsize written_byte_size = static_cast<std::streamsize>(_output_buffer.size()) -
                 _zip_stream.avail_out;
             total_written_byte_size += written_byte_size;
-            // ouput buffer is full, dumping to ostream
+            // output buffer is full, dumping to ostream
 
             _ostream.write((const char_type*) &_output_buffer[0],
                            static_cast<std::streamsize>(written_byte_size / sizeof(char_type)));
 
             // checking if some bytes were not written.
-            if((remainder = written_byte_size % sizeof(char_type)) != 0)
+            size_t remainder = written_byte_size % sizeof(char_type);
+            if(remainder != 0)
             {
                 // copy to the beginning of the stream
 				std::streamsize theDiff = written_byte_size-remainder;
-				//assert(theDiff > 0 && theDiff < std::numeric_limits<unsigned int>::max());
+				//gdcm_assert(theDiff > 0 && theDiff < std::numeric_limits<unsigned int>::max());
                 memcpy(&_output_buffer[0],
                        &_output_buffer[(unsigned int)theDiff],
                        remainder);
@@ -285,6 +284,8 @@ bool basic_zip_streambuf<charT, traits>::zip_to_stream(
     }
     while(_zip_stream.avail_in != 0 && _err == Z_OK);
 
+    (void)total_written_byte_size;
+    
     return _err == Z_OK;
 }
 
@@ -334,7 +335,7 @@ basic_unzip_streambuf<charT, traits>::basic_unzip_streambuf(istream_reference is
  * @todo document!
  */
 template <class charT, class traits>
-basic_unzip_streambuf<charT, traits>::~basic_unzip_streambuf(void)
+basic_unzip_streambuf<charT, traits>::~basic_unzip_streambuf()
 {
     inflateEnd(&_zip_stream);
 }
@@ -345,7 +346,7 @@ basic_unzip_streambuf<charT, traits>::~basic_unzip_streambuf(void)
  */
 template <class charT, class traits>
 typename basic_unzip_streambuf<charT, traits>::int_type
-basic_unzip_streambuf<charT, traits>::underflow(void)
+basic_unzip_streambuf<charT, traits>::underflow()
 {
     if(this->gptr() && ( this->gptr() < this->egptr()))
         return * reinterpret_cast<unsigned char *>(this->gptr());
@@ -379,7 +380,7 @@ basic_unzip_streambuf<charT, traits>::underflow(void)
  */
 template <class charT, class traits> inline
 typename basic_unzip_streambuf<charT, traits>::istream_reference
-basic_unzip_streambuf<charT, traits>::get_istream(void)
+basic_unzip_streambuf<charT, traits>::get_istream()
 {
     return _istream;
 }
@@ -388,7 +389,7 @@ basic_unzip_streambuf<charT, traits>::get_istream(void)
  */
 template <class charT, class traits> inline
 z_stream &
-basic_unzip_streambuf<charT, traits>::get_zip_stream(void)
+basic_unzip_streambuf<charT, traits>::get_zip_stream()
 {
     return _zip_stream;
 }
@@ -397,7 +398,7 @@ basic_unzip_streambuf<charT, traits>::get_zip_stream(void)
  */
 template <class charT, class traits> inline
 int
-basic_unzip_streambuf<charT, traits>::get_zerr(void) const
+basic_unzip_streambuf<charT, traits>::get_zerr() const
 {
     return _err;
 }
@@ -406,7 +407,7 @@ basic_unzip_streambuf<charT, traits>::get_zerr(void) const
  */
 template <class charT, class traits> inline
 unsigned long
-basic_unzip_streambuf<charT, traits>::get_crc(void) const
+basic_unzip_streambuf<charT, traits>::get_crc() const
 {
     return _crc;
 }
@@ -415,7 +416,7 @@ basic_unzip_streambuf<charT, traits>::get_crc(void) const
  */
 template <class charT, class traits> inline
 long
-basic_unzip_streambuf<charT, traits>::get_out_size(void) const
+basic_unzip_streambuf<charT, traits>::get_out_size() const
 {
     return _zip_stream.total_out;
 }
@@ -424,7 +425,7 @@ basic_unzip_streambuf<charT, traits>::get_out_size(void) const
  */
 template <class charT, class traits> inline
 long
-basic_unzip_streambuf<charT, traits>::get_in_size(void) const
+basic_unzip_streambuf<charT, traits>::get_in_size() const
 {
     return _zip_stream.total_in;
 }
@@ -438,7 +439,7 @@ basic_unzip_streambuf<charT, traits>::get_in_size(void) const
  */
 template <class charT, class traits> inline
 void
-basic_unzip_streambuf<charT, traits>::put_back_from_zip_stream(void)
+basic_unzip_streambuf<charT, traits>::put_back_from_zip_stream()
 {
     if(_zip_stream.avail_in == 0)
         return;
@@ -496,7 +497,7 @@ basic_unzip_streambuf<charT, traits>::unzip_from_stream(char_type* buffer,
  */
 template <class charT, class traits> inline
 size_t
-basic_unzip_streambuf<charT, traits>::fill_input_buffer(void)
+basic_unzip_streambuf<charT, traits>::fill_input_buffer()
 {
     _zip_stream.next_in = &_input_buffer[0];
     _istream.read((char_type*) &_input_buffer[0],
@@ -510,7 +511,7 @@ basic_unzip_streambuf<charT, traits>::fill_input_buffer(void)
         // Ok so we reached the end of file, since we did not read no header
         // we have to explicitly tell zlib the compress stream ends, therefore
         // we add an extra \0 character...it may not always be needed...
-        assert( nbytesread < (std::streamsize)(_input_buffer.size() / sizeof(char_type)) );
+        gdcm_assert( nbytesread < (std::streamsize)(_input_buffer.size() / sizeof(char_type)) );
         _input_buffer[ (unsigned int)nbytesread ] = 0;
         ++nbytesread;
         }
@@ -565,7 +566,7 @@ basic_zip_ostream<charT, traits>::basic_zip_ostream(ostream_reference ostream,
 /** Destructor
  */
 template <class charT, class traits>
-basic_zip_ostream<charT, traits>::~basic_zip_ostream(void)
+basic_zip_ostream<charT, traits>::~basic_zip_ostream()
 {
     //if(_is_gzip)
         add_footer();
@@ -574,7 +575,7 @@ basic_zip_ostream<charT, traits>::~basic_zip_ostream(void)
 /** returns true if it is a gzip
  */
 template <class charT, class traits> inline
-bool basic_zip_ostream<charT, traits>::is_gzip(void) const
+bool basic_zip_ostream<charT, traits>::is_gzip() const
 {
     return _is_gzip;
 }
@@ -583,7 +584,7 @@ bool basic_zip_ostream<charT, traits>::is_gzip(void) const
  */
 
 template <class charT, class traits> inline
-basic_zip_ostream<charT, traits>& basic_zip_ostream<charT, traits>::zflush(void)
+basic_zip_ostream<charT, traits>& basic_zip_ostream<charT, traits>::zflush()
 {
     static_cast<std::basic_ostream<charT, traits> *>(this)->flush();
     static_cast<basic_zip_streambuf<charT, traits> *>(this)->flush();
@@ -591,7 +592,7 @@ basic_zip_ostream<charT, traits>& basic_zip_ostream<charT, traits>::zflush(void)
 }
 
 template <class charT, class traits> inline
-void basic_zip_ostream<charT, traits>::finished(void)
+void basic_zip_ostream<charT, traits>::finished()
 {
     if(_is_gzip)
         add_footer();
@@ -608,7 +609,7 @@ void basic_zip_ostream<charT, traits>::finished(void)
  * @todo document!
  */
 template <class charT, class traits>
-basic_zip_ostream<charT,traits>& basic_zip_ostream<charT, traits>::add_header(void)
+basic_zip_ostream<charT,traits>& basic_zip_ostream<charT, traits>::add_header()
 {
     char_type zero = 0;
 
@@ -627,7 +628,7 @@ basic_zip_ostream<charT,traits>& basic_zip_ostream<charT, traits>::add_header(vo
  * @todo document!
  */
 template <class charT, class traits>
-basic_zip_ostream<charT,traits>& basic_zip_ostream<charT, traits>::add_footer(void)
+basic_zip_ostream<charT,traits>& basic_zip_ostream<charT, traits>::add_footer()
 {
     if(_added_footer)
         return *this;
@@ -701,7 +702,7 @@ basic_zip_istream<charT, traits>::basic_zip_istream(istream_reference istream,
  */
 template <class charT, class traits> inline
 bool
-basic_zip_istream<charT, traits>::is_gzip(void) const
+basic_zip_istream<charT, traits>::is_gzip() const
 {
     return _is_gzip;
 }
@@ -711,11 +712,11 @@ basic_zip_istream<charT, traits>::is_gzip(void) const
  * This must be called after the reading of compressed data is finished!  This
  * method compares it to the crc of the uncompressed data.
  *
- *    \return true if crc check is succesful
+ *    \return true if crc check is successful
  */
 template <class charT, class traits> inline
 bool
-basic_zip_istream<charT, traits>::check_crc(void)
+basic_zip_istream<charT, traits>::check_crc()
 {
     read_footer();
     return this->get_crc() == _gzip_crc;
@@ -725,7 +726,7 @@ basic_zip_istream<charT, traits>::check_crc(void)
  */
 template <class charT, class traits> inline
 bool
-basic_zip_istream<charT, traits>::check_data_size(void) const
+basic_zip_istream<charT, traits>::check_data_size() const
 {
     return this->get_out_size() == _gzip_data_size;
 }
@@ -734,7 +735,7 @@ basic_zip_istream<charT, traits>::check_data_size(void) const
  */
 template <class charT, class traits> inline
 long
-basic_zip_istream<charT, traits>::get_gzip_crc(void) const
+basic_zip_istream<charT, traits>::get_gzip_crc() const
 {
     return _gzip_crc;
 }
@@ -743,7 +744,7 @@ basic_zip_istream<charT, traits>::get_gzip_crc(void) const
  */
 template <class charT, class traits> inline
 long
-basic_zip_istream<charT, traits>::get_gzip_data_size(void) const
+basic_zip_istream<charT, traits>::get_gzip_data_size() const
 {
     return _gzip_data_size;
 }
@@ -757,7 +758,7 @@ basic_zip_istream<charT, traits>::get_gzip_data_size(void) const
  */
 template <class charT, class traits>
 int
-basic_zip_istream<charT, traits>::check_header(void)
+basic_zip_istream<charT, traits>::check_header()
 {
     int method; /* method byte */
     int flagsbyte;  /* flags byte */
@@ -831,7 +832,7 @@ basic_zip_istream<charT, traits>::check_header(void)
  */
 template <class charT, class traits>
 void
-basic_zip_istream<charT, traits>::read_footer(void)
+basic_zip_istream<charT, traits>::read_footer()
 {
     if(_is_gzip)
     {

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,10 @@
 #ifndef itkEllipseSpatialObject_hxx
 #define itkEllipseSpatialObject_hxx
 
-#include "itkEllipseSpatialObject.h"
 
 namespace itk
 {
-/** Constructor */
+
 template <unsigned int TDimension>
 EllipseSpatialObject<TDimension>::EllipseSpatialObject()
 {
@@ -35,7 +34,7 @@ EllipseSpatialObject<TDimension>::EllipseSpatialObject()
 
 template <unsigned int TDimension>
 void
-EllipseSpatialObject<TDimension>::Clear(void)
+EllipseSpatialObject<TDimension>::Clear()
 {
   Superclass::Clear();
 
@@ -45,8 +44,6 @@ EllipseSpatialObject<TDimension>::Clear(void)
   this->Modified();
 }
 
-/** Define the radius of the circle in object space.
- * An ellipse is formed by setting the ObjectToParentTransform */
 template <unsigned int TDimension>
 void
 EllipseSpatialObject<TDimension>::SetRadiusInObjectSpace(double radius)
@@ -66,20 +63,16 @@ EllipseSpatialObject<TDimension>::SetRadiusInObjectSpace(double radius)
   }
 }
 
-/** Test whether a point is inside or outside the object
- *  For computational speed purposes, it is faster if the method does not
- *  check the name of the class and the current depth */
 template <unsigned int TDimension>
 bool
 EllipseSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point) const
 {
-  double d;
   double r = 0;
-  for (unsigned int i = 0; i < TDimension; i++)
+  for (unsigned int i = 0; i < TDimension; ++i)
   {
     if (m_RadiusInObjectSpace[i] > 0.0)
     {
-      d = point[i] - m_CenterInObjectSpace[i];
+      double d = point[i] - m_CenterInObjectSpace[i];
       r += (d * d) / (m_RadiusInObjectSpace[i] * m_RadiusInObjectSpace[i]);
     }
     else if (point[i] != 0.0 || m_RadiusInObjectSpace[i] < 0)
@@ -98,7 +91,6 @@ EllipseSpatialObject<TDimension>::IsInsideInObjectSpace(const PointType & point)
   return false;
 }
 
-/** Compute the bounds of the ellipse */
 template <unsigned int TDimension>
 void
 EllipseSpatialObject<TDimension>::ComputeMyBoundingBox()
@@ -107,7 +99,7 @@ EllipseSpatialObject<TDimension>::ComputeMyBoundingBox()
 
   PointType pnt1;
   PointType pnt2;
-  for (unsigned int i = 0; i < TDimension; i++)
+  for (unsigned int i = 0; i < TDimension; ++i)
   {
     pnt1[i] = m_CenterInObjectSpace[i] - m_RadiusInObjectSpace[i];
     pnt2[i] = m_CenterInObjectSpace[i] + m_RadiusInObjectSpace[i];
@@ -119,17 +111,16 @@ EllipseSpatialObject<TDimension>::ComputeMyBoundingBox()
   this->GetModifiableMyBoundingBoxInObjectSpace()->ComputeBoundingBox();
 }
 
-/** InternalClone */
 template <unsigned int TDimension>
 typename LightObject::Pointer
 EllipseSpatialObject<TDimension>::InternalClone() const
 {
   typename LightObject::Pointer loPtr = Superclass::InternalClone();
 
-  typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
+  const typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
   if (rval.IsNull())
   {
-    itkExceptionMacro(<< "Downcast to type " << this->GetNameOfClass() << " failed.");
+    itkExceptionMacro("Downcast to type " << this->GetNameOfClass() << " failed.");
   }
   rval->SetRadiusInObjectSpace(this->GetRadiusInObjectSpace());
   rval->SetCenterInObjectSpace(this->GetCenterInObjectSpace());
@@ -137,15 +128,14 @@ EllipseSpatialObject<TDimension>::InternalClone() const
   return loPtr;
 }
 
-/** Print Self function */
 template <unsigned int TDimension>
 void
 EllipseSpatialObject<TDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
-  os << indent << "EllipseSpatialObject(" << this << ")" << std::endl;
+  os << indent << "EllipseSpatialObject(" << this << ')' << std::endl;
   Superclass::PrintSelf(os, indent);
-  os << "Object Radii: " << m_RadiusInObjectSpace << std::endl;
-  os << "Object Center: " << m_CenterInObjectSpace << std::endl;
+  os << indent << "Object Radii: " << m_RadiusInObjectSpace << std::endl;
+  os << indent << "Object Center: " << m_CenterInObjectSpace << std::endl;
 }
 
 } // end namespace itk

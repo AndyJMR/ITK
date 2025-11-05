@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -52,21 +52,14 @@ HDF5TransformIOFactory::GetITKSourceVersion() const
 const char *
 HDF5TransformIOFactory::GetDescription() const
 {
-  return "HD5 TransformIO Factory, allows the"
-         " loading of HDF5 transforms into insight";
+  return "HD5 TransformIO Factory, allows the loading of HDF5 transforms into insight";
 }
 
 // Undocumented API used to register during static initialization.
 // DO NOT CALL DIRECTLY.
-static bool HDF5TransformIOFactoryHasBeenRegistered;
-
 void ITKIOTransformHDF5_EXPORT
-     HDF5TransformIOFactoryRegister__Private()
+HDF5TransformIOFactoryRegister__Private()
 {
-  if (!HDF5TransformIOFactoryHasBeenRegistered)
-  {
-    HDF5TransformIOFactoryHasBeenRegistered = true;
-    HDF5TransformIOFactory::RegisterOneFactory();
-  }
+  ObjectFactoryBase::RegisterInternalFactoryOnce<HDF5TransformIOFactory>();
 }
 } // end namespace itk

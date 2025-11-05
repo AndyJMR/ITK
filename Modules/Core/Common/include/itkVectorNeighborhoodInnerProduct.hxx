@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,36 +17,29 @@
  *=========================================================================*/
 #ifndef itkVectorNeighborhoodInnerProduct_hxx
 #define itkVectorNeighborhoodInnerProduct_hxx
-#include "itkVectorNeighborhoodInnerProduct.h"
 
 namespace itk
 {
 template <typename TImage>
-typename VectorNeighborhoodInnerProduct<TImage>::PixelType
+auto
 VectorNeighborhoodInnerProduct<TImage>::operator()(const std::slice &                        s,
                                                    const ConstNeighborhoodIterator<TImage> & it,
-                                                   const OperatorType &                      op) const
+                                                   const OperatorType &                      op) const -> PixelType
 {
-  PixelType    sum;
-  unsigned int j;
+  PixelType sum{};
 
-  typename OperatorType::ConstIterator o_it;
-
-  for (j = 0; j < VectorDimension; ++j)
-  {
-    sum[j] = NumericTraits<ScalarValueType>::ZeroValue();
-  }
-
-  o_it = op.Begin();
+  typename OperatorType::ConstIterator       o_it = op.Begin();
   const typename OperatorType::ConstIterator op_end = op.End();
 
   const auto start = static_cast<unsigned int>(s.start());
   const auto stride = static_cast<unsigned int>(s.stride());
   for (unsigned int i = start; o_it < op_end; i += stride, ++o_it)
   {
-    for (j = 0; j < VectorDimension; ++j)
+    const auto & neighborPixel = it.GetPixel(i);
+
+    for (unsigned int j = 0; j < VectorDimension; ++j)
     {
-      sum[j] += *o_it * (it.GetPixel(i))[j];
+      sum[j] += *o_it * neighborPixel[j];
     }
   }
 
@@ -54,31 +47,25 @@ VectorNeighborhoodInnerProduct<TImage>::operator()(const std::slice &           
 }
 
 template <typename TImage>
-typename VectorNeighborhoodInnerProduct<TImage>::PixelType
+auto
 VectorNeighborhoodInnerProduct<TImage>::operator()(const std::slice &       s,
                                                    const NeighborhoodType & it,
-                                                   const OperatorType &     op) const
+                                                   const OperatorType &     op) const -> PixelType
 {
-  PixelType    sum;
-  unsigned int j;
+  PixelType sum{};
 
-  typename OperatorType::ConstIterator o_it;
-
-  for (j = 0; j < VectorDimension; ++j)
-  {
-    sum[j] = NumericTraits<ScalarValueType>::ZeroValue();
-  }
-
-  o_it = op.Begin();
+  typename OperatorType::ConstIterator       o_it = op.Begin();
   const typename OperatorType::ConstIterator op_end = op.End();
 
   const auto start = static_cast<unsigned int>(s.start());
   const auto stride = static_cast<unsigned int>(s.stride());
   for (unsigned int i = start; o_it < op_end; i += stride, ++o_it)
   {
-    for (j = 0; j < VectorDimension; ++j)
+    const auto & neighborPixel = it[i];
+
+    for (unsigned int j = 0; j < VectorDimension; ++j)
     {
-      sum[j] += *o_it * it[i][j];
+      sum[j] += *o_it * neighborPixel[j];
     }
   }
 

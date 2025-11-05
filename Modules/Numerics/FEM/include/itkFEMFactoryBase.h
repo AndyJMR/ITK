@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,7 @@ namespace itk
 class ITKFEM_EXPORT FEMFactoryBase : public ObjectFactoryBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FEMFactoryBase);
+  ITK_DISALLOW_COPY_AND_MOVE(FEMFactoryBase);
 
   /** Standard class type aliases. */
   using Self = FEMFactoryBase;
@@ -58,8 +58,8 @@ public:
   const char *
   GetDescription() const override;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(FEMFactoryBase, ObjectFactoryBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FEMFactoryBase);
 
   /** Method for class instantiation. */
   itkFactorylessNewMacro(Self);
@@ -75,27 +75,21 @@ public:
   {
     if (m_Factory == nullptr)
     {
-      m_CreationLock.lock();
+      const std::lock_guard<std::mutex> lockGuard(m_CreationMutex);
       // Need to make sure that during gaining access
       // to the lock that some other thread did not
       // initialize the singleton.
       if (m_Factory == nullptr)
       {
         // Make and register the factory
-        FEMFactoryBase::Pointer p = FEMFactoryBase::New();
+        auto p = FEMFactoryBase::New();
         if (p.IsNull())
         {
-          std::ostringstream message;
-          message << "itk::ERROR: "
-                  << "FEMFactoryBase"
-                  << " instance not created";
-          ::itk::ExceptionObject e_(__FILE__, __LINE__, message.str().c_str(), ITK_LOCATION);
-          throw e_; /* Explicit naming to work around for Intel compiler bug. */
+          itkGenericExceptionMacro("FEMFactoryBase instance not created");
         }
         ObjectFactoryBase::RegisterFactory(p);
         m_Factory = p.GetPointer();
       }
-      m_CreationLock.unlock();
       m_Factory->RegisterDefaultTypes(); // Not initialize all default types.
     }
     return m_Factory;
@@ -116,7 +110,7 @@ protected:
   ~FEMFactoryBase() override;
 
 private:
-  static std::mutex       m_CreationLock;
+  static std::mutex       m_CreationMutex;
   static FEMFactoryBase * m_Factory;
 };
 } // end namespace itk

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,25 +25,24 @@ itkSubsampleTest3(int, char *[])
 {
   std::cout << "MeanSampleFilter test \n \n";
 
-  constexpr unsigned int MeasurementVectorSize = 2;
-  constexpr unsigned int numberOfMeasurementVectors = 5;
-  unsigned int           counter;
+  constexpr unsigned int MeasurementVectorSize{ 2 };
+  constexpr unsigned int numberOfMeasurementVectors{ 5 };
 
   using MeasurementVectorType = itk::FixedArray<float, MeasurementVectorSize>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
 
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
 
   sample->SetMeasurementVectorSize(MeasurementVectorSize);
 
   MeasurementVectorType measure;
 
   // reset counter
-  counter = 0;
+  unsigned int counter = 0;
 
   while (counter < numberOfMeasurementVectors)
   {
-    for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
     {
       measure[i] = counter;
     }
@@ -53,7 +52,7 @@ itkSubsampleTest3(int, char *[])
 
   using SubsampleType = itk::Statistics::Subsample<SampleType>;
 
-  SubsampleType::Pointer subsample = SubsampleType::New();
+  auto subsample = SubsampleType::New();
 
   subsample->SetSample(sample);
 
@@ -62,7 +61,7 @@ itkSubsampleTest3(int, char *[])
 
   using FilterType = itk::Statistics::MeanSampleFilter<SubsampleType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   filter->SetInput(subsample);
 
@@ -70,7 +69,7 @@ itkSubsampleTest3(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception caught: " << excp << std::endl;
   }
@@ -83,11 +82,11 @@ itkSubsampleTest3(int, char *[])
   mean[0] = 2.0;
   mean[1] = 2.0;
 
-  std::cout << meanOutput[0] << " " << mean[0] << " " << meanOutput[1] << " " << mean[1] << " " << std::endl;
+  std::cout << meanOutput[0] << ' ' << mean[0] << ' ' << meanOutput[1] << ' ' << mean[1] << ' ' << std::endl;
 
-  FilterType::MeasurementVectorType::ValueType epsilon = 1e-6;
+  constexpr FilterType::MeasurementVectorType::ValueType epsilon{ 1e-6 };
 
-  if ((std::abs(meanOutput[0] - mean[0]) > epsilon) || (std::abs(meanOutput[1] - mean[1]) > epsilon))
+  if ((itk::Math::abs(meanOutput[0] - mean[0]) > epsilon) || (itk::Math::abs(meanOutput[1] - mean[1]) > epsilon))
   {
     std::cerr << "The result is not what is expected" << std::endl;
     return EXIT_FAILURE;
@@ -109,7 +108,7 @@ itkSubsampleTest3(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception caught: " << excp << std::endl;
   }
@@ -120,9 +119,9 @@ itkSubsampleTest3(int, char *[])
   mean[0] = 0.5;
   mean[1] = 0.5;
 
-  std::cout << meanOutput[0] << " " << mean[0] << " " << meanOutput[1] << " " << mean[1] << " " << std::endl;
+  std::cout << meanOutput[0] << ' ' << mean[0] << ' ' << meanOutput[1] << ' ' << mean[1] << ' ' << std::endl;
 
-  if ((std::abs(meanOutput[0] - mean[0]) > epsilon) || (std::abs(meanOutput[1] - mean[1]) > epsilon))
+  if ((itk::Math::abs(meanOutput[0] - mean[0]) > epsilon) || (itk::Math::abs(meanOutput[1] - mean[1]) > epsilon))
   {
     std::cerr << "The result is not what is expected" << std::endl;
     return EXIT_FAILURE;

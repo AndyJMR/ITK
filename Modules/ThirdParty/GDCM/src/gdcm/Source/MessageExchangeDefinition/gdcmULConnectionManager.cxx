@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -80,20 +80,17 @@ bool ULConnectionManager::EstablishConnection(const std::string& inAETitle,
     return false;
     }
 
-  if (mConnection != nullptr)
-    {
-    delete mConnection;
-    }
+  delete mConnection;
   mConnection = new ULConnection(connectInfo);
 
   mConnection->GetTimer().SetTimeout(inTimeout);
 
   // Warning PresentationContextID is important
-  // this is a sort of uniq key used by the recevier. Eg.
+  // this is a sort of uniq key used by the receiver. Eg.
   // if one push_pack
   //  (1, Secondary)
   //  (1, Verification)
-  // Then the last one is prefered (DCMTK 3.5.5)
+  // Then the last one is preferred (DCMTK 3.5.5)
 
   // The following only works for C-STORE / C-ECHO
   // however it does not make much sense to add a lot of abstract syntax
@@ -199,7 +196,7 @@ bool ULConnectionManager::EstablishConnection(const std::string& inAETitle,
     for( std::vector<BasePDU*>::const_iterator itor
       = thePDUs.begin(); itor != thePDUs.end(); itor++)
       {
-      //assert(*itor);
+      //gdcm_assert(*itor);
       if (*itor == nullptr) continue; //can have a nulled pdu, apparently
       (*itor)->Print(Trace::GetErrorStream());
       }
@@ -210,7 +207,7 @@ bool ULConnectionManager::EstablishConnection(const std::string& inAETitle,
     for( std::vector<BasePDU*>::const_iterator itor
       = thePDUs.begin(); itor != thePDUs.end(); itor++)
       {
-      assert(*itor);
+      gdcm_assert(*itor);
       if (*itor == nullptr) continue; //can have a nulled pdu, apparently
       (*itor)->Print(Trace::GetDebugStream());
       }
@@ -274,11 +271,11 @@ bool ULConnectionManager::EstablishConnectionMove(const std::string& inAETitle,
 
 
   // Warning PresentationContextID is important
-  // this is a sort of uniq key used by the recevier. Eg.
+  // this is a sort of uniq key used by the receiver. Eg.
   // if one push_pack
   //  (1, Secondary)
   //  (1, Verification)
-  // Then the last one is prefered (DCMTK 3.5.5)
+  // Then the last one is preferred (DCMTK 3.5.5)
 
   // The following only works for C-STORE / C-ECHO
   // however it does not make much sense to add a lot of abstract syntax
@@ -336,7 +333,7 @@ bool ULConnectionManager::EstablishConnectionMove(const std::string& inAETitle,
       std::vector<BasePDU*>::iterator itor;
       for (itor = thePDUs.begin(); itor != thePDUs.end(); itor++)
         {
-        if (*itor == NULL) continue; //can have a nulled pdu, apparently
+        if (*itor == nullptr) continue; //can have a nulled pdu, apparently
         (*itor)->Print(Trace::GetStream());
         }
     }
@@ -424,7 +421,7 @@ void ULConnectionManager::SendStore(const File & file, ULConnectionCallback* inC
 
   ULEvent theEvent(ePDATArequest, theDataPDU, pStream, dataSetOffset );
   EStateID theState = RunEventLoop(theEvent, mConnection, inCallback, false);
-  assert( theState == eSta6TransferReady || theState == eStaDoesNotExist ); (void)theState;
+  gdcm_assert( theState == eSta6TransferReady || theState == eStaDoesNotExist ); (void)theState;
 }
 
 std::vector<DataSet> ULConnectionManager::SendNEventReport	(const BaseQuery* inQuery)
@@ -565,7 +562,7 @@ void ULConnectionManager::BreakConnectionNow(){
 EStateID ULConnectionManager::RunMoveEventLoop(ULEvent& currentEvent, ULConnectionCallback* inCallback){
   gdcmDebugMacro( "Start RunMoveEventLoop" );
   EStateID theState = eStaDoesNotExist;
-  bool waitingForEvent;
+  bool waitingForEvent = false;
   EEventID raisedEvent;
 
   bool receivingData = false;
@@ -680,7 +677,7 @@ EStateID ULConnectionManager::RunMoveEventLoop(ULEvent& currentEvent, ULConnecti
             Attribute<0x0,0x0800> at;
             at.SetFromDataElement( de );
             unsigned short datasettype = at.GetValue();
-            assert( datasettype == 0x0101 || datasettype == 0x1 ); (void)datasettype;
+            gdcm_assert( datasettype == 0x0101 || datasettype == 0x1 ); (void)datasettype;
           }
           if (theRSP.FindDataElement(Tag(0x0, 0x0900))){
             DataElement const & de = theRSP.GetDataElement(Tag(0x0,0x0900));
@@ -907,7 +904,12 @@ EStateID ULConnectionManager::RunEventLoop(ULEvent& currentEvent, ULConnection* 
       //this gathering of the state is for scus that have just sent out a request
       theState = inWhichConnection->GetState();
     }
-    std::istream &is = *inWhichConnection->GetProtocol();
+    std::istream * tempProtocolStream =  inWhichConnection->GetProtocol();
+    if(tempProtocolStream == nullptr)
+    {
+      throw Exception("ProtocolStream as nullptr is invalid");
+    }
+    std::istream &is = *tempProtocolStream;
     //std::ostream &os = *inWhichConnection->GetProtocol();
 
     BasePDU* theFirstPDU = nullptr;// the first pdu read in during this event loop,
@@ -1132,7 +1134,7 @@ EStateID ULConnectionManager::RunEventLoop(ULEvent& currentEvent, ULConnection* 
                     {
                     delete theData[i];
                     }
-                  assert(inCallback);
+                  gdcm_assert(inCallback);
                     {
                     inCallback->HandleDataSet(theCompleteFindResponse);
                     }
@@ -1175,10 +1177,9 @@ EStateID ULConnectionManager::RunEventLoop(ULEvent& currentEvent, ULConnection* 
               receivingData = true; //to continue the loop to process the release
               break;
             case eAABORTPDUReceivedOpen:
-              {
               raisedEvent = eEventDoesNotExist;
               theState = eStaDoesNotExist;
-              } // explicitly declare fall-through for some picky compiler
+              /* fall through */
             case eAABORTRequest:
               waitingForEvent = false;
               inWhichConnection->StopProtocol();

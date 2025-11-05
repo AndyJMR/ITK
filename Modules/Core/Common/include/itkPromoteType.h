@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,11 +21,10 @@
 #include "itkMacro.h"
 
 // Simplification of boost::common_type
-namespace itk
-{
+
 
 /// \cond HIDE_META_PROGRAMMING
-namespace mpl
+namespace itk::mpl
 {
 
 namespace Details
@@ -37,17 +36,17 @@ namespace Details
  * \ingroup MetaProgrammingLibrary
  * \ingroup ITKCommon
  */
-template <int N, typename TA, typename TB>
+template <int VTypeEnum, typename TA, typename TB>
 struct SizeToType;
 
 /** Helper class to implement \c itk::PromoteType<>.
  * \ingroup MetaProgrammingLibrary
  * \ingroup ITKCommon
  */
-template <int N>
+template <int VCharacters>
 struct Identity
 {
-  using Type = char[N];
+  using Type = char[VCharacters];
 };
 
 /** Helper macro to implement \c itk::PromoteType<>.
@@ -55,12 +54,12 @@ struct Identity
  * \ingroup MetaProgrammingLibrary
  * \ingroup ITKCommon
  */
-#define ITK_ASSOCIATE(N, Typed)                                                                                        \
-  template <typename TA, typename TB>                                                                                  \
-  struct SizeToType<N, TA, TB>                                                                                         \
-  {                                                                                                                    \
-    using Type = Typed;                                                                                                \
-  };
+#define ITK_ASSOCIATE(VTypeEnum, Typed) \
+  template <typename TA, typename TB>   \
+  struct SizeToType<VTypeEnum, TA, TB>  \
+  {                                     \
+    using Type = Typed;                 \
+  }
 
 ITK_ASSOCIATE(1, TA);
 ITK_ASSOCIATE(2, TB);
@@ -82,7 +81,8 @@ ITK_ASSOCIATE(13, long double);
 /** Helper class to deduce, in C++98, the resulting type of an operation between two input types.
  * \tparam TA Input type 1
  * \tparam TB Input type 2
- * \return \c Type the resulting type compatible with \c TA and \c TB.
+ *
+ * \c Type the resulting type compatible with \c TA and \c TB.
  *
  * In order to support user defined type, specialize \c
  * itk::PromoteType<> in consequence. For instance, to support type promotion
@@ -112,17 +112,28 @@ struct PromoteType
   static Details::Identity<2>::Type & Check(typename Details::SizeToType<2, TA, TB>::Type, T);
 
   // Common numeric types
-  static Details::Identity<3>::Type &  Check(typename Details::SizeToType<3, TA, TB>::Type, int);
-  static Details::Identity<4>::Type &  Check(typename Details::SizeToType<4, TA, TB>::Type, int);
-  static Details::Identity<5>::Type &  Check(typename Details::SizeToType<5, TA, TB>::Type, int);
-  static Details::Identity<6>::Type &  Check(typename Details::SizeToType<6, TA, TB>::Type, int);
-  static Details::Identity<7>::Type &  Check(typename Details::SizeToType<7, TA, TB>::Type, int);
-  static Details::Identity<8>::Type &  Check(typename Details::SizeToType<8, TA, TB>::Type, int);
-  static Details::Identity<9>::Type &  Check(typename Details::SizeToType<9, TA, TB>::Type, int);
-  static Details::Identity<10>::Type & Check(typename Details::SizeToType<10, TA, TB>::Type, int);
-  static Details::Identity<11>::Type & Check(typename Details::SizeToType<11, TA, TB>::Type, int);
-  static Details::Identity<12>::Type & Check(typename Details::SizeToType<12, TA, TB>::Type, int);
-  static Details::Identity<13>::Type & Check(typename Details::SizeToType<13, TA, TB>::Type, int);
+  static Details::Identity<3>::Type &
+  Check(typename Details::SizeToType<3, TA, TB>::Type, int);
+  static Details::Identity<4>::Type &
+  Check(typename Details::SizeToType<4, TA, TB>::Type, int);
+  static Details::Identity<5>::Type &
+  Check(typename Details::SizeToType<5, TA, TB>::Type, int);
+  static Details::Identity<6>::Type &
+  Check(typename Details::SizeToType<6, TA, TB>::Type, int);
+  static Details::Identity<7>::Type &
+  Check(typename Details::SizeToType<7, TA, TB>::Type, int);
+  static Details::Identity<8>::Type &
+  Check(typename Details::SizeToType<8, TA, TB>::Type, int);
+  static Details::Identity<9>::Type &
+  Check(typename Details::SizeToType<9, TA, TB>::Type, int);
+  static Details::Identity<10>::Type &
+  Check(typename Details::SizeToType<10, TA, TB>::Type, int);
+  static Details::Identity<11>::Type &
+  Check(typename Details::SizeToType<11, TA, TB>::Type, int);
+  static Details::Identity<12>::Type &
+  Check(typename Details::SizeToType<12, TA, TB>::Type, int);
+  static Details::Identity<13>::Type &
+  Check(typename Details::SizeToType<13, TA, TB>::Type, int);
 
 public:
   /** Type result of operations between \c TA and \c TB.
@@ -142,9 +153,8 @@ public:
    */
   using Type = typename Details::SizeToType<sizeof Check(a + b, 0), TA, TB>::Type;
 };
-} // end namespace mpl
+} // namespace itk::mpl
 
 /// \endcond
-} // end namespace itk
 
 #endif // itkPromoteType_h

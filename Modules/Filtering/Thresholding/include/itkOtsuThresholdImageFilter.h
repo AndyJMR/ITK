@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,8 @@
 namespace itk
 {
 
-/** \class OtsuThresholdImageFilter
+/**
+ * \class OtsuThresholdImageFilter
  * \brief Threshold an image using the Otsu Threshold
  *
  * This filter creates a binary thresholded image that separates an
@@ -38,8 +39,7 @@ namespace itk
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/10380/3279  or
- * http://www.insight-journal.org/browse/publication/811
+ * https://doi.org/10.54294/efycla
  *
  * \sa HistogramThresholdImageFilter
  *
@@ -47,15 +47,16 @@ namespace itk
  * \ingroup ITKThresholding
  *
  * \sphinx
- * \sphinxexample{Filtering/Thresholding/SeparateGroundUsingOtsu,Separate Foreround And Background Using Otsu Method}
+ * \sphinxexample{Filtering/Thresholding/SeparateGroundUsingOtsu,Separate Foreground And Background Using Otsu Method}
  * \endsphinx
  */
 
 template <typename TInputImage, typename TOutputImage, typename TMaskImage = TOutputImage>
-class OtsuThresholdImageFilter : public HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>
+class ITK_TEMPLATE_EXPORT OtsuThresholdImageFilter
+  : public HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(OtsuThresholdImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(OtsuThresholdImageFilter);
 
   /** Standard Self type alias */
   using Self = OtsuThresholdImageFilter;
@@ -66,8 +67,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(OtsuThresholdImageFilter, HistogramThresholdImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(OtsuThresholdImageFilter);
 
   using InputImageType = TInputImage;
   using OutputImageType = TOutputImage;
@@ -92,7 +93,7 @@ public:
   using MaskIndexType = typename MaskImageType::IndexType;
   using MaskImageRegionType = typename MaskImageType::RegionType;
 
-  using HistogramType = typename Superclass::HistogramType;
+  using typename Superclass::HistogramType;
   using CalculatorType = OtsuThresholdCalculator<HistogramType, InputPixelType>;
 
   /** Image related type alias. */
@@ -101,10 +102,11 @@ public:
 
   /** Should the threshold value be mid-point of the bin or the maximum?
    * Default is to return bin maximum. */
+  /** @ITKStartGrouping */
   itkSetMacro(ReturnBinMidpoint, bool);
   itkGetConstReferenceMacro(ReturnBinMidpoint, bool);
   itkBooleanMacro(ReturnBinMidpoint);
-
+  /** @ITKEndGrouping */
 protected:
   OtsuThresholdImageFilter() { this->SetCalculator(CalculatorType::New()); }
   ~OtsuThresholdImageFilter() override = default;
@@ -117,12 +119,18 @@ protected:
     this->Superclass::GenerateData();
   }
 
+  void
+  VerifyPreconditions() const override
+  {
+    Superclass::VerifyPreconditions();
+    if (dynamic_cast<const CalculatorType *>(Superclass::GetCalculator()) == nullptr)
+    {
+      itkExceptionStringMacro("Invalid OtsuThresholdCalculator.");
+    }
+  }
+
 private:
-#if defined(ITKV4_COMPATIBILITY)
-  bool m_ReturnBinMidpoint{ true };
-#else
   bool m_ReturnBinMidpoint{ false };
-#endif
 };
 
 } // end namespace itk

@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains classes for reading and writing image
-files in the \"legacy\" (non-XML) VTK file format.")
+set(
+  DOCUMENTATION
+  "This module contains classes for reading and writing image
+files in the \"legacy\" (non-XML) VTK file format."
+)
 
-itk_module(ITKIOVTK
+itk_module(
+  ITKIOVTK
   ENABLE_SHARED
   PRIVATE_DEPENDS
     ITKIOImageBase
@@ -10,6 +14,5 @@ itk_module(ITKIOVTK
     ITKImageSources
   FACTORY_NAMES
     ImageIO::VTK
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

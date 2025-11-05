@@ -16,13 +16,11 @@
 #include "gdcmDataSet.h"
 #include "gdcmTrace.h"
 
-#include "gdcmSwapper.h"
-#include "gdcmDataSet.h"
 #include "gdcmExplicitDataElement.h"
 #include "gdcmImplicitDataElement.h"
+#include "gdcmSwapper.h"
 #include "gdcmValue.h"
 
-#include "gdcmValue.h"
 #include "gdcmItem.h"
 #include "gdcmSequenceOfItems.h"
 #include "gdcmParseException.h"
@@ -101,7 +99,7 @@ bool Writer::Write()
     //gzostream gzos(os.rdbuf());
       try {
       zlib_stream::zip_ostream gzos( os );
-      assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
+      gdcm_assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
       DS.Write<ExplicitDataElement,SwapperNoOp>(gzos);
       //gzos.flush();
       } catch (...){
@@ -124,7 +122,7 @@ bool Writer::Write()
         }
       else
         {
-        assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
+        gdcm_assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
         DS.Write<ExplicitDataElement,SwapperDoOp>(os);
         }
       }
@@ -136,7 +134,7 @@ bool Writer::Write()
         }
       else
         {
-        assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
+        gdcm_assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
         DS.Write<ExplicitDataElement,SwapperNoOp>(os);
         }
       }
@@ -162,7 +160,7 @@ bool Writer::Write()
   return !os.fail();
 }
 
-void Writer::SetFileName(const char *filename)
+void Writer::SetFileName(const char *utf8path)
 {
     //std::cerr << "Stream: " << filename << std::endl;
     //std::cerr << "Ofstream: " << Ofstream << std::endl;
@@ -175,10 +173,15 @@ void Writer::SetFileName(const char *filename)
       delete Ofstream;
       }
     Ofstream = new std::ofstream();
-    Ofstream->open(filename, std::ios::out | std::ios::binary );
-    assert( Ofstream->is_open() );
-    assert( !Ofstream->fail() );
-    //std::cerr << Stream.is_open() << std::endl;
+    if (utf8path && *utf8path)
+      {
+#ifdef _MSC_VER
+      const std::wstring uncpath = System::ConvertToUNC(utf8path);
+      Ofstream->open(uncpath.c_str(), std::ios::out | std::ios::binary);
+#else
+      Ofstream->open(utf8path, std::ios::out | std::ios::binary);
+#endif
+      }
     Stream = Ofstream;
   }
 

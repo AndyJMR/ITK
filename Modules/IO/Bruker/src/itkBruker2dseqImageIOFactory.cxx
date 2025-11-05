@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,7 @@
  *         The Pennsylvania State University 2005
  *
  * This implementation was contributed as a paper to the Insight Journal
- * http://insight-journal.org/midas/handle.php?handle=1926/1381
+ * https://doi.org/10.54294/o8w4c0
  *
  */
 
@@ -50,22 +50,14 @@ Bruker2dseqImageIOFactory::GetITKSourceVersion() const
 const char *
 Bruker2dseqImageIOFactory::GetDescription() const
 {
-  return "Bruker2dseq ImageIO Factory, allows the loading of Bruker2dseq"
-         " images into Insight";
+  return "Bruker2dseq ImageIO Factory, allows the loading of Bruker2dseq images into Insight";
 }
 
 // Undocumented API used to register during static initialization.
 // DO NOT CALL DIRECTLY.
-
-static bool Bruker2dseqImageIOFactoryHasBeenRegistered;
-
 void ITKIOBruker_EXPORT
-     Bruker2dseqImageIOFactoryRegister__Private()
+Bruker2dseqImageIOFactoryRegister__Private()
 {
-  if (!Bruker2dseqImageIOFactoryHasBeenRegistered)
-  {
-    Bruker2dseqImageIOFactoryHasBeenRegistered = true;
-    Bruker2dseqImageIOFactory::RegisterOneFactory();
-  }
+  ObjectFactoryBase::RegisterInternalFactoryOnce<Bruker2dseqImageIOFactory>();
 }
 } // end namespace itk

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,10 +22,11 @@
 #include "itkImageFileWriter.h"
 #include "itkRescaleIntensityImageFilter.h"
 #include "itkRGBToVectorImageAdaptor.h"
+#include "itkTestingMacros.h"
 
 
 int
-itkVectorGradientMagnitudeImageFilterTest2(int ac, char * av[])
+itkVectorGradientMagnitudeImageFilterTest2(int argc, char * argv[])
 {
   using RGBPixelType = itk::RGBPixel<unsigned char>;
   using RGBImageType = itk::Image<RGBPixelType, 3>;
@@ -38,23 +39,23 @@ itkVectorGradientMagnitudeImageFilterTest2(int ac, char * av[])
   using WriterType = itk::ImageFileWriter<CharImage2Type>;
 
 
-  if (ac < 5)
+  if (argc < 5)
   {
-    std::cerr << "Usage: " << av[0] << " InputImage OutputImage Mode SliceToExtract\n";
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " InputImage OutputImage Mode SliceToExtract\n";
     return EXIT_FAILURE;
   }
 
   // Create a reader and filter
-  ReaderType::Pointer reader = ReaderType::New();
-  reader->SetFileName(av[1]);
-  AdaptorType::Pointer adaptor = AdaptorType::New();
+  auto reader = ReaderType::New();
+  reader->SetFileName(argv[1]);
+  auto adaptor = AdaptorType::New();
   adaptor->SetImage(reader->GetOutput());
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   filter->SetInput(adaptor);
 
-  const int mode = ::std::stoi(av[3]);
-
-  if (mode == 1)
+  auto mode = static_cast<bool>(std::stoi(argv[3]));
+#if !defined(ITK_FUTURE_LEGACY_REMOVE)
+  if (mode)
   {
     filter->SetUsePrincipleComponentsOn();
   }
@@ -62,14 +63,16 @@ itkVectorGradientMagnitudeImageFilterTest2(int ac, char * av[])
   {
     filter->SetUsePrincipleComponentsOff();
   }
+#endif
+  ITK_TEST_SET_GET_BOOLEAN(filter, UsePrincipleComponents, mode);
 
-  RescaleFilterType::Pointer rescale = RescaleFilterType::New();
+  auto rescale = RescaleFilterType::New();
   rescale->SetOutputMinimum(0);
   rescale->SetOutputMaximum(255);
   rescale->SetInput(filter->GetOutput());
 
-  WriterType::Pointer writer = WriterType::New();
-  writer->SetFileName(av[2]);
+  auto writer = WriterType::New();
+  writer->SetFileName(argv[2]);
 
   try
   {
@@ -78,9 +81,9 @@ itkVectorGradientMagnitudeImageFilterTest2(int ac, char * av[])
     // Extract one slice to write for regression testing
     CharImage3Type::RegionType extractedRegion = rescale->GetOutput()->GetRequestedRegion();
     extractedRegion.SetSize(2, 1);
-    extractedRegion.SetIndex(2, ::std::stoi(av[4]));
+    extractedRegion.SetIndex(2, std::stoi(argv[4]));
 
-    CharImage2Type::Pointer    extractedImage = CharImage2Type::New();
+    auto                       extractedImage = CharImage2Type::New();
     CharImage2Type::RegionType reg;
     reg.SetSize(0, extractedRegion.GetSize()[0]);
     reg.SetSize(1, extractedRegion.GetSize()[1]);
@@ -104,7 +107,7 @@ itkVectorGradientMagnitudeImageFilterTest2(int ac, char * av[])
     writer->SetInput(extractedImage);
     writer->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Exception detected: " << e.GetDescription();
     return EXIT_FAILURE;
@@ -116,7 +119,7 @@ itkVectorGradientMagnitudeImageFilterTest2(int ac, char * av[])
   }
 
   std::cout << "The gradient image range was (low, high) = (" << rescale->GetInputMinimum() << ", "
-            << rescale->GetInputMaximum() << ")" << std::endl;
+            << rescale->GetInputMaximum() << ')' << std::endl;
   std::cout << "Output was scaled, shifted = " << rescale->GetScale() << ", " << rescale->GetShift() << std::endl;
 
   return EXIT_SUCCESS;

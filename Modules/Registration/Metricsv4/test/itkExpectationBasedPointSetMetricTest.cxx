@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 
 #include <fstream>
 #include "itkMath.h"
+#include "itkTestingMacros.h"
 
 template <unsigned int Dimension>
 int
@@ -30,26 +31,24 @@ itkExpectationBasedPointSetMetricTestRun()
 
   using PointType = typename PointSetType::PointType;
 
-  typename PointSetType::Pointer fixedPoints = PointSetType::New();
-  fixedPoints->Initialize();
+  auto fixedPoints = PointSetType::New();
 
-  typename PointSetType::Pointer movingPoints = PointSetType::New();
-  movingPoints->Initialize();
+  auto movingPoints = PointSetType::New();
 
   // Produce two simple point sets of 1) a circle and 2) the same circle with an offset;
   PointType offset;
-  for (unsigned int d = 0; d < Dimension; d++)
+  for (unsigned int d = 0; d < Dimension; ++d)
   {
     offset[d] = 2;
   }
   unsigned long count = 0;
   for (float theta = 0; theta < 2.0 * itk::Math::pi; theta += 0.1)
   {
-    PointType fixedPoint;
-    float     radius = 100.0;
+    PointType       fixedPoint;
+    constexpr float radius{ 100.0 };
     fixedPoint[0] = radius * std::cos(theta);
     fixedPoint[1] = radius * std::sin(theta);
-    if (Dimension > 2)
+    if constexpr (Dimension > 2)
     {
       fixedPoint[2] = radius * std::sin(theta);
     }
@@ -58,7 +57,7 @@ itkExpectationBasedPointSetMetricTestRun()
     PointType movingPoint;
     movingPoint[0] = fixedPoint[0] + offset[0];
     movingPoint[1] = fixedPoint[1] + offset[1];
-    if (Dimension > 2)
+    if constexpr (Dimension > 2)
     {
       movingPoint[2] = fixedPoint[2] + offset[2];
     }
@@ -69,28 +68,42 @@ itkExpectationBasedPointSetMetricTestRun()
 
   // Simple translation transform for moving point set
   using TranslationTransformType = itk::TranslationTransform<double, Dimension>;
-  typename TranslationTransformType::Pointer translationTransform = TranslationTransformType::New();
+  auto translationTransform = TranslationTransformType::New();
   translationTransform->SetIdentity();
 
   // Instantiate the metric
   using PointSetMetricType = itk::ExpectationBasedPointSetToPointSetMetricv4<PointSetType>;
-  typename PointSetMetricType::Pointer metric = PointSetMetricType::New();
+  auto metric = PointSetMetricType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(metric, ExpectationBasedPointSetToPointSetMetricv4, PointSetToPointSetMetricv4);
+
+  const typename PointSetMetricType::CoordinateType pointSetSigma = 1.0;
+  metric->SetPointSetSigma(pointSetSigma);
+  ITK_TEST_SET_GET_VALUE(pointSetSigma, metric->GetPointSetSigma());
+
+  constexpr unsigned int evaluationKNeighborhood{ 50 };
+  metric->SetEvaluationKNeighborhood(evaluationKNeighborhood);
+  ITK_TEST_SET_GET_VALUE(evaluationKNeighborhood, metric->GetEvaluationKNeighborhood());
+
   metric->SetFixedPointSet(fixedPoints);
   metric->SetMovingPointSet(movingPoints);
   metric->SetMovingTransform(translationTransform);
   metric->Initialize();
 
-  typename PointSetMetricType::MeasureType    value = metric->GetValue(), value2;
-  typename PointSetMetricType::DerivativeType derivative, derivative2;
+  const typename PointSetMetricType::MeasureType value = metric->GetValue();
+  typename PointSetMetricType::DerivativeType    derivative;
   metric->GetDerivative(derivative);
+
+  typename PointSetMetricType::MeasureType    value2;
+  typename PointSetMetricType::DerivativeType derivative2;
   metric->GetValueAndDerivative(value2, derivative2);
 
   int result = EXIT_SUCCESS;
   std::cout << "value: " << value << std::endl;
   std::cout << "derivative: " << derivative << std::endl;
-  for (unsigned int d = 0; d < metric->GetNumberOfParameters(); d++)
+  for (unsigned int d = 0; d < metric->GetNumberOfParameters(); ++d)
   {
-    if (std::fabs(derivative[d] - offset[d]) / offset[d] > 0.01)
+    if (itk::Math::abs(derivative[d] - offset[d]) / offset[d] > 0.01)
     {
       std::cerr << "derivative does not match expected offset of " << offset << std::endl;
       result = EXIT_FAILURE;
@@ -120,7 +133,7 @@ itkExpectationBasedPointSetMetricTestRun()
   moving_str2 << "0 0 0 0" << std::endl;
 
   typename PointType::VectorType vector;
-  for (unsigned int d = 0; d < metric->GetNumberOfParameters(); d++)
+  for (unsigned int d = 0; d < metric->GetNumberOfParameters(); ++d)
   {
     vector[d] = derivative[count++];
   }
@@ -131,12 +144,12 @@ itkExpectationBasedPointSetMetricTestRun()
     PointType sourcePoint = ItM.Value();
     PointType targetPoint = sourcePoint + vector;
 
-    for (unsigned int d = 0; d < metric->GetNumberOfParameters(); d++)
+    for (unsigned int d = 0; d < metric->GetNumberOfParameters(); ++d)
     {
-      moving_str1 << sourcePoint[d] << " ";
-      moving_str2 << targetPoint[d] << " ";
+      moving_str1 << sourcePoint[d] << ' ';
+      moving_str2 << targetPoint[d] << ' ';
     }
-    if (Dimension < 3)
+    if constexpr (Dimension < 3)
     {
       moving_str1 << "0 ";
       moving_str2 << "0 ";

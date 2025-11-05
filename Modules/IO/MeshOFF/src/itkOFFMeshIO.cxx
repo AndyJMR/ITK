@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,22 +18,23 @@
 
 #include "itkOFFMeshIO.h"
 
-#include <itksys/SystemTools.hxx>
+#include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 
 namespace itk
 {
-OFFMeshIO ::OFFMeshIO()
+OFFMeshIO::OFFMeshIO()
+  : m_PointsStartPosition(StreamOffsetType{})
+  , m_TriangleCellType(true)
 {
   this->AddSupportedWriteExtension(".off");
   this->SetByteOrderToBigEndian();
-  m_PointsStartPosition = itk::NumericTraits<StreamOffsetType>::ZeroValue();
-  m_TriangleCellType = true;
 }
 
-OFFMeshIO ::~OFFMeshIO() = default;
+OFFMeshIO::~OFFMeshIO() = default;
 
 bool
-OFFMeshIO ::CanReadFile(const char * fileName)
+OFFMeshIO::CanReadFile(const char * fileName)
 {
   if (!itksys::SystemTools::FileExists(fileName, true))
   {
@@ -49,7 +50,7 @@ OFFMeshIO ::CanReadFile(const char * fileName)
 }
 
 bool
-OFFMeshIO ::CanWriteFile(const char * fileName)
+OFFMeshIO::CanWriteFile(const char * fileName)
 {
   if (itksys::SystemTools::GetFilenameLastExtension(fileName) != ".off")
   {
@@ -60,11 +61,11 @@ OFFMeshIO ::CanWriteFile(const char * fileName)
 }
 
 void
-OFFMeshIO ::OpenFile()
+OFFMeshIO::OpenFile()
 {
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No input FileName");
+    itkExceptionStringMacro("No input FileName");
   }
 
   if (!itksys::SystemTools::FileExists(m_FileName.c_str()))
@@ -85,7 +86,7 @@ OFFMeshIO ::OpenFile()
 }
 
 void
-OFFMeshIO ::CloseFile()
+OFFMeshIO::CloseFile()
 {
   if (m_InputFile.is_open())
   {
@@ -94,7 +95,7 @@ OFFMeshIO ::CloseFile()
 }
 
 void
-OFFMeshIO ::ReadMeshInformation()
+OFFMeshIO::ReadMeshInformation()
 {
   // Define input file stream and attach it to input file
   OpenFile();
@@ -102,28 +103,28 @@ OFFMeshIO ::ReadMeshInformation()
   // Read and analyze the first line in the file
   std::string line;
 
-  // The OFF file must containe "OFF"
+  // The OFF file must contain "OFF"
   std::getline(m_InputFile, line, '\n'); // delimiter is '\n'
   if (line.find("OFF") == std::string::npos)
   {
-    itkExceptionMacro(<< "Error, the file doesn't begin with keyword \"OFF\" ");
+    itkExceptionStringMacro("Error, the file doesn't begin with keyword \"OFF\" ");
   }
 
   // If the file is binary file, it contains "BINARY"
   if (line.find("BINARY") != std::string::npos)
   {
-    this->m_FileType = BINARY;
+    this->m_FileType = IOFileEnum::BINARY;
   }
   else
   {
-    this->m_FileType = ASCII;
+    this->m_FileType = IOFileEnum::ASCII;
   }
 
   // Read and Set point dimension
   if (line.find("nOFF") != std::string::npos)
   {
     m_InputFile >> this->m_PointDimension;
-    m_PointDimension++;
+    ++m_PointDimension;
   }
   else if (line.find("4OFF") != std::string::npos)
   {
@@ -136,13 +137,13 @@ OFFMeshIO ::ReadMeshInformation()
 
   // Ignore comment lines
   std::getline(m_InputFile, line, '\n');
-  while (line.find("#") != std::string::npos)
+  while (line.find('#') != std::string::npos)
   {
     std::getline(m_InputFile, line, '\n');
   }
 
   // Read points and cells information
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     // Put the last line with output '#' into a stringstream.
     std::stringstream ss;
@@ -161,7 +162,7 @@ OFFMeshIO ::ReadMeshInformation()
     // Read points start position in the file
     m_PointsStartPosition = m_InputFile.tellg();
 
-    for (SizeValueType id = 0; id < this->m_NumberOfPoints; id++)
+    for (SizeValueType id = 0; id < this->m_NumberOfPoints; ++id)
     {
       std::getline(m_InputFile, line, '\n');
     }
@@ -169,9 +170,11 @@ OFFMeshIO ::ReadMeshInformation()
     // Set default cell component type
     this->m_CellBufferSize = this->m_NumberOfCells * 2;
 
+    // spell-check-disable
     // Read each ecll's number of points and put them to cell buffer size
+    // spell-check-enable
     unsigned int numberOfCellPoints = 0;
-    for (SizeValueType id = 0; id < this->m_NumberOfCells; id++)
+    for (SizeValueType id = 0; id < this->m_NumberOfCells; ++id)
     {
       m_InputFile >> numberOfCellPoints;
       this->m_CellBufferSize += numberOfCellPoints;
@@ -184,54 +187,54 @@ OFFMeshIO ::ReadMeshInformation()
     }
   }
   // Read points and cells information from binary mesh
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     // Read the number of points
-    itk::uint32_t numberOfPoints;
+    itk::uint32_t numberOfPoints = 0;
     this->ReadBufferAsBinary(&numberOfPoints, m_InputFile, 1);
     this->m_NumberOfPoints = numberOfPoints;
 
     // Read the number of cells
-    itk::uint32_t numberOfCells;
+    itk::uint32_t numberOfCells = 0;
     this->ReadBufferAsBinary(&numberOfCells, m_InputFile, 1);
     this->m_NumberOfCells = numberOfCells;
 
     // Read number of edges
-    itk::uint32_t numberOfEdges;
+    itk::uint32_t numberOfEdges = 0;
     this->ReadBufferAsBinary(&numberOfEdges, m_InputFile, 1);
 
     // Get points start position
     m_PointsStartPosition = m_InputFile.tellg();
 
     // Read points
-    auto * pointsBuffer = new float[this->m_NumberOfPoints * this->m_PointDimension];
-    this->ReadBufferAsBinary(pointsBuffer, m_InputFile, this->m_NumberOfPoints * this->m_PointDimension);
-    delete[] pointsBuffer;
+    const auto numberOfCoordinates = this->m_NumberOfPoints * this->m_PointDimension;
+    this->ReadBufferAsBinary(make_unique_for_overwrite<float[]>(numberOfCoordinates).get(),
+                             m_InputFile,
+                             this->m_NumberOfPoints * this->m_PointDimension);
 
     // Set default cell component type
     this->m_CellBufferSize = this->m_NumberOfCells * 2;
 
     // Read cells
     itk::uint32_t numberOfCellPoints = 0;
-    auto *        cellsBuffer = new itk::uint32_t[this->m_NumberOfCells];
-    for (unsigned long id = 0; id < this->m_NumberOfCells; id++)
+    const auto    cellsBuffer = make_unique_for_overwrite<itk::uint32_t[]>(this->m_NumberOfCells);
+    for (unsigned long id = 0; id < this->m_NumberOfCells; ++id)
     {
       this->ReadBufferAsBinary(&numberOfCellPoints, m_InputFile, 1);
       this->m_CellBufferSize += numberOfCellPoints;
-      this->ReadBufferAsBinary(cellsBuffer, m_InputFile, numberOfCellPoints);
+      this->ReadBufferAsBinary(cellsBuffer.get(), m_InputFile, numberOfCellPoints);
       if (numberOfCellPoints != 3)
       {
         m_TriangleCellType = false;
       }
     }
-    delete[] cellsBuffer;
   }
 
   // Set default point component type
-  this->m_PointComponentType = FLOAT;
+  this->m_PointComponentType = IOComponentEnum::FLOAT;
 
   // Set default cell component type
-  this->m_CellComponentType = UINT;
+  this->m_CellComponentType = IOComponentEnum::UINT;
 
   // If number of points is not equal zero, update points
   if (this->m_NumberOfPoints)
@@ -246,96 +249,96 @@ OFFMeshIO ::ReadMeshInformation()
   }
 
   // Set default point pixel component and point pixel type
-  this->m_PointPixelComponentType = FLOAT;
-  this->m_PointPixelType = SCALAR;
+  this->m_PointPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_PointPixelType = IOPixelEnum::SCALAR;
   this->m_UpdatePointData = false;
-  this->m_NumberOfPointPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
+  this->m_NumberOfPointPixelComponents = 1;
 
   // Set default cell pixel component and point pixel type
-  this->m_CellPixelComponentType = FLOAT;
-  this->m_CellPixelType = SCALAR;
+  this->m_CellPixelComponentType = IOComponentEnum::FLOAT;
+  this->m_CellPixelType = IOPixelEnum::SCALAR;
   this->m_UpdateCellData = false;
-  this->m_NumberOfCellPixelComponents = itk::NumericTraits<unsigned int>::OneValue();
+  this->m_NumberOfCellPixelComponents = 1;
 }
 
 void
-OFFMeshIO ::ReadPoints(void * buffer)
+OFFMeshIO::ReadPoints(void * buffer)
 {
   // Set file position to points start position
   m_InputFile.seekg(m_PointsStartPosition, std::ios::beg);
 
   // Read file according to ASCII or BINARY
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     this->ReadBufferAsAscii(static_cast<float *>(buffer), m_InputFile, this->m_NumberOfPoints * this->m_PointDimension);
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     this->ReadBufferAsBinary(
       static_cast<float *>(buffer), m_InputFile, this->m_NumberOfPoints * this->m_PointDimension);
   }
   else
   {
-    itkExceptionMacro(<< "Invalid file type (not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid file type (not ASCII or BINARY)");
   }
 }
 
 void
-OFFMeshIO ::ReadCells(void * buffer)
+OFFMeshIO::ReadCells(void * buffer)
 {
-  auto * data = new itk::uint32_t[this->m_CellBufferSize - this->m_NumberOfCells];
+  const auto data = make_unique_for_overwrite<itk::uint32_t[]>(this->m_CellBufferSize - this->m_NumberOfCells);
 
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
-    this->ReadCellsBufferAsAscii(data, m_InputFile);
+    this->ReadCellsBufferAsAscii(data.get(), m_InputFile);
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
-    this->ReadBufferAsBinary(data, m_InputFile, this->m_CellBufferSize - this->m_NumberOfCells);
+    this->ReadBufferAsBinary(data.get(), m_InputFile, this->m_CellBufferSize - this->m_NumberOfCells);
   }
   else
   {
-    itkExceptionMacro(<< "Invalid file type (not ASCII or BINARY)");
+    itkExceptionStringMacro("Invalid file type (not ASCII or BINARY)");
   }
 
   CloseFile();
 
   if (m_TriangleCellType)
   {
-    this->WriteCellsBuffer(data, static_cast<unsigned int *>(buffer), TRIANGLE_CELL, this->m_NumberOfCells);
+    this->WriteCellsBuffer(
+      data.get(), static_cast<unsigned int *>(buffer), CellGeometryEnum::TRIANGLE_CELL, this->m_NumberOfCells);
   }
   else
   {
-    this->WriteCellsBuffer(data, static_cast<unsigned int *>(buffer), POLYGON_CELL, this->m_NumberOfCells);
+    this->WriteCellsBuffer(
+      data.get(), static_cast<unsigned int *>(buffer), CellGeometryEnum::POLYGON_CELL, this->m_NumberOfCells);
   }
-
-  delete[] data;
 }
 
 void
-OFFMeshIO ::ReadPointData(void * itkNotUsed(buffer))
+OFFMeshIO::ReadPointData(void * itkNotUsed(buffer))
 {}
 
 void
-OFFMeshIO ::ReadCellData(void * itkNotUsed(buffer))
+OFFMeshIO::ReadCellData(void * itkNotUsed(buffer))
 {}
 
 void
-OFFMeshIO ::WriteMeshInformation()
+OFFMeshIO::WriteMeshInformation()
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::out);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::out | std::ios::binary);
   }
@@ -351,7 +354,7 @@ OFFMeshIO ::WriteMeshInformation()
   outputFile << "OFF " << std::endl;
 
   // Read points and cells information
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     // Write number of points
     outputFile << this->m_NumberOfPoints << "    ";
@@ -360,43 +363,43 @@ OFFMeshIO ::WriteMeshInformation()
     outputFile << this->m_NumberOfCells << "    ";
 
     // Write number of edges
-    unsigned int numberOfEdges = 0;
+    constexpr unsigned int numberOfEdges{ 0 };
     outputFile << numberOfEdges << std::endl;
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     // Write number of points
     auto numberOfPoints = static_cast<itk::uint32_t>(this->m_NumberOfPoints);
-    this->WriteBufferAsBinary<itk::uint32_t>(&(numberOfPoints), outputFile, 1);
+    this->WriteBufferAsBinary<itk::uint32_t>(&numberOfPoints, outputFile, 1);
 
     // Write number of cells
     auto numberOfCells = static_cast<itk::uint32_t>(this->m_NumberOfCells);
-    this->WriteBufferAsBinary<itk::uint32_t>(&(numberOfCells), outputFile, 1);
+    this->WriteBufferAsBinary<itk::uint32_t>(&numberOfCells, outputFile, 1);
 
     // Write number of edges
     itk::uint32_t numberOfEdges = 0;
-    this->WriteBufferAsBinary<itk::uint32_t>(&(numberOfEdges), outputFile, 1);
+    this->WriteBufferAsBinary<itk::uint32_t>(&numberOfEdges, outputFile, 1);
   }
 
   outputFile.close();
 }
 
 void
-OFFMeshIO ::WritePoints(void * buffer)
+OFFMeshIO::WritePoints(void * buffer)
 {
   // check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app | std::ios::binary);
   }
@@ -409,82 +412,82 @@ OFFMeshIO ::WritePoints(void * buffer)
   }
 
   // Write points
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_PointComponentType)
     {
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
       {
         WriteBufferAsAscii(static_cast<unsigned char *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
         break;
       }
-      case CHAR:
+      case IOComponentEnum::SCHAR:
       {
         WriteBufferAsAscii(static_cast<char *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case USHORT:
+      case IOComponentEnum::USHORT:
       {
         WriteBufferAsAscii(static_cast<unsigned short *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case SHORT:
+      case IOComponentEnum::SHORT:
       {
         WriteBufferAsAscii(static_cast<short *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case UINT:
+      case IOComponentEnum::UINT:
       {
         WriteBufferAsAscii(static_cast<unsigned int *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case INT:
+      case IOComponentEnum::INT:
       {
         WriteBufferAsAscii(static_cast<int *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case ULONG:
+      case IOComponentEnum::ULONG:
       {
         WriteBufferAsAscii(static_cast<unsigned long *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case LONG:
+      case IOComponentEnum::LONG:
       {
         WriteBufferAsAscii(static_cast<long *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case ULONGLONG:
+      case IOComponentEnum::ULONGLONG:
       {
         WriteBufferAsAscii(static_cast<unsigned long long *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case LONGLONG:
+      case IOComponentEnum::LONGLONG:
       {
         WriteBufferAsAscii(static_cast<long long *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
       {
         WriteBufferAsAscii(static_cast<float *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
       {
         WriteBufferAsAscii(static_cast<double *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
         break;
       }
-      case LDOUBLE:
+      case IOComponentEnum::LDOUBLE:
       {
         WriteBufferAsAscii(static_cast<long double *>(buffer), outputFile, m_NumberOfPoints, m_PointDimension);
 
@@ -492,91 +495,91 @@ OFFMeshIO ::WritePoints(void * buffer)
       }
       default:
       {
-        itkExceptionMacro(<< "Unknown point pixel component type" << std::endl);
+        itkExceptionStringMacro("Unknown point pixel component type");
       }
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_PointComponentType)
     {
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
       {
         WriteBufferAsBinary<float>(
           static_cast<unsigned char *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
         break;
       }
-      case CHAR:
+      case IOComponentEnum::SCHAR:
       {
         WriteBufferAsBinary<float>(static_cast<char *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case USHORT:
+      case IOComponentEnum::USHORT:
       {
         WriteBufferAsBinary<float>(
           static_cast<unsigned short *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case SHORT:
+      case IOComponentEnum::SHORT:
       {
         WriteBufferAsBinary<float>(static_cast<short *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case UINT:
+      case IOComponentEnum::UINT:
       {
         WriteBufferAsBinary<float>(
           static_cast<unsigned int *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case INT:
+      case IOComponentEnum::INT:
       {
         WriteBufferAsBinary<float>(static_cast<int *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case ULONG:
+      case IOComponentEnum::ULONG:
       {
         WriteBufferAsBinary<float>(
           static_cast<unsigned long *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case LONG:
+      case IOComponentEnum::LONG:
       {
         WriteBufferAsBinary<float>(static_cast<long *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case ULONGLONG:
+      case IOComponentEnum::ULONGLONG:
       {
         WriteBufferAsBinary<float>(
           static_cast<unsigned long long *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case LONGLONG:
+      case IOComponentEnum::LONGLONG:
       {
         WriteBufferAsBinary<float>(static_cast<long long *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
       {
         WriteBufferAsBinary<float>(static_cast<float *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
       {
         WriteBufferAsBinary<float>(static_cast<double *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
         break;
       }
-      case LDOUBLE:
+      case IOComponentEnum::LDOUBLE:
       {
         WriteBufferAsBinary<float>(static_cast<long double *>(buffer), outputFile, m_NumberOfPoints * m_PointDimension);
 
@@ -584,7 +587,7 @@ OFFMeshIO ::WritePoints(void * buffer)
       }
       default:
       {
-        itkExceptionMacro(<< "Unknown point pixel component type" << std::endl);
+        itkExceptionStringMacro("Unknown point pixel component type");
       }
     }
   }
@@ -593,21 +596,21 @@ OFFMeshIO ::WritePoints(void * buffer)
 }
 
 void
-OFFMeshIO ::WriteCells(void * buffer)
+OFFMeshIO::WriteCells(void * buffer)
 {
   // Check file name
   if (this->m_FileName.empty())
   {
-    itkExceptionMacro("No Input FileName");
+    itkExceptionStringMacro("No Input FileName");
   }
 
   // Write to output file
   std::ofstream outputFile;
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app);
   }
-  else if (m_FileType == BINARY)
+  else if (m_FileType == IOFileEnum::BINARY)
   {
     outputFile.open(this->m_FileName.c_str(), std::ios::app | std::ios::binary);
   }
@@ -620,83 +623,83 @@ OFFMeshIO ::WriteCells(void * buffer)
   }
 
   // Write cells
-  if (this->m_FileType == ASCII)
+  if (this->m_FileType == IOFileEnum::ASCII)
   {
     switch (this->m_CellComponentType)
     {
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
       {
         WriteCellsAsAscii(static_cast<unsigned char *>(buffer), outputFile);
 
         break;
       }
-      case CHAR:
+      case IOComponentEnum::SCHAR:
       {
         WriteCellsAsAscii(static_cast<unsigned char *>(buffer), outputFile);
 
         break;
       }
-      case USHORT:
+      case IOComponentEnum::USHORT:
       {
         WriteCellsAsAscii(static_cast<unsigned short *>(buffer), outputFile);
 
         break;
       }
-      case SHORT:
+      case IOComponentEnum::SHORT:
       {
         WriteCellsAsAscii(static_cast<short *>(buffer), outputFile);
 
         break;
       }
-      case UINT:
+      case IOComponentEnum::UINT:
       {
         WriteCellsAsAscii(static_cast<unsigned int *>(buffer), outputFile);
 
         break;
       }
-      case INT:
+      case IOComponentEnum::INT:
       {
         WriteCellsAsAscii(static_cast<int *>(buffer), outputFile);
 
         break;
       }
-      case ULONG:
+      case IOComponentEnum::ULONG:
       {
         WriteCellsAsAscii(static_cast<long *>(buffer), outputFile);
 
         break;
       }
-      case LONG:
+      case IOComponentEnum::LONG:
       {
         WriteCellsAsAscii(static_cast<long *>(buffer), outputFile);
 
         break;
       }
-      case ULONGLONG:
+      case IOComponentEnum::ULONGLONG:
       {
         WriteCellsAsAscii(static_cast<unsigned long long *>(buffer), outputFile);
 
         break;
       }
-      case LONGLONG:
+      case IOComponentEnum::LONGLONG:
       {
         WriteCellsAsAscii(static_cast<long long *>(buffer), outputFile);
 
         break;
       }
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
       {
         WriteCellsAsAscii(static_cast<float *>(buffer), outputFile);
 
         break;
       }
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
       {
         WriteCellsAsAscii(static_cast<double *>(buffer), outputFile);
 
         break;
       }
-      case LDOUBLE:
+      case IOComponentEnum::LDOUBLE:
       {
         WriteCellsAsAscii(static_cast<long double *>(buffer), outputFile);
 
@@ -704,87 +707,87 @@ OFFMeshIO ::WriteCells(void * buffer)
       }
       default:
       {
-        itkExceptionMacro(<< "Unknown cell pixel component type" << std::endl);
+        itkExceptionStringMacro("Unknown cell pixel component type");
       }
     }
   }
-  else if (this->m_FileType == BINARY)
+  else if (this->m_FileType == IOFileEnum::BINARY)
   {
     switch (this->m_CellComponentType)
     {
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<unsigned char *>(buffer), outputFile);
 
         break;
       }
-      case CHAR:
+      case IOComponentEnum::SCHAR:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<char *>(buffer), outputFile);
 
         break;
       }
-      case USHORT:
+      case IOComponentEnum::USHORT:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<unsigned short *>(buffer), outputFile);
 
         break;
       }
-      case SHORT:
+      case IOComponentEnum::SHORT:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<short *>(buffer), outputFile);
 
         break;
       }
-      case UINT:
+      case IOComponentEnum::UINT:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<unsigned int *>(buffer), outputFile);
 
         break;
       }
-      case INT:
+      case IOComponentEnum::INT:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<int *>(buffer), outputFile);
 
         break;
       }
-      case ULONG:
+      case IOComponentEnum::ULONG:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<long *>(buffer), outputFile);
 
         break;
       }
-      case LONG:
+      case IOComponentEnum::LONG:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<long *>(buffer), outputFile);
 
         break;
       }
-      case ULONGLONG:
+      case IOComponentEnum::ULONGLONG:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<unsigned long long *>(buffer), outputFile);
 
         break;
       }
-      case LONGLONG:
+      case IOComponentEnum::LONGLONG:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<long long *>(buffer), outputFile);
 
         break;
       }
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<float *>(buffer), outputFile);
 
         break;
       }
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<double *>(buffer), outputFile);
 
         break;
       }
-      case LDOUBLE:
+      case IOComponentEnum::LDOUBLE:
       {
         WriteCellsAsBinary<itk::uint32_t>(static_cast<long double *>(buffer), outputFile);
 
@@ -792,7 +795,7 @@ OFFMeshIO ::WriteCells(void * buffer)
       }
       default:
       {
-        itkExceptionMacro(<< "Unknown cell pixel component type" << std::endl);
+        itkExceptionStringMacro("Unknown cell pixel component type");
       }
     }
   }
@@ -801,19 +804,19 @@ OFFMeshIO ::WriteCells(void * buffer)
 }
 
 void
-OFFMeshIO ::WritePointData(void * itkNotUsed(buffer))
+OFFMeshIO::WritePointData(void * itkNotUsed(buffer))
 {}
 
 void
-OFFMeshIO ::WriteCellData(void * itkNotUsed(buffer))
+OFFMeshIO::WriteCellData(void * itkNotUsed(buffer))
 {}
 
 void
-OFFMeshIO ::Write()
+OFFMeshIO::Write()
 {}
 
 void
-OFFMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
+OFFMeshIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 }

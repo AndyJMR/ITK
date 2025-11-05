@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,7 +31,7 @@ itkConstrainedValueDifferenceImageFilterTest(int argc, char * argv[])
   }
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Define the pixel types
   using InputImage1PixelType = float;
@@ -43,9 +43,6 @@ itkConstrainedValueDifferenceImageFilterTest(int argc, char * argv[])
   using InputImage2Type = itk::Image<InputImage2PixelType, Dimension>;
   using OutputImageType = itk::Image<OutputImagePixelType, Dimension>;
 
-  // Declare the type of the index to access images
-  using IndexType = itk::Index<Dimension>;
-
   // Declare the type of the size
   using SizeType = itk::Size<Dimension>;
 
@@ -53,34 +50,19 @@ itkConstrainedValueDifferenceImageFilterTest(int argc, char * argv[])
   using RegionType = itk::ImageRegion<Dimension>;
 
   // Create the two input images
-  InputImage1Type::Pointer inputImageA = InputImage1Type::New();
-  InputImage2Type::Pointer inputImageB = InputImage2Type::New();
+  auto inputImageA = InputImage1Type::New();
+  auto inputImageB = InputImage2Type::New();
 
-  // Define their size and start index
-  SizeType size;
-  size[0] = 2;
-  size[1] = 2;
-  size[2] = 2;
-
-  IndexType start;
-  start[0] = 0;
-  start[1] = 0;
-  start[2] = 0;
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  // Define their size and region
+  constexpr SizeType size{ 2, 2, 2 };
+  RegionType         region{ size };
 
   // Initialize Image A
-  inputImageA->SetLargestPossibleRegion(region);
-  inputImageA->SetBufferedRegion(region);
-  inputImageA->SetRequestedRegion(region);
+  inputImageA->SetRegions(region);
   inputImageA->Allocate();
 
   // Initialize Image B
-  inputImageB->SetLargestPossibleRegion(region);
-  inputImageB->SetBufferedRegion(region);
-  inputImageB->SetRequestedRegion(region);
+  inputImageB->SetRegions(region);
   inputImageB->Allocate();
 
   // Declare Iterator types for each image
@@ -91,7 +73,7 @@ itkConstrainedValueDifferenceImageFilterTest(int argc, char * argv[])
   InputImage1IteratorType it1(inputImageA, inputImageA->GetBufferedRegion());
 
   // Initialize the content of Image A
-  constexpr InputImage1Type::PixelType valueA = 125;
+  constexpr InputImage1Type::PixelType valueA{ 125 };
   while (!it1.IsAtEnd())
   {
     it1.Set(valueA);
@@ -115,7 +97,7 @@ itkConstrainedValueDifferenceImageFilterTest(int argc, char * argv[])
     itk::ConstrainedValueDifferenceImageFilter<InputImage1Type, InputImage2Type, OutputImageType>;
 
   // Create the filter
-  ConstrainedValueDifferenceImageFilterType::Pointer filter = ConstrainedValueDifferenceImageFilterType::New();
+  auto filter = ConstrainedValueDifferenceImageFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, ConstrainedValueDifferenceImageFilter, BinaryGeneratorImageFilter);
 
@@ -127,13 +109,13 @@ itkConstrainedValueDifferenceImageFilterTest(int argc, char * argv[])
   // Execute the filter
   filter->Update();
 
-  // Get the the filter output
-  OutputImageType::Pointer outputImage = filter->GetOutput();
+  // Get the filter output
+  const OutputImageType::Pointer outputImage = filter->GetOutput();
 
   // Write the result image
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[1]);
 

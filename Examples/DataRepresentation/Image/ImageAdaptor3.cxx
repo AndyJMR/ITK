@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -69,11 +69,11 @@ public:
   using InternalType = itk::CovariantVector<float, 2>;
   using ExternalType = float;
 
-  VectorPixelAccessor() {}
+  VectorPixelAccessor() = default;
 
   VectorPixelAccessor &
   operator=(const VectorPixelAccessor & vpa) = default;
-  ExternalType
+  [[nodiscard]] ExternalType
   Get(const InternalType & input) const
   {
     return static_cast<ExternalType>(input[m_Index]);
@@ -93,9 +93,9 @@ private:
 //  Software Guide : BeginLatex
 //
 //  The \code{Get()} method simply returns the \emph{i}-th component of
-//  the vector as indicated by the index. The assignment operator transfers the
-//  value of the index member variable from one instance of the pixel accessor
-//  to another.
+//  the vector as indicated by the index. The assignment operator transfers
+//  the value of the index member variable from one instance of the pixel
+//  accessor to another.
 //
 //  Software Guide : EndLatex
 
@@ -120,11 +120,11 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  In order to test the pixel accessor, we generate an image of vectors using
-  //  the \doxygen{GradientRecursiveGaussianImageFilter}. This
-  //  filter produces an output image of \doxygen{CovariantVector} pixel type.
-  //  Covariant vectors are the natural representation for gradients since they
-  //  are the equivalent of normals to iso-values manifolds.
+  //  In order to test the pixel accessor, we generate an image of vectors
+  //  using the \doxygen{GradientRecursiveGaussianImageFilter}. This filter
+  //  produces an output image of \doxygen{CovariantVector} pixel type.
+  //  Covariant vectors are the natural representation for gradients since
+  //  they are the equivalent of normals to iso-values manifolds.
   //
   //  Software Guide : EndLatex
 
@@ -136,9 +136,10 @@ main(int argc, char * argv[])
   using VectorPixelType = itk::CovariantVector<float, Dimension>;
   using VectorImageType = itk::Image<VectorPixelType, Dimension>;
   using GradientFilterType =
-    itk::GradientRecursiveGaussianImageFilter<InputImageType, VectorImageType>;
+    itk::GradientRecursiveGaussianImageFilter<InputImageType,
+                                              VectorImageType>;
 
-  GradientFilterType::Pointer gradient = GradientFilterType::New();
+  auto gradient = GradientFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -151,9 +152,10 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using ImageAdaptorType = itk::ImageAdaptor<VectorImageType, itk::VectorPixelAccessor>;
+  using ImageAdaptorType =
+    itk::ImageAdaptor<VectorImageType, itk::VectorPixelAccessor>;
 
-  ImageAdaptorType::Pointer adaptor = ImageAdaptorType::New();
+  auto adaptor = ImageAdaptorType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -184,7 +186,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::ImageFileReader<InputImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   gradient->SetInput(reader->GetOutput());
 
   reader->SetFileName(argv[1]);
@@ -209,9 +211,9 @@ main(int argc, char * argv[])
   using OutputImageType = itk::Image<unsigned char, Dimension>;
   using RescalerType =
     itk::RescaleIntensityImageFilter<ImageAdaptorType, OutputImageType>;
-  RescalerType::Pointer rescaler = RescalerType::New();
+  auto rescaler = RescalerType::New();
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[2]);
 
@@ -232,9 +234,8 @@ main(int argc, char * argv[])
   // \itkcaption[Image Adaptor to Vector Image]{Using
   // ImageAdaptor to access components of a vector
   // image. The input image on the left was passed through a gradient image
-  // filter and the two components of the resulting vector image were extracted
-  // using an image adaptor.}
-  // \label{fig:ImageAdaptorToVectorImage}
+  // filter and the two components of the resulting vector image were
+  // extracted using an image adaptor.} \label{fig:ImageAdaptorToVectorImage}
   // \end{figure}
   //
   //  As in the previous example, we rescale the scalar image before writing

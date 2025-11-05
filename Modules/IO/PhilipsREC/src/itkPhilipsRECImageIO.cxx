@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,7 +20,7 @@
  *         The Pennsylvania State University 2005
  *
  * This implementation was contributed as a paper to the Insight Journal
- * http://insight-journal.org/midas/handle.php?handle=1926/1381
+ * https://doi.org/10.54294/o8w4c0
  *
  */
 
@@ -29,7 +29,7 @@
 #include "itkIOCommon.h"
 #include "itkByteSwapper.h"
 #include "itkMetaDataObject.h"
-#include "itkSpatialOrientationAdapter.h"
+#include "itkAnatomicalOrientation.h"
 #include "itksys/SystemTools.hxx"
 #include "itk_zlib.h"
 #include <fstream>
@@ -113,10 +113,10 @@ GetExtension(const std::string & filename)
   if (fileExt != ".REC.gz" && fileExt != ".REC" && fileExt != ".PAR" && fileExt != ".rec.gz" && fileExt != ".rec" &&
       fileExt != ".par")
   {
-    return ("");
+    return "";
   }
 
-  return (fileExt);
+  return fileExt;
 }
 
 static std::string
@@ -126,14 +126,14 @@ GetRootName(const std::string & filename)
 
   // Create a base filename
   // i.e Image.PAR --> Image
-  if (fileExt.length() > 0 && filename.length() > fileExt.length())
+  if (!fileExt.empty() && filename.length() > fileExt.length())
   {
     const std::string::size_type it = filename.find_last_of(fileExt);
     std::string                  baseName(filename, 0, it - (fileExt.length() - 1));
-    return (baseName);
+    return baseName;
   }
   // Default to return same as input when the extension is nothing.
-  return (filename);
+  return filename;
 }
 
 static std::string
@@ -153,7 +153,7 @@ GetHeaderFileName(const std::string & filename)
     ImageFileName = GetRootName(filename);
     ImageFileName += ".par";
   }
-  return (ImageFileName);
+  return ImageFileName;
 }
 
 // Returns the base image filename.
@@ -174,7 +174,7 @@ GetImageFileName(const std::string & filename)
     ImageFileName = GetRootName(filename);
     ImageFileName += ".rec";
   }
-  return (ImageFileName);
+  return ImageFileName;
 }
 
 //----------------------------------------------------------------------------
@@ -190,18 +190,16 @@ PhilipsRECImageIOGetImageTypeOffset(int                                         
                                     PhilipsPAR::PARSliceIndexImageTypeVector    sliceImageTypesIndex,
                                     PhilipsPAR::PARSliceIndexScanSequenceVector sliceScanSequenceIndex)
 {
-  int index = volumeIndex * parParam.num_slice_repetitions * numSlices + slice * parParam.num_slice_repetitions;
-  int i;
-
-  for (i = 0; i < parParam.num_slice_repetitions; i++)
+  const int index = volumeIndex * parParam.num_slice_repetitions * numSlices + slice * parParam.num_slice_repetitions;
+  for (int i = 0; i < parParam.num_slice_repetitions; ++i)
   {
     if ((sliceImageTypesIndex[index + i].second == imageType) &&
         (sliceScanSequenceIndex[index + i].second == scanSequence))
     {
-      break;
+      return i;
     }
   }
-  return i;
+  return parParam.num_slice_repetitions;
 }
 
 //----------------------------------------------------------------------------
@@ -214,9 +212,9 @@ PhilipsRECImageIOSetupSliceIndex(PhilipsRECImageIO::SliceIndexType *         ind
                                  PhilipsPAR::PARSliceIndexImageTypeVector    sliceImageTypesIndex,
                                  PhilipsPAR::PARSliceIndexScanSequenceVector sliceScanSequenceIndex)
 {
-  int index = 0;
-  int actualSlices = parParam.slice;
-  int remainingVolumes = parParam.image_blocks / parParam.num_slice_repetitions;
+  int       index = 0;
+  const int actualSlices = parParam.slice;
+  const int remainingVolumes = parParam.image_blocks / parParam.num_slice_repetitions;
 
   if (indexMatrix->size() != (PhilipsRECImageIO::SliceIndexType::size_type)parParam.dim[2])
   {
@@ -248,7 +246,7 @@ PhilipsRECImageIOSetupSliceIndex(PhilipsRECImageIO::SliceIndexType *         ind
   if ((sortBlock && parParam.slicessorted) || (!sortBlock && !parParam.slicessorted))
   {
     // No sorting necessary for these cases.
-    for (int i = 0; i < parParam.dim[2]; i++)
+    for (int i = 0; i < parParam.dim[2]; ++i)
     {
       (*indexMatrix)[i] = i;
     }
@@ -258,11 +256,11 @@ PhilipsRECImageIOSetupSliceIndex(PhilipsRECImageIO::SliceIndexType *         ind
   {
     // Ok, need to figure out where all of the images are located
     // using sliceImageTypesIndex and sliceScanSequenceIndex.
-    for (int i = 0; i < parParam.num_slice_repetitions; i++)
+    for (int i = 0; i < parParam.num_slice_repetitions; ++i)
     {
-      for (int j = 0; j < remainingVolumes; j++)
+      for (int j = 0; j < remainingVolumes; ++j)
       {
-        for (int k = 0; k < actualSlices; k++)
+        for (int k = 0; k < actualSlices; ++k)
         {
           (*indexMatrix)[index] = j * parParam.num_slice_repetitions * actualSlices +
                                   k * parParam.num_slice_repetitions +
@@ -274,7 +272,7 @@ PhilipsRECImageIOSetupSliceIndex(PhilipsRECImageIO::SliceIndexType *         ind
                                                                       parParam,
                                                                       sliceImageTypesIndex,
                                                                       sliceScanSequenceIndex);
-          index++;
+          ++index;
         }
       }
     }
@@ -282,12 +280,12 @@ PhilipsRECImageIOSetupSliceIndex(PhilipsRECImageIO::SliceIndexType *         ind
   else
   {
     // Unsort image block or sort by image block.
-    for (int i = 0; i < parParam.image_blocks; i++)
+    for (int i = 0; i < parParam.image_blocks; ++i)
     {
-      for (int j = 0; j < actualSlices; j++)
+      for (int j = 0; j < actualSlices; ++j)
       {
         (*indexMatrix)[index] = j * parParam.image_blocks + i;
-        index++;
+        ++index;
       }
     }
   }
@@ -296,38 +294,36 @@ PhilipsRECImageIOSetupSliceIndex(PhilipsRECImageIO::SliceIndexType *         ind
 void
 PhilipsRECImageIO::SwapBytesIfNecessary(void * buffer, SizeValueType numberOfPixels)
 {
-  if (m_ByteOrder == LittleEndian)
+  if (m_ByteOrder == IOByteOrderEnum::LittleEndian)
   {
     switch (this->m_ComponentType)
     {
-      case CHAR:
-        ByteSwapper<char>::SwapRangeFromSystemToLittleEndian((char *)buffer, numberOfPixels);
+      case IOComponentEnum::SCHAR:
+      case IOComponentEnum::UCHAR:
+        // For CHAR and UCHAR, it is not necessary to swap bytes.
         break;
-      case UCHAR:
-        ByteSwapper<unsigned char>::SwapRangeFromSystemToLittleEndian((unsigned char *)buffer, numberOfPixels);
-        break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         ByteSwapper<short>::SwapRangeFromSystemToLittleEndian((short *)buffer, numberOfPixels);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         ByteSwapper<unsigned short>::SwapRangeFromSystemToLittleEndian((unsigned short *)buffer, numberOfPixels);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         ByteSwapper<int>::SwapRangeFromSystemToLittleEndian((int *)buffer, numberOfPixels);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         ByteSwapper<unsigned int>::SwapRangeFromSystemToLittleEndian((unsigned int *)buffer, numberOfPixels);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         ByteSwapper<long>::SwapRangeFromSystemToLittleEndian((long *)buffer, numberOfPixels);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         ByteSwapper<unsigned long>::SwapRangeFromSystemToLittleEndian((unsigned long *)buffer, numberOfPixels);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         ByteSwapper<float>::SwapRangeFromSystemToLittleEndian((float *)buffer, numberOfPixels);
         break;
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
         ByteSwapper<double>::SwapRangeFromSystemToLittleEndian((double *)buffer, numberOfPixels);
         break;
       default:
@@ -339,34 +335,32 @@ PhilipsRECImageIO::SwapBytesIfNecessary(void * buffer, SizeValueType numberOfPix
   {
     switch (this->m_ComponentType)
     {
-      case CHAR:
-        ByteSwapper<char>::SwapRangeFromSystemToBigEndian((char *)buffer, numberOfPixels);
+      case IOComponentEnum::SCHAR:
+      case IOComponentEnum::UCHAR:
+        // For CHAR and UCHAR, it is not necessary to swap bytes.
         break;
-      case UCHAR:
-        ByteSwapper<unsigned char>::SwapRangeFromSystemToBigEndian((unsigned char *)buffer, numberOfPixels);
-        break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         ByteSwapper<short>::SwapRangeFromSystemToBigEndian((short *)buffer, numberOfPixels);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         ByteSwapper<unsigned short>::SwapRangeFromSystemToBigEndian((unsigned short *)buffer, numberOfPixels);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         ByteSwapper<int>::SwapRangeFromSystemToBigEndian((int *)buffer, numberOfPixels);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         ByteSwapper<unsigned int>::SwapRangeFromSystemToBigEndian((unsigned int *)buffer, numberOfPixels);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         ByteSwapper<long>::SwapRangeFromSystemToBigEndian((long *)buffer, numberOfPixels);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         ByteSwapper<unsigned long>::SwapRangeFromSystemToBigEndian((unsigned long *)buffer, numberOfPixels);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         ByteSwapper<float>::SwapRangeFromSystemToBigEndian((float *)buffer, numberOfPixels);
         break;
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
         ByteSwapper<double>::SwapRangeFromSystemToBigEndian((double *)buffer, numberOfPixels);
         break;
       default:
@@ -380,28 +374,25 @@ PhilipsRECImageIO::PhilipsRECImageIO()
 {
   // by default, have 4 dimensions
   this->SetNumberOfDimensions(4);
-  this->m_PixelType = SCALAR;
-  this->m_ComponentType = CHAR;
+  this->m_PixelType = IOPixelEnum::SCALAR;
+  this->m_ComponentType = IOComponentEnum::CHAR;
 
   // Set m_MachineByteOrder to the ByteOrder of the machine
   // Start out with file byte order == system byte order
   // this will be changed if we're reading a file to whatever
   // the file actually contains.
-  if (ByteSwapper<int>::SystemIsBigEndian())
+  if constexpr (ByteSwapper<int>::SystemIsBigEndian())
   {
-    this->m_MachineByteOrder = this->m_ByteOrder = BigEndian;
+    this->m_MachineByteOrder = this->m_ByteOrder = IOByteOrderEnum::BigEndian;
   }
   else
   {
-    this->m_MachineByteOrder = this->m_ByteOrder = LittleEndian;
+    this->m_MachineByteOrder = this->m_ByteOrder = IOByteOrderEnum::LittleEndian;
   }
   this->m_SliceIndex = new SliceIndexType();
 }
 
-PhilipsRECImageIO::~PhilipsRECImageIO()
-{
-  delete this->m_SliceIndex;
-}
+PhilipsRECImageIO::~PhilipsRECImageIO() { delete this->m_SliceIndex; }
 
 void
 PhilipsRECImageIO::PrintSelf(std::ostream & os, Indent indent) const
@@ -412,7 +403,8 @@ PhilipsRECImageIO::PrintSelf(std::ostream & os, Indent indent) const
 PhilipsRECImageIO::IndexValueType
 PhilipsRECImageIO::GetSliceIndex(IndexValueType index) const
 {
-  IndexValueType maximumSliceNumber = Math::CastWithRangeCheck<IndexValueType, size_t>(this->m_SliceIndex->size()) - 1;
+  const IndexValueType maximumSliceNumber =
+    Math::CastWithRangeCheck<IndexValueType, size_t>(this->m_SliceIndex->size()) - 1;
 
   if ((index < 0) || (index > maximumSliceNumber))
   {
@@ -424,11 +416,10 @@ PhilipsRECImageIO::GetSliceIndex(IndexValueType index) const
 void
 PhilipsRECImageIO::Read(void * buffer)
 {
-  unsigned int       dim;
   const unsigned int dimensions = this->GetNumberOfDimensions();
   unsigned int       numberOfPixels = 1;
 
-  for (dim = 0; dim < dimensions; dim++)
+  for (unsigned int dim = 0; dim < dimensions; ++dim)
   {
     numberOfPixels *= this->m_Dimensions[dim];
   }
@@ -447,7 +438,7 @@ PhilipsRECImageIO::Read(void * buffer)
   /* Returns proper name for cases 1,2,3,4,5,6 */
   std::string ImageFileName = GetImageFileName(this->m_FileName);
   // NOTE: gzFile operations act just like FILE * operations when the files
-  // are not in gzip fromat.
+  // are not in gzip format.
   // This greatly simplifies the following code, and gzFile types are used
   // everywhere.
   // In addition, it has the added benefit of reading gzip compressed image
@@ -476,11 +467,11 @@ PhilipsRECImageIO::Read(void * buffer)
     numberOfSlices *= this->m_Dimensions[3];
   }
 
-  SizeType imageSliceSizeInBytes = this->GetImageSizeInBytes() / numberOfSlices;
+  const SizeType imageSliceSizeInBytes = this->GetImageSizeInBytes() / numberOfSlices;
 
-  for (IndexValueType slice = 0; slice < numberOfSlices; slice++)
+  for (IndexValueType slice = 0; slice < numberOfSlices; ++slice)
   {
-    IndexValueType realIndex = this->GetSliceIndex((int)slice);
+    const IndexValueType realIndex = this->GetSliceIndex(static_cast<int>(slice));
     if (realIndex < 0)
     {
       std::ostringstream message;
@@ -504,10 +495,10 @@ PhilipsRECImageIO::Read(void * buffer)
 bool
 PhilipsRECImageIO::CanReadFile(const char * FileNameToRead)
 {
-  std::string filename(FileNameToRead);
+  const std::string filename(FileNameToRead);
 
   // we check that the correct extension is given by the user
-  std::string filenameext = GetExtension(filename);
+  const std::string filenameext = GetExtension(filename);
 
   if (filenameext != std::string(".PAR") && filenameext != std::string(".REC") &&
       filenameext != std::string(".REC.gz") && filenameext != std::string(".par") &&
@@ -519,11 +510,9 @@ PhilipsRECImageIO::CanReadFile(const char * FileNameToRead)
   const std::string HeaderFileName = GetHeaderFileName(filename);
 
   // Try to read the par file.
-  struct par_parameter par;
-  // Zero out par_parameter.
-  memset(&par, 0, sizeof(struct par_parameter));
+  struct par_parameter par{};
 
-  PhilipsPAR::Pointer philipsPAR = PhilipsPAR::New();
+  auto philipsPAR = PhilipsPAR::New();
   try
   {
     philipsPAR->ReadPAR(HeaderFileName, &par);
@@ -534,7 +523,7 @@ PhilipsRECImageIO::CanReadFile(const char * FileNameToRead)
       return false;
     }
   }
-  catch (ExceptionObject &)
+  catch (const ExceptionObject &)
   {
     return false;
   }
@@ -546,18 +535,15 @@ void
 PhilipsRECImageIO::ReadImageInformation()
 {
   const std::string    HeaderFileName = GetHeaderFileName(this->m_FileName);
-  struct par_parameter par;
-
-  // Zero out par_parameter.
-  memset(&par, 0, sizeof(struct par_parameter));
+  struct par_parameter par{};
 
   // Read PAR file.
-  PhilipsPAR::Pointer philipsPAR = PhilipsPAR::New();
+  auto philipsPAR = PhilipsPAR::New();
   try
   {
     philipsPAR->ReadPAR(HeaderFileName, &par);
   }
-  catch (itk::ExceptionObject &)
+  catch (const itk::ExceptionObject &)
   {
     throw;
   }
@@ -568,8 +554,8 @@ PhilipsRECImageIO::ReadImageInformation()
   }
 
   // Get all the diffusion info, rescale, etc.
-  GradientBvalueContainerType::Pointer    diffusionBvalueVector = GradientBvalueContainerType::New();
-  GradientDirectionContainerType::Pointer diffusionGradientOrientationVector = GradientDirectionContainerType::New();
+  auto diffusionBvalueVector = GradientBvalueContainerType::New();
+  auto diffusionGradientOrientationVector = GradientDirectionContainerType::New();
   if (!philipsPAR->GetDiffusionGradientOrientationAndBValues(
         HeaderFileName, diffusionGradientOrientationVector, diffusionBvalueVector))
   {
@@ -579,7 +565,7 @@ PhilipsRECImageIO::ReadImageInformation()
   }
 
   // Get ASL label types.
-  LabelTypesASLContainerType::Pointer labelTypesASLVector = LabelTypesASLContainerType::New();
+  auto labelTypesASLVector = LabelTypesASLContainerType::New();
   if (!philipsPAR->GetLabelTypesASL(HeaderFileName, labelTypesASLVector))
   {
     ExceptionObject exception(__FILE__, __LINE__, "Problem reading ASL label types from PAR file", ITK_LOCATION);
@@ -587,15 +573,13 @@ PhilipsRECImageIO::ReadImageInformation()
   }
 
   // Get rescale values associated with each scanning sequence.
-  ScanningSequenceImageTypeRescaleValuesContainerType::Pointer scanningSequenceImageTypeRescaleVector =
-    ScanningSequenceImageTypeRescaleValuesContainerType::New();
+  auto scanningSequenceImageTypeRescaleVector = ScanningSequenceImageTypeRescaleValuesContainerType::New();
   scanningSequenceImageTypeRescaleVector->clear();
   // Must match number of scanning sequences.
   scanningSequenceImageTypeRescaleVector->resize(par.num_scanning_sequences);
-  for (int scanIndex = 0; scanIndex < par.num_scanning_sequences; scanIndex++)
+  for (int scanIndex = 0; scanIndex < par.num_scanning_sequences; ++scanIndex)
   {
-    ImageTypeRescaleValuesContainerType::Pointer imageTypeRescaleValuesVector =
-      ImageTypeRescaleValuesContainerType::New();
+    auto imageTypeRescaleValuesVector = ImageTypeRescaleValuesContainerType::New();
     if (!philipsPAR->GetRECRescaleValues(
           HeaderFileName, imageTypeRescaleValuesVector, par.scanning_sequences[scanIndex]))
     {
@@ -609,17 +593,17 @@ PhilipsRECImageIO::ReadImageInformation()
   // Setup the slice index matrix.
   this->m_SliceIndex->clear();
   this->m_SliceIndex->resize(par.dim[2]);
-  PhilipsPAR::PARSliceIndexImageTypeVector sliceImageTypesIndexes =
+  const PhilipsPAR::PARSliceIndexImageTypeVector sliceImageTypesIndexes =
     philipsPAR->GetRECSliceIndexImageTypes(HeaderFileName);
-  PhilipsPAR::PARSliceIndexScanSequenceVector sliceScanSequencesIndexes =
+  const PhilipsPAR::PARSliceIndexScanSequenceVector sliceScanSequencesIndexes =
     philipsPAR->GetRECSliceIndexScanningSequence(HeaderFileName);
-  PhilipsPAR::PARImageTypeScanSequenceVector imageTypesScanSequencesIndexes =
+  const PhilipsPAR::PARImageTypeScanSequenceVector imageTypesScanSequencesIndexes =
     philipsPAR->GetImageTypesScanningSequence(HeaderFileName);
   PhilipsRECImageIOSetupSliceIndex(
     this->m_SliceIndex, 1, par, imageTypesScanSequencesIndexes, sliceImageTypesIndexes, sliceScanSequencesIndexes);
 
   // As far as I know all Philips REC files are littleEndian.
-  this->m_ByteOrder = LittleEndian;
+  this->m_ByteOrder = IOByteOrderEnum::LittleEndian;
 
   // Set dimensions.
   unsigned int numberOfDimensions = 4;
@@ -646,12 +630,12 @@ PhilipsRECImageIO::ReadImageInformation()
   switch (par.bit)
   {
     case 8:
-      m_ComponentType = CHAR;
-      m_PixelType = SCALAR;
+      m_ComponentType = IOComponentEnum::CHAR;
+      m_PixelType = IOPixelEnum::SCALAR;
       break;
     case 16:
-      m_ComponentType = SHORT;
-      m_PixelType = SCALAR;
+      m_ComponentType = IOComponentEnum::SHORT;
+      m_PixelType = IOPixelEnum::SCALAR;
       break;
     default:
       std::ostringstream message;
@@ -684,14 +668,14 @@ PhilipsRECImageIO::ReadImageInformation()
   MetaDataDictionary & thisDic = this->GetMetaDataDictionary();
   // Necessary to clear dict if ImageIO object is re-used
   thisDic.Clear();
-  std::string classname(this->GetNameOfClass());
+  const std::string classname(this->GetNameOfClass());
   EncapsulateMetaData<std::string>(thisDic, ITK_InputFilterName, classname);
 
   EncapsulateMetaData<std::string>(thisDic, ITK_ImageFileBaseName, GetRootName(this->m_FileName));
 
   // Important dime fields
   EncapsulateMetaData<std::string>(thisDic, ITK_VoxelUnits, std::string("mm"));
-  EncapsulateMetaData<short int>(thisDic, ITK_OnDiskBitPerPixel, par.bit);
+  EncapsulateMetaData<short>(thisDic, ITK_OnDiskBitPerPixel, par.bit);
   EncapsulateMetaData<int>(thisDic, ITK_NumberOfDimensions, numberOfDimensions);
 
   switch (par.bit)
@@ -713,7 +697,7 @@ PhilipsRECImageIO::ReadImageInformation()
   AffineMatrix spacing;
   spacing.SetIdentity();
 
-  SpatialOrientation::ValidCoordinateOrientationFlags coord_orient;
+  AnatomicalOrientation coord_orient(AnatomicalOrientation::NegativeEnum::RSA);
 
   switch (par.sliceorient)
   {
@@ -721,7 +705,7 @@ PhilipsRECImageIO::ReadImageInformation()
       // Transverse - the REC data appears to be stored as right-left,
       // anterior-posterior, and inferior-superior.
       // Verified using a marker on right side of brain.
-      coord_orient = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RAI;
+      coord_orient = AnatomicalOrientation::NegativeEnum::RAI;
       spacing[0][0] = par.vox[0];
       spacing[1][1] = par.vox[1];
       spacing[2][2] = par.vox[2];
@@ -730,7 +714,7 @@ PhilipsRECImageIO::ReadImageInformation()
       // Sagittal - the REC data appears to be stored as anterior-posterior,
       // superior-inferior, and right-left.
       // Verified using marker on right side of brain.
-      coord_orient = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ASL;
+      coord_orient = AnatomicalOrientation::NegativeEnum::ASL;
       spacing[0][0] = par.vox[2];
       spacing[1][1] = par.vox[0];
       spacing[2][2] = par.vox[1];
@@ -741,29 +725,26 @@ PhilipsRECImageIO::ReadImageInformation()
     // Verified using marker on right side of brain.
     // fall thru
     default:
-      coord_orient = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RSA;
+      coord_orient = AnatomicalOrientation::NegativeEnum::RSA;
       spacing[0][0] = par.vox[0];
       spacing[1][1] = par.vox[2];
       spacing[2][2] = par.vox[1];
   }
 
-  using OrientAdapterType = SpatialOrientationAdapter;
-  SpatialOrientationAdapter::DirectionType dir = OrientAdapterType().ToDirectionCosines(coord_orient);
+  AnatomicalOrientation::DirectionType dir = coord_orient.GetAsDirection();
 
   AffineMatrix direction;
   direction.SetIdentity();
-  int rows, columns;
-  for (rows = 0; rows < 3; rows++)
+  for (int rows = 0; rows < 3; ++rows)
   {
-    for (columns = 0; columns < 3; columns++)
+    for (int columns = 0; columns < 3; ++columns)
     {
       direction[columns][rows] = dir[columns][rows];
     }
   }
-//#define DEBUG_ORIENTATION
+// #define DEBUG_ORIENTATION
 #ifdef DEBUG_ORIENTATION
-  std::cout << "Direction cosines = " << direction << std::endl;
-  std::cout << "Spacing = " << spacing << std::endl;
+  std::cout << "Direction cosines = " << direction << std::endl << "Spacing = " << spacing << std::endl;
 #endif
   // Create right/left rotation matrix (about x axis).
   AffineMatrix r1;
@@ -787,16 +768,16 @@ PhilipsRECImageIO::ReadImageInformation()
   r3[0][1] = std::sin(par.angFH * Math::pi / 180.0);
   r3[1][1] = std::cos(par.angFH * Math::pi / 180.0);
   // Total rotation matrix.
-  AffineMatrix rtotal = r1 * r2 * r3;
+  const AffineMatrix rtotal = r1 * r2 * r3;
 #ifdef DEBUG_ORIENTATION
-  std::cout << "Right-Left rotation = " << r1 << std::endl;
-  std::cout << "Anterior-Posterior rotation = " << r2 << std::endl;
-  std::cout << "Foot-Head rotation = " << r3 << std::endl;
-  std::cout << "Total = " << rtotal << std::endl;
+  std::cout << "Right-Left rotation = " << r1 << std::endl
+            << "Anterior-Posterior rotation = " << r2 << std::endl
+            << "Foot-Head rotation = " << r3 << std::endl
+            << "Total = " << rtotal << std::endl;
 #endif
 
   // Find and set origin
-  AffineMatrix final = rtotal * spacing * direction;
+  const AffineMatrix final = rtotal * spacing * direction;
 #ifdef DEBUG_ORIENTATION
   std::cout << "Final transformation = " << final << std::endl;
 #endif
@@ -807,7 +788,7 @@ PhilipsRECImageIO::ReadImageInformation()
   center[2] = (par.slice - 1) / 2.0;
   center[3] = 1;
   PointVector origin = final * center;
-  origin = -origin;
+  origin *= -1;
 #ifdef DEBUG_ORIENTATION
   std::cout << "Origin before offset = " << origin << std::endl;
 #endif
@@ -836,21 +817,23 @@ PhilipsRECImageIO::ReadImageInformation()
   std::cout << "Final direction cosines after rotation = " << direction << std::endl;
 #endif
 
-  std::vector<double> dirx(numberOfDimensions, 0), diry(numberOfDimensions, 0), dirz(numberOfDimensions, 0),
-    dirBlock(numberOfDimensions, 0);
+  std::vector<double> dirBlock(numberOfDimensions, 0);
   dirBlock[numberOfDimensions - 1] = 1;
+
+  std::vector<double> dirx(numberOfDimensions, 0);
   dirx[0] = direction[0][0];
   dirx[1] = direction[1][0];
   dirx[2] = direction[2][0];
+  this->SetDirection(0, dirx);
+  std::vector<double> diry(numberOfDimensions, 0);
   diry[0] = direction[0][1];
   diry[1] = direction[1][1];
   diry[2] = direction[2][1];
+  this->SetDirection(1, diry);
+  std::vector<double> dirz(numberOfDimensions, 0);
   dirz[0] = direction[0][2];
   dirz[1] = direction[1][2];
   dirz[2] = direction[2][2];
-
-  this->SetDirection(0, dirx);
-  this->SetDirection(1, diry);
   this->SetDirection(2, dirz);
   if (numberOfDimensions > 3)
   {
@@ -886,22 +869,22 @@ PhilipsRECImageIO::ReadImageInformation()
   EncapsulateMetaData<int>(thisDic, PAR_ReconstructionNr, par.recno);
   EncapsulateMetaData<int>(thisDic, PAR_ScanDuration, par.scan_duration);
   EncapsulateMetaData<int>(thisDic, PAR_MaxNumberOfCardiacPhases, par.cardiac_phases);
-  TriggerTimesContainerType::Pointer triggerTimes = TriggerTimesContainerType::New();
+  auto triggerTimes = TriggerTimesContainerType::New();
   triggerTimes->resize(par.cardiac_phases);
 
-  for (unsigned int ttime_index = 0; ttime_index < (unsigned int)par.cardiac_phases; ttime_index++)
+  for (unsigned int ttime_index = 0; ttime_index < static_cast<unsigned int>(par.cardiac_phases); ++ttime_index)
   {
-    triggerTimes->SetElement(ttime_index, (double)par.trigger_times[ttime_index]);
+    triggerTimes->SetElement(ttime_index, static_cast<double>(par.trigger_times[ttime_index]));
   }
 
   EncapsulateMetaData<TriggerTimesContainerType::Pointer>(thisDic, PAR_TriggerTimes, triggerTimes);
   EncapsulateMetaData<int>(thisDic, PAR_MaxNumberOfEchoes, par.echoes);
-  EchoTimesContainerType::Pointer echoTimes = EchoTimesContainerType::New();
+  auto echoTimes = EchoTimesContainerType::New();
   echoTimes->resize(par.echoes);
 
-  for (unsigned int echo_index = 0; echo_index < (unsigned int)par.echoes; echo_index++)
+  for (unsigned int echo_index = 0; echo_index < static_cast<unsigned int>(par.echoes); ++echo_index)
   {
-    echoTimes->SetElement(echo_index, (double)par.echo_times[echo_index]);
+    echoTimes->SetElement(echo_index, static_cast<double>(par.echo_times[echo_index]));
   }
 
   EncapsulateMetaData<EchoTimesContainerType::Pointer>(thisDic, PAR_EchoTimes, echoTimes);
@@ -913,13 +896,13 @@ PhilipsRECImageIO::ReadImageInformation()
   EncapsulateMetaData<std::string>(thisDic, PAR_ScanMode, std::string(par.scan_mode));
   EncapsulateMetaData<int>(thisDic, PAR_NumberOfAverages, par.num_averages);
   EncapsulateMetaData<ScanResolutionType>(thisDic, PAR_ScanResolution, ScanResolutionType(par.scan_resolution));
-  RepetitionTimesContainerType::Pointer repTimes = RepetitionTimesContainerType::New();
+  auto repTimes = RepetitionTimesContainerType::New();
   repTimes->resize(par.mixes); // This has only been verified using a
                                // Look-Locker sequence and may not be valid.
 
-  for (unsigned int rep_index = 0; rep_index < (unsigned int)par.mixes; rep_index++)
+  for (unsigned int rep_index = 0; rep_index < static_cast<unsigned int>(par.mixes); ++rep_index)
   {
-    repTimes->SetElement(rep_index, (double)par.repetition_time[rep_index]);
+    repTimes->SetElement(rep_index, static_cast<double>(par.repetition_time[rep_index]));
   }
 
   EncapsulateMetaData<RepetitionTimesContainerType::Pointer>(thisDic, PAR_RepetitionTimes, repTimes);
@@ -927,14 +910,14 @@ PhilipsRECImageIO::ReadImageInformation()
   EncapsulateMetaData<FOVType>(thisDic, PAR_FOV, FOVType(par.fov));
   EncapsulateMetaData<float>(thisDic, PAR_WaterFatShiftPixels, par.water_fat_shift);
   AngulationMidSliceType tempAngulation;
-  tempAngulation[0] = (double)par.angAP;
-  tempAngulation[1] = (double)par.angFH;
-  tempAngulation[2] = (double)par.angRL;
+  tempAngulation[0] = static_cast<double>(par.angAP);
+  tempAngulation[1] = static_cast<double>(par.angFH);
+  tempAngulation[2] = static_cast<double>(par.angRL);
   EncapsulateMetaData<AngulationMidSliceType>(thisDic, PAR_AngulationMidSlice, tempAngulation);
   OffCentreMidSliceType tempOffcentre;
-  tempOffcentre[0] = (double)par.offAP;
-  tempOffcentre[1] = (double)par.offFH;
-  tempOffcentre[2] = (double)par.offRL;
+  tempOffcentre[0] = static_cast<double>(par.offAP);
+  tempOffcentre[1] = static_cast<double>(par.offFH);
+  tempOffcentre[2] = static_cast<double>(par.offRL);
   EncapsulateMetaData<OffCentreMidSliceType>(thisDic, PAR_OffCentreMidSlice, tempOffcentre);
   EncapsulateMetaData<int>(thisDic, PAR_FlowCompensation, par.flow_comp);
   EncapsulateMetaData<int>(thisDic, PAR_Presaturation, par.presaturation);

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,7 +33,8 @@
 
 namespace itk
 {
-/** \class RandomImageSource
+/**
+ * \class RandomImageSource
  * \brief Generate an n-dimensional image of random pixel values.
  *
  * RandomImageSource generates an image of random pixel values.
@@ -54,7 +55,7 @@ template <typename TOutputImage>
 class ITK_TEMPLATE_EXPORT RandomImageSource : public ImageSource<TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RandomImageSource);
+  ITK_DISALLOW_COPY_AND_MOVE(RandomImageSource);
 
   /** Standard class type aliases. */
   using Self = RandomImageSource;
@@ -68,8 +69,8 @@ public:
   /** Typedef to describe the output image region type. */
   using OutputImageRegionType = typename TOutputImage::RegionType;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(RandomImageSource, ImageSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RandomImageSource);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -150,18 +151,18 @@ protected:
   GenerateOutputInformation() override;
 
 private:
-  SizeType      m_Size;      // size of the output image
-  SpacingType   m_Spacing;   // spacing
-  PointType     m_Origin;    // origin
-  DirectionType m_Direction; // direction
+  SizeType      m_Size{};      // size of the output image
+  SpacingType   m_Spacing{};   // spacing
+  PointType     m_Origin{};    // origin
+  DirectionType m_Direction{}; // direction
 
-  typename TOutputImage::PixelType m_Min; // minimum possible value
-  typename TOutputImage::PixelType m_Max; // maximum possible value
+  typename TOutputImage::PixelType m_Min{}; // minimum possible value
+  typename TOutputImage::PixelType m_Max{}; // maximum possible value
 
   // The following variables are deprecated, and provided here just for
   // backward compatibility. It use is discouraged.
-  mutable PointValueArrayType   m_OriginArray;
-  mutable SpacingValueArrayType m_SpacingArray;
+  mutable PointValueArrayType   m_OriginArray{};
+  mutable SpacingValueArrayType m_SpacingArray{};
 };
 } // end namespace itk
 

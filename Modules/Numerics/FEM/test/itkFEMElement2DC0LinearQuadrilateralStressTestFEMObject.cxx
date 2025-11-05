@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,16 +24,16 @@
 
 //  Example taken from 'Fundamentals of the Finite ELement Method' - Grandin
 int
-itkFEMElement2DC0LinearQuadrilateralStressTestFEMObject(int argc, char * argv[])
+itkFEMElement2DC0LinearQuadrilateralStressTestFEMObject(int, char *[])
 {
   // Need to register default FEM object types,
-  // and setup SpatialReader to recognize FEM types
+  // and setup spatialReader to recognize FEM types
   // which is all currently done as a HACK in
   // the initialization of the itk::FEMFactoryBase::GetFactory()
   itk::FEMFactoryBase::GetFactory()->RegisterDefaultTypes();
 
   using FEMObjectType = itk::fem::FEMObject<2>;
-  FEMObjectType::Pointer femObject = FEMObjectType::New();
+  auto femObject = FEMObjectType::New();
 
   itk::fem::Node::Pointer n1;
 
@@ -71,8 +71,8 @@ itkFEMElement2DC0LinearQuadrilateralStressTestFEMObject(int argc, char * argv[])
   m->SetGlobalNumber(0);           /* Global number of the material */
   m->SetYoungsModulus(30000000.0); /* Young modulus */
   m->SetPoissonsRatio(0.3);
-  m->SetCrossSectionalArea(.0); /* Crossection area */
-  m->SetMomentOfInterita(1.0);  /* Momemt of inertia */
+  m->SetCrossSectionalArea(.0); /* Cross section area */
+  m->SetMomentOfInterita(1.0);  /* Moment of inertia */
   femObject->AddNextMaterial(m);
 
   itk::fem::Element2DC0LinearQuadrilateralStress::Pointer e1;
@@ -134,7 +134,7 @@ itkFEMElement2DC0LinearQuadrilateralStressTestFEMObject(int argc, char * argv[])
   femObject->Solve();
 
   float soln[8];
-  for (int i = 0; i < 8; i++)
+  for (int i = 0; i < 8; ++i)
   {
     soln[i] = femObject->GetSolution(i);
     std::cout << "Solution[" << i << "]:" << soln[i] << std::endl;

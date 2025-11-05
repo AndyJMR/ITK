@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkImageRegistrationMethodv4_hxx
 #define itkImageRegistrationMethodv4_hxx
 
-#include "itkImageRegistrationMethodv4.h"
 
 #include "itkSmoothingRecursiveGaussianImageFilter.h"
 #include "itkGradientDescentOptimizerv4.h"
@@ -29,14 +28,24 @@
 #include "itkMattesMutualInformationImageToImageMetricv4.h"
 #include "itkMersenneTwisterRandomVariateGenerator.h"
 #include "itkRegistrationParameterScalesFromPhysicalShift.h"
+#include "itkPrintHelper.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::ImageRegistrationMethodv4()
+  : m_CurrentMetricValue(0.0)
+  , m_CurrentConvergenceValue(0.0)
+  , m_VirtualDomainImage(nullptr)
+  , m_OptimizerWeightsAreIdentity(true)
+  , m_MetricSamplingStrategy(MetricSamplingStrategyEnum::NONE)
+  , m_SmoothingSigmasAreSpecifiedInPhysicalUnits(true)
+  , m_RandomSeed(Statistics::MersenneTwisterRandomVariateGenerator::GetNextSeed())
+  , m_CurrentRandomSeed(this->m_RandomSeed)
+  , m_CompositeTransform(CompositeTransformType::New())
+  , m_InPlace(true)
+  , m_InitializeCenterOfLinearOutputTransform(true)
 {
   ProcessObject::SetNumberOfRequiredOutputs(1);
   Self::SetPrimaryOutputName("Transform");
@@ -50,30 +59,12 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   Self::SetInput("InitialTransform", nullptr);
   Self::SetInput("FixedInitialTransform", nullptr);
   Self::SetInput("MovingInitialTransform", nullptr);
-
-  this->m_VirtualDomainImage = nullptr;
-
   Self::ReleaseDataBeforeUpdateFlagOff();
-
-  this->m_CurrentLevel = 0;
-  this->m_CurrentIteration = 0;
-  this->m_CurrentMetricValue = 0.0;
-  this->m_CurrentConvergenceValue = 0.0;
-  this->m_IsConverged = false;
-  this->m_NumberOfFixedObjects = 0;
-  this->m_NumberOfMovingObjects = 0;
-
   Self::ReleaseDataBeforeUpdateFlagOff();
-
-  this->m_InPlace = true;
-
-  this->m_InitializeCenterOfLinearOutputTransform = true;
-
-  this->m_CompositeTransform = CompositeTransformType::New();
 
   using DefaultMetricType =
     MattesMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType, VirtualImageType, RealType>;
-  typename DefaultMetricType::Pointer mutualInformationMetric = DefaultMetricType::New();
+  auto mutualInformationMetric = DefaultMetricType::New();
   mutualInformationMetric->SetNumberOfHistogramBins(20);
   mutualInformationMetric->SetUseMovingImageGradientFilter(false);
   mutualInformationMetric->SetUseFixedImageGradientFilter(false);
@@ -81,51 +72,35 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   this->m_Metric = mutualInformationMetric;
 
   using DefaultScalesEstimatorType = RegistrationParameterScalesFromPhysicalShift<DefaultMetricType>;
-  typename DefaultScalesEstimatorType::Pointer scalesEstimator = DefaultScalesEstimatorType::New();
+  auto scalesEstimator = DefaultScalesEstimatorType::New();
   scalesEstimator->SetMetric(mutualInformationMetric);
   scalesEstimator->SetTransformForward(true);
 
   using DefaultOptimizerType = GradientDescentOptimizerv4Template<RealType>;
-  typename DefaultOptimizerType::Pointer optimizer = DefaultOptimizerType::New();
+  auto optimizer = DefaultOptimizerType::New();
   optimizer->SetLearningRate(1.0);
   optimizer->SetNumberOfIterations(1000);
   optimizer->SetScalesEstimator(scalesEstimator);
   this->m_Optimizer = optimizer;
 
   this->m_OptimizerWeights.SetSize(0);
-  this->m_OptimizerWeightsAreIdentity = true;
-
-  DecoratedOutputTransformPointer transformDecorator =
+  const DecoratedOutputTransformPointer transformDecorator =
     itkDynamicCastInDebugMode<DecoratedOutputTransformType *>(this->MakeOutput(0).GetPointer());
   this->ProcessObject::SetNthOutput(0, transformDecorator);
   this->m_OutputTransform = transformDecorator->GetModifiable();
 
-  // By default we set up a 3-level image registration.
-
-  this->m_NumberOfLevels = 0;
+  // Default to a 3-level image registration: force the initialization of the ivars that depend on the number of levels.
   this->SetNumberOfLevels(3);
 
   this->m_ShrinkFactorsPerLevel.resize(this->m_NumberOfLevels);
-  ShrinkFactorsPerDimensionContainerType shrinkFactors;
-  shrinkFactors.Fill(2);
-  this->m_ShrinkFactorsPerLevel[0] = shrinkFactors;
-  shrinkFactors.Fill(1);
-  this->m_ShrinkFactorsPerLevel[1] = shrinkFactors;
-  shrinkFactors.Fill(1);
-  this->m_ShrinkFactorsPerLevel[2] = shrinkFactors;
+  this->m_ShrinkFactorsPerLevel[0].Fill(2);
+  this->m_ShrinkFactorsPerLevel[1].Fill(1);
+  this->m_ShrinkFactorsPerLevel[2].Fill(1);
 
   this->m_SmoothingSigmasPerLevel.SetSize(this->m_NumberOfLevels);
   this->m_SmoothingSigmasPerLevel[0] = 2;
   this->m_SmoothingSigmasPerLevel[1] = 1;
   this->m_SmoothingSigmasPerLevel[2] = 0;
-
-  this->m_SmoothingSigmasAreSpecifiedInPhysicalUnits = true;
-
-  this->m_ReseedIterator = false;
-  this->m_RandomSeed = Statistics::MersenneTwisterRandomVariateGenerator::GetNextSeed();
-  this->m_CurrentRandomSeed = this->m_RandomSeed;
-
-  this->m_MetricSamplingStrategy = NONE;
   this->m_MetricSamplingPercentagePerLevel.SetSize(this->m_NumberOfLevels);
   this->m_MetricSamplingPercentagePerLevel.Fill(1.0);
 }
@@ -247,9 +222,6 @@ const typename ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, 
   return static_cast<const PointSetType *>(this->ProcessObject::GetInput(2 * index + 1));
 }
 
-/*
- * Set optimizer weights and do checking for identity.
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::SetOptimizerWeights(
@@ -270,10 +242,10 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       using OptimizerWeightsValueType = typename OptimizerWeightsType::ValueType;
       auto tolerance = static_cast<OptimizerWeightsValueType>(1e-4);
 
-      for (SizeValueType i = 0; i < this->m_OptimizerWeights.Size(); i++)
+      for (SizeValueType i = 0; i < this->m_OptimizerWeights.Size(); ++i)
       {
-        OptimizerWeightsValueType difference =
-          std::fabs(NumericTraits<OptimizerWeightsValueType>::OneValue() - this->m_OptimizerWeights[i]);
+        const OptimizerWeightsValueType difference =
+          itk::Math::abs(NumericTraits<OptimizerWeightsValueType>::OneValue() - this->m_OptimizerWeights[i]);
         if (difference > tolerance)
         {
           this->m_OptimizerWeightsAreIdentity = false;
@@ -285,9 +257,6 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   }
 }
 
-/*
- * Initialize by setting the interconnects between components.
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::
@@ -296,24 +265,24 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 
   // To avoid casting to a multimetric several times, we do it once and use it
   // throughout this function if the current enumerated metric type is MULTI_METRIC
-  typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
+  const typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
 
   // Sanity checks and find the virtual domain image
 
   if (level == 0)
   {
-    SizeValueType numberOfObjectPairs = static_cast<unsigned int>(0.5 * this->GetNumberOfIndexedInputs());
+    const SizeValueType numberOfObjectPairs = static_cast<unsigned int>(0.5 * this->GetNumberOfIndexedInputs());
     if (numberOfObjectPairs == 0)
     {
-      itkExceptionMacro("There are no input objects.");
+      itkExceptionStringMacro("There are no input objects.");
     }
 
-    if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+    if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
     {
       this->m_NumberOfMetrics = multiMetric->GetNumberOfMetrics();
       if (this->m_NumberOfMetrics != numberOfObjectPairs)
       {
-        itkExceptionMacro("Mismatch between number of image pairs and the number of metrics.");
+        itkExceptionStringMacro("Mismatch between number of image pairs and the number of metrics.");
       }
     }
     else
@@ -325,17 +294,17 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     // metrics
     if (this->m_NumberOfFixedObjects != this->m_NumberOfMovingObjects)
     {
-      itkExceptionMacro("The number of fixed and moving images is not equal.");
+      itkExceptionStringMacro("The number of fixed and moving images is not equal.");
     }
   }
 
   if (!this->m_Optimizer)
   {
-    itkExceptionMacro("The optimizer is not present.");
+    itkExceptionStringMacro("The optimizer is not present.");
   }
   if (!this->m_Metric)
   {
-    itkExceptionMacro("The metric is not present.");
+    itkExceptionStringMacro("The metric is not present.");
   }
 
   auto * movingInitialTransform = const_cast<InitialTransformType *>(this->GetMovingInitialTransform());
@@ -397,15 +366,17 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 
     // Get index of first image metric
     this->m_FirstImageMetricIndex = -1;
-    if (this->m_NumberOfMetrics == 1 && this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+    if (this->m_NumberOfMetrics == 1 &&
+        this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
     {
       this->m_FirstImageMetricIndex = 0;
     }
-    else if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+    else if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
     {
-      for (SizeValueType n = 0; n < this->m_NumberOfMetrics; n++)
+      for (SizeValueType n = 0; n < this->m_NumberOfMetrics; ++n)
       {
-        if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::IMAGE_METRIC)
+        if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+            ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
         {
           this->m_FirstImageMetricIndex = n;
           break;
@@ -431,24 +402,26 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     this->m_MovingImageMasks.clear();
     this->m_MovingImageMasks.resize(this->m_NumberOfMetrics);
 
-    for (SizeValueType n = 0; n < this->m_NumberOfMetrics; n++)
+    for (SizeValueType n = 0; n < this->m_NumberOfMetrics; ++n)
     {
       this->m_FixedImageMasks[n] = nullptr;
       this->m_MovingImageMasks[n] = nullptr;
 
-      if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC ||
-          (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC &&
-           multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::IMAGE_METRIC))
+      if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC ||
+          (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC &&
+           multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+             ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC))
       {
 
-        if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+        if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
         {
           this->m_FixedImageMasks[n] =
             dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())->GetFixedImageMask();
           this->m_MovingImageMasks[n] =
             dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())->GetMovingImageMask();
         }
-        else if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+        else if (this->m_Metric->GetMetricCategory() ==
+                 ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
         {
           this->m_FixedImageMasks[n] =
             dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer())->GetFixedImageMask();
@@ -457,7 +430,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
         }
         else
         {
-          itkExceptionMacro("Invalid metric type.")
+          itkExceptionStringMacro("Invalid metric type.");
         }
       }
     }
@@ -471,7 +444,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   typename VirtualImageType::Pointer currentLevelVirtualDomainImage = nullptr;
   if (this->m_VirtualDomainImage.IsNotNull())
   {
-    typename ShrinkFilterType::Pointer shrinkFilter = ShrinkFilterType::New();
+    auto shrinkFilter = ShrinkFilterType::New();
     shrinkFilter->SetShrinkFactors(this->m_ShrinkFactorsPerLevel[level]);
     shrinkFilter->SetInput(this->m_VirtualDomainImage);
 
@@ -480,10 +453,10 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   }
   else
   {
-    itkExceptionMacro("A virtual domain image is not found.  It should be specified in one of the metrics.");
+    itkExceptionStringMacro("A virtual domain image is not found.  It should be specified in one of the metrics.");
   }
 
-  if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+  if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
   {
     if (fixedInitialTransform)
     {
@@ -492,7 +465,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     else
     {
       using IdentityTransformType = IdentityTransform<RealType, ImageDimension>;
-      typename IdentityTransformType::Pointer defaultFixedInitialTransform = IdentityTransformType::New();
+      auto defaultFixedInitialTransform = IdentityTransformType::New();
       multiMetric->SetFixedTransform(defaultFixedInitialTransform);
     }
     multiMetric->SetMovingTransform(this->m_CompositeTransform);
@@ -501,9 +474,10 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       multiMetric->SetVirtualDomainFromImage(currentLevelVirtualDomainImage);
     }
 
-    for (SizeValueType n = 0; n < multiMetric->GetNumberOfMetrics(); n++)
+    for (SizeValueType n = 0; n < multiMetric->GetNumberOfMetrics(); ++n)
     {
-      if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::IMAGE_METRIC)
+      if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+          ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
       {
         if (currentLevelVirtualDomainImage.IsNotNull())
         {
@@ -512,10 +486,11 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
         }
         else
         {
-          itkExceptionMacro("Virtual domain image is not specified.");
+          itkExceptionStringMacro("Virtual domain image is not specified.");
         }
       }
-      else if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+      else if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+               ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
       {
         if (currentLevelVirtualDomainImage.IsNotNull())
         {
@@ -523,7 +498,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
           // they have identical virtual image types.
 
           using CasterType = CastImageFilter<VirtualImageType, typename PointSetMetricType::VirtualImageType>;
-          typename CasterType::Pointer caster = CasterType::New();
+          auto caster = CasterType::New();
           caster->SetInput(currentLevelVirtualDomainImage);
           caster->Update();
 
@@ -533,9 +508,9 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       }
     }
   }
-  else if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+  else if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
   {
-    typename ImageMetricType::Pointer imageMetric = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer());
+    const typename ImageMetricType::Pointer imageMetric = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer());
     if (fixedInitialTransform)
     {
       imageMetric->SetFixedTransform(fixedInitialTransform);
@@ -543,7 +518,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     else
     {
       using IdentityTransformType = IdentityTransform<RealType, ImageDimension>;
-      typename IdentityTransformType::Pointer defaultFixedInitialTransform = IdentityTransformType::New();
+      auto defaultFixedInitialTransform = IdentityTransformType::New();
       imageMetric->SetFixedTransform(defaultFixedInitialTransform);
     }
     imageMetric->SetMovingTransform(this->m_CompositeTransform);
@@ -552,9 +527,10 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       imageMetric->SetVirtualDomainFromImage(currentLevelVirtualDomainImage);
     }
   }
-  else if (this->m_Metric->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+  else if (this->m_Metric->GetMetricCategory() ==
+           ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
   {
-    typename PointSetMetricType::Pointer pointSetMetric =
+    const typename PointSetMetricType::Pointer pointSetMetric =
       dynamic_cast<PointSetMetricType *>(this->m_Metric.GetPointer());
     if (fixedInitialTransform)
     {
@@ -563,7 +539,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     else
     {
       using IdentityTransformType = IdentityTransform<RealType, ImageDimension>;
-      typename IdentityTransformType::Pointer defaultFixedInitialTransform = IdentityTransformType::New();
+      auto defaultFixedInitialTransform = IdentityTransformType::New();
       pointSetMetric->SetFixedTransform(defaultFixedInitialTransform);
     }
     pointSetMetric->SetMovingTransform(this->m_CompositeTransform);
@@ -573,7 +549,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       // they have identical virtual image types.
 
       using CasterType = CastImageFilter<VirtualImageType, typename PointSetMetricType::VirtualImageType>;
-      typename CasterType::Pointer caster = CasterType::New();
+      auto caster = CasterType::New();
       caster->SetInput(currentLevelVirtualDomainImage);
       caster->Update();
 
@@ -582,7 +558,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   }
   else
   {
-    itkExceptionMacro("Invalid metric conversion.");
+    itkExceptionStringMacro("Invalid metric conversion.");
   }
 
   // We update the fixed and moving images for the image metrics and
@@ -600,22 +576,22 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   this->m_MovingPointSets.clear();
   this->m_MovingPointSets.resize(this->m_NumberOfMetrics);
 
-  for (SizeValueType n = 0; n < this->m_NumberOfMetrics; n++)
+  for (SizeValueType n = 0; n < this->m_NumberOfMetrics; ++n)
   {
     this->m_FixedSmoothImages[n] = nullptr;
     this->m_MovingSmoothImages[n] = nullptr;
     this->m_FixedPointSets[n] = nullptr;
     this->m_MovingPointSets[n] = nullptr;
 
-    if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC ||
-        (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC &&
-         multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::IMAGE_METRIC))
+    if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC ||
+        (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC &&
+         multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+           ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC))
     {
       if (this->m_SmoothingSigmasPerLevel[level] > 0)
       {
         using FixedImageSmoothingFilterType = SmoothingRecursiveGaussianImageFilter<FixedImageType, FixedImageType>;
-        typename FixedImageSmoothingFilterType::Pointer fixedImageSmoothingFilter =
-          FixedImageSmoothingFilterType::New();
+        auto fixedImageSmoothingFilter = FixedImageSmoothingFilterType::New();
         typename FixedImageSmoothingFilterType::SigmaArrayType fixedImageSigmaArray(
           this->m_SmoothingSigmasPerLevel[level]);
 
@@ -635,8 +611,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
         fixedImageSmoothingFilter->GetOutput()->DisconnectPipeline();
 
         using MovingImageSmoothingFilterType = SmoothingRecursiveGaussianImageFilter<MovingImageType, MovingImageType>;
-        typename MovingImageSmoothingFilterType::Pointer movingImageSmoothingFilter =
-          MovingImageSmoothingFilterType::New();
+        auto movingImageSmoothingFilter = MovingImageSmoothingFilterType::New();
         typename MovingImageSmoothingFilterType::SigmaArrayType movingImageSigmaArray(
           this->m_SmoothingSigmasPerLevel[level]);
 
@@ -663,7 +638,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 
       // Update the image metric
 
-      if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+      if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
       {
         multiMetric->GetMetricQueue()[n]->SetFixedObject(this->m_FixedSmoothImages[n]);
         multiMetric->GetMetricQueue()[n]->SetMovingObject(this->m_MovingSmoothImages[n]);
@@ -673,7 +648,8 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
         dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())
           ->SetMovingImageMask(this->m_MovingImageMasks[n]);
       }
-      else if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+      else if (this->m_Metric->GetMetricCategory() ==
+               ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
       {
         this->m_Metric->SetFixedObject(this->m_FixedSmoothImages[n]);
         this->m_Metric->SetMovingObject(this->m_MovingSmoothImages[n]);
@@ -683,40 +659,44 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       }
       else
       {
-        itkExceptionMacro("Invalid metric type.")
+        itkExceptionStringMacro("Invalid metric type.");
       }
     }
-    else if (this->m_Metric->GetMetricCategory() == MetricType::POINT_SET_METRIC ||
-             (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC &&
-              multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::POINT_SET_METRIC))
+    else if (this->m_Metric->GetMetricCategory() ==
+               ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC ||
+             (this->m_Metric->GetMetricCategory() ==
+                ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC &&
+              multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+                ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC))
     {
       this->m_FixedPointSets[n] = this->GetFixedPointSet(n);
       this->m_MovingPointSets[n] = this->GetMovingPointSet(n);
 
       // Update the point set metric
 
-      if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+      if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
       {
         multiMetric->GetMetricQueue()[n]->SetFixedObject(this->GetFixedPointSet(n));
         multiMetric->GetMetricQueue()[n]->SetMovingObject(this->GetMovingPointSet(n));
       }
-      else if (this->m_Metric->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+      else if (this->m_Metric->GetMetricCategory() ==
+               ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
       {
         this->m_Metric->SetFixedObject(this->GetFixedPointSet(n));
         this->m_Metric->SetMovingObject(this->GetMovingPointSet(n));
       }
       else
       {
-        itkExceptionMacro("Invalid metric type.")
+        itkExceptionStringMacro("Invalid metric type.");
       }
     }
     else
     {
-      itkExceptionMacro("Invalid metric type.")
+      itkExceptionStringMacro("Invalid metric type.");
     }
   }
 
-  if (this->m_MetricSamplingStrategy != NONE)
+  if (this->m_MetricSamplingStrategy != MetricSamplingStrategyEnum::NONE)
   {
     this->SetMetricSamplePoints();
   }
@@ -725,7 +705,8 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 
   this->m_Optimizer->SetMetric(this->m_Metric);
 
-  if ((this->m_Optimizer->GetScales()).Size() != this->m_OutputTransform->GetNumberOfLocalParameters())
+  if (this->m_Optimizer->CanUseScales() &&
+      ((this->m_Optimizer->GetScales()).Size() != this->m_OutputTransform->GetNumberOfLocalParameters()))
   {
     using ScalesType = typename OptimizerType::ScalesType;
     ScalesType scales;
@@ -781,10 +762,8 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
         itkDebugMacro("clone copy allocation of output transform");
         return;
       }
-      else
-      {
-        itkExceptionMacro("Unable to convert InitialTransform input to the OutputTransform type");
-      }
+
+      itkExceptionStringMacro("Unable to convert InitialTransform input to the OutputTransform type");
     }
   }
 
@@ -805,9 +784,6 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   this->m_OutputTransform = this->GetModifiableTransform();
 }
 
-/*
- * Start the registration
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::GenerateData()
@@ -827,9 +803,6 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   }
 }
 
-/**
- * Set the moving transform adaptors per stage
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::
@@ -837,7 +810,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 {
   if (this->m_NumberOfLevels != adaptors.size())
   {
-    itkExceptionMacro("The number of levels does not equal the number array size.");
+    itkExceptionStringMacro("The number of levels does not equal the number array size.");
   }
   else
   {
@@ -847,9 +820,6 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   }
 }
 
-/**
- * Get the moving transform adaptors per stage
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 const typename ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::
   TransformParametersAdaptorsContainerType &
@@ -859,9 +829,6 @@ const typename ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, 
   return this->m_TransformParametersAdaptorsPerLevel;
 }
 
-/**
- * Set the number of levels
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::SetNumberOfLevels(
@@ -876,15 +843,14 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     // and learning rates.
 
     this->m_TransformParametersAdaptorsPerLevel.clear();
-    for (SizeValueType level = 0; level < this->m_NumberOfLevels; level++)
+    for (SizeValueType level = 0; level < this->m_NumberOfLevels; ++level)
     {
       this->m_TransformParametersAdaptorsPerLevel.push_back(nullptr);
     }
 
     for (SizeValueType level = 0; level < this->m_NumberOfLevels; ++level)
     {
-      ShrinkFactorsPerDimensionContainerType shrinkFactors;
-      shrinkFactors.Fill(1);
+      constexpr auto shrinkFactors = MakeFilled<ShrinkFactorsPerDimensionContainerType>(1);
       this->SetShrinkFactorsPerDimension(level, shrinkFactors);
     }
 
@@ -898,9 +864,6 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   }
 }
 
-/**
- * Get the metric samples
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::SetMetricSamplePoints()
@@ -913,17 +876,17 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 
   SizeValueType numberOfLocalMetrics = 1;
 
-  typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
+  const typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
   if (multiMetric)
   {
     numberOfLocalMetrics = multiMetric->GetNumberOfMetrics();
     if (numberOfLocalMetrics < 1)
     {
-      itkExceptionMacro("Input multi metric should have at least one metric component.");
+      itkExceptionStringMacro("Input multi metric should have at least one metric component.");
     }
     else
     {
-      typename ImageMetricType::Pointer firstMetric =
+      const typename ImageMetricType::Pointer firstMetric =
         dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[0].GetPointer());
       if (firstMetric.IsNotNull())
       {
@@ -932,13 +895,13 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       }
       else
       {
-        itkExceptionMacro("Invalid metric conversion.");
+        itkExceptionStringMacro("Invalid metric conversion.");
       }
     }
   }
   else
   {
-    typename ImageMetricType::Pointer singleMetric = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer());
+    const typename ImageMetricType::Pointer singleMetric = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer());
     if (singleMetric.IsNotNull())
     {
       virtualImage = singleMetric->GetVirtualImage();
@@ -946,22 +909,21 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     }
     else
     {
-      itkExceptionMacro("Invalid metric conversion.");
+      itkExceptionStringMacro("Invalid metric conversion.");
     }
   }
 
   const VirtualDomainRegionType &                    virtualDomainRegion = virtualImage->GetRequestedRegion();
   const typename VirtualDomainImageType::SpacingType oneThirdVirtualSpacing = virtualImage->GetSpacing() / 3.0;
 
-  for (SizeValueType n = 0; n < numberOfLocalMetrics; n++)
+  for (SizeValueType n = 0; n < numberOfLocalMetrics; ++n)
   {
-    typename MetricSamplePointSetType::Pointer samplePointSet = MetricSamplePointSetType::New();
-    samplePointSet->Initialize();
+    auto samplePointSet = MetricSamplePointSetType::New();
 
     using SamplePointType = typename MetricSamplePointSetType::PointType;
 
     using RandomizerType = Statistics::MersenneTwisterRandomVariateGenerator;
-    typename RandomizerType::Pointer randomizer = RandomizerType::New();
+    auto randomizer = RandomizerType::New();
     if (m_ReseedIterator)
     {
       randomizer->SetSeed();
@@ -976,7 +938,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 
     switch (this->m_MetricSamplingStrategy)
     {
-      case REGULAR:
+      case MetricSamplingStrategyEnum::REGULAR:
       {
         const auto sampleCount =
           static_cast<unsigned long>(std::ceil(1.0 / this->m_MetricSamplingPercentagePerLevel[this->m_CurrentLevel]));
@@ -992,7 +954,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
             virtualImage->TransformIndexToPhysicalPoint(It.GetIndex(), point);
 
             // randomly perturb the point within a voxel (approximately)
-            for (SizeValueType d = 0; d < ImageDimension; d++)
+            for (SizeValueType d = 0; d < ImageDimension; ++d)
             {
               point[d] += randomizer->GetNormalVariate() * oneThirdVirtualSpacing[d];
             }
@@ -1006,7 +968,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
         }
         break;
       }
-      case RANDOM:
+      case MetricSamplingStrategyEnum::RANDOM:
       {
         const unsigned long totalVirtualDomainVoxels = virtualDomainRegion.GetNumberOfPixels();
         const auto          sampleCount =
@@ -1028,7 +990,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
           virtualImage->TransformIndexToPhysicalPoint(ItR.GetIndex(), point);
 
           // randomly perturb the point within a voxel (approximately)
-          for (unsigned int d = 0; d < ImageDimension; d++)
+          for (unsigned int d = 0; d < ImageDimension; ++d)
           {
             point[d] += randomizer->GetNormalVariate() * oneThirdVirtualSpacing[d];
           }
@@ -1042,7 +1004,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
       }
       default:
       {
-        itkExceptionMacro("Invalid sampling strategy requested.");
+        itkExceptionStringMacro("Invalid sampling strategy requested.");
       }
     }
 
@@ -1077,7 +1039,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     return;
   }
 
-  SizeValueType numberOfTransforms = this->m_CompositeTransform->GetNumberOfTransforms();
+  const SizeValueType numberOfTransforms = this->m_CompositeTransform->GetNumberOfTransforms();
 
   if (numberOfTransforms == 0)
   {
@@ -1104,10 +1066,8 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   {
     return;
   }
-  else
-  {
-    matrixOffsetOutputTransform->SetCenter(center);
-  }
+
+  matrixOffsetOutputTransform->SetCenter(center);
 }
 
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
@@ -1118,18 +1078,20 @@ typename ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtu
 {
   // Get virtual domain image
   VirtualImageBaseConstPointer currentLevelVirtualDomainImage = nullptr;
-  if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+  if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
   {
     currentLevelVirtualDomainImage = dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer())->GetVirtualImage();
   }
-  else if (this->m_Metric->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+  else if (this->m_Metric->GetMetricCategory() ==
+           ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
   {
     currentLevelVirtualDomainImage = dynamic_cast<PointSetMetricType *>(this->m_Metric.GetPointer())->GetVirtualImage();
   }
   else
   {
-    typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
-    if (multiMetric->GetMetricQueue()[0]->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+    const typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
+    if (multiMetric->GetMetricQueue()[0]->GetMetricCategory() ==
+        ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
     {
       currentLevelVirtualDomainImage =
         dynamic_cast<PointSetMetricType *>(multiMetric->GetMetricQueue()[0].GetPointer())->GetVirtualImage();
@@ -1144,63 +1106,83 @@ typename ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtu
   return currentLevelVirtualDomainImage;
 }
 
-/*
- * PrintSelf
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 void
 ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::PrintSelf(
   std::ostream & os,
   Indent         indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
-  Indent indent2 = indent.GetNextIndent();
 
-  os << indent << "Number of levels = " << this->m_NumberOfLevels << std::endl;
+  os << indent << "CurrentLevel: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_CurrentLevel)
+     << std::endl;
+  os << indent << "NumberOfLevels: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfLevels)
+     << std::endl;
+  os << indent
+     << "CurrentIteration: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_CurrentIteration)
+     << std::endl;
+  os << indent
+     << "CurrentMetricValue: " << static_cast<typename NumericTraits<RealType>::PrintType>(m_CurrentMetricValue)
+     << std::endl;
+  os << indent << "CurrentConvergenceValue: "
+     << static_cast<typename NumericTraits<RealType>::PrintType>(m_CurrentConvergenceValue) << std::endl;
+  itkPrintSelfBooleanMacro(IsConverged);
 
-  for (SizeValueType level = 0; level < this->m_NumberOfLevels; ++level)
-  {
-    os << indent << "Shrink factors (level " << level << "): " << this->m_ShrinkFactorsPerLevel[level] << std::endl;
-  }
-  os << indent << "Smoothing sigmas: " << this->m_SmoothingSigmasPerLevel << std::endl;
+  os << indent << "FixedSmoothImages: " << m_FixedSmoothImages << std::endl;
+  os << indent << "MovingSmoothImages: " << m_MovingSmoothImages << std::endl;
+  os << indent << "FixedImageMasks: " << m_FixedImageMasks << std::endl;
+  os << indent << "MovingImageMasks: " << m_MovingImageMasks << std::endl;
 
-  if (this->m_SmoothingSigmasAreSpecifiedInPhysicalUnits == true)
-  {
-    os << indent2 << "Smoothing sigmas are specified in physical units." << std::endl;
-  }
-  else
-  {
-    os << indent2 << "Smoothing sigmas are specified in voxel units." << std::endl;
-  }
+  itkPrintSelfObjectMacro(VirtualDomainImage);
 
-  if (this->m_OptimizerWeights.Size() > 0)
-  {
-    os << indent << "Optimizers weights: " << this->m_OptimizerWeights << std::endl;
-  }
+  os << indent << "FixedPointSets: " << m_FixedPointSets << std::endl;
+  os << indent << "MovingPointSets: " << m_MovingPointSets << std::endl;
 
-  os << indent << "Metric sampling strategy: " << this->m_MetricSamplingStrategy << std::endl;
+  os << indent << "NumberOfFixedObjects: "
+     << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfFixedObjects) << std::endl;
+  os << indent << "NumberOfMovingObjects: "
+     << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfMovingObjects) << std::endl;
 
-  os << indent << "Metric sampling percentage: ";
-  for (SizeValueType i = 0; i < this->m_NumberOfLevels; i++)
-  {
-    os << this->m_MetricSamplingPercentagePerLevel[i] << " ";
-  }
-  os << std::endl;
+  itkPrintSelfObjectMacro(Optimizer);
 
-  os << indent << "ReseedIterator: " << m_ReseedIterator << std::endl;
+  os << indent
+     << "OptimizerWeights: " << static_cast<typename NumericTraits<OptimizerWeightsType>::PrintType>(m_OptimizerWeights)
+     << std::endl;
+  itkPrintSelfBooleanMacro(OptimizerWeightsAreIdentity);
+
+  itkPrintSelfObjectMacro(Metric);
+
+  os << indent << "MetricSamplingStrategy: " << m_MetricSamplingStrategy << std::endl;
+  os << indent << "MetricSamplingPercentagePerLevel: " << m_MetricSamplingPercentagePerLevel << std::endl;
+  os << indent
+     << "NumberOfMetrics: " << static_cast<typename NumericTraits<SizeValueType>::PrintType>(m_NumberOfMetrics)
+     << std::endl;
+  os << indent << "FirstImageMetricIndex: " << m_FirstImageMetricIndex << std::endl;
+  os << indent << "ShrinkFactorsPerLevel: " << m_ShrinkFactorsPerLevel << std::endl;
+  os << indent << "SmoothingSigmasPerLevel: " << m_SmoothingSigmasPerLevel << std::endl;
+  itkPrintSelfBooleanMacro(SmoothingSigmasAreSpecifiedInPhysicalUnits);
+
+  itkPrintSelfBooleanMacro(ReseedIterator);
   os << indent << "RandomSeed: " << m_RandomSeed << std::endl;
   os << indent << "CurrentRandomSeed: " << m_CurrentRandomSeed << std::endl;
 
-  os << indent << "InPlace: " << (this->m_InPlace ? "On" : "Off") << std::endl;
+  os << indent << "TransformParametersAdaptorsPerLevel: ";
+  for (const auto & val : m_TransformParametersAdaptorsPerLevel)
+  {
+    os << indent.GetNextIndent() << val << " ";
+  }
+  os << std::endl;
 
-  os << indent
-     << "InitializeCenterOfLinearOutputTransform: " << (m_InitializeCenterOfLinearOutputTransform ? "On" : "Off")
-     << std::endl;
+  itkPrintSelfObjectMacro(CompositeTransform);
+  itkPrintSelfObjectMacro(OutputTransform);
+
+  itkPrintSelfBooleanMacro(InPlace);
+
+  itkPrintSelfBooleanMacro(InitializeCenterOfLinearOutputTransform);
 }
 
-/*
- *  Get output transform
- */
 template <typename TFixedImage, typename TMovingImage, typename TTransform, typename TVirtualImage, typename TPointSet>
 typename ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, TPointSet>::
   DecoratedOutputTransformType *
@@ -1246,11 +1228,11 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
 {
   if (output > 0)
   {
-    itkExceptionMacro("MakeOutput request for an output number larger than the expected number of outputs.");
+    itkExceptionStringMacro("MakeOutput request for an output number larger than the expected number of outputs.");
   }
   OutputTransformPointer ptr;
   Self::MakeOutputTransform(ptr);
-  DecoratedOutputTransformPointer transformDecorator = DecoratedOutputTransformType::New();
+  const DecoratedOutputTransformPointer transformDecorator = DecoratedOutputTransformType::New();
   transformDecorator->Set(ptr);
   return transformDecorator.GetPointer();
 }
@@ -1276,6 +1258,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
   {
     m_ReseedIterator = false;
     m_RandomSeed = seed;
+    m_CurrentRandomSeed = seed;
     this->Modified();
   }
 }
@@ -1305,7 +1288,7 @@ ImageRegistrationMethodv4<TFixedImage, TMovingImage, TTransform, TVirtualImage, 
     {
       if (*it <= 0.0 || *it > 1.0)
       {
-        itkExceptionMacro("sampling percentage outside expected (0,1] range");
+        itkExceptionStringMacro("sampling percentage outside expected (0,1] range");
       }
     }
     this->m_MetricSamplingPercentagePerLevel = samplingPercentages;

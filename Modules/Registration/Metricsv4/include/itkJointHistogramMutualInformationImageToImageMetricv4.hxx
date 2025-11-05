@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #define itkJointHistogramMutualInformationImageToImageMetricv4_hxx
 
 #include "itkCompensatedSummation.h"
-#include "itkJointHistogramMutualInformationImageToImageMetricv4.h"
 #include "itkImageIterator.h"
 #include "itkDiscreteGaussianImageFilter.h"
 
@@ -37,33 +36,30 @@ JointHistogramMutualInformationImageToImageMetricv4<
   TVirtualImage,
   TInternalComputationValueType,
   TMetricTraits>::JointHistogramMutualInformationImageToImageMetricv4()
-
+  : m_JointHistogramMutualInformationDenseComputeJointPDFThreader(
+      JointHistogramMutualInformationDenseComputeJointPDFThreaderType::New())
+  , m_JointHistogramMutualInformationSparseComputeJointPDFThreader(
+      JointHistogramMutualInformationSparseComputeJointPDFThreaderType::New())
+  , m_JointPDF(JointPDFType::New())
+  , m_VarianceForJointPDFSmoothing(1.5)
+  , m_NumberOfHistogramBins(20)
+  , m_FixedImageTrueMin(TInternalComputationValueType{})
+  , m_FixedImageTrueMax(TInternalComputationValueType{})
+  , m_MovingImageTrueMin(TInternalComputationValueType{})
+  , m_MovingImageTrueMax(TInternalComputationValueType{})
+  , m_FixedImageBinSize(TInternalComputationValueType{})
+  , m_MovingImageBinSize(TInternalComputationValueType{})
+  , m_JointPDFSum(TInternalComputationValueType{})
+  , m_Log2(std::log(2.0))
+  , m_Padding(2)
 {
   // Initialize histogram properties
-  this->m_NumberOfHistogramBins = 20;
-  this->m_FixedImageTrueMin = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_FixedImageTrueMax = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_MovingImageTrueMin = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_MovingImageTrueMax = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_FixedImageBinSize = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_MovingImageBinSize = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_Padding = 2;
-  this->m_JointPDFSum = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  this->m_Log2 = std::log(2.0);
-  this->m_VarianceForJointPDFSmoothing = 1.5;
-
   // We have our own GetValueAndDerivativeThreader's that we want
   // ImageToImageMetricv4 to use.
   this->m_DenseGetValueAndDerivativeThreader =
     JointHistogramMutualInformationDenseGetValueAndDerivativeThreaderType::New();
   this->m_SparseGetValueAndDerivativeThreader =
     JointHistogramMutualInformationSparseGetValueAndDerivativeThreaderType::New();
-
-  this->m_JointHistogramMutualInformationDenseComputeJointPDFThreader =
-    JointHistogramMutualInformationDenseComputeJointPDFThreaderType::New();
-  this->m_JointHistogramMutualInformationSparseComputeJointPDFThreader =
-    JointHistogramMutualInformationSparseComputeJointPDFThreaderType::New();
-  this->m_JointPDF = JointPDFType::New();
 }
 
 template <typename TFixedImage,
@@ -140,24 +136,16 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
     }
     ++mi;
   }
-  itkDebugMacro(" FixedImageMin: " << this->m_FixedImageTrueMin << " FixedImageMax: " << this->m_FixedImageTrueMax
-                                   << std::endl);
-  itkDebugMacro(" MovingImageMin: " << this->m_MovingImageTrueMin << " MovingImageMax: " << this->m_MovingImageTrueMax
-                                    << std::endl);
+  itkDebugMacro(" FixedImageMin: " << this->m_FixedImageTrueMin << " FixedImageMax: " << this->m_FixedImageTrueMax);
+  itkDebugMacro(" MovingImageMin: " << this->m_MovingImageTrueMin << " MovingImageMax: " << this->m_MovingImageTrueMax);
 
 
   // Allocate memory for the joint PDF.
 
-  // Instantiate a region, index, size
-  JointPDFRegionType jointPDFRegion;
-  JointPDFIndexType  jointPDFIndex;
-  JointPDFSizeType   jointPDFSize;
+  // Instantiate a region
 
   // the jointPDF is of size NumberOfBins x NumberOfBins
-  jointPDFSize.Fill(m_NumberOfHistogramBins);
-  jointPDFIndex.Fill(0);
-  jointPDFRegion.SetIndex(jointPDFIndex);
-  jointPDFRegion.SetSize(jointPDFSize);
+  const JointPDFRegionType jointPDFRegion(JointPDFSizeType::Filled(m_NumberOfHistogramBins));
 
   // Set the regions and allocate
   this->m_JointPDF->SetRegions(jointPDFRegion);
@@ -179,18 +167,12 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
   this->m_FixedImageMarginalPDF = MarginalPDFType::New();
   this->m_MovingImageMarginalPDF = MarginalPDFType::New();
 
-  // Instantiate a region, index, size
+  // Instantiate a region
   using MarginalPDFRegionType = typename MarginalPDFType::RegionType;
   using MarginalPDFSizeType = typename MarginalPDFType::SizeType;
-  MarginalPDFRegionType marginalPDFRegion;
-  MarginalPDFIndexType  marginalPDFIndex;
-  MarginalPDFSizeType   marginalPDFSize;
 
   // the marginalPDF is of size NumberOfBins x NumberOfBins
-  marginalPDFSize.Fill(m_NumberOfHistogramBins);
-  marginalPDFIndex.Fill(0);
-  marginalPDFRegion.SetIndex(marginalPDFIndex);
-  marginalPDFRegion.SetSize(marginalPDFSize);
+  const MarginalPDFRegionType marginalPDFRegion(MarginalPDFSizeType::Filled(m_NumberOfHistogramBins));
 
   // Set the regions and allocate
   this->m_FixedImageMarginalPDF->SetRegions(marginalPDFRegion);
@@ -230,7 +212,7 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
   /* Prepare histograms for use in GetValueAndDerivative */
 
   // Initialize the joint pdf and the fixed and moving image marginal pdfs
-  PDFValueType pdfzero = NumericTraits<PDFValueType>::ZeroValue();
+  constexpr PDFValueType pdfzero{};
   this->m_JointPDF->FillBuffer(pdfzero);
   this->m_FixedImageMarginalPDF->FillBuffer(pdfzero);
   this->m_MovingImageMarginalPDF->FillBuffer(pdfzero);
@@ -240,10 +222,10 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
    */
   if (this->m_UseSampledPointSet)
   {
-    SizeValueType numberOfPoints = this->GetNumberOfDomainPoints();
+    const SizeValueType numberOfPoints = this->GetNumberOfDomainPoints();
     if (numberOfPoints < 1)
     {
-      itkExceptionMacro("VirtualSampledPointSet must have 1 or more points.");
+      itkExceptionStringMacro("VirtualSampledPointSet must have 1 or more points.");
     }
     typename JointHistogramMutualInformationSparseComputeJointPDFThreaderType::DomainType sampledRange;
     sampledRange[0] = 0;
@@ -258,13 +240,13 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
   }
 
   // Optionally smooth the joint pdf
-  if (this->m_VarianceForJointPDFSmoothing > NumericTraits<JointPDFValueType>::ZeroValue())
+  if (this->m_VarianceForJointPDFSmoothing > JointPDFValueType{})
   {
     using DgType = DiscreteGaussianImageFilter<JointPDFType, JointPDFType>;
-    typename DgType::Pointer dg = DgType::New();
+    auto dg = DgType::New();
     dg->SetInput(this->m_JointPDF);
     dg->SetVariance(this->m_VarianceForJointPDFSmoothing);
-    dg->SetUseImageSpacingOff();
+    dg->UseImageSpacingOff();
     dg->SetMaximumError(.01f);
     dg->Update();
     this->m_JointPDF = (dg->GetOutput());
@@ -363,26 +345,24 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
   2- The MI energy is bounded in the range of [0  min(H(x),H(y))].
   3- The ComputeMutualInformation() iterator range should cover the entire PDF.
   4- The normalization is done based on NumberOfHistogramBins-1 instead of NumberOfHistogramBins. */
-  TInternalComputationValueType                       px, py, pxy;
+
+  constexpr TInternalComputationValueType             eps{ NumericTraits<TInternalComputationValueType>::epsilon() };
   CompensatedSummation<TInternalComputationValueType> total_mi;
-  TInternalComputationValueType                       local_mi;
-  TInternalComputationValueType                       eps = NumericTraits<TInternalComputationValueType>::epsilon();
-  typename JointPDFType::IndexType                    index;
-  for (SizeValueType ii = 0; ii < m_NumberOfHistogramBins; ii++)
+  for (SizeValueType ii = 0; ii < m_NumberOfHistogramBins; ++ii)
   {
     MarginalPDFIndexType mind;
     mind[0] = ii;
-    px = this->m_FixedImageMarginalPDF->GetPixel(mind);
-    for (SizeValueType jj = 0; jj < m_NumberOfHistogramBins; jj++)
+    TInternalComputationValueType px = this->m_FixedImageMarginalPDF->GetPixel(mind);
+    for (SizeValueType jj = 0; jj < m_NumberOfHistogramBins; ++jj)
     {
       mind[0] = jj;
-      py = this->m_MovingImageMarginalPDF->GetPixel(mind);
-      TInternalComputationValueType denom = px * py;
-      index[0] = ii;
-      index[1] = jj;
-      pxy = m_JointPDF->GetPixel(index);
-      local_mi = 0;
-      if (fabs(denom) > eps)
+      TInternalComputationValueType          py = this->m_MovingImageMarginalPDF->GetPixel(mind);
+      TInternalComputationValueType          denom = px * py;
+      const typename JointPDFType::IndexType index = { static_cast<long>(ii), static_cast<long>(jj) };
+
+      TInternalComputationValueType pxy = m_JointPDF->GetPixel(index);
+      TInternalComputationValueType local_mi = 0;
+      if (itk::Math::abs(denom) > eps)
       {
         if (pxy / denom > eps)
         {
@@ -392,8 +372,8 @@ JointHistogramMutualInformationImageToImageMetricv4<TFixedImage,
       }
       total_mi += local_mi;
     } // over jh bins 2
-  }   // over jh bins 1
-  return (-1.0 * total_mi.GetSum() / this->m_Log2);
+  } // over jh bins 1
+  return -1.0 * total_mi.GetSum() / this->m_Log2;
 }
 
 template <typename TFixedImage,

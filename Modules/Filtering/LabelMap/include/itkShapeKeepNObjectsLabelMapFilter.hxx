@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkShapeKeepNObjectsLabelMapFilter_hxx
 #define itkShapeKeepNObjectsLabelMapFilter_hxx
 
-#include "itkShapeKeepNObjectsLabelMapFilter.h"
 #include "itkShapeLabelObject.h"
 #include "itkLabelMapUtilities.h"
 
@@ -26,11 +25,9 @@ namespace itk
 {
 template <typename TImage>
 ShapeKeepNObjectsLabelMapFilter<TImage>::ShapeKeepNObjectsLabelMapFilter()
+  : m_NumberOfObjects(1)
+  , m_Attribute(LabelObjectType::NUMBER_OF_PIXELS)
 {
-  m_ReverseOrdering = false;
-  m_NumberOfObjects = 1;
-  m_Attribute = LabelObjectType::NUMBER_OF_PIXELS;
-
   // create the output image for the removed objects
   this->SetNumberOfRequiredOutputs(2);
   this->SetNthOutput(1, static_cast<TImage *>(this->MakeOutput(1).GetPointer()));
@@ -42,7 +39,7 @@ ShapeKeepNObjectsLabelMapFilter<TImage>::GenerateData()
 {
   switch (m_Attribute)
   {
-    itkShapeLabelMapFilterDispatchMacro() default : itkExceptionMacro(<< "Unknown attribute type");
+    itkShapeLabelMapFilterDispatchMacro() default : itkExceptionStringMacro("Unknown attribute type");
     break;
   }
 }
@@ -55,7 +52,7 @@ ShapeKeepNObjectsLabelMapFilter<TImage>::PrintSelf(std::ostream & os, Indent ind
 
   os << indent << "ReverseOrdering: " << m_ReverseOrdering << std::endl;
   os << indent << "NumberOfObjects: " << m_NumberOfObjects << std::endl;
-  os << indent << "Attribute: " << LabelObjectType::GetNameFromAttribute(m_Attribute) << " (" << m_Attribute << ")"
+  os << indent << "Attribute: " << LabelObjectType::GetNameFromAttribute(m_Attribute) << " (" << m_Attribute << ')'
      << std::endl;
 }
 } // end namespace itk

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -128,17 +128,18 @@ public:
   using Superclass = ImageConstIteratorWithOnlyIndex<TImage>;
 
   /** Inherit types from the superclass */
-  using IndexType = typename Superclass::IndexType;
-  using SizeType = typename Superclass::SizeType;
-  using OffsetType = typename Superclass::OffsetType;
-  using RegionType = typename Superclass::RegionType;
-  using ImageType = typename Superclass::ImageType;
-  using IndexValueType = typename Superclass::IndexValueType;
-  using OffsetValueType = typename Superclass::OffsetValueType;
-  using SizeValueType = typename Superclass::SizeValueType;
+  using typename Superclass::IndexType;
+  using typename Superclass::SizeType;
+  using typename Superclass::OffsetType;
+  using typename Superclass::RegionType;
+  using typename Superclass::ImageType;
+  using typename Superclass::IndexValueType;
+  using typename Superclass::OffsetValueType;
+  using typename Superclass::SizeValueType;
 
   /** Default constructor. Needed since we provide a cast constructor. */
-  ImageRandomConstIteratorWithOnlyIndex();
+  ImageRandomConstIteratorWithOnlyIndex() = default;
+
   ~ImageRandomConstIteratorWithOnlyIndex() override = default;
 
   /** Constructor establishes an iterator to walk a particular image and a
@@ -173,17 +174,17 @@ public:
   }
 
   /** Is the iterator at the beginning of the region? */
-  bool
+  [[nodiscard]] bool
   IsAtBegin() const
   {
-    return (m_NumberOfSamplesDone == 0L);
+    return m_NumberOfSamplesDone == 0L;
   }
 
   /** Is the iterator at the end of the region? */
-  bool
+  [[nodiscard]] bool
   IsAtEnd() const
   {
-    return (m_NumberOfSamplesDone >= m_NumberOfSamplesRequested);
+    return m_NumberOfSamplesDone >= m_NumberOfSamplesRequested;
   }
 
   /** Increment (prefix) the selected dimension.
@@ -192,7 +193,7 @@ public:
   operator++()
   {
     this->RandomJump();
-    m_NumberOfSamplesDone++;
+    ++m_NumberOfSamplesDone;
     return *this;
   }
 
@@ -202,18 +203,24 @@ public:
   operator--()
   {
     this->RandomJump();
-    m_NumberOfSamplesDone--;
+    --m_NumberOfSamplesDone;
     return *this;
   }
 
-  /** Set/Get number of random samples to get from the image region */
+  /** Set/Get number of random samples to extract from the image region. */
   void
-  SetNumberOfSamples(SizeValueType number);
+  SetNumberOfSamples(SizeValueType number)
+  {
+    m_NumberOfSamplesRequested = number;
+  }
 
-  SizeValueType
-  GetNumberOfSamples() const;
+  [[nodiscard]] SizeValueType
+  GetNumberOfSamples() const
+  {
+    return m_NumberOfSamplesRequested;
+  }
 
-  /** Reinitialize the seed of the random number generator  */
+  /** Reinitialize the seed of the random number generator. */
   void
   ReinitializeSeed();
 
@@ -221,14 +228,15 @@ public:
   ReinitializeSeed(int);
 
 private:
+  /** Execute a random jump. */
   void
   RandomJump();
 
   using GeneratorPointer = typename Statistics::MersenneTwisterRandomVariateGenerator::Pointer;
-  GeneratorPointer m_Generator;
-  SizeValueType    m_NumberOfSamplesRequested;
-  SizeValueType    m_NumberOfSamplesDone;
-  SizeValueType    m_NumberOfPixelsInRegion;
+  GeneratorPointer m_Generator{ Statistics::MersenneTwisterRandomVariateGenerator::New() };
+  SizeValueType    m_NumberOfSamplesRequested{};
+  SizeValueType    m_NumberOfSamplesDone{};
+  SizeValueType    m_NumberOfPixelsInRegion{};
 };
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class TubeSpatialObjectPoint
+/**
+ * \class TubeSpatialObjectPoint
  * \brief Point used for a tube definition
  *
  * This class contains all the functions necessary to define a point
@@ -38,6 +39,8 @@ template <unsigned int TPointDimension = 3>
 class ITK_TEMPLATE_EXPORT TubeSpatialObjectPoint : public SpatialObjectPoint<TPointDimension>
 {
 public:
+  ITK_DEFAULT_COPY_AND_MOVE(TubeSpatialObjectPoint);
+
   using Self = TubeSpatialObjectPoint;
   using Superclass = SpatialObjectPoint<TPointDimension>;
   using PointType = Point<double, TPointDimension>;
@@ -51,37 +54,37 @@ public:
   /** Default destructor. */
   ~TubeSpatialObjectPoint() override = default;
 
-  /** Get R */
-  double
+  /** Get the radius in object space. */
+  [[nodiscard]] double
   GetRadiusInObjectSpace() const
   {
     return m_RadiusInObjectSpace;
   }
 
-  /** Get R */
-  double
+  /** Get the radius in world space. */
+  [[nodiscard]] double
   GetRadiusInWorldSpace() const;
 
-  /** Set R */
+  /** Set the radius in object space. */
   void
   SetRadiusInObjectSpace(double newR)
   {
     m_RadiusInObjectSpace = newR;
   }
 
-  /** Set R */
+  /** Set the radius in world space. */
   void
   SetRadiusInWorldSpace(double newR);
 
-  /** Get the tangent in Object Space */
-  const VectorType &
+  /** Get the tangent in object space. */
+  [[nodiscard]] const VectorType &
   GetTangentInObjectSpace() const
   {
     return m_TangentInObjectSpace;
   }
 
-  /** Get the tangent in World Space */
-  const VectorType
+  /** Get the tangent in world space. */
+  [[nodiscard]] const VectorType
   GetTangentInWorldSpace() const;
 
   /** Set the tangent in object space. */
@@ -96,14 +99,14 @@ public:
   SetTangentInWorldSpace(const VectorType & newT);
 
   /** Get V1 in Object space */
-  const CovariantVectorType &
+  [[nodiscard]] const CovariantVectorType &
   GetNormal1InObjectSpace() const
   {
     return m_Normal1InObjectSpace;
   }
 
   /** Get V1 in World space */
-  const CovariantVectorType
+  [[nodiscard]] const CovariantVectorType
   GetNormal1InWorldSpace() const;
 
   /** Set V1 */
@@ -118,14 +121,14 @@ public:
   SetNormal1InWorldSpace(const CovariantVectorType & newV1);
 
   /** Get V2 */
-  const CovariantVectorType &
+  [[nodiscard]] const CovariantVectorType &
   GetNormal2InObjectSpace() const
   {
     return m_Normal2InObjectSpace;
   }
 
   /** Get V2 */
-  const CovariantVectorType
+  [[nodiscard]] const CovariantVectorType
   GetNormal2InWorldSpace() const;
 
   /** Set V2 */
@@ -145,10 +148,58 @@ public:
     m_Ridgeness = ridgeness;
   }
 
-  double
+  [[nodiscard]] double
   GetRidgeness() const
   {
     return m_Ridgeness;
+  }
+
+  void
+  SetCurvature(double curvature)
+  {
+    m_Curvature = curvature;
+  }
+
+  [[nodiscard]] double
+  GetCurvature() const
+  {
+    return m_Curvature;
+  }
+
+  void
+  SetLevelness(double levelness)
+  {
+    m_Levelness = levelness;
+  }
+
+  [[nodiscard]] double
+  GetLevelness() const
+  {
+    return m_Levelness;
+  }
+
+  void
+  SetRoundness(double roundness)
+  {
+    m_Roundness = roundness;
+  }
+
+  [[nodiscard]] double
+  GetRoundness() const
+  {
+    return m_Roundness;
+  }
+
+  void
+  SetIntensity(double intensity)
+  {
+    m_Intensity = intensity;
+  }
+
+  [[nodiscard]] double
+  GetIntensity() const
+  {
+    return m_Intensity;
   }
 
   void
@@ -157,7 +208,7 @@ public:
     m_Medialness = medialness;
   }
 
-  double
+  [[nodiscard]] double
   GetMedialness() const
   {
     return m_Medialness;
@@ -169,7 +220,7 @@ public:
     m_Branchness = branchness;
   }
 
-  double
+  [[nodiscard]] double
   GetBranchness() const
   {
     return m_Branchness;
@@ -181,7 +232,7 @@ public:
     m_Alpha1 = alpha1;
   }
 
-  double
+  [[nodiscard]] double
   GetAlpha1() const
   {
     return m_Alpha1;
@@ -193,7 +244,7 @@ public:
     m_Alpha2 = alpha2;
   }
 
-  double
+  [[nodiscard]] double
   GetAlpha2() const
   {
     return m_Alpha2;
@@ -205,30 +256,30 @@ public:
     m_Alpha3 = alpha3;
   }
 
-  double
+  [[nodiscard]] double
   GetAlpha3() const
   {
     return m_Alpha3;
   }
 
-  /** Copy one TubeSpatialObjectPoint to another */
-  Self &
-  operator=(const TubeSpatialObjectPoint & rhs);
-
 protected:
-  VectorType          m_TangentInObjectSpace;
-  CovariantVectorType m_Normal1InObjectSpace;
-  CovariantVectorType m_Normal2InObjectSpace;
+  VectorType          m_TangentInObjectSpace{};
+  CovariantVectorType m_Normal1InObjectSpace{};
+  CovariantVectorType m_Normal2InObjectSpace{};
 
-  double m_Branchness;
-  double m_Medialness;
-  double m_Ridgeness;
-  double m_Alpha1;
-  double m_Alpha2;
-  double m_Alpha3;
+  double m_Branchness{};
+  double m_Medialness{};
+  double m_Ridgeness{};
+  double m_Curvature{};
+  double m_Levelness{};
+  double m_Roundness{};
+  double m_Intensity{};
+  double m_Alpha1{};
+  double m_Alpha2{};
+  double m_Alpha3{};
 
   /** The radius of the tube point */
-  double m_RadiusInObjectSpace;
+  double m_RadiusInObjectSpace{};
 
   /** Print the object */
   void

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -72,7 +72,7 @@ main()
   using HistogramType =
     itk::Statistics::Histogram<MeasurementType, FrequencyContainerType>;
 
-  HistogramType::Pointer histogram = HistogramType::New();
+  auto histogram = HistogramType::New();
   histogram->SetMeasurementVectorSize(numberOfComponents);
   // Software Guide : EndCodeSnippet
 
@@ -178,8 +178,8 @@ main()
   // Software Guide : BeginCodeSnippet
   HistogramType::IndexType resultingIndex;
   histogram->GetIndex(mv, resultingIndex);
-  std::cout << "Index of the measurement vector " << mv << " is " << resultingIndex
-            << std::endl;
+  std::cout << "Index of the measurement vector " << mv << " is "
+            << resultingIndex << std::endl;
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex

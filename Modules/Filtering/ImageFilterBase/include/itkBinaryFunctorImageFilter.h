@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -53,7 +53,7 @@ template <typename TInputImage1, typename TInputImage2, typename TOutputImage, t
 class ITK_TEMPLATE_EXPORT BinaryFunctorImageFilter : public InPlaceImageFilter<TInputImage1, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BinaryFunctorImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(BinaryFunctorImageFilter);
 
   /** Standard class type aliases. */
   using Self = BinaryFunctorImageFilter;
@@ -64,8 +64,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BinaryFunctorImageFilter, InPlaceImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BinaryFunctorImageFilter);
 
   /** Some convenient type alias. */
   using FunctorType = TFunction;
@@ -87,12 +87,14 @@ public:
   using OutputImagePixelType = typename OutputImageType::PixelType;
 
   /** Connect the first operand for pixel-wise operation. */
+  /** @ITKStartGrouping */
   virtual void
   SetInput1(const TInputImage1 * image1);
   virtual void
   SetInput1(const DecoratedInput1ImagePixelType * input1);
   virtual void
   SetInput1(const Input1ImagePixelType & input1);
+  /** @ITKEndGrouping */
 
   /** Set the first operand as a constant. */
   virtual void
@@ -104,14 +106,17 @@ public:
   GetConstant1() const;
 
   /** Connect the second operand for pixel-wise operation. */
+  /** @ITKStartGrouping */
   virtual void
   SetInput2(const TInputImage2 * image2);
   virtual void
   SetInput2(const DecoratedInput2ImagePixelType * input2);
   virtual void
   SetInput2(const Input2ImagePixelType & input2);
+  /** @ITKEndGrouping */
 
   /** Set the second operand as a constant. */
+  /** @ITKStartGrouping */
   virtual void
   SetConstant2(const Input2ImagePixelType & input2);
   void
@@ -124,6 +129,7 @@ public:
   {
     return this->GetConstant2();
   }
+  /** @ITKEndGrouping */
 
   /** Get the constant value of the second operand. An exception is sent if
    * the second operand is not a constant. */
@@ -171,14 +177,10 @@ public:
   static constexpr unsigned int InputImage2Dimension = TInputImage2::ImageDimension;
   static constexpr unsigned int OutputImageDimension = TOutputImage::ImageDimension;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(SameDimensionCheck1,
                   (Concept::SameDimension<Self::InputImage1Dimension, Self::InputImage2Dimension>));
   itkConceptMacro(SameDimensionCheck2,
                   (Concept::SameDimension<Self::InputImage1Dimension, Self::OutputImageDimension>));
-  // End concept checking
-#endif
 
 protected:
   BinaryFunctorImageFilter();
@@ -204,7 +206,7 @@ protected:
   GenerateOutputInformation() override;
 
 private:
-  FunctorType m_Functor;
+  FunctorType m_Functor{};
 };
 } // end namespace itk
 

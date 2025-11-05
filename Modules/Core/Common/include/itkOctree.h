@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 
 #include "itkOctreeNode.h"
 #include "itkImage.h"
+#include "itkCommonEnums.h"
 
 namespace itk
 {
@@ -28,17 +29,6 @@ enum
   B2_MASKFILE_BLACK = 0,
   B2_MASKFILE_WHITE = 1,
   B2_MASKFILE_GRAY = 2
-};
-
-/**
- * The enumeration to define the planar orientation of the octree
- */
-enum OctreePlaneType
-{
-  UNKNOWN_PLANE,   ///< The plane is Unknown
-  SAGITAL_PLANE,   ///< The plane is Sagital
-  CORONAL_PLANE,   ///< The plane is Coronal
-  TRANSVERSE_PLANE ///< The plane is Transverse
 };
 
 /**
@@ -53,6 +43,18 @@ public:
   /** Standard class type aliases. */
   using Self = OctreeBase;
   using Pointer = SmartPointer<Self>;
+
+  using OctreeEnum = OctreeEnums::Octree;
+
+#if !defined(ITK_LEGACY_REMOVE)
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr OctreeEnum                                              UNKNOWN_PLANE = OctreeEnum::UNKNOWN_PLANE;
+  static constexpr OctreeEnum                                              SAGITTAL_PLANE = OctreeEnum::SAGITTAL_PLANE;
+  [[deprecated("Use SAGITTAL_PLANE instead")]] static constexpr OctreeEnum SAGITAL_PLANE = OctreeEnum::SAGITTAL_PLANE;
+  static constexpr OctreeEnum                                              CORONAL_PLANE = OctreeEnum::CORONAL_PLANE;
+  static constexpr OctreeEnum TRANSVERSE_PLANE = OctreeEnum::TRANSVERSE_PLANE;
+#endif
 
   /** Get the actual tree base
    *
@@ -125,7 +127,7 @@ template <typename TPixel, unsigned int ColorTableSize, typename MappingFunction
 class ITK_TEMPLATE_EXPORT Octree : public OctreeBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(Octree);
+  ITK_DISALLOW_COPY_AND_MOVE(Octree);
 
   /** Standard class type aliases. */
   using Self = Octree;
@@ -133,25 +135,27 @@ public:
   using Pointer = SmartPointer<Self>;
   using ImageType = Image<TPixel, 3>;
   using ImageTypePointer = typename ImageType::Pointer;
+
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(Octree, Superclass);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(Octree);
 
   ImageTypePointer
   GetImage();
 
   void
-  BuildFromBuffer(const void *       buffer,
+  BuildFromBuffer(const void *       frombuffer,
                   const unsigned int xsize,
                   const unsigned int ysize,
                   const unsigned int zsize) override;
 
-  void BuildFromImage(Image<TPixel, 3> * fromImage);
+  void
+  BuildFromImage(Image<TPixel, 3> * fromImage);
 
   Octree();
-  ~Octree() override;
+  ~Octree() override = default;
   void
   SetColor(unsigned int color)
   {
@@ -180,6 +184,19 @@ public:
   unsigned int
   GetDepth() override;
 
+#if !defined(ITK_LEGACY_REMOVE)
+  /***
+   * Exposes enum values for backwards compatibility
+   * */
+  /** @ITKStartGrouping */
+  static constexpr OctreeEnum                                              UNKNOWN_PLANE = OctreeEnum::UNKNOWN_PLANE;
+  static constexpr OctreeEnum                                              SAGITTAL_PLANE = OctreeEnum::SAGITTAL_PLANE;
+  [[deprecated("Use SAGITTAL_PLANE instead")]] static constexpr OctreeEnum SAGITAL_PLANE = OctreeEnum::SAGITTAL_PLANE;
+  static constexpr OctreeEnum                                              CORONAL_PLANE = OctreeEnum::CORONAL_PLANE;
+  static constexpr OctreeEnum TRANSVERSE_PLANE = OctreeEnum::TRANSVERSE_PLANE;
+  /** @ITKEndGrouping */
+#endif
+
   OctreeNode *
   GetTree() override;
 
@@ -192,25 +209,25 @@ public:
 private:
   OctreeNodeBranch *
   maskToOctree(const TPixel * Mask,
-               unsigned       width,
-               unsigned       x,
-               unsigned       y,
-               unsigned       z,
-               unsigned       xsize,
-               unsigned       ysize,
-               unsigned       zsize);
+               unsigned int   width,
+               unsigned int   x,
+               unsigned int   y,
+               unsigned int   z,
+               unsigned int   xsize,
+               unsigned int   ysize,
+               unsigned int   zsize);
 
-  OctreePlaneType m_Plane{ UNKNOWN_PLANE }; // The orientation of the plane for this octree
+  OctreeEnum m_Plane{ OctreeEnum::UNKNOWN_PLANE }; // The orientation of the plane for this octree
 
   // The width of the Octree. This is always a power of 2,
   // and large enough to contain MAX(DIMS[1,2,3])
   unsigned int m_Width{ 0 };
 
-  unsigned int        m_Depth{ 0 };  // The depth of the Octree
-  unsigned int        m_TrueDims[3]; // The true dimensions of the image
+  unsigned int        m_Depth{ 0 };    // The depth of the Octree
+  unsigned int        m_TrueDims[3]{}; // The true dimensions of the image
   OctreeNodeBranch    m_ColorTable[ColorTableSize];
-  OctreeNode          m_Tree;
-  MappingFunctionType m_MappingFunction;
+  OctreeNode          m_Tree{};
+  MappingFunctionType m_MappingFunction{};
 };
 } // namespace itk
 

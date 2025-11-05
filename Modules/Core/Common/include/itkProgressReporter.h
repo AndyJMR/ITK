@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -60,7 +60,7 @@ namespace itk
 class ITKCommon_EXPORT ProgressReporter
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ProgressReporter);
+  ITK_DISALLOW_COPY_AND_MOVE(ProgressReporter);
 
   /** Constructor sets progress to 0 because the filter is starting.  */
   ProgressReporter(ProcessObject * filter,
@@ -73,6 +73,23 @@ public:
   /** Destructor sets progress to 1 because the filter has finished.  */
   ~ProgressReporter();
 
+  /** Check if the filter has the ProcessObject::AbortGenerateData
+   * flag set. If true, then a ProcessAborted exception will be thrown.
+   */
+  void
+  CheckAbortGenerateData()
+  {
+    // all threads needs to check the abort flag
+    if (m_Filter && m_Filter->GetAbortGenerateData())
+    {
+      std::string    msg;
+      ProcessAborted e(__FILE__, __LINE__);
+      msg += "Object " + std::string(m_Filter->GetNameOfClass()) + ": AbortGenerateDataOn";
+      e.SetDescription(msg);
+      throw e;
+    }
+  }
+
   /** Called by a filter once per pixel.  */
   void
   CompletedPixel()
@@ -83,20 +100,13 @@ public:
       m_PixelsBeforeUpdate = m_PixelsPerUpdate;
       m_CurrentPixel += m_PixelsPerUpdate;
       // only thread 0 should update the progress of the filter
-      if (m_ThreadId == 0)
+      if (m_ThreadId == 0 && m_Filter)
       {
         m_Filter->UpdateProgress(static_cast<float>(m_CurrentPixel) * m_InverseNumberOfPixels * m_ProgressWeight +
                                  m_InitialProgress);
       }
-      // all threads needs to check the abort flag
-      if (m_Filter->GetAbortGenerateData())
-      {
-        std::string    msg;
-        ProcessAborted e(__FILE__, __LINE__);
-        msg += "Object " + std::string(m_Filter->GetNameOfClass()) + ": AbortGenerateDataOn";
-        e.SetDescription(msg);
-        throw e;
-      }
+
+      this->CheckAbortGenerateData();
     }
   }
 
@@ -104,7 +114,7 @@ protected:
   ProcessObject * m_Filter;
   ThreadIdType    m_ThreadId;
   float           m_InverseNumberOfPixels;
-  SizeValueType   m_CurrentPixel;
+  SizeValueType   m_CurrentPixel{ 0 };
   SizeValueType   m_PixelsPerUpdate;
   SizeValueType   m_PixelsBeforeUpdate;
   float           m_InitialProgress;

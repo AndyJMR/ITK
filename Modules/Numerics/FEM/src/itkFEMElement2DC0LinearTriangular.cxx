@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,9 @@
 
 #include "itkFEMElement2DC0LinearTriangular.h"
 
-namespace itk
+namespace itk::fem
 {
-namespace fem
-{
-const double Element2DC0LinearTriangular ::trigGaussRuleInfo[6][7][4] = {
+const double Element2DC0LinearTriangular::trigGaussRuleInfo[6][7][4] = {
   { // order=0, never used
     { 0.0 } },
   { // order=1
@@ -58,13 +56,13 @@ const double Element2DC0LinearTriangular ::trigGaussRuleInfo[6][7][4] = {
     { 0.47014206410511509, 0.47014206410511509, 0.05971587178976982, 0.13239415278850618 } }
 };
 
-const unsigned int Element2DC0LinearTriangular ::Nip[6] = { 0, 1, 3, 3, 6, 7 };
+const unsigned int Element2DC0LinearTriangular::Nip[6] = { 0, 1, 3, 3, 6, 7 };
 
 void
-Element2DC0LinearTriangular ::GetIntegrationPointAndWeight(unsigned int i,
-                                                           VectorType & pt,
-                                                           Float &      w,
-                                                           unsigned int order) const
+Element2DC0LinearTriangular::GetIntegrationPointAndWeight(unsigned int i,
+                                                          VectorType & pt,
+                                                          Float &      w,
+                                                          unsigned int order) const
 {
   // default integration order
   if (order == 0 || order > 5)
@@ -76,7 +74,7 @@ Element2DC0LinearTriangular ::GetIntegrationPointAndWeight(unsigned int i,
 
   /**
    * We provide implementation for 5 different integration rules
-   * as defined in chapter 24 - Implementation of Iso-P Truangular
+   * as defined in chapter 24 - Implementation of Iso-P Triangular
    * Elements, of http://titan.colorado.edu/courses.d/IFEM.d/.
    *
    * Note that the order parameter here does not correspond to the
@@ -95,7 +93,7 @@ Element2DC0LinearTriangular ::GetIntegrationPointAndWeight(unsigned int i,
 }
 
 unsigned int
-Element2DC0LinearTriangular ::GetNumberOfIntegrationPoints(unsigned int order) const
+Element2DC0LinearTriangular::GetNumberOfIntegrationPoints(unsigned int order) const
 {
   // default integration order
   if (order == 0 || order > 5)
@@ -107,7 +105,7 @@ Element2DC0LinearTriangular ::GetNumberOfIntegrationPoints(unsigned int order) c
 }
 
 Element2DC0LinearTriangular::VectorType
-Element2DC0LinearTriangular ::ShapeFunctions(const VectorType & pt) const
+Element2DC0LinearTriangular::ShapeFunctions(const VectorType & pt) const
 {
   // Linear triangular element has 3 shape functions
   VectorType shapeF(3);
@@ -119,7 +117,7 @@ Element2DC0LinearTriangular ::ShapeFunctions(const VectorType & pt) const
 }
 
 void
-Element2DC0LinearTriangular ::ShapeFunctionDerivatives(const VectorType &, MatrixType & shapeD) const
+Element2DC0LinearTriangular::ShapeFunctionDerivatives(const VectorType &, MatrixType & shapeD) const
 {
   // Matrix of shape functions derivatives is an
   // identity matrix for linear triangular element.
@@ -131,7 +129,7 @@ Element2DC0LinearTriangular ::ShapeFunctionDerivatives(const VectorType &, Matri
 }
 
 bool
-Element2DC0LinearTriangular ::GetLocalFromGlobalCoordinates(const VectorType & globalPt, VectorType & localPt) const
+Element2DC0LinearTriangular::GetLocalFromGlobalCoordinates(const VectorType & globalPt, VectorType & localPt) const
 {
   Float x, x1, x2, x3, y, y1, y2, y3, A;
 
@@ -163,40 +161,35 @@ Element2DC0LinearTriangular ::GetLocalFromGlobalCoordinates(const VectorType & g
 }
 
 Element2DC0LinearTriangular::Float
-Element2DC0LinearTriangular ::JacobianDeterminant(const VectorType & pt, const MatrixType * pJ) const
+Element2DC0LinearTriangular::JacobianDeterminant(const VectorType & pt, const MatrixType * pJ) const
 {
-
-  MatrixType * pJlocal = nullptr;
+  MatrixType jlocal{};
 
   // If Jacobian was not provided, we
   // need to compute it here
   if (pJ == nullptr)
   {
-    pJlocal = new MatrixType();
-    this->Jacobian(pt, *pJlocal);
-    pJ = pJlocal;
+    this->Jacobian(pt, jlocal);
+    pJ = &jlocal;
   }
 
   Float det = (((*pJ)[1][0] - (*pJ)[0][0]) * ((*pJ)[2][1] - (*pJ)[0][1])) -
               (((*pJ)[0][1] - (*pJ)[1][1]) * ((*pJ)[0][0] - (*pJ)[2][0]));
 
-  delete pJlocal;
-
   return det;
 }
 
 void
-Element2DC0LinearTriangular ::JacobianInverse(const VectorType & pt, MatrixType & invJ, const MatrixType * pJ) const
+Element2DC0LinearTriangular::JacobianInverse(const VectorType & pt, MatrixType & invJ, const MatrixType * pJ) const
 {
-  MatrixType * pJlocal = nullptr;
+  MatrixType jlocal{};
 
   // If Jacobian was not provided, we
   // need to compute it here
   if (pJ == nullptr)
   {
-    pJlocal = new MatrixType();
-    this->Jacobian(pt, *pJlocal);
-    pJ = pJlocal;
+    this->Jacobian(pt, jlocal);
+    pJ = &jlocal;
   }
 
   // Note that inverse of Jacobian is not quadratic matrix
@@ -210,8 +203,6 @@ Element2DC0LinearTriangular ::JacobianInverse(const VectorType & pt, MatrixType 
   invJ[1][0] = idet * ((*pJ)[2][0] - (*pJ)[1][0]);
   invJ[1][1] = idet * ((*pJ)[0][0] - (*pJ)[2][0]);
   invJ[1][2] = idet * ((*pJ)[1][0] - (*pJ)[0][0]);
-
-  delete pJlocal;
 }
 
 void
@@ -244,5 +235,4 @@ Element2DC0LinearTriangular::PrintSelf(std::ostream & os, Indent indent) const
   Superclass::PrintSelf(os, indent);
 }
 
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem

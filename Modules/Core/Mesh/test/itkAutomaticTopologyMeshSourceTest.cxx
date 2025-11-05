@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,9 +34,7 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
   using IdentifierType = MeshSourceType::IdentifierType;
   using IdentifierArrayType = MeshSourceType::IdentifierArrayType;
 
-  MeshSourceType::Pointer meshSource;
-
-  meshSource = MeshSourceType::New();
+  MeshSourceType::Pointer meshSource = MeshSourceType::New();
 
   // Begin using various AddPoint functions to add the vertices of a
   // cube.
@@ -74,7 +72,7 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
 
   IdentifierArrayType idArray(8);
   {
-    for (IdentifierType i = 0; i < 8; i++)
+    for (IdentifierType i = 0; i < 8; ++i)
     {
       idArray[i] = i;
     }
@@ -194,7 +192,7 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
   {
     meshSource->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown during Update() " << std::endl;
     std::cerr << excp << std::endl;
@@ -208,10 +206,8 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
 
   // ... In more detail.
 
-  unsigned int i;
-
   std::cout << mesh->GetNumberOfPoints() << " points:" << std::endl;
-  for (i = 0; i < mesh->GetNumberOfPoints(); i++)
+  for (unsigned int i = 0; i < mesh->GetNumberOfPoints(); ++i)
   {
     PointType point;
     if (mesh->GetPoint(i, &point))
@@ -220,8 +216,8 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
     }
   }
 
-  std::cout << "\n" << mesh->GetNumberOfCells() << " cells:" << std::endl;
-  for (i = 0; i < mesh->GetNumberOfCells(); i++)
+  std::cout << '\n' << mesh->GetNumberOfCells() << " cells:" << std::endl;
+  for (unsigned int i = 0; i < mesh->GetNumberOfCells(); ++i)
   {
     using CellAutoPointer = MeshType::CellAutoPointer;
     CellAutoPointer cell;
@@ -233,20 +229,20 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
       PointIdIterator pointsEnd = cell->PointIdsEnd();
       for (; pointIter != pointsEnd; ++pointIter)
       {
-        std::cout << *pointIter << " ";
+        std::cout << *pointIter << ' ';
       }
       std::cout << std::endl;
     }
   }
-  std::cout << "\n";
+  std::cout << '\n';
 
-  for (i = 0; i < mesh->GetNumberOfCells(); i++)
+  for (unsigned int i = 0; i < mesh->GetNumberOfCells(); ++i)
   {
     using CellAutoPointer = MeshType::CellAutoPointer;
     CellAutoPointer cell;
     if (mesh->GetCell(i, cell))
     {
-      if (cell->GetType() == CellType::LINE_CELL)
+      if (cell->GetType() == itk::CellGeometryEnum::LINE_CELL)
       {
         std::cout << "Cell " << i << ":\n";
 
@@ -257,25 +253,25 @@ itkAutomaticTopologyMeshSourceTest(int, char *[])
         std::cout << "Neighbors across vertex 0: ";
         for (const auto & neighborIter : cellSet)
         {
-          std::cout << neighborIter << " ";
+          std::cout << neighborIter << ' ';
         }
-        std::cout << "\n";
+        std::cout << '\n';
 
         mesh->GetCellBoundaryFeatureNeighbors(0, i, 1, &cellSet);
         std::cout << "Neighbors across vertex 1: ";
         for (const auto & neighborIter : cellSet)
         {
-          std::cout << neighborIter << " ";
+          std::cout << neighborIter << ' ';
         }
-        std::cout << "\n";
+        std::cout << '\n';
 
         mesh->GetCellNeighbors(i, &cellSet);
         std::cout << "Neighbors having edge as boundary: ";
         for (const auto neighborIter : cellSet)
         {
-          std::cout << neighborIter << " ";
+          std::cout << neighborIter << ' ';
         }
-        std::cout << "\n" << std::endl;
+        std::cout << '\n' << std::endl;
       }
     }
   }

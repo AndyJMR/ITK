@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -80,7 +80,7 @@ protected:
   std::string mHelpDescription; //used when generating the help output
 
 public:
-  ~BaseRootQuery() override;
+  ~BaseRootQuery() override = default;
 
   ///this function will return all tags at a given query level, so that
   ///they maybe selected for searching.  The boolean forFind is true

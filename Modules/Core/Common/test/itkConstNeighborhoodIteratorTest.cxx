@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,6 +18,7 @@
 
 #include "itkNeighborhoodIteratorTestCommon.hxx"
 #include "itkConstNeighborhoodIterator.h"
+#include <array>
 
 void
 println(const char * s)
@@ -34,17 +35,12 @@ GetTestImage(int d1, int d2, int d3, int d4)
   sizeND[2] = d3;
   sizeND[3] = d4;
 
-  itk::Index<4> origND;
-  origND.Fill(0);
+  constexpr itk::Index<4> origND{};
 
-  itk::ImageRegion<4> RegionND;
-  RegionND.SetSize(sizeND);
-  RegionND.SetIndex(origND);
+  const itk::ImageRegion<4> RegionND{ origND, sizeND };
 
-  TestImageType::Pointer imageND = TestImageType::New();
-  imageND->SetLargestPossibleRegion(RegionND);
-  imageND->SetBufferedRegion(RegionND);
-  imageND->SetRequestedRegion(RegionND);
+  auto imageND = TestImageType::New();
+  imageND->SetRegions(RegionND);
   imageND->Allocate();
 
   FillImage<4>(imageND.GetPointer());
@@ -55,26 +51,13 @@ GetTestImage(int d1, int d2, int d3, int d4)
 int
 itkConstNeighborhoodIteratorTest(int, char *[])
 {
-  TestImageType::Pointer                                   img = GetTestImage(10, 10, 5, 3);
-  itk::ConstNeighborhoodIterator<TestImageType>::IndexType loc;
-  loc[0] = 4;
-  loc[1] = 4;
-  loc[2] = 2;
-  loc[3] = 1;
+  const TestImageType::Pointer                              img = GetTestImage(10, 10, 5, 3);
+  itk::ConstNeighborhoodIterator<TestImageType>::IndexType  loc{ 4, 4, 2, 1 };
+  itk::ConstNeighborhoodIterator<TestImageType>::RadiusType radius{ 1, 1, 1, 1 };
 
-  itk::ConstNeighborhoodIterator<TestImageType>::RadiusType radius;
-  radius[0] = radius[1] = radius[2] = radius[3] = 1;
-
-  itk::ConstNeighborhoodIterator<TestImageType>::RegionType reg;
-  itk::ConstNeighborhoodIterator<TestImageType>::SizeType   sz;
-  itk::ConstNeighborhoodIterator<TestImageType>::IndexType  idx;
-  idx[0] = idx[1] = idx[2] = 0;
-  idx[3] = 1;
-  sz[0] = sz[1] = 10;
-  sz[2] = 5;
-  sz[3] = 1;
-  reg.SetIndex(idx);
-  reg.SetSize(sz);
+  constexpr itk::ConstNeighborhoodIterator<TestImageType>::SizeType  sz{ 10, 10, 5, 1 };
+  constexpr itk::ConstNeighborhoodIterator<TestImageType>::IndexType idx{ 0, 0, 0, 1 };
+  itk::ConstNeighborhoodIterator<TestImageType>::RegionType          reg = { idx, sz };
 
   println("Creating ConstNeighborhoodIterator");
   itk::ConstNeighborhoodIterator<TestImageType> it(radius, img, reg);
@@ -150,7 +133,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
   std::cout << it.GetNext(1) << std::endl;
 
   println("Testing GetNext(0) = GetNext(0,1)");
-  std::cout << it.GetNext(0) << "=" << it.GetNext(0, 1) << std::endl;
+  std::cout << it.GetNext(0) << '=' << it.GetNext(0, 1) << std::endl;
 
   println("Testing GetNext(0, 1)");
   std::cout << it.GetNext(0, 1) << std::endl;
@@ -168,7 +151,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
   std::cout << it.GetPrevious(1) << std::endl;
 
   println("Testing GetPrevious(0) = GetPrevious(0,1)");
-  std::cout << it.GetPrevious(0) << "=" << it.GetPrevious(0, 1) << std::endl;
+  std::cout << it.GetPrevious(0) << '=' << it.GetPrevious(0, 1) << std::endl;
 
   println("Testing GetPrevious(0, 1)");
   std::cout << it.GetPrevious(0, 1) << std::endl;
@@ -181,7 +164,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
 
   println("Testing random access iteration");
 
-  TestImageType::Pointer ra_img = GetTestImage(10, 10, 5, 3);
+  const TestImageType::Pointer ra_img = GetTestImage(10, 10, 5, 3);
   loc[0] = 4;
   loc[1] = 4;
   loc[2] = 2;
@@ -197,8 +180,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
   printnb<itk::ConstNeighborhoodIterator<TestImageType>>(ra_it, false);
 
   println("Adding [1, 1, 1, 1]");
-  OffsetType a_off;
-  a_off.Fill(1);
+  auto a_off = itk::MakeFilled<OffsetType>(1);
   ra_it += a_off;
   printnb<itk::ConstNeighborhoodIterator<TestImageType>>(ra_it, false);
 
@@ -230,8 +212,8 @@ itkConstNeighborhoodIteratorTest(int, char *[])
   // Test IndexInBounds
   //
   println("Testing IndexInBounds");
-  int                    dims[4] = { 13, 11, 9, 7 };
-  TestImageType::Pointer iib_img = GetTestImage(dims[0], dims[1], dims[2], dims[3]);
+  constexpr int                dims[4]{ 13, 11, 9, 7 };
+  const TestImageType::Pointer iib_img = GetTestImage(dims[0], dims[1], dims[2], dims[3]);
   radius[0] = 4;
   radius[1] = 3;
   radius[2] = 2;
@@ -256,7 +238,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
     std::cerr << "IndexInBounds failed for index 0, expected false." << std::endl;
     return EXIT_FAILURE;
   }
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     if (resultOffset[n] != static_cast<itk::OffsetValueType>(radius[n]))
     {
@@ -271,7 +253,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
     std::cerr << "IndexInBounds failed for index size-1, expected true." << std::endl;
     return EXIT_FAILURE;
   }
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     if (resultOffset[n] != 0)
     {
@@ -282,7 +264,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
 
   // Test min boundary by dimension
   int result = EXIT_SUCCESS;
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     IteratorType::IndexType boundaryLoc = centerLoc;
     boundaryLoc[n] = 0;
@@ -296,7 +278,7 @@ itkConstNeighborhoodIteratorTest(int, char *[])
   }
 
   // Test max boundary by dimension
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     IteratorType::IndexType boundaryLoc = centerLoc;
     boundaryLoc[n] = dims[n] - 1;
@@ -322,15 +304,13 @@ itkConstNeighborhoodIteratorTest(int, char *[])
   {
     // Create an image
     using ChangeRegionTestImageType = itk::Image<int, 2>;
-    ChangeRegionTestImageType::IndexType imageCorner;
-    imageCorner.Fill(0);
+    constexpr ChangeRegionTestImageType::IndexType imageCorner{};
 
-    ChangeRegionTestImageType::SizeType imageSize;
-    imageSize.Fill(4);
+    auto imageSize = ChangeRegionTestImageType::SizeType::Filled(4);
 
-    ChangeRegionTestImageType::RegionType imageRegion(imageCorner, imageSize);
+    const ChangeRegionTestImageType::RegionType imageRegion(imageCorner, imageSize);
 
-    ChangeRegionTestImageType::Pointer image = ChangeRegionTestImageType::New();
+    auto image = ChangeRegionTestImageType::New();
     image->SetRegions(imageRegion);
     image->Allocate();
 
@@ -352,32 +332,20 @@ itkConstNeighborhoodIteratorTest(int, char *[])
     }
 
     // Setup and iterate over the first region
-    ChangeRegionTestImageType::IndexType region1Start;
-    region1Start.Fill(1);
+    auto region1Start = ChangeRegionTestImageType::IndexType::Filled(1);
 
-    ChangeRegionTestImageType::SizeType regionSize;
-    regionSize.Fill(1);
+    auto regionSize = ChangeRegionTestImageType::SizeType::Filled(1);
 
-    ChangeRegionTestImageType::RegionType region1(region1Start, regionSize);
+    const ChangeRegionTestImageType::RegionType region1(region1Start, regionSize);
 
     // Create the radius (a 3x3 region)
-    ChangeRegionTestImageType::SizeType neighborhoodRadius;
-    neighborhoodRadius.Fill(1);
+    auto neighborhoodRadius = ChangeRegionTestImageType::SizeType::Filled(1);
 
     using NeighborhoodIteratorType = itk::ConstNeighborhoodIterator<ChangeRegionTestImageType>;
     NeighborhoodIteratorType neighborhoodIterator(neighborhoodRadius, image, region1);
 
-    std::vector<int> expectedValuesRegion1(9);
-    expectedValuesRegion1[0] = 0;
-    expectedValuesRegion1[1] = 255;
-    expectedValuesRegion1[2] = 255;
-    expectedValuesRegion1[3] = 0;
-    expectedValuesRegion1[4] = 255;
-    expectedValuesRegion1[5] = 255;
-    expectedValuesRegion1[6] = 0;
-    expectedValuesRegion1[7] = 255;
-    expectedValuesRegion1[8] = 255;
-    unsigned int counter = 0;
+    static constexpr std::array<int, 9> expectedValuesRegion1{ 0, 255, 255, 0, 255, 255, 0, 255, 255 };
+    unsigned int                        counter = 0;
 
     for (NeighborhoodIteratorType::ConstIterator pixelIterator = neighborhoodIterator.Begin();
          pixelIterator < neighborhoodIterator.End();
@@ -391,24 +359,14 @@ itkConstNeighborhoodIteratorTest(int, char *[])
     }
 
     // Change iteration region
-    ChangeRegionTestImageType::IndexType region2start;
-    region2start.Fill(2);
+    auto region2start = ChangeRegionTestImageType::IndexType::Filled(2);
 
-    ChangeRegionTestImageType::RegionType region2(region2start, regionSize);
+    const ChangeRegionTestImageType::RegionType region2(region2start, regionSize);
 
     neighborhoodIterator.SetRegion(region2);
     neighborhoodIterator.GoToBegin();
 
-    std::vector<int> expectedValuesRegion2(9);
-    expectedValuesRegion2[0] = 255;
-    expectedValuesRegion2[1] = 255;
-    expectedValuesRegion2[2] = 255;
-    expectedValuesRegion2[3] = 255;
-    expectedValuesRegion2[4] = 255;
-    expectedValuesRegion2[5] = 255;
-    expectedValuesRegion2[6] = 255;
-    expectedValuesRegion2[7] = 255;
-    expectedValuesRegion2[8] = 255;
+    static constexpr std::array<int, 9> expectedValuesRegion2{ 255, 255, 255, 255, 255, 255, 255, 255, 255 };
     counter = 0;
     for (NeighborhoodIteratorType::ConstIterator pixelIterator = neighborhoodIterator.Begin();
          pixelIterator < neighborhoodIterator.End();

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,7 +42,8 @@
 //  \end{picture}
 //  \end{center}
 //
-//  then adding the sum of their squares and computing the square root of the sum.
+//  then adding the sum of their squares and computing the square root of the
+//  sum.
 //
 //  This filter will work on images of any dimension thanks to the internal
 //  use of \doxygen{NeighborhoodIterator} and \doxygen{NeighborhoodOperator}.
@@ -117,11 +118,12 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::GradientMagnitudeImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::GradientMagnitudeImageFilter<InputImageType, OutputImageType>;
   // Software Guide : EndCodeSnippet
 
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
 
@@ -136,7 +138,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -180,13 +182,13 @@ main(int argc, char * argv[])
   using RescaleFilterType =
     itk::RescaleIntensityImageFilter<OutputImageType, WriteImageType>;
 
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
 
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
 
   using WriterType = itk::ImageFileWriter<WriteImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[2]);
 
   // Software Guide : BeginCodeSnippet
@@ -210,17 +212,18 @@ main(int argc, char * argv[])
   //
   //  Figure \ref{fig:GradientMagnitudeImageFilterInputOutput} illustrates the
   //  effect of the gradient magnitude filter on a MRI proton density image of
-  //  the brain. The figure shows the sensitivity of this filter to noisy data.
+  //  the brain. The figure shows the sensitivity of this filter to noisy
+  //  data.
   //
-  //  Attention should be paid to the image type chosen to represent the output
-  //  image since the dynamic range of the gradient magnitude image is usually
-  //  smaller than the dynamic range of the input image. As always, there are
-  //  exceptions to this rule, for example, synthetic images that contain high
-  //  contrast objects.
+  //  Attention should be paid to the image type chosen to represent the
+  //  output image since the dynamic range of the gradient magnitude image is
+  //  usually smaller than the dynamic range of the input image. As always,
+  //  there are exceptions to this rule, for example, synthetic images that
+  //  contain high contrast objects.
   //
-  //  This filter does not apply any smoothing to the image before computing the
-  //  gradients. The results can therefore be very sensitive to noise and may
-  //  not be the best choice for scale-space analysis.
+  //  This filter does not apply any smoothing to the image before computing
+  //  the gradients. The results can therefore be very sensitive to noise and
+  //  may not be the best choice for scale-space analysis.
   //
   //  Software Guide : EndLatex
 

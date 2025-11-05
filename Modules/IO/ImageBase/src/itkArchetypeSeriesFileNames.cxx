@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,9 +15,6 @@
  *  limitations under the License.
  *
  *=========================================================================*/
-#ifndef _itkArchetypeSeriesFileNames_h
-#define _itkArchetypeSeriesFileNames_h
-
 
 #include "itkArchetypeSeriesFileNames.h"
 #include "itkRegularExpressionSeriesFileNames.h"
@@ -26,12 +23,12 @@
 
 namespace itk
 {
-ArchetypeSeriesFileNames ::ArchetypeSeriesFileNames()
+ArchetypeSeriesFileNames::ArchetypeSeriesFileNames()
   : m_Archetype("")
 {}
 
 void
-ArchetypeSeriesFileNames ::SetArchetype(const std::string & archetype)
+ArchetypeSeriesFileNames::SetArchetype(const std::string & archetype)
 {
   if (archetype != m_Archetype)
   {
@@ -42,7 +39,7 @@ ArchetypeSeriesFileNames ::SetArchetype(const std::string & archetype)
 }
 
 ArchetypeSeriesFileNames::VectorSizeType
-ArchetypeSeriesFileNames ::GetNumberOfGroupings()
+ArchetypeSeriesFileNames::GetNumberOfGroupings()
 {
   if (m_ScanTime < m_ArchetypeMTime)
   {
@@ -53,7 +50,7 @@ ArchetypeSeriesFileNames ::GetNumberOfGroupings()
 }
 
 const std::vector<std::string> &
-ArchetypeSeriesFileNames ::GetFileNames(VectorSizeType group)
+ArchetypeSeriesFileNames::GetFileNames(VectorSizeType group)
 {
   if (m_ScanTime < m_ArchetypeMTime)
   {
@@ -73,7 +70,7 @@ ArchetypeSeriesFileNames ::GetFileNames(VectorSizeType group)
 }
 
 void
-ArchetypeSeriesFileNames ::Scan()
+ArchetypeSeriesFileNames::Scan()
 {
   // For each group of contiguous numbers in m_Archetype, create a
   // regular expression that is identical to m_Archetype except that
@@ -87,15 +84,15 @@ ArchetypeSeriesFileNames ::Scan()
   std::string unixArchetype = m_Archetype;
   itksys::SystemTools::ConvertToUnixSlashes(unixArchetype);
 
-  if (itksys::SystemTools::FileIsDirectory(unixArchetype.c_str()))
+  if (itksys::SystemTools::FileIsDirectory(unixArchetype))
   {
     return;
   }
 
   // Parse the fileNameName and fileNamePath
-  std::string origFileName = itksys::SystemTools::GetFilenameName(unixArchetype.c_str());
-  std::string fileNamePath = itksys::SystemTools::GetFilenamePath(unixArchetype.c_str());
-  std::string pathPrefix;
+  const std::string origFileName = itksys::SystemTools::GetFilenameName(unixArchetype);
+  std::string       fileNamePath = itksys::SystemTools::GetFilenamePath(unixArchetype);
+  std::string       pathPrefix;
 
   // "Clean" the filename by escaping any special characters with backslashes.
   // This allows us to pass in filenames that include these special characters.
@@ -123,20 +120,20 @@ ArchetypeSeriesFileNames ::Scan()
     pathPrefix = "";
   }
 
-  StringVectorType regExpFileNameVector;
-  std::string      regExpString = "([0-9]+)";
-  IntVectorType    numGroupStart;
-  IntVectorType    numGroupLength;
+  StringVectorType  regExpFileNameVector;
+  const std::string regExpString = "([0-9]+)";
+  IntVectorType     numGroupStart;
+  IntVectorType     numGroupLength;
   for (std::string::iterator sit = fileName.begin(); sit < fileName.end(); ++sit)
   {
     // If the element is a number, find its starting index and length.
-    if ((*sit) >= '0' && (*sit) <= '9')
+    if (*sit >= '0' && *sit <= '9')
     {
-      int sIndex = static_cast<int>(sit - fileName.begin());
+      const int sIndex = static_cast<int>(sit - fileName.begin());
       numGroupStart.push_back(sIndex);
 
       // Loop to one past the end of the group of numbers.
-      while (sit != fileName.end() && (*sit) >= '0' && (*sit) <= '9')
+      while (sit != fileName.end() && *sit >= '0' && *sit <= '9')
       {
         ++sit;
       }
@@ -176,18 +173,17 @@ ArchetypeSeriesFileNames ::Scan()
   // Use a RegularExpressionSeriesFileNames to find the files to return
   StringVectorType names;
 
-  StringVectorType::const_iterator regExpFileNameVectorItr = regExpFileNameVector.begin();
+  auto regExpFileNameVectorItr = regExpFileNameVector.begin();
   while (regExpFileNameVectorItr != regExpFileNameVector.end())
   {
-    itk::RegularExpressionSeriesFileNames::Pointer fit = itk::RegularExpressionSeriesFileNames::New();
+    auto fit = itk::RegularExpressionSeriesFileNames::New();
     fit->SetDirectory(fileNamePath.c_str());
     fit->SetRegularExpression(regExpFileNameVectorItr->c_str());
     fit->SetSubMatch(1);
     fit->NumericSortOn();
     names = fit->GetFileNames();
 
-    std::vector<std::string>::iterator ait;
-    ait = std::find(names.begin(), names.end(), pathPrefix + unixArchetype);
+    const auto ait = std::find(names.begin(), names.end(), pathPrefix + unixArchetype);
 
     // Accept the list if it contains the archetype and is not the
     // "trivial" list (containing only the archetype)
@@ -212,7 +208,7 @@ ArchetypeSeriesFileNames ::Scan()
 }
 
 void
-ArchetypeSeriesFileNames ::PrintSelf(std::ostream & os, Indent indent) const
+ArchetypeSeriesFileNames::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
@@ -220,12 +216,12 @@ ArchetypeSeriesFileNames ::PrintSelf(std::ostream & os, Indent indent) const
   os << indent << "Number of groupings: " << const_cast<ArchetypeSeriesFileNames *>(this)->GetNumberOfGroupings()
      << std::endl;
 
-  for (unsigned int j = 0; j < const_cast<ArchetypeSeriesFileNames *>(this)->GetNumberOfGroupings(); j++)
+  for (unsigned int j = 0; j < const_cast<ArchetypeSeriesFileNames *>(this)->GetNumberOfGroupings(); ++j)
   {
     os << indent << "Grouping #" << j << std::endl;
-    StringVectorType                 group = const_cast<ArchetypeSeriesFileNames *>(this)->GetFileNames(j);
-    StringVectorType::const_iterator groupItr = group.begin();
-    unsigned int                     i = 0;
+    StringVectorType group = const_cast<ArchetypeSeriesFileNames *>(this)->GetFileNames(j);
+    auto             groupItr = group.begin();
+    unsigned int     i = 0;
     while (groupItr != group.end())
     {
       os << indent << indent << "FileNames[" << i << "]: " << *groupItr << std::endl;
@@ -235,5 +231,3 @@ ArchetypeSeriesFileNames ::PrintSelf(std::ostream & os, Indent indent) const
   }
 }
 } // namespace itk
-
-#endif

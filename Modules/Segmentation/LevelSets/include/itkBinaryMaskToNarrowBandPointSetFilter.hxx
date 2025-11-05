@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkBinaryMaskToNarrowBandPointSetFilter_hxx
 #define itkBinaryMaskToNarrowBandPointSetFilter_hxx
 
-#include "itkBinaryMaskToNarrowBandPointSetFilter.h"
 #include "itkNumericTraits.h"
 #include "itkProgressReporter.h"
 
@@ -29,14 +28,12 @@ namespace itk
  */
 template <typename TInputImage, typename TOutputMesh>
 BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::BinaryMaskToNarrowBandPointSetFilter()
+  : m_DistanceFilter(DistanceFilterType::New())
+  , m_RescaleFilter(RescaleFilterType::New())
+  , m_BandWidth(5)
 {
   // Modify superclass default values, can be overridden by subclasses
   this->SetNumberOfRequiredInputs(1);
-
-  m_BandWidth = 5;
-
-  m_DistanceFilter = DistanceFilterType::New();
-  m_RescaleFilter = RescaleFilterType::New();
 
   m_RescaleFilter->SetOutputMinimum(-0.5);
   m_RescaleFilter->SetOutputMaximum(0.5);
@@ -45,9 +42,9 @@ BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::BinaryMaskToNarr
   m_DistanceFilter->NarrowBandingOn();
   m_DistanceFilter->SetNarrowBandwidth(m_BandWidth);
 
-  PointDataContainerPointer pointData = PointDataContainer::New();
+  const PointDataContainerPointer pointData = PointDataContainer::New();
 
-  OutputMeshPointer mesh = this->GetOutput();
+  const OutputMeshPointer mesh = this->GetOutput();
 
   mesh->SetPointData(pointData);
 }
@@ -62,14 +59,6 @@ BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::PrintSelf(std::o
   Superclass::PrintSelf(os, indent);
   os << indent << "BandWidth: " << m_BandWidth << std::endl;
 }
-
-/**
- *
- */
-template <typename TInputImage, typename TOutputMesh>
-void
-BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::GenerateOutputInformation()
-{}
 
 /**
  *
@@ -96,19 +85,19 @@ BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::GenerateData()
 
   m_DistanceFilter->Update();
 
-  OutputMeshPointer      mesh = this->GetOutput();
-  InputImageConstPointer image = this->GetInput(0);
+  const OutputMeshPointer      mesh = this->GetOutput();
+  const InputImageConstPointer image = this->GetInput(0);
 
-  PointsContainerPointer    points = PointsContainer::New();
-  PointDataContainerPointer pointData = PointDataContainer::New();
+  const PointsContainerPointer    points = PointsContainer::New();
+  const PointDataContainerPointer pointData = PointDataContainer::New();
 
-  NodeContainerPointer nodes = m_DistanceFilter->GetOutputNarrowBand();
+  const NodeContainerPointer nodes = m_DistanceFilter->GetOutputNarrowBand();
 
-  typename std::vector<NodeType>::size_type numberOfPixels = nodes->Size();
-  ProgressReporter                          progress(this, 0, static_cast<SizeValueType>(numberOfPixels));
+  const typename std::vector<NodeType>::size_type numberOfPixels = nodes->Size();
+  ProgressReporter                                progress(this, 0, static_cast<SizeValueType>(numberOfPixels));
 
-  typename NodeContainer::ConstIterator nodeItr = nodes->Begin();
-  typename NodeContainer::ConstIterator lastNode = nodes->End();
+  typename NodeContainer::ConstIterator       nodeItr = nodes->Begin();
+  const typename NodeContainer::ConstIterator lastNode = nodes->End();
 
   PointType point;
 
@@ -116,7 +105,7 @@ BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::GenerateData()
   {
     const NodeType & node = nodeItr.Value();
     const float      distance = node.GetValue();
-    if (std::fabs(distance) < m_BandWidth)
+    if (itk::Math::abs(distance) < m_BandWidth)
     {
       image->TransformIndexToPhysicalPoint(node.GetIndex(), point);
       points->push_back(point);
@@ -130,7 +119,7 @@ BinaryMaskToNarrowBandPointSetFilter<TInputImage, TOutputMesh>::GenerateData()
   mesh->SetPointData(pointData);
 
   // This indicates that the current BufferedRegion is equal to the
-  // requested region. This action prevents useless rexecutions of
+  // requested region. This action prevents useless re-executions of
   // the pipeline.
   mesh->SetBufferedRegion(mesh->GetRequestedRegion());
 }

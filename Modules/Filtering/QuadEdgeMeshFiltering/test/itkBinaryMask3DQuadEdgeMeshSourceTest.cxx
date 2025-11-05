@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,7 @@ itkBinaryMask3DQuadEdgeMeshSourceTest(int, char *[])
 {
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Declare the types of the output images
   using ImageType = itk::Image<unsigned short, Dimension>;
@@ -47,22 +47,17 @@ itkBinaryMask3DQuadEdgeMeshSourceTest(int, char *[])
 
   using MeshSourceType = itk::BinaryMask3DMeshSource<ImageType, MeshType>;
 
-  constexpr PixelType backgroundValue = 0;
-  constexpr PixelType internalValue = 1;
+  constexpr PixelType backgroundValue{ 0 };
+  constexpr PixelType internalValue{ 1 };
 
   SizeType size;
   size[0] = 128;
   size[1] = 128;
   size[2] = 128;
 
-  IndexType start;
-  start.Fill(0);
+  const RegionType region{ size };
 
-  RegionType region;
-  region.SetSize(size);
-  region.SetIndex(start);
-
-  ImageType::Pointer image = ImageType::New();
+  auto image = ImageType::New();
 
   image->SetRegions(region);
   image->Allocate();
@@ -72,15 +67,12 @@ itkBinaryMask3DQuadEdgeMeshSourceTest(int, char *[])
   IteratorType it(image, region);
   it.GoToBegin();
 
-  PointType             point;
-  PointType             center;
-  PointType::VectorType radial;
-
-  IndexType centralIndex = start;
+  IndexType centralIndex{};
   centralIndex[0] += size[0] / 2;
   centralIndex[1] += size[1] / 2;
   centralIndex[2] += size[2] / 2;
 
+  PointType center;
   image->TransformIndexToPhysicalPoint(centralIndex, center);
 
   //
@@ -88,8 +80,9 @@ itkBinaryMask3DQuadEdgeMeshSourceTest(int, char *[])
   //
   while (!it.IsAtEnd())
   {
+    PointType point;
     image->TransformIndexToPhysicalPoint(it.GetIndex(), point);
-    radial = point - center;
+    const PointType::VectorType radial = point - center;
     if (radial.GetNorm() < 60.0)
     {
       it.Set(internalValue);
@@ -97,7 +90,7 @@ itkBinaryMask3DQuadEdgeMeshSourceTest(int, char *[])
     ++it;
   }
 
-  MeshSourceType::Pointer meshSource = MeshSourceType::New();
+  auto meshSource = MeshSourceType::New();
 
   meshSource->SetInput(image);
   meshSource->SetObjectValue(internalValue);
@@ -106,7 +99,7 @@ itkBinaryMask3DQuadEdgeMeshSourceTest(int, char *[])
   {
     meshSource->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown during Update() " << std::endl;
     std::cerr << excp << std::endl;

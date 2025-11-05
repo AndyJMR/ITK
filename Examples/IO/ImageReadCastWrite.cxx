@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -82,8 +82,8 @@ main(int argc, char ** argv)
   //
   //  Note that the dimension of the image in memory should match the one of
   //  the image in the file. There are a couple of special cases in which this
-  //  condition may be relaxed, but in general it is better to ensure that both
-  //  dimensions match.
+  //  condition may be relaxed, but in general it is better to ensure that
+  //  both dimensions match.
   //
   //  We can now instantiate the types of the reader and writer. These two
   //  classes are parameterized over the image type.
@@ -107,7 +107,8 @@ main(int argc, char ** argv)
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::RescaleIntensityImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::RescaleIntensityImageFilter<InputImageType, OutputImageType>;
   // Software Guide : EndCodeSnippet
 
 
@@ -123,7 +124,7 @@ main(int argc, char ** argv)
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   filter->SetOutputMinimum(0);
   filter->SetOutputMaximum(255);
   // Software Guide : EndCodeSnippet
@@ -141,8 +142,8 @@ main(int argc, char ** argv)
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   filter->SetInput(reader->GetOutput());
   writer->SetInput(filter->GetOutput());
@@ -176,9 +177,9 @@ main(int argc, char ** argv)
 
   //  Software Guide : BeginLatex
   //
-  //  Finally we trigger the execution of the pipeline with the \code{Update()}
-  //  method on the writer. The output image will then be the scaled and cast
-  //  version of the input image.
+  //  Finally we trigger the execution of the pipeline with the
+  //  \code{Update()} method on the writer. The output image will then be the
+  //  scaled and cast version of the input image.
   //
   //  Software Guide : EndLatex
 
@@ -188,7 +189,7 @@ main(int argc, char ** argv)
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;

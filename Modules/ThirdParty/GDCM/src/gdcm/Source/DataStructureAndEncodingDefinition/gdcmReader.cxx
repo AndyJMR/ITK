@@ -23,6 +23,10 @@
 #include "gdcmExplicitDataElement.h"
 #include "gdcmImplicitDataElement.h"
 
+#ifdef _MSC_VER
+#include <windows.h> // MultiByteToWideChar
+#endif
+
 #ifdef GDCM_SUPPORT_BROKEN_IMPLEMENTATION
 #include "gdcmUNExplicitDataElement.h"
 #include "gdcmCP246ExplicitDataElement.h"
@@ -56,8 +60,8 @@ Reader::~Reader()
 ///        (i.e. the file is a 'true dicom' one)
 /// If not found then seek back at beginning of file (could be Mallinckrodt
 /// or old ACRNEMA with no preamble)
-/// \precondition we are at the beginning of file
-/// \postcondition we are at the beginning of the DataSet or
+/// \pre we are at the beginning of file
+/// \post we are at the beginning of the DataSet or
 /// Meta Information Header
 bool Reader::ReadPreamble()
 {
@@ -66,8 +70,8 @@ bool Reader::ReadPreamble()
 
 /// \brief read the DICOM Meta Information Header
 /// Find out the TransferSyntax used (default: Little Endian Explicit)
-/// \precondition we are at the start of group 0x0002 (well after preamble)
-/// \postcondition we are at the beginning of the DataSet
+/// \pre we are at the start of group 0x0002 (well after preamble)
+/// \post we are at the beginning of the DataSet
 bool Reader::ReadMetaInformation()
 {
   return true;
@@ -81,7 +85,7 @@ bool Reader::ReadDataSet()
 TransferSyntax Reader::GuessTransferSyntax()
 {
   // Don't call this function if you have a meta file info
-  //assert( Header->GetTransferSyntaxType() == TransferSyntax::TS_END );
+  //gdcm_assert( Header->GetTransferSyntaxType() == TransferSyntax::TS_END );
   std::streampos start = Stream->tellg();
   SwapCode sc = SwapCode::Unknown;
   TransferSyntax::NegociatedType nts = TransferSyntax::Unknown;
@@ -99,7 +103,7 @@ TransferSyntax Reader::GuessTransferSyntax()
       sc = SwapCode::BigEndian;
       break;
     default:
-      assert(0);
+      gdcm_assert(0);
       }
     // Purposely not Re-use ReadVR since we can read VR_END
     char vr_str[3];
@@ -113,7 +117,7 @@ TransferSyntax Reader::GuessTransferSyntax()
       }
     else
       {
-      assert( !(VR::IsSwap(vr_str)));
+      gdcm_assert( !(VR::IsSwap(vr_str)));
       Stream->seekg(-2, std::ios::cur); // Seek back
       if( t.GetElement() == 0x0000 )
         {
@@ -136,7 +140,7 @@ TransferSyntax Reader::GuessTransferSyntax()
           gdcmWarningMacro( "Bad Big Endian" );
           break;
         default:
-          assert(0);
+          gdcm_assert(0);
           }
         }
       nts = TransferSyntax::Implicit;
@@ -145,14 +149,14 @@ TransferSyntax Reader::GuessTransferSyntax()
   else
     {
     gdcmWarningMacro( "Start with a private tag creator" );
-    assert( t.GetGroup() > 0x0002 );
+    gdcm_assert( t.GetGroup() > 0x0002 );
     switch( t.GetElement() )
       {
     case 0x0010:
       sc = SwapCode::LittleEndian;
       break;
     default:
-      assert(0);
+      gdcm_assert(0);
       }
     // Purposely not Re-use ReadVR since we can read VR_END
     char vr_str[3];
@@ -168,13 +172,13 @@ TransferSyntax Reader::GuessTransferSyntax()
       {
       nts = TransferSyntax::Implicit;
       // We are reading a private creator (0x0010) so it's LO, it's
-      // difficult to come up with someting to check, maybe that
+      // difficult to come up with something to check, maybe that
       // VL < 256 ...
       gdcmWarningMacro( "Very dangerous assertion needs some work" );
       }
     }
-  assert( nts != TransferSyntax::Unknown );
-  assert( sc != SwapCode::Unknown );
+  gdcm_assert( nts != TransferSyntax::Unknown );
+  gdcm_assert( sc != SwapCode::Unknown );
   if( nts == TransferSyntax::Implicit )
     {
     if( sc == SwapCode::BigEndian )
@@ -187,15 +191,15 @@ TransferSyntax Reader::GuessTransferSyntax()
       }
     else
       {
-      assert(0);
+      gdcm_assert(0);
       }
     }
   else
     {
-    assert(0);
+    gdcm_assert(0);
     }
   Stream->seekg( start, std::ios::beg );
-  assert( ts != TransferSyntax::TS_END );
+  gdcm_assert( ts != TransferSyntax::TS_END );
   return ts;
 }
 
@@ -223,7 +227,7 @@ namespace details
     static void Check(bool b, std::istream &stream)
       {
       (void)stream;
-      if( b ) assert( stream.eof() );
+      if( b ) gdcm_assert( stream.eof() );
       }
   };
 
@@ -358,7 +362,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
       }
     catch( ... )
       {
-      assert(0);
+      gdcm_assert(0);
       }
 
     bool hasmetaheader = false;
@@ -370,7 +374,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
           {
           F->GetHeader().Read( is );
           hasmetaheader = true;
-          assert( !F->GetHeader().IsEmpty() );
+          gdcm_assert( !F->GetHeader().IsEmpty() );
           }
         catch( std::exception &ex )
           {
@@ -378,7 +382,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
           gdcmWarningMacro(ex.what());
           // Weird implicit meta header:
           is.seekg(128+4, std::ios::beg );
-          assert( is.good() );
+          gdcm_assert( is.good() );
           try
             {
             F->GetHeader().ReadCompat(is);
@@ -406,7 +410,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
     catch( ... )
       {
       // Ooops..
-      assert(0);
+      gdcm_assert(0);
       }
     if( F->GetHeader().IsEmpty() )
       {
@@ -427,7 +431,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
 
     zlib_stream::zip_istream gzis( is );
     // FIXME: we also know in this case that we are dealing with Explicit:
-    assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
+    gdcm_assert( ts.GetNegociatedType() == TransferSyntax::Explicit );
     //F->GetDataSet().ReadUpToTag<ExplicitDataElement,SwapperNoOp>(gzis,tag, skiptags);
     caller.template ReadCommon<ExplicitDataElement,SwapperNoOp>(gzis);
     // I need the following hack to read: srwithgraphdeflated.dcm
@@ -471,14 +475,14 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
           std::streampos start = is.tellg();
           is.seekg( 0, std::ios::end);
           std::streampos end = is.tellg();
-          assert( !is.eof() );
-          assert( is.good() );
+          gdcm_assert( !is.eof() );
+          gdcm_assert( is.good() );
           std::streamoff theOffset = end-start;
           assert (theOffset > 0 || (uint32_t)theOffset < std::numeric_limits<uint32_t>::max());
           VL l = (uint32_t)(theOffset);
           is.seekg( start, std::ios::beg );
-          assert( is.good() );
-          assert( !is.eof() );
+          gdcm_assert( is.good() );
+          gdcm_assert( !is.eof() );
           caller.template ReadCommonWithLength<ImplicitDataElement,SwapperNoOp>(is,l);
           }
         }
@@ -571,7 +575,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
       //
       gdcmWarningMacro( "Attempt to read Philips with ByteSwap private sequence wrongly encoded");
       F->GetDataSet().Clear(); // remove garbage from 1st attempt...
-      assert(0);  // TODO FIXME
+      gdcm_assert(0);  // TODO FIXME
       }
     else if( ex.GetLastElement().GetVR() == VR::INVALID )
       {
@@ -690,7 +694,7 @@ bool Reader::InternalReadCommon(const T_Caller &caller)
     success = false;
     }
 
-  //if( success ) assert( Stream->eof() );
+  //if( success ) gdcm_assert( Stream->eof() );
   caller.Check(success, *Stream );
     }
   catch( Exception &ex )
@@ -731,6 +735,8 @@ static inline bool isasciiupper( char c ) {
 // scope of this function.
 bool Reader::CanRead() const
 {
+  if( !Stream ) return false;
+
   // fastpath
   std::istream &is = *Stream;
   if( is.bad() ) return false;
@@ -776,14 +782,14 @@ bool Reader::CanRead() const
   if (bigendian)
     {
     t.Read<SwapperDoOp>(ss);
-    //assert( t.GetGroup() != 0x2 );
+    //gdcm_assert( t.GetGroup() != 0x2 );
     if( t.GetGroup() <= 0xff )
       sc = SwapCode::BigEndian;
     }
   else
     {
     t.Read<SwapperNoOp>(ss);
-    //assert( t.GetGroup() != 0x2 );
+    //gdcm_assert( t.GetGroup() != 0x2 );
     if( t.GetGroup() <= 0xff )
       sc = SwapCode::LittleEndian;
     }
@@ -823,15 +829,22 @@ bool Reader::CanRead() const
   return false;
 }
 
-void Reader::SetFileName(const char *filename)
+void Reader::SetFileName(const char *utf8path)
 {
-  if(Ifstream) delete Ifstream;
+  delete Ifstream;
   Ifstream = new std::ifstream();
-  Ifstream->open(filename, std::ios::binary);
+  if (utf8path && *utf8path) {
+#ifdef _MSC_VER
+    const std::wstring uncpath = System::ConvertToUNC(utf8path);
+    Ifstream->open(uncpath.c_str(), std::ios::binary);
+#else
+    Ifstream->open( utf8path, std::ios::binary);
+#endif
+  }
   if( Ifstream->is_open() )
     {
     Stream = Ifstream;
-    assert( Stream && *Stream );
+    gdcm_assert( Stream && *Stream );
     }
   else
     {

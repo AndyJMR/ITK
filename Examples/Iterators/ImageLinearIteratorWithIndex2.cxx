@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,11 @@
 
 // Software Guide : BeginLatex
 //
-// This example shows how to use the \doxygen{ImageLinearIteratorWithIndex} for
-// computing the mean across time of a 4D image where the first three
+// This example shows how to use the \doxygen{ImageLinearIteratorWithIndex}
+// for computing the mean across time of a 4D image where the first three
 // dimensions correspond to spatial coordinates and the fourth dimension
-// corresponds to time. The result of the mean across time is to be stored in a
-// 3D image.
+// corresponds to time. The result of the mean across time is to be stored in
+// a 3D image.
 //
 // \index{Iterators!and 4D images}
 // \index{ImageLinearIteratorWithIndex!4D images}
@@ -44,7 +44,8 @@ main(int argc, char * argv[])
   {
     std::cerr << "Missing parameters. " << std::endl;
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << " input4DImageFile output3DImageFile" << std::endl;
+    std::cerr << argv[0] << " input4DImageFile output3DImageFile"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -64,21 +65,21 @@ main(int argc, char * argv[])
   using Writer3DType = itk::ImageFileWriter<Image3DType>;
   // Software Guide : EndCodeSnippet
 
-  Reader4DType::Pointer reader4D = Reader4DType::New();
+  auto reader4D = Reader4DType::New();
   reader4D->SetFileName(argv[1]);
 
   try
   {
     reader4D->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error reading the image" << std::endl;
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;
   }
 
-  Image4DType::ConstPointer image4D = reader4D->GetOutput();
+  const Image4DType::ConstPointer image4D = reader4D->GetOutput();
 
   // Software Guide : BeginLatex
   //
@@ -87,7 +88,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  Image3DType::Pointer image3D = Image3DType::New();
+  auto image3D = Image3DType::New();
   using Index3DType = Image3DType::IndexType;
   using Size3DType = Image3DType::SizeType;
   using Region3DType = Image3DType::RegionType;
@@ -105,7 +106,7 @@ main(int argc, char * argv[])
   Spacing3DType spacing3D;
   Origin3DType  origin3D;
 
-  Image4DType::RegionType region4D = image4D->GetBufferedRegion();
+  const Image4DType::RegionType region4D = image4D->GetBufferedRegion();
 
   Index4DType   index4D = region4D.GetIndex();
   Size4DType    size4D = region4D.GetSize();
@@ -120,7 +121,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  for (unsigned int i = 0; i < 3; i++)
+  for (unsigned int i = 0; i < 3; ++i)
   {
     size3D[i] = size4D[i];
     index3D[i] = index4D[i];
@@ -159,7 +160,7 @@ main(int argc, char * argv[])
   it.GoToBegin();
   while (!it.IsAtEnd())
   {
-    SumType sum = itk::NumericTraits<SumType>::ZeroValue();
+    SumType sum{};
     it.GoToBeginOfLine();
     index4D = it.GetIndex();
     while (!it.IsAtEndOfLine())
@@ -167,7 +168,8 @@ main(int argc, char * argv[])
       sum += it.Get();
       ++it;
     }
-    MeanType mean = static_cast<MeanType>(sum) / static_cast<MeanType>(timeLength);
+    const MeanType mean =
+      static_cast<MeanType>(sum) / static_cast<MeanType>(timeLength);
 
     index3D[0] = index4D[0];
     index3D[1] = index4D[1];
@@ -197,7 +199,7 @@ main(int argc, char * argv[])
   //
   // Software Guide : EndLatex
 
-  Writer3DType::Pointer writer3D = Writer3DType::New();
+  auto writer3D = Writer3DType::New();
   writer3D->SetFileName(argv[2]);
   writer3D->SetInput(image3D);
 
@@ -205,7 +207,7 @@ main(int argc, char * argv[])
   {
     writer3D->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Error writing the image" << std::endl;
     std::cerr << excp << std::endl;

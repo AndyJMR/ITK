@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,10 +28,10 @@ template <typename TVector>
 bool
 testVector(const TVector & v1, const TVector & v2)
 {
-  bool         pass = true;
-  const double tolerance = 1e-10;
+  bool             pass = true;
+  constexpr double tolerance{ 1e-10 };
 
-  for (unsigned int i = 0; i < v1.Size() && i < v2.Size(); i++)
+  for (unsigned int i = 0; i < v1.Size() && i < v2.Size(); ++i)
   {
     if (!itk::Math::FloatAlmostEqual(v1[i], v2[i], 10, tolerance))
     {
@@ -44,34 +44,28 @@ testVector(const TVector & v1, const TVector & v2)
 int
 itkDisplacementFieldTransformCloneTest(int, char *[])
 {
-  constexpr unsigned int Dimensions = 3;
+  constexpr unsigned int Dimensions{ 3 };
 
   using ParametersValueType = double;
   using DisplacementTransformType = itk::DisplacementFieldTransform<ParametersValueType, Dimensions>;
   using FieldType = DisplacementTransformType::DisplacementFieldType;
 
   // Create a displacement field transform
-  DisplacementTransformType::Pointer displacementTransform = DisplacementTransformType::New();
+  auto displacementTransform = DisplacementTransformType::New();
 
-  FieldType::Pointer field = FieldType::New();
+  auto field = FieldType::New();
 
-  FieldType::SizeType   size;
-  FieldType::IndexType  start;
-  FieldType::RegionType region;
-  int                   dimLength = 20;
-  size.Fill(dimLength);
-  start.Fill(0);
-  region.SetSize(size);
-  region.SetIndex(start);
+  constexpr int                 dimLength{ 20 };
+  constexpr FieldType::SizeType size{ dimLength, dimLength, dimLength };
+  FieldType::RegionType         region = { size };
   field->SetRegions(region);
   field->Allocate();
 
-  DisplacementTransformType::OutputVectorType zeroVector;
-  zeroVector.Fill(1);
+  auto zeroVector = itk::MakeFilled<DisplacementTransformType::OutputVectorType>(1);
   field->FillBuffer(zeroVector);
   displacementTransform->SetDisplacementField(field);
 
-  DisplacementTransformType::Pointer displacementTransformClone = displacementTransform->Clone();
+  const DisplacementTransformType::Pointer displacementTransformClone = displacementTransform->Clone();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(displacementTransformClone, DisplacementFieldTransform, Transform);
 
@@ -90,8 +84,8 @@ itkDisplacementFieldTransformCloneTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  FieldType::ConstPointer originalField = displacementTransform->GetDisplacementField();
-  FieldType::ConstPointer cloneField = displacementTransformClone->GetDisplacementField();
+  const FieldType::ConstPointer originalField = displacementTransform->GetDisplacementField();
+  const FieldType::ConstPointer cloneField = displacementTransformClone->GetDisplacementField();
 
   itk::ImageRegionConstIterator<FieldType> originalIt(originalField, originalField->GetLargestPossibleRegion());
   itk::ImageRegionConstIterator<FieldType> cloneIt(cloneField, cloneField->GetLargestPossibleRegion());
@@ -109,7 +103,7 @@ itkDisplacementFieldTransformCloneTest(int, char *[])
   if (!originalIt.IsAtEnd() || !cloneIt.IsAtEnd())
   {
     std::cerr << "Test failed!" << std::endl;
-    std::cerr << "Displacment field size mismatch" << std::endl;
+    std::cerr << "Displacement field size mismatch" << std::endl;
     return EXIT_FAILURE;
   }
 

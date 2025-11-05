@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,33 +18,22 @@
 #ifndef itkReinitializeLevelSetImageFilter_hxx
 #define itkReinitializeLevelSetImageFilter_hxx
 
-#include "itkReinitializeLevelSetImageFilter.h"
 #include "itkImageRegionIterator.h"
 #include "itkIndex.h"
 
 namespace itk
 {
-/**
- * Default constructor.
- */
+
 template <typename TLevelSet>
 ReinitializeLevelSetImageFilter<TLevelSet>::ReinitializeLevelSetImageFilter()
-{
-  m_LevelSetValue = 0.0;
+  : m_Locator(LocatorType::New())
+  , m_Marcher(FastMarchingImageFilterType::New())
+  , m_InputNarrowBandwidth(12.0)
+  , m_OutputNarrowBandwidth(12.0)
+  , m_InputNarrowBand(nullptr)
+  , m_OutputNarrowBand(nullptr)
+{}
 
-  m_Locator = LocatorType::New();
-  m_Marcher = FastMarchingImageFilterType::New();
-
-  m_NarrowBanding = false;
-  m_InputNarrowBandwidth = 12.0;
-  m_OutputNarrowBandwidth = 12.0;
-  m_InputNarrowBand = nullptr;
-  m_OutputNarrowBand = nullptr;
-}
-
-/*
- * Set the input narrowband container.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::SetInputNarrowBand(NodeContainer * ptr)
@@ -56,29 +45,25 @@ ReinitializeLevelSetImageFilter<TLevelSet>::SetInputNarrowBand(NodeContainer * p
   }
 }
 
-/**
- * PrintSelf method.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Level set value: " << m_LevelSetValue << std::endl;
-  os << indent << "Narrowbanding: " << m_NarrowBanding << std::endl;
-  os << indent << "Input narrow bandwidth: " << m_InputNarrowBandwidth;
-  os << std::endl;
-  os << indent << "Output narrow bandwidth: " << m_OutputNarrowBandwidth;
-  os << std::endl;
-  os << indent << "Input narrow band: " << m_InputNarrowBand.GetPointer();
-  os << std::endl;
-  os << indent << "Output narrow band: " << m_OutputNarrowBand.GetPointer();
-  os << std::endl;
+
+  os << indent << "LevelSetValue: " << m_LevelSetValue << std::endl;
+
+  itkPrintSelfObjectMacro(Locator);
+  itkPrintSelfObjectMacro(Marcher);
+
+  itkPrintSelfBooleanMacro(NarrowBanding);
+  os << indent << "InputNarrowBandwidth: " << m_InputNarrowBandwidth << std::endl;
+  os << indent << "OutputNarrowBandwidth: " << m_OutputNarrowBandwidth << std::endl;
+
+  itkPrintSelfObjectMacro(InputNarrowBand);
+  itkPrintSelfObjectMacro(OutputNarrowBand);
 }
 
-/*
- * GenerateInputRequestedRegion method.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::GenerateInputRequestedRegion()
@@ -87,18 +72,13 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateInputRequestedRegion()
   this->Superclass::GenerateInputRequestedRegion();
 }
 
-/*
- * EnlargeOutputRequestedRegion method.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::EnlargeOutputRequestedRegion(DataObject * output)
 {
   // this filter requires the all of the output image to be in
   // the buffer
-  TLevelSet * imgData;
-
-  imgData = dynamic_cast<TLevelSet *>(output);
+  auto * imgData = dynamic_cast<TLevelSet *>(output);
   if (imgData)
   {
     imgData->SetRequestedRegionToLargestPossibleRegion();
@@ -106,20 +86,16 @@ ReinitializeLevelSetImageFilter<TLevelSet>::EnlargeOutputRequestedRegion(DataObj
   else
   {
     // pointer could not be cast to TLevelSet *
-    itkWarningMacro(<< "itk::ReinitializeLevelSetImageFilter"
-                    << "::EnlargeOutputRequestedRegion cannot cast " << typeid(output).name() << " to "
-                    << typeid(TLevelSet *).name());
+    itkWarningMacro("itk::ReinitializeLevelSetImageFilter::EnlargeOutputRequestedRegion cannot cast "
+                    << typeid(output).name() << " to " << typeid(TLevelSet *).name());
   }
 }
 
-/*
- * Allocate/initialize memory.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::AllocateOutput()
 {
-  LevelSetPointer outputPtr = this->GetOutput();
+  const LevelSetPointer outputPtr = this->GetOutput();
 
   // allocate the output buffer memory
   outputPtr->SetBufferedRegion(outputPtr->GetRequestedRegion());
@@ -132,9 +108,6 @@ ReinitializeLevelSetImageFilter<TLevelSet>::AllocateOutput()
   this->m_Marcher->SetOutputDirection(this->GetInput()->GetDirection());
 }
 
-/*
- * Generate the output data.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::GenerateData()
@@ -151,16 +124,13 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateData()
   }
 }
 
-/*
- * Generate the output data - full set version.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataFull()
 {
-  LevelSetConstPointer inputPtr = this->GetInput();
-  LevelSetPointer      outputPtr = this->GetOutput();
-  LevelSetPointer      tempLevelSet = m_Marcher->GetOutput();
+  const LevelSetConstPointer inputPtr = this->GetInput();
+  const LevelSetPointer      outputPtr = this->GetOutput();
+  const LevelSetPointer      tempLevelSet = m_Marcher->GetOutput();
 
   // define iterators
   using IteratorType = ImageRegionIterator<LevelSetImageType>;
@@ -168,8 +138,6 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataFull()
 
   ConstIteratorType inputIt(inputPtr, inputPtr->GetBufferedRegion());
   IteratorType      outputIt(outputPtr, outputPtr->GetBufferedRegion());
-
-  IteratorType tempIt;
 
   this->UpdateProgress(0.0);
 
@@ -184,13 +152,10 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataFull()
   m_Marcher->SetTrialPoints(m_Locator->GetOutsidePoints());
   m_Marcher->Update();
 
-  tempIt = IteratorType(tempLevelSet, tempLevelSet->GetBufferedRegion());
-
-  double value;
-
+  IteratorType tempIt = IteratorType(tempLevelSet, tempLevelSet->GetBufferedRegion());
   while (!inputIt.IsAtEnd())
   {
-    value = (double)inputIt.Get();
+    auto value = static_cast<double>(inputIt.Get());
     if (value - m_LevelSetValue > 0)
     {
       outputIt.Set(tempIt.Get());
@@ -213,10 +178,10 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataFull()
 
   while (!inputIt.IsAtEnd())
   {
-    value = (double)inputIt.Get();
+    auto value = static_cast<double>(inputIt.Get());
     if (value - m_LevelSetValue <= 0)
     {
-      value = (double)tempIt.Get();
+      value = static_cast<double>(tempIt.Get());
       outputIt.Set(-1.0 * value);
     }
 
@@ -226,16 +191,13 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataFull()
   }
 }
 
-/*
- * Generate output data - narrowband version.
- */
 template <typename TLevelSet>
 void
 ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataNarrowBand()
 {
-  LevelSetConstPointer inputPtr = this->GetInput();
-  LevelSetPointer      outputPtr = this->GetOutput();
-  LevelSetPointer      tempLevelSet = m_Marcher->GetOutput();
+  const LevelSetConstPointer inputPtr = this->GetInput();
+  const LevelSetPointer      outputPtr = this->GetOutput();
+  const LevelSetPointer      tempLevelSet = m_Marcher->GetOutput();
 
   // define iterators
   using IteratorType = ImageRegionIterator<LevelSetImageType>;
@@ -245,19 +207,14 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataNarrowBand()
 
   IteratorType outputIt(outputPtr, outputPtr->GetBufferedRegion());
 
-  PixelType posInfinity;
-  PixelType negInfinity;
-
-  posInfinity = NumericTraits<PixelType>::max();
-  negInfinity = NumericTraits<PixelType>::NonpositiveMin();
+  PixelType posInfinity = NumericTraits<PixelType>::max();
+  PixelType negInfinity = NumericTraits<PixelType>::NonpositiveMin();
 
   // set all internal pixels to minus infinity and
   // all external pixels to positive infinity
-  double value;
-
   while (!inputIt.IsAtEnd())
   {
-    value = (double)inputIt.Get();
+    auto value = static_cast<double>(inputIt.Get());
     if (value - m_LevelSetValue <= 0)
     {
       outputIt.Set(negInfinity);
@@ -296,7 +253,7 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataNarrowBand()
   this->UpdateProgress(0.33);
 
   // march outward
-  double stoppingValue = (m_OutputNarrowBandwidth / 2.0) + 2.0;
+  const double stoppingValue = (m_OutputNarrowBandwidth / 2.0) + 2.0;
   m_Marcher->SetStoppingValue(stoppingValue);
   m_Marcher->CollectPointsOn();
   m_Marcher->SetTrialPoints(m_Locator->GetOutsidePoints());
@@ -304,21 +261,13 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataNarrowBand()
 
   NodeContainerPointer procPoints = m_Marcher->GetProcessedPoints();
 
-  typename NodeContainer::ConstIterator pointsIt;
-  typename NodeContainer::ConstIterator pointsEnd;
-
-  pointsIt = procPoints->Begin();
-  pointsEnd = procPoints->End();
-
-  NodeType  node;
-  PixelType inPixel;
-
-  for (; pointsIt != pointsEnd; ++pointsIt)
+  typename NodeContainer::ConstIterator pointsEnd = procPoints->End();
+  for (typename NodeContainer::ConstIterator pointsIt = procPoints->Begin(); pointsIt != pointsEnd; ++pointsIt)
   {
-    node = pointsIt.Value();
-    inPixel = inputPtr->GetPixel(node.GetIndex());
+    NodeType  node = pointsIt.Value();
+    PixelType inPixel = inputPtr->GetPixel(node.GetIndex());
 
-    value = (double)inPixel;
+    auto value = static_cast<double>(inPixel);
     if (value - m_LevelSetValue > 0)
     {
       inPixel = tempLevelSet->GetPixel(node.GetIndex());
@@ -334,19 +283,17 @@ ReinitializeLevelSetImageFilter<TLevelSet>::GenerateDataNarrowBand()
   m_Marcher->Update();
 
   procPoints = m_Marcher->GetProcessedPoints();
-  pointsIt = procPoints->Begin();
   pointsEnd = procPoints->End();
-
-  for (; pointsIt != pointsEnd; ++pointsIt)
+  for (typename NodeContainer::ConstIterator pointsIt = procPoints->Begin(); pointsIt != pointsEnd; ++pointsIt)
   {
-    node = pointsIt.Value();
-    inPixel = inputPtr->GetPixel(node.GetIndex());
+    NodeType  node = pointsIt.Value();
+    PixelType inPixel = inputPtr->GetPixel(node.GetIndex());
 
-    value = (double)inPixel;
+    auto value = static_cast<double>(inPixel);
     if (value - m_LevelSetValue <= 0)
     {
       inPixel = tempLevelSet->GetPixel(node.GetIndex());
-      value = (double)inPixel;
+      value = static_cast<double>(inPixel);
       inPixel = -1.0 * value;
       outputPtr->SetPixel(node.GetIndex(), inPixel);
       node.SetValue(node.GetValue() * -1.0);

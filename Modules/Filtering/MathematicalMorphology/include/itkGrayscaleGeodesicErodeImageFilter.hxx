@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,9 +22,8 @@
 
 #include "itkZeroFluxNeumannBoundaryCondition.h"
 #include "itkNumericTraits.h"
-#include "itkGrayscaleGeodesicErodeImageFilter.h"
 #include "itkNeighborhoodAlgorithm.h"
-#include "itkProgressReporter.h"
+#include "itkTotalProgressReporter.h"
 #include "itkProgressAccumulator.h"
 #include "itkIterationReporter.h"
 #include "itkImageRegionIterator.h"
@@ -34,12 +33,11 @@ namespace itk
 {
 template <typename TInputImage, typename TOutputImage>
 GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GrayscaleGeodesicErodeImageFilter()
+
 {
-  m_RunOneIteration = false;
-  m_NumberOfIterationsUsed = 0; // run to convergence
   this->SetNumberOfRequiredInputs(2);
-  m_FullyConnected = false;
   this->DynamicMultiThreadingOn();
+  this->ThreaderUpdateProgressOff();
 }
 
 template <typename TInputImage, typename TOutputImage>
@@ -51,8 +49,8 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::SetMarkerImage(con
 }
 
 template <typename TInputImage, typename TOutputImage>
-const typename GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::MarkerImageType *
-GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GetMarkerImage()
+auto
+GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GetMarkerImage() -> const MarkerImageType *
 {
   return this->GetInput(0);
 }
@@ -66,8 +64,8 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::SetMaskImage(const
 }
 
 template <typename TInputImage, typename TOutputImage>
-const typename GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::MaskImageType *
-GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GetMaskImage()
+auto
+GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GetMaskImage() -> const MaskImageType *
 {
   return this->GetInput(1);
 }
@@ -80,9 +78,9 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GenerateInputReque
   Superclass::GenerateInputRequestedRegion();
 
   // get pointers to the inputs
-  MarkerImagePointer markerPtr = const_cast<MarkerImageType *>(this->GetInput(0));
+  const MarkerImagePointer markerPtr = const_cast<MarkerImageType *>(this->GetInput(0));
 
-  MaskImagePointer maskPtr = const_cast<MaskImageType *>(this->GetInput(1));
+  const MaskImagePointer maskPtr = const_cast<MaskImageType *>(this->GetInput(1));
 
   if (!markerPtr || !maskPtr)
   {
@@ -107,8 +105,7 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GenerateInputReque
 
     // get a copy of the marker image requested region (should equal
     // the output requested region)
-    MarkerImageRegionType markerRequestedRegion;
-    markerRequestedRegion = markerPtr->GetRequestedRegion();
+    MarkerImageRegionType markerRequestedRegion = markerPtr->GetRequestedRegion();
 
     // pad the marker requested region by the elementary operator radius
     markerRequestedRegion.PadByRadius(1);
@@ -119,22 +116,20 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GenerateInputReque
       markerPtr->SetRequestedRegion(markerRequestedRegion);
       return;
     }
-    else
-    {
-      // Couldn't crop the region (requested region is outside the largest
-      // possible region).  Throw an exception.
 
-      // store what we tried to request (prior to trying to crop)
-      markerPtr->SetRequestedRegion(markerRequestedRegion);
+    // Couldn't crop the region (requested region is outside the largest
+    // possible region).  Throw an exception.
 
-      // build an exception
-      InvalidRequestedRegionError e(__FILE__, __LINE__);
-      e.SetLocation(ITK_LOCATION);
-      e.SetDescription(
-        "Requested region for the marker image is (at least partially) outside the largest possible region.");
-      e.SetDataObject(markerPtr);
-      throw e;
-    }
+    // store what we tried to request (prior to trying to crop)
+    markerPtr->SetRequestedRegion(markerRequestedRegion);
+
+    // build an exception
+    InvalidRequestedRegionError e(__FILE__, __LINE__);
+    e.SetLocation(ITK_LOCATION);
+    e.SetDescription(
+      "Requested region for the marker image is (at least partially) outside the largest possible region.");
+    e.SetDataObject(markerPtr);
+    throw e;
   }
   else
   {
@@ -180,19 +175,18 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GenerateData()
   // separately. For efficiency, we will delegate to an instance that
   // is templated over <TInputImage, TInputImage> to avoid any
   // pixelwise casting until the final output image is configured.
-  typename GrayscaleGeodesicErodeImageFilter<TInputImage, TInputImage>::Pointer singleIteration =
-    GrayscaleGeodesicErodeImageFilter<TInputImage, TInputImage>::New();
+  auto singleIteration = GrayscaleGeodesicErodeImageFilter<TInputImage, TInputImage>::New();
   bool done = false;
 
   // set up the singleIteration filter. we are not using the grafting
-  // mechanism because we only need the requested regioN to be set up
+  // mechanism because we only need the requested region to be set up
   singleIteration->RunOneIterationOn();
   singleIteration->SetMarkerImage(this->GetMarkerImage());
   singleIteration->SetMaskImage(this->GetMaskImage());
   singleIteration->GetOutput()->SetRequestedRegion(this->GetOutput()->GetRequestedRegion());
 
   // Create a process accumulator for tracking the progress of this minipipeline
-  ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
   progress->SetMiniPipelineFilter(this);
   progress->RegisterInternalFilter(singleIteration, 1.0f);
 
@@ -229,22 +223,22 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::GenerateData()
     if (!done)
     {
       // disconnect the current output from the singleIteration object
-      MarkerImagePointer marker = singleIteration->GetOutput();
+      const MarkerImagePointer marker = singleIteration->GetOutput();
       marker->DisconnectPipeline();
       // assign the old output as the input
       singleIteration->SetMarkerImage(marker);
       // since DisconnectPipeline() creates a new output object, we need
-      // to regraft the information onto the output
+      // to graft the information onto the output
       singleIteration->GetOutput()->SetRequestedRegion(this->GetOutput()->GetRequestedRegion());
 
       // Keep track of how many iterations have be done
-      m_NumberOfIterationsUsed++;
+      ++m_NumberOfIterationsUsed;
     }
   }
 
   // Convert the output of singleIteration to an TOutputImage type
   // (could use a CastImageFilter here to thread the copy)
-  typename OutputImageType::Pointer outputPtr = this->GetOutput();
+  const typename OutputImageType::Pointer outputPtr = this->GetOutput();
   outputPtr->SetBufferedRegion(outputPtr->GetRequestedRegion());
   outputPtr->Allocate();
 
@@ -270,6 +264,8 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::DynamicThreadedGen
   // Set up the boundary condition to have no upwind derivatives
   ZeroFluxNeumannBoundaryCondition<TInputImage> BC;
 
+  TotalProgressReporter progress(this, this->GetOutput()->GetRequestedRegion().GetNumberOfPixels());
+
   // Neighborhood iterator.  Let's use a shaped neighborhood so we can
   // restrict the access to face connected neighbors. This iterator
   // will be applied to the marker image.
@@ -281,26 +277,19 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::DynamicThreadedGen
 
   // Find the boundary "faces". Structuring element is elementary
   // (face connected neighbors within a radius of 1).
-  typename NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType>::FaceListType faceList;
-  NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType>                        fC;
-  typename NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType>::RadiusType   kernelRadius;
-  kernelRadius.Fill(1);
-  faceList = fC(this->GetMarkerImage(), outputRegionForThread, kernelRadius);
-
-  typename NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType>::FaceListType::iterator fit;
-
-  typename NeighborhoodIteratorType::OffsetValueType i;
-  typename NeighborhoodIteratorType::OffsetType      offset;
-
-  MarkerImagePixelType value, erodeValue, maskValue;
+  NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType> fC;
+  auto                                                                 kernelRadius =
+    MakeFilled<typename NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType>::RadiusType>(1);
+  const typename NeighborhoodAlgorithm::ImageBoundaryFacesCalculator<MarkerImageType>::FaceListType faceList =
+    fC(this->GetMarkerImage(), outputRegionForThread, kernelRadius);
 
   // Iterate over the faces
   //
-  for (fit = faceList.begin(); fit != faceList.end(); ++fit)
+  for (const auto & face : faceList)
   {
-    NeighborhoodIteratorType              markerIt(kernelRadius, this->GetMarkerImage(), *fit);
-    ImageRegionConstIterator<TInputImage> maskIt(this->GetMaskImage(), *fit);
-    ImageRegionIterator<TOutputImage>     oIt(this->GetOutput(), *fit);
+    NeighborhoodIteratorType              markerIt(kernelRadius, this->GetMarkerImage(), face);
+    ImageRegionConstIterator<TInputImage> maskIt(this->GetMaskImage(), face);
+    ImageRegionIterator<TOutputImage>     oIt(this->GetOutput(), face);
 
     markerIt.OverrideBoundaryCondition(&BC);
     markerIt.GoToBegin();
@@ -309,11 +298,11 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::DynamicThreadedGen
     {
       // setup the marker iterator to only visit face connected
       // neighbors and the center pixel
-      offset.Fill(0);
+      typename NeighborhoodIteratorType::OffsetType offset{};
       markerIt.ActivateOffset(offset); // center pixel
       for (unsigned int d = 0; d < TInputImage::ImageDimension; ++d)
       {
-        for (i = -1; i <= 1; i += 2)
+        for (typename NeighborhoodIteratorType::OffsetValueType i = -1; i <= 1; i += 2)
         {
           offset[d] = i;
           markerIt.ActivateOffset(offset); // a neighbor pixel in dimension d
@@ -328,21 +317,21 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::DynamicThreadedGen
       {
         markerIt.ActivateOffset(markerIt.GetOffset(nd));
       }
-      offset.Fill(0);
+      const typename NeighborhoodIteratorType::OffsetType offset{};
       markerIt.DeactivateOffset(offset);
     }
 
     // iterate over image region
     while (!oIt.IsAtEnd())
     {
-      erodeValue = NumericTraits<MarkerImagePixelType>::max();
+      MarkerImagePixelType erodeValue = NumericTraits<MarkerImagePixelType>::max();
 
       // Erode by checking the face connected neighbors (and center pixel)
       typename NeighborhoodIteratorType::ConstIterator sIt;
-      for (sIt = markerIt.Begin(); !sIt.IsAtEnd(); sIt++)
+      for (sIt = markerIt.Begin(); !sIt.IsAtEnd(); ++sIt)
       {
         // a pixel in the neighborhood
-        value = sIt.Get();
+        const MarkerImagePixelType value = sIt.Get();
 
         // erosion is a min operation
         if (value < erodeValue)
@@ -354,7 +343,7 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::DynamicThreadedGen
       // Mask operation.  For geodesic erosion, the mask operation is
       // a pixelwise max operator with the elementary eroded image and
       // the mask image
-      maskValue = maskIt.Get();
+      const MarkerImagePixelType maskValue = maskIt.Get();
 
       if (maskValue > erodeValue)
       {
@@ -368,6 +357,7 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::DynamicThreadedGen
       ++oIt;
       ++markerIt;
       ++maskIt;
+      progress.CompletedPixel();
     }
   }
 }
@@ -378,9 +368,9 @@ GrayscaleGeodesicErodeImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ost
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "Run one iteration: " << (m_RunOneIteration ? "on" : "off") << std::endl;
-  os << indent << "Number of iterations used to produce current output: " << m_NumberOfIterationsUsed << std::endl;
-  os << indent << "FullyConnected: " << m_FullyConnected << std::endl;
+  itkPrintSelfBooleanMacro(RunOneIteration);
+  os << indent << "NumberOfIterationsUsed: " << m_NumberOfIterationsUsed << std::endl;
+  itkPrintSelfBooleanMacro(FullyConnected);
 }
 } // end namespace itk
 #endif

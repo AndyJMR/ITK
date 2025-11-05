@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,39 @@ class DicomImage;
 
 namespace itk
 {
-/** \class DCMTKImageIO
+/** \class DCMTKImageIOEnums
+ * \brief Enums used by the DCMTKImageIO class
+ * \ingroup IOFilters
+ * \ingroup ITKIODCMTK
+ */
+class DCMTKImageIOEnums
+{
+public:
+  /**
+   * \class LogLevel
+   * \ingroup IOFilters
+   * \ingroup ITKIODCMTK
+   * enum for DCMTK log level.  These are defined here without
+   *  reference to DCMTK library enumerations, to avoid including
+   * dcmtk headers in this header.
+   */
+  enum class LogLevel : uint8_t
+  {
+    TRACE_LOG_LEVEL = 0,
+    DEBUG_LOG_LEVEL,
+    INFO_LOG_LEVEL,
+    WARN_LOG_LEVEL,
+    ERROR_LOG_LEVEL,
+    FATAL_LOG_LEVEL,
+    OFF_LOG_LEVEL,
+  };
+};
+// Define how to print enumeration
+extern ITKIODCMTK_EXPORT std::ostream &
+                         operator<<(std::ostream & out, const DCMTKImageIOEnums::LogLevel value);
+
+/**
+ * \class DCMTKImageIO
  *
  *  \brief Read DICOM image file format.
  *
@@ -39,7 +71,7 @@ namespace itk
 class ITKIODCMTK_EXPORT DCMTKImageIO : public ImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(DCMTKImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(DCMTKImageIO);
 
   /** Standard class type aliases. */
   using Self = DCMTKImageIO;
@@ -49,23 +81,20 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(DCMTKImageIO, ImageIOBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(DCMTKImageIO);
 
-  /** enum for DCMTK log level.  These are defined here without
-   *  reference to DCMTK library enumerations, to avoid including
-   * dcmtk headers in this header.
-   */
-  enum LogLevel
-  {
-    TRACE_LOG_LEVEL = 0,
-    DEBUG_LOG_LEVEL,
-    INFO_LOG_LEVEL,
-    WARN_LOG_LEVEL,
-    ERROR_LOG_LEVEL,
-    FATAL_LOG_LEVEL,
-    OFF_LOG_LEVEL,
-  };
+  using LogLevelEnum = DCMTKImageIOEnums::LogLevel;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr LogLevelEnum TRACE_LOG_LEVEL = LogLevelEnum::TRACE_LOG_LEVEL;
+  static constexpr LogLevelEnum DEBUG_LOG_LEVEL = LogLevelEnum::DEBUG_LOG_LEVEL;
+  static constexpr LogLevelEnum INFO_LOG_LEVEL = LogLevelEnum::INFO_LOG_LEVEL;
+  static constexpr LogLevelEnum WARN_LOG_LEVEL = LogLevelEnum::WARN_LOG_LEVEL;
+  static constexpr LogLevelEnum ERROR_LOG_LEVEL = LogLevelEnum::ERROR_LOG_LEVEL;
+  static constexpr LogLevelEnum FATAL_LOG_LEVEL = LogLevelEnum::FATAL_LOG_LEVEL;
+  static constexpr LogLevelEnum OFF_LOG_LEVEL = LogLevelEnum::OFF_LOG_LEVEL;
+#endif
 
   /** */
   void
@@ -108,9 +137,9 @@ public:
 
   /** Set the DCMTK Message Logging Level */
   void
-  SetLogLevel(LogLevel level);
+  SetLogLevel(LogLevelEnum level);
   /** Get the DCMTK Message Logging Level */
-  LogLevel
+  LogLevelEnum
   GetLogLevel() const;
 
   DCMTKImageIO();
@@ -146,18 +175,23 @@ private:
   }
 
   /*----- internal helpers --------------------------------------------*/
-  bool m_UseJPEGCodec;
-  bool m_UseJPLSCodec;
-  bool m_UseRLECodec;
+  bool m_UseJPEGCodec{};
+  bool m_UseJPLSCodec{};
+  bool m_UseRLECodec{};
 
-  DicomImage * m_DImage;
+  DicomImage * m_DImage{};
 
-  bool m_DicomImageSetByUser;
+  bool m_DicomImageSetByUser{};
 
-  double      m_RescaleSlope;
-  double      m_RescaleIntercept;
-  std::string m_LastFileName;
+  double      m_RescaleSlope{};
+  double      m_RescaleIntercept{};
+  std::string m_LastFileName{};
 };
+
+// Define how to print enumeration
+extern ITKIODCMTK_EXPORT std::ostream &
+                         operator<<(std::ostream & out, DCMTKImageIO::LogLevelEnum value);
+
 } // end namespace itk
 
 #endif // itkDCMTKImageIO_h

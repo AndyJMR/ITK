@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -50,7 +50,7 @@ test_OpenCVVideoIOFactory(char * input, char * output, SizeValueType cameraNumbe
   // There's something strange going on here that makes the factories not be
   // registered by default because of the order in which the includes happen.
   // The real strangeness seems to be in ITK's system with the modularized
-  // framework since none of the factories get reigstered by default.
+  // framework since none of the factories get registered by default.
   itk::ObjectFactoryBase::RegisterFactory(itk::OpenCVVideoIOFactory::New());
 
 
@@ -58,7 +58,8 @@ test_OpenCVVideoIOFactory(char * input, char * output, SizeValueType cameraNumbe
   // Create the VideoIOBase for reading from a file
   //////
   std::cout << "Trying to create IO for reading from file..." << std::endl;
-  itk::VideoIOBase::Pointer ioReadFile = itk::VideoIOFactory::CreateVideoIO(itk::VideoIOFactory::ReadFileMode, input);
+  itk::VideoIOBase::Pointer ioReadFile =
+    itk::VideoIOFactory::CreateVideoIO(itk::VideoIOFactory::IOModeEnum::ReadFileMode, input);
   if (!ioReadFile)
   {
     std::cerr << "Did not create valid VideoIO for reading from file " << std::endl;
@@ -81,7 +82,7 @@ test_OpenCVVideoIOFactory(char * input, char * output, SizeValueType cameraNumbe
     std::stringstream ss;
     ss << cameraNumber;
     itk::VideoIOBase::Pointer ioReadCamera =
-      itk::VideoIOFactory::CreateVideoIO(itk::VideoIOFactory::ReadCameraMode, ss.str().c_str());
+      itk::VideoIOFactory::CreateVideoIO(itk::VideoIOFactory::IOModeEnum::ReadCameraMode, ss.str().c_str());
     if (!ioReadCamera)
     {
       std::cerr << "Did not create valid VideoIO for reading from camera" << std::endl;
@@ -93,7 +94,8 @@ test_OpenCVVideoIOFactory(char * input, char * output, SizeValueType cameraNumbe
   // Create the VideoIOBase for writing to a file
   //////
   std::cout << "Trying to create IO for writing to file..." << std::endl;
-  itk::VideoIOBase::Pointer ioWrite = itk::VideoIOFactory::CreateVideoIO(itk::VideoIOFactory::WriteMode, output);
+  itk::VideoIOBase::Pointer ioWrite =
+    itk::VideoIOFactory::CreateVideoIO(itk::VideoIOFactory::IOModeEnum::WriteMode, output);
   if (!ioWrite)
   {
     std::cerr << "Did not create valid VideoIO for writing " << std::endl;

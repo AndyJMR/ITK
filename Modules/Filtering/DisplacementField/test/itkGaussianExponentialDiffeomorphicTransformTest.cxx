@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,33 +32,27 @@
 int
 itkGaussianExponentialDiffeomorphicTransformTest(int, char *[])
 {
-  constexpr unsigned int dimensions = 2;
+  constexpr unsigned int dimensions{ 2 };
 
   using DisplacementTransformType = itk::GaussianExponentialDiffeomorphicTransform<double, dimensions>;
 
   /* Create a displacement field transform */
-  DisplacementTransformType::Pointer displacementTransform = DisplacementTransformType::New();
+  auto displacementTransform = DisplacementTransformType::New();
   displacementTransform->SetCalculateNumberOfIntegrationStepsAutomatically(true);
   displacementTransform->SetNumberOfIntegrationSteps(10);
 
   displacementTransform->Print(std::cout, 3);
 
   using FieldType = DisplacementTransformType::DisplacementFieldType;
-  FieldType::Pointer field = FieldType::New(); // This is based on itk::Image
+  auto field = FieldType::New(); // This is based on itk::Image
 
-  FieldType::SizeType   size;
-  FieldType::IndexType  start;
-  FieldType::RegionType region;
-  int                   dimLength = 20;
-  size.Fill(dimLength);
-  start.Fill(0);
-  region.SetSize(size);
-  region.SetIndex(start);
+  constexpr int                 dimLength{ 20 };
+  constexpr FieldType::SizeType size{ dimLength, dimLength };
+  FieldType::RegionType         region = { size };
   field->SetRegions(region);
   field->Allocate();
 
-  FieldType::PixelType zeroVector;
-  zeroVector.Fill(0);
+  constexpr FieldType::PixelType zeroVector{};
   field->FillBuffer(zeroVector);
 
   displacementTransform->SetConstantVelocityField(field);
@@ -66,14 +60,13 @@ itkGaussianExponentialDiffeomorphicTransformTest(int, char *[])
 
   /* Test SmoothDisplacementFieldGauss */
   std::cout << "Test SmoothDisplacementFieldGauss" << std::endl;
-  DisplacementTransformType::ParametersType params;
   using ParametersValueType = DisplacementTransformType::ParametersValueType;
-  ParametersValueType paramsZero = itk::NumericTraits<itk::NumericTraits<ParametersValueType>::ValueType>::ZeroValue();
-  DisplacementTransformType::ParametersType      paramsFill(displacementTransform->GetNumberOfParameters());
-  DisplacementTransformType::ParametersValueType paramsFillValue = 0.0;
+  constexpr ParametersValueType                            paramsZero{};
+  DisplacementTransformType::ParametersType                paramsFill(displacementTransform->GetNumberOfParameters());
+  constexpr DisplacementTransformType::ParametersValueType paramsFillValue{ 0.0 };
   paramsFill.Fill(paramsFillValue);
   // Add an outlier to visually see that some smoothing is taking place.
-  unsigned int outlier = dimLength * dimensions * 4 + dimLength * dimensions / 2;
+  constexpr unsigned int outlier = dimLength * dimensions * 4 + dimLength * dimensions / 2;
   paramsFill(outlier) = 99.0;
   paramsFill(outlier + 1) = 99.0;
   displacementTransform->SetGaussianSmoothingVarianceForTheUpdateField(3);
@@ -81,12 +74,12 @@ itkGaussianExponentialDiffeomorphicTransformTest(int, char *[])
   // params = displacementTransform->GetParameters();
   // std::cout << "params *before* SmoothDisplacementFieldGauss: " << std::endl
   //          << params << std::endl;
-  params = displacementTransform->GetParameters();
-  // std::cout << "field->GetPixelContainter *after* Smooth: "
+  DisplacementTransformType::ParametersType params = displacementTransform->GetParameters();
+  // std::cout << "field->GetPixelContainer *after* Smooth: "
   //          << field->GetPixelContainer() << std::endl;
   /* We should see 0's on all boundaries from the smoothing routine */
   unsigned int linelength = dimLength * dimensions;
-  for (unsigned int i = 0; i < displacementTransform->GetNumberOfParameters(); i++)
+  for (unsigned int i = 0; i < displacementTransform->GetNumberOfParameters(); ++i)
   {
     bool ok = true;
     if (i < linelength && itk::Math::NotAlmostEquals(params[i], paramsZero))
@@ -115,12 +108,12 @@ itkGaussianExponentialDiffeomorphicTransformTest(int, char *[])
   /* Check that we have some smoothing around the outlier we set above. */
   std::cout << "Parameters *after* SmoothDisplacementFieldGauss, around "
             << "outlier: " << std::endl;
-  for (int i = -2; i < 3; i++)
+  for (int i = -2; i < 3; ++i)
   {
-    for (int j = -2; j < 3; j++)
+    for (int j = -2; j < 3; ++j)
     {
-      unsigned int index = outlier + (unsigned int)(i * (signed int)(dimLength * dimensions) + j);
-      std::cout << params(index) << " ";
+      const unsigned int index = outlier + static_cast<unsigned int>(i * static_cast<int>(dimLength * dimensions) + j);
+      std::cout << params(index) << ' ';
     }
     std::cout << std::endl;
   }
@@ -138,7 +131,7 @@ itkGaussianExponentialDiffeomorphicTransformTest(int, char *[])
   /* We should see 0's on all boundaries from the smoothing routine */
   {
     linelength = dimLength * dimensions;
-    for (unsigned int i = 0; i < displacementTransform->GetNumberOfParameters(); i++)
+    for (unsigned int i = 0; i < displacementTransform->GetNumberOfParameters(); ++i)
     {
       bool ok = true;
       if (i < linelength && itk::Math::NotAlmostEquals(params[i], paramsZero))
@@ -179,12 +172,12 @@ itkGaussianExponentialDiffeomorphicTransformTest(int, char *[])
   /* Check that we have some smoothing around the outlier we set above. */
   std::cout << "Parameters *after* UpdateTransformParameters with "
             << "uneven field, around outlier: " << std::endl;
-  for (int i = -2; i < 3; i++)
+  for (int i = -2; i < 3; ++i)
   {
-    for (int j = -2; j < 3; j++)
+    for (int j = -2; j < 3; ++j)
     {
-      unsigned int index = outlier + (unsigned int)(i * (signed int)(dimLength * dimensions) + j);
-      std::cout << params(index) << " ";
+      const unsigned int index = outlier + static_cast<unsigned int>(i * static_cast<int>(dimLength * dimensions) + j);
+      std::cout << params(index) << ' ';
       if (itk::Math::AlmostEquals(params(index), paramsFillValue))
       {
         std::cout << "Expected to read a smoothed value at this index."

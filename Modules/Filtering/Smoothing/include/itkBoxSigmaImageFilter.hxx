@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkBoxSigmaImageFilter_hxx
 #define itkBoxSigmaImageFilter_hxx
 
-#include "itkBoxSigmaImageFilter.h"
 #include "itkProgressAccumulator.h"
 #include "itkNumericTraits.h"
 #include "itkBoxUtilities.h"
@@ -29,8 +28,7 @@
  * This code was contributed in the Insight Journal paper:
  * "Efficient implementation of kernel filtering"
  * by Beare R., Lehmann G
- * https://hdl.handle.net/1926/555
- * http://www.insight-journal.org/browse/publication/160
+ * https://doi.org/10.54294/igq8fn
  *
  */
 
@@ -53,7 +51,7 @@ BoxSigmaImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   using AccumImageType = typename itk::Image<AccPixType, TInputImage::ImageDimension>;
 
   typename TInputImage::SizeType internalRadius;
-  for (unsigned int i = 0; i < TInputImage::ImageDimension; i++)
+  for (unsigned int i = 0; i < TInputImage::ImageDimension; ++i)
   {
     internalRadius[i] = this->GetRadius()[i] + 1;
   }
@@ -64,36 +62,13 @@ BoxSigmaImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   accumRegion.PadByRadius(internalRadius);
   accumRegion.Crop(inputImage->GetRequestedRegion());
 
-  typename AccumImageType::Pointer accImage = AccumImageType::New();
+  auto accImage = AccumImageType::New();
   accImage->SetRegions(accumRegion);
   accImage->Allocate();
 
-#if defined(ITKV4_COMPATIBILITY)
-  // Dummy reporter for compatibility
-  ProgressReporter progress(this, 1, 2 * accumRegion.GetNumberOfPixels());
-#endif
-
-  BoxSquareAccumulateFunction<TInputImage, AccumImageType>(inputImage,
-                                                           accImage,
-                                                           accumRegion,
-                                                           accumRegion
-#if defined(ITKV4_COMPATIBILITY)
-                                                           ,
-                                                           progress);
-#else
-  );
-#endif
-  BoxSigmaCalculatorFunction<AccumImageType, TOutputImage>(accImage,
-                                                           outputImage,
-                                                           accumRegion,
-                                                           outputRegionForThread,
-                                                           this->GetRadius()
-#if defined(ITKV4_COMPATIBILITY)
-                                                             ,
-                                                           progress);
-#else
-  );
-#endif
+  BoxSquareAccumulateFunction<TInputImage, AccumImageType>(inputImage, accImage, accumRegion, accumRegion);
+  BoxSigmaCalculatorFunction<AccumImageType, TOutputImage>(
+    accImage, outputImage, accumRegion, outputRegionForThread, this->GetRadius());
 }
 } // end namespace itk
 #endif

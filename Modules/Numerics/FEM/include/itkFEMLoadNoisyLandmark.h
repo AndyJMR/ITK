@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,14 +22,12 @@
 #include "itkFEMLoadLandmark.h"
 #include "ITKFEMExport.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
- * \class itkFEMLoadNoisyLandmark
+ * \class FEMLoadNoisyLandmark
  * \brief This landmark is derived from the motion of a specific landmark, but
- * allows the existance of noise or outliers
+ * allows the existence of noise or outliers
  *
  * \author Yixun Liu
  *
@@ -51,8 +49,8 @@ public:
   /** Method for creation through the object factory. */
   itkSimpleNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LoadNoisyLandmark, LoadLandmark);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LoadNoisyLandmark);
 
   /** Outlier or not */
   void
@@ -182,15 +180,7 @@ protected:
   /**
    * Default constructors
    */
-  LoadNoisyLandmark()
-    : m_Confidence(1.0)
-    , m_ErrorNorm(0.0)
-    , m_IsOutlier(false)
-    , m_IsOutOfMesh(false)
-    , m_HasStructureTensor(false)
-  {
-    this->m_Element.resize(1);
-  }
+  LoadNoisyLandmark() { this->m_Element.resize(1); }
 
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -199,55 +189,54 @@ private:
   /**
    * Confidence of the landmark
    */
-  float m_Confidence;
+  float m_Confidence{ 1.0 };
 
   /**
    * Real displacement of the landmark
    */
-  VectorType m_RealDisplacement;
+  VectorType m_RealDisplacement{};
 
   /**
    * Simulated displacement of the landmark
    */
-  VectorType m_SimulatedDisplacement;
+  VectorType m_SimulatedDisplacement{};
 
   /**
    * Shape function vector
    */
-  VectorType m_Shape;
+  VectorType m_Shape{};
 
   /**
    * Magnitude of the error
    */
-  float m_ErrorNorm;
+  float m_ErrorNorm{ 0.0 };
 
   /**
    * Outlier or not
    */
-  bool m_IsOutlier;
+  bool m_IsOutlier{ false };
 
   /**
    * Outside of mesh
    */
-  bool m_IsOutOfMesh;
+  bool m_IsOutOfMesh{ false };
 
   /**
    * Has structure tensor or not
    */
-  bool m_HasStructureTensor;
+  bool m_HasStructureTensor{ false };
 
   /**
    * Structure tensor
    */
-  MatrixType m_StructureTensor;
+  MatrixType m_StructureTensor{};
 
   /**
    * Landmark tensor, which can be the stiffness tensor or the product
    * of the stiffness tensor and the structure tensor
    */
-  MatrixType m_LandmarkTensor;
+  MatrixType m_LandmarkTensor{};
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif // itkFEMLoadNoisyLandmark_h

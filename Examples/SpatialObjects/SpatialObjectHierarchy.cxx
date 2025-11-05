@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,10 +43,10 @@ main(int, char *[])
   // Software Guide : BeginCodeSnippet
   using SpatialObjectType = itk::SpatialObject<3>;
 
-  SpatialObjectType::Pointer object1 = SpatialObjectType ::New();
+  auto object1 = SpatialObjectType::New();
   object1->GetProperty().SetName("First Object");
 
-  SpatialObjectType::Pointer object2 = SpatialObjectType ::New();
+  auto object2 = SpatialObjectType::New();
   object2->GetProperty().SetName("Second Object");
   // Software Guide : EndCodeSnippet
 
@@ -101,21 +101,21 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   SpatialObjectType::ChildrenListType * childrenList = object1->GetChildren();
-  std::cout << "object1 has " << childrenList->size() << " child" << std::endl;
+  std::cout << "object1 has " << childrenList->size() << " child"
+            << std::endl;
 
-  SpatialObjectType::ChildrenListType::const_iterator it = childrenList->begin();
-  while (it != childrenList->end())
+
+  for (auto & currentChild : *childrenList)
   {
     std::cout << "Name of the child of the object 1: ";
-    std::cout << (*it)->GetProperty().GetName() << std::endl;
-    ++it;
+    std::cout << currentChild->GetProperty().GetName() << std::endl;
   }
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // Do NOT forget to delete the list of children since the \code{GetChildren()}
-  // function creates an internal list.
+  // Do NOT forget to delete the list of children since the
+  // \code{GetChildren()} function creates an internal list.
   //
   // Software Guide : EndLatex
 
@@ -152,11 +152,11 @@ main(int, char *[])
   // The \code{Clear()} method erases all the information regarding the object
   // as well as the data. This method is usually overloaded by
   // derived classes.  Note that the Parent-Child relationships of the object
-  // are NOT reset when \code{Clear()} is called; however, the object-to-parent
-  // transform is reset to Identity.  As a result, \code{Update()} should be
-  // called before the object is re-used, to re-compute convenience member
-  // variables and values.  To remove the children of a node, use the
-  // \code{RemoveAllChildren()} function.
+  // are NOT reset when \code{Clear()} is called; however, the
+  // object-to-parent transform is reset to Identity.  As a result,
+  // \code{Update()} should be called before the object is re-used, to
+  // re-compute convenience member variables and values.  To remove the
+  // children of a node, use the \code{RemoveAllChildren()} function.
   //
   // Software Guide : EndLatex
 

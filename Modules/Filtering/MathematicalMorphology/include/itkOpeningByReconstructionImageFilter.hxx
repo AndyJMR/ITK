@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #define itkOpeningByReconstructionImageFilter_hxx
 
 #include "itkImageRegionIterator.h"
-#include "itkOpeningByReconstructionImageFilter.h"
 #include "itkGrayscaleErodeImageFilter.h"
 #include "itkReconstructionByDilationImageFilter.h"
 #include "itkSubtractImageFilter.h"
@@ -30,10 +29,7 @@ namespace itk
 template <typename TInputImage, typename TOutputImage, typename TKernel>
 OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::OpeningByReconstructionImageFilter()
   : m_Kernel()
-{
-  m_FullyConnected = false;
-  m_PreserveIntensities = false;
-}
+{}
 
 template <typename TInputImage, typename TOutputImage, typename TKernel>
 void
@@ -43,7 +39,7 @@ OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::Generate
   Superclass::GenerateInputRequestedRegion();
 
   // We need all the input.
-  InputImagePointer input = const_cast<InputImageType *>(this->GetInput());
+  const InputImagePointer input = const_cast<InputImageType *>(this->GetInput());
   if (input)
   {
     input->SetRequestedRegion(input->GetLargestPossibleRegion());
@@ -62,7 +58,7 @@ void
 OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::GenerateData()
 {
   // Create a process accumulator for tracking the progress of this minipipeline
-  ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
 
   progress->SetMiniPipelineFilter(this);
 
@@ -70,15 +66,13 @@ OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::Generate
   this->AllocateOutputs();
 
   // Delegate to an erode filter.
-  typename GrayscaleErodeImageFilter<TInputImage, TInputImage, TKernel>::Pointer erode =
-    GrayscaleErodeImageFilter<TInputImage, TInputImage, TKernel>::New();
+  auto erode = GrayscaleErodeImageFilter<TInputImage, TInputImage, TKernel>::New();
 
   erode->SetInput(this->GetInput());
   erode->SetKernel(this->m_Kernel);
 
   // Delegate to a dilate filter.
-  typename ReconstructionByDilationImageFilter<TInputImage, TInputImage>::Pointer dilate =
-    ReconstructionByDilationImageFilter<TInputImage, TInputImage>::New();
+  auto dilate = ReconstructionByDilationImageFilter<TInputImage, TInputImage>::New();
 
   dilate->SetMarkerImage(erode->GetOutput());
   dilate->SetMaskImage(this->GetInput());
@@ -90,7 +84,7 @@ OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::Generate
   if (m_PreserveIntensities)
   {
     dilate->Update();
-    typename TInputImage::Pointer tempImage = TInputImage::New();
+    auto tempImage = TInputImage::New();
     tempImage->SetRegions(erode->GetOutput()->GetBufferedRegion());
     tempImage->CopyInformation(this->GetInput());
 
@@ -116,8 +110,7 @@ OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::Generate
       ++inputIt;
     }
 
-    typename ReconstructionByDilationImageFilter<TInputImage, TInputImage>::Pointer dilateAgain =
-      ReconstructionByDilationImageFilter<TInputImage, TInputImage>::New();
+    auto dilateAgain = ReconstructionByDilationImageFilter<TInputImage, TInputImage>::New();
     dilateAgain->SetMaskImage(this->GetInput());
     dilateAgain->SetMarkerImage(tempImage);
     dilateAgain->SetFullyConnected(m_FullyConnected);
@@ -142,7 +135,7 @@ OpeningByReconstructionImageFilter<TInputImage, TOutputImage, TKernel>::PrintSel
   Superclass::PrintSelf(os, indent);
 
   os << indent << "Kernel: " << m_Kernel << std::endl;
-  os << indent << "FullyConnected: " << m_FullyConnected << std::endl;
+  itkPrintSelfBooleanMacro(FullyConnected);
   os << indent << "PreserveIntensities: " << m_PreserveIntensities << std::endl;
 }
 } // end namespace itk

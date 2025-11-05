@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,7 @@
 #include "itksys/SystemTools.hxx"
 #include "itkIPLCommonImageIO.h"
 #include "itkByteSwapper.h"
-#include "itkSpatialOrientationAdapter.h"
+#include "itkAnatomicalOrientation.h"
 #include "itkDirectory.h"
 #include "itkMetaDataObject.h"
 #include <iostream>
@@ -38,11 +38,11 @@ namespace itk
 {
 // Default constructor
 IPLCommonImageIO::IPLCommonImageIO()
+  : m_SystemByteOrder(ByteSwapper<int>::SystemIsBigEndian() ? IOByteOrderEnum::BigEndian
+                                                            : IOByteOrderEnum::LittleEndian)
+  , m_FilenameList(new IPLFileNameList)
 {
-  m_SystemByteOrder = ByteSwapper<int>::SystemIsBigEndian() ? ImageIOBase::BigEndian : ImageIOBase::LittleEndian;
-  m_ImageHeader = nullptr;
-  m_FilenameList = new IPLFileNameList;
-  this->SetComponentType(ImageIOBase::SHORT);
+  this->SetComponentType(IOComponentEnum::SHORT);
 }
 
 IPLCommonImageIO::~IPLCommonImageIO()
@@ -66,25 +66,24 @@ IPLCommonImageIO::CanWriteFile(const char *)
 unsigned int
 IPLCommonImageIO::GetComponentSize() const
 {
-  return sizeof(short int);
+  return sizeof(short);
 }
 
 void
 IPLCommonImageIO::Read(void * buffer)
 {
-  auto * img_buffer = (short int *)buffer;
+  auto * img_buffer = static_cast<short *>(buffer);
   auto   it = m_FilenameList->begin();
   auto   itend = m_FilenameList->end();
 
-  for (; it != itend; it++)
+  for (; it != itend; ++it)
   {
-    std::string   curfilename = (*it)->GetImageFileName();
-    std::ifstream f;
+    const std::string curfilename = (*it)->GetImageFileName();
+    std::ifstream     f;
     this->OpenFileForReading(f, curfilename);
 
     f.seekg((*it)->GetSliceOffset(), std::ios::beg);
-    if (!this->ReadBufferAsBinary(
-          f, img_buffer, m_FilenameList->GetXDim() * m_FilenameList->GetYDim() * sizeof(short int)))
+    if (!this->ReadBufferAsBinary(f, img_buffer, m_FilenameList->GetXDim() * m_FilenameList->GetYDim() * sizeof(short)))
     {
       f.close();
       RAISE_EXCEPTION();
@@ -94,8 +93,8 @@ IPLCommonImageIO::Read(void * buffer)
     // the FILE endian-ness, not as the name would lead you to believe.
     // So, on LittleEndian systems, SwapFromSystemToBigEndian will swap.
     // On BigEndian systems, SwapFromSystemToBigEndian will do nothing.
-    itk::ByteSwapper<short int>::SwapRangeFromSystemToBigEndian(img_buffer,
-                                                                m_FilenameList->GetXDim() * m_FilenameList->GetYDim());
+    itk::ByteSwapper<short>::SwapRangeFromSystemToBigEndian(img_buffer,
+                                                            m_FilenameList->GetXDim() * m_FilenameList->GetYDim());
     img_buffer += m_FilenameList->GetXDim() * m_FilenameList->GetYDim();
   }
 }
@@ -126,9 +125,9 @@ IPLCommonImageIO::ReadImageInformation()
   // GE images are stored in separate files per slice.
   // char imagePath[IOCommon::ITK_MAXPATHLEN+1];
   // TODO -- use std::string instead of C strings
-  char        imageMask[IOCommon::ITK_MAXPATHLEN + 1];
-  char        imagePath[IOCommon::ITK_MAXPATHLEN + 1];
-  std::string _imagePath = itksys::SystemTools::CollapseFullPath(FileNameToRead.c_str());
+  char              imageMask[IOCommon::ITK_MAXPATHLEN + 1];
+  char              imagePath[IOCommon::ITK_MAXPATHLEN + 1];
+  const std::string _imagePath = itksys::SystemTools::CollapseFullPath(FileNameToRead);
 
   FileNameToRead = _imagePath;
 
@@ -137,8 +136,8 @@ IPLCommonImageIO::ReadImageInformation()
   // if anything fails in the header read, just let
   // exceptions propagate up.
 
-  bool        isCT = false;
-  std::string modality = m_ImageHeader->modality;
+  bool              isCT = false;
+  const std::string modality = m_ImageHeader->modality;
   if (modality == "CT")
   {
     isCT = true;
@@ -158,10 +157,10 @@ IPLCommonImageIO::ReadImageInformation()
   // Add header info to metadictionary
 
   itk::MetaDataDictionary & thisDic = this->GetMetaDataDictionary();
-  std::string               classname(this->GetNameOfClass());
+  const std::string         classname(this->GetNameOfClass());
   itk::EncapsulateMetaData<std::string>(thisDic, ITK_InputFilterName, classname);
   itk::EncapsulateMetaData<std::string>(thisDic, ITK_OnDiskStorageTypeName, std::string("SHORT"));
-  itk::EncapsulateMetaData<short int>(thisDic, ITK_OnDiskBitPerPixel, (short int)16);
+  itk::EncapsulateMetaData<short>(thisDic, ITK_OnDiskBitPerPixel, static_cast<short>(16));
 
   //
   // has to be set before setting dir cosines,
@@ -189,17 +188,13 @@ IPLCommonImageIO::ReadImageInformation()
   {
     *lastslash = '\0';
   }
-  itk::Directory::Pointer Dir = itk::Directory::New();
+  auto Dir = itk::Directory::New();
   if (Dir->Load(imagePath) == 0)
   {
     RAISE_EXCEPTION();
   }
-  std::vector<std::string>::size_type i;
-  std::vector<std::string>::size_type numfiles;
 
-  GEImageHeader * curImageHeader;
-
-  for (i = 0, numfiles = Dir->GetNumberOfFiles(); i < numfiles; i++)
+  for (std::vector<std::string>::size_type i = 0, numfiles = Dir->GetNumberOfFiles(); i < numfiles; ++i)
   {
     const char * curFname = Dir->GetFile(static_cast<unsigned int>(i));
 
@@ -213,11 +208,12 @@ IPLCommonImageIO::ReadImageInformation()
     {
       continue;
     }
+    GEImageHeader * curImageHeader = nullptr;
     try
     {
       curImageHeader = this->ReadHeader(fullPath.c_str());
     }
-    catch (itk::ExceptionObject &)
+    catch (const itk::ExceptionObject &)
     {
       // ReadGE4XHeader throws an exception on any error.
       // So if, for example we run into a subdirectory, it would
@@ -256,16 +252,17 @@ IPLCommonImageIO::ReadImageInformation()
 
   //
   // set direction cosines
-  using OrientAdapterType = SpatialOrientationAdapter;
-  SpatialOrientationAdapter::DirectionType dir =
-    OrientAdapterType().ToDirectionCosines(m_ImageHeader->coordinateOrientation);
-  std::vector<double> dirx(3, 0), diry(3, 0), dirz(3, 0);
+  AnatomicalOrientation::DirectionType dir =
+    AnatomicalOrientation(m_ImageHeader->coordinateOrientation).GetAsDirection();
+  std::vector<double> dirx(3, 0);
   dirx[0] = dir[0][0];
   dirx[1] = dir[1][0];
   dirx[2] = dir[2][0];
+  std::vector<double> diry(3, 0);
   diry[0] = dir[0][1];
   diry[1] = dir[1][1];
   diry[2] = dir[2][1];
+  std::vector<double> dirz(3, 0);
   dirz[0] = dir[0][2];
   dirz[1] = dir[1][2];
   dirz[2] = dir[2][2];
@@ -293,7 +290,7 @@ IPLCommonImageIO::SortImageListByNameDescend()
  *
  */
 void
-IPLCommonImageIO ::WriteImageInformation()
+IPLCommonImageIO::WriteImageInformation()
 {
   RAISE_EXCEPTION();
 }
@@ -302,17 +299,13 @@ IPLCommonImageIO ::WriteImageInformation()
  *
  */
 void
-IPLCommonImageIO ::Write(const void *)
+IPLCommonImageIO::Write(const void *)
 {
   RAISE_EXCEPTION();
 }
 
 int
-IPLCommonImageIO ::GetStringAt(std::ifstream & f,
-                               std::streamoff  Offset,
-                               char *          buf,
-                               size_t          amount,
-                               bool            throw_exception)
+IPLCommonImageIO::GetStringAt(std::ifstream & f, std::streamoff Offset, char * buf, size_t amount, bool throw_exception)
 {
   f.seekg(Offset, std::ios::beg);
   if (f.fail())
@@ -341,13 +334,13 @@ IPLCommonImageIO ::GetStringAt(std::ifstream & f,
 }
 
 int
-IPLCommonImageIO ::GetIntAt(std::ifstream & f, std::streamoff Offset, int * ip, bool throw_exception)
+IPLCommonImageIO::GetIntAt(std::ifstream & f, std::streamoff Offset, int * ip, bool throw_exception)
 {
-  int tmp;
+  int tmp = 0;
 
-  if (this->GetStringAt(f, Offset, (char *)&tmp, sizeof(int), throw_exception) == 0)
+  if (this->GetStringAt(f, Offset, reinterpret_cast<char *>(&tmp), sizeof(int), throw_exception) == 0)
   {
-    *ip = this->hdr2Int((char *)&tmp);
+    *ip = this->hdr2Int(reinterpret_cast<char *>(&tmp));
   }
   else
   {
@@ -357,13 +350,13 @@ IPLCommonImageIO ::GetIntAt(std::ifstream & f, std::streamoff Offset, int * ip, 
 }
 
 int
-IPLCommonImageIO ::GetShortAt(std::ifstream & f, std::streamoff Offset, short * ip, bool throw_exception)
+IPLCommonImageIO::GetShortAt(std::ifstream & f, std::streamoff Offset, short * ip, bool throw_exception)
 {
-  short tmp;
+  short tmp = 0;
 
-  if (this->GetStringAt(f, Offset, (char *)&tmp, sizeof(short), throw_exception) == 0)
+  if (this->GetStringAt(f, Offset, reinterpret_cast<char *>(&tmp), sizeof(short), throw_exception) == 0)
   {
-    *ip = this->hdr2Short((char *)&tmp);
+    *ip = this->hdr2Short(reinterpret_cast<char *>(&tmp));
   }
   else
   {
@@ -373,13 +366,13 @@ IPLCommonImageIO ::GetShortAt(std::ifstream & f, std::streamoff Offset, short * 
 }
 
 int
-IPLCommonImageIO ::GetFloatAt(std::ifstream & f, std::streamoff Offset, float * ip, bool throw_exception)
+IPLCommonImageIO::GetFloatAt(std::ifstream & f, std::streamoff Offset, float * ip, bool throw_exception)
 {
-  float tmp;
+  float tmp = NAN;
 
-  if (this->GetStringAt(f, Offset, (char *)&tmp, sizeof(float), throw_exception) == 0)
+  if (this->GetStringAt(f, Offset, reinterpret_cast<char *>(&tmp), sizeof(float), throw_exception) == 0)
   {
-    *ip = this->hdr2Float((char *)&tmp);
+    *ip = this->hdr2Float(reinterpret_cast<char *>(&tmp));
   }
   else
   {
@@ -389,13 +382,13 @@ IPLCommonImageIO ::GetFloatAt(std::ifstream & f, std::streamoff Offset, float * 
 }
 
 int
-IPLCommonImageIO ::GetDoubleAt(std::ifstream & f, std::streamoff Offset, double * ip, bool throw_exception)
+IPLCommonImageIO::GetDoubleAt(std::ifstream & f, std::streamoff Offset, double * ip, bool throw_exception)
 {
-  double tmp;
+  double tmp = NAN;
 
-  if (this->GetStringAt(f, Offset, (char *)&tmp, sizeof(double), throw_exception) == 0)
+  if (this->GetStringAt(f, Offset, reinterpret_cast<char *>(&tmp), sizeof(double), throw_exception) == 0)
   {
-    *ip = this->hdr2Double((char *)&tmp);
+    *ip = this->hdr2Double(reinterpret_cast<char *>(&tmp));
   }
   else
   {
@@ -407,55 +400,55 @@ IPLCommonImageIO ::GetDoubleAt(std::ifstream & f, std::streamoff Offset, double 
 short
 IPLCommonImageIO::hdr2Short(char * hdr)
 {
-  short shortValue;
+  short shortValue = 0;
 
   memcpy(&shortValue, hdr, sizeof(short));
-  ByteSwapper<short int>::SwapFromSystemToBigEndian(&shortValue);
-  return (shortValue);
+  ByteSwapper<short>::SwapFromSystemToBigEndian(&shortValue);
+  return shortValue;
 }
 
 int
-IPLCommonImageIO ::hdr2Int(char * hdr)
+IPLCommonImageIO::hdr2Int(char * hdr)
 {
-  int intValue;
+  int intValue = 0;
 
   memcpy(&intValue, hdr, sizeof(int));
   ByteSwapper<int>::SwapFromSystemToBigEndian(&intValue);
-  return (intValue);
+  return intValue;
 }
 
 float
-IPLCommonImageIO ::hdr2Float(char * hdr)
+IPLCommonImageIO::hdr2Float(char * hdr)
 {
-  float floatValue;
+  float floatValue = NAN;
 
   memcpy(&floatValue, hdr, 4);
   ByteSwapper<float>::SwapFromSystemToBigEndian(&floatValue);
 
-  return (floatValue);
+  return floatValue;
 }
 
 double
-IPLCommonImageIO ::hdr2Double(char * hdr)
+IPLCommonImageIO::hdr2Double(char * hdr)
 {
-  double doubleValue;
+  double doubleValue = NAN;
 
   memcpy(&doubleValue, hdr, sizeof(double));
   ByteSwapper<double>::SwapFromSystemToBigEndian(&doubleValue);
 
-  return (doubleValue);
+  return doubleValue;
 }
 
 int
-IPLCommonImageIO ::AddElementToList(char const * const filename,
-                                    const float        sliceLocation,
-                                    const int          offset,
-                                    const int          XDim,
-                                    const int          YDim,
-                                    const float        XRes,
-                                    const float        YRes,
-                                    const int          Key1,
-                                    const int          Key2)
+IPLCommonImageIO::AddElementToList(const char * const filename,
+                                   const float        sliceLocation,
+                                   const int          offset,
+                                   const int          XDim,
+                                   const int          YDim,
+                                   const float        XRes,
+                                   const float        YRes,
+                                   const int          Key1,
+                                   const int          Key2)
 {
   if (m_FilenameList->NumFiles() == 0)
   {
@@ -484,27 +477,27 @@ IPLCommonImageIO ::AddElementToList(char const * const filename,
 }
 
 void
-IPLCommonImageIO ::sortImageListAscend()
+IPLCommonImageIO::sortImageListAscend()
 {
   m_FilenameList->sortImageListAscend();
 }
 
 void
-IPLCommonImageIO ::sortImageListDescend()
+IPLCommonImageIO::sortImageListDescend()
 {
   m_FilenameList->sortImageListDescend();
 }
 
 int
-IPLCommonImageIO ::statTimeToAscii(void * clock, char * timeString, int len)
+IPLCommonImageIO::statTimeToAscii(void * clock, char * timeString, int len)
 {
 
-  auto               tclock = (time_t) * ((int *)clock);
+  auto               tclock = static_cast<time_t>(*(static_cast<int *>(clock)));
   const char * const asciiTime = ctime(&tclock);
 
   strncpy(timeString, asciiTime, len);
   timeString[len - 1] = '\0';
-  char * newline;
+  char * newline = nullptr;
   if ((newline = strrchr(timeString, '\n')) != nullptr || (newline = strrchr(timeString, '\r')))
   {
     *newline = '\0';

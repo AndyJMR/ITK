@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -44,14 +44,14 @@ namespace itk
  * \author Burstein, Pablo D.; Yushkevich, Paul; Gee, James C.
  *
  * This implementation was contributed as a paper to the Insight Journal
- * http://insight-journal.org/midas/handle.php?handle=1926/303
+ * https://doi.org/10.54294/k9nj7c
  *
  */
 class GenericCUBFileAdaptor
 {
 public:
-  GenericCUBFileAdaptor() {}
-  virtual ~GenericCUBFileAdaptor() {}
+  GenericCUBFileAdaptor() = default;
+  virtual ~GenericCUBFileAdaptor() = default;
 
   using SizeType = ImageIOBase::SizeType;
 
@@ -104,8 +104,8 @@ class CompressedCUBFileAdaptor : public GenericCUBFileAdaptor
 {
 public:
   CompressedCUBFileAdaptor(const char * file, const char * mode)
+    : m_GzFile(gzopen(file, mode))
   {
-    m_GzFile = gzopen(file, mode);
     if (m_GzFile == nullptr)
     {
       ExceptionObject exception;
@@ -196,8 +196,8 @@ class DirectCUBFileAdaptor : public GenericCUBFileAdaptor
 {
 public:
   DirectCUBFileAdaptor(const char * file, const char * mode)
+    : m_File(fopen(file, mode))
   {
-    m_File = fopen(file, mode);
     if (!m_File)
     {
       ExceptionObject exception;
@@ -289,17 +289,17 @@ template <typename TPixel>
 class VoxBoCUBImageIOSwapHelper
 {
 public:
-  using ByteOrder = ImageIOBase::ByteOrder;
+  using ByteOrder = IOByteOrderEnum;
   using BufferSizeType = ImageIOBase::BufferSizeType;
 
   static void
   SwapIfNecessary(void * buffer, BufferSizeType numberOfBytes, ByteOrder dataByteOrder)
   {
-    if (dataByteOrder == ImageIOBase::LittleEndian)
+    if (dataByteOrder == IOByteOrderEnum::LittleEndian)
     {
       ByteSwapper<TPixel>::SwapRangeFromSystemToLittleEndian((TPixel *)buffer, numberOfBytes / sizeof(TPixel));
     }
-    else if (dataByteOrder == ImageIOBase::BigEndian)
+    else if (dataByteOrder == IOByteOrderEnum::BigEndian)
     {
       ByteSwapper<TPixel>::SwapRangeFromSystemToBigEndian((TPixel *)buffer, numberOfBytes / sizeof(TPixel));
     }
@@ -324,11 +324,10 @@ const char * VoxBoCUBImageIO::m_VB_DATATYPE_DOUBLE = "Double";
 
 /** Constructor */
 VoxBoCUBImageIO::VoxBoCUBImageIO()
+
 {
   InitializeOrientationMap();
-  m_ByteOrder = BigEndian;
-  m_Reader = nullptr;
-  m_Writer = nullptr;
+  m_ByteOrder = IOByteOrderEnum::BigEndian;
 }
 
 /** Destructor */
@@ -343,7 +342,7 @@ VoxBoCUBImageIO::CreateReader(const char * filename)
 {
   try
   {
-    bool compressed;
+    bool compressed = false;
     if (CheckExtension(filename, compressed))
     {
       if (compressed)
@@ -371,7 +370,7 @@ VoxBoCUBImageIO::CreateWriter(const char * filename)
 {
   try
   {
-    bool compressed;
+    bool compressed = false;
     if (CheckExtension(filename, compressed))
     {
       if (compressed)
@@ -402,7 +401,7 @@ VoxBoCUBImageIO::CanReadFile(const char * filename)
 
   if (reader == nullptr)
   {
-    itkDebugMacro(<< "The file is not a valid CUB file");
+    itkDebugMacro("The file is not a valid CUB file");
     return false;
   }
 
@@ -442,7 +441,7 @@ VoxBoCUBImageIO::CanReadFile(const char * filename)
 bool
 VoxBoCUBImageIO::CanWriteFile(const char * name)
 {
-  bool compressed;
+  bool compressed = false;
 
   return CheckExtension(name, compressed);
 }
@@ -503,7 +502,7 @@ VoxBoCUBImageIO::ReadImageInformation()
 
     const std::string::size_type keysize = key.size();
 
-    if ((keysize > 0) && (key[key.size() - 1] == ':'))
+    if ((keysize > 0) && (key.back() == ':'))
     {
       // Strip the colon off the key
       key = key.substr(0, key.size() - 1);
@@ -525,7 +524,7 @@ VoxBoCUBImageIO::ReadImageInformation()
 
       else if (key == m_VB_ORIGIN)
       {
-        double ox, oy, oz;
+        double ox = NAN, oy = NAN, oz = NAN;
         iss >> ox;
         iss >> oy;
         iss >> oz;
@@ -538,22 +537,22 @@ VoxBoCUBImageIO::ReadImageInformation()
       {
         std::string type;
         iss >> type;
-        m_PixelType = SCALAR;
+        m_PixelType = IOPixelEnum::SCALAR;
         if (type == m_VB_DATATYPE_BYTE)
         {
-          m_ComponentType = UCHAR;
+          m_ComponentType = IOComponentEnum::UCHAR;
         }
         else if (type == m_VB_DATATYPE_INT)
         {
-          m_ComponentType = USHORT;
+          m_ComponentType = IOComponentEnum::USHORT;
         }
         else if (type == m_VB_DATATYPE_FLOAT)
         {
-          m_ComponentType = FLOAT;
+          m_ComponentType = IOComponentEnum::FLOAT;
         }
         else if (type == m_VB_DATATYPE_DOUBLE)
         {
-          m_ComponentType = DOUBLE;
+          m_ComponentType = IOComponentEnum::DOUBLE;
         }
       }
 
@@ -583,7 +582,7 @@ VoxBoCUBImageIO::ReadImageInformation()
         iss >> code;
 
         // Set the orientation code in the data dictionary
-        OrientationMap::const_iterator it = m_OrientationMap.find(code);
+        auto it = m_OrientationMap.find(code);
         if (it != m_OrientationMap.end())
         {
           // NOTE:  The itk::ImageIOBase direction is a std::vector<std::vector > >, and threeDDirection is a 3x3 matrix
@@ -608,9 +607,9 @@ VoxBoCUBImageIO::ReadImageInformation()
         std::ostringstream oss;
         while (iss >> word)
         {
-          if (oss.str().size())
+          if (!oss.str().empty())
           {
-            oss << " ";
+            oss << ' ';
           }
           oss << word;
         }
@@ -622,7 +621,7 @@ VoxBoCUBImageIO::ReadImageInformation()
 }
 
 void
-VoxBoCUBImageIO ::WriteImageInformation()
+VoxBoCUBImageIO::WriteImageInformation()
 {
   if (m_Writer == nullptr)
   {
@@ -643,24 +642,23 @@ VoxBoCUBImageIO ::WriteImageInformation()
   std::ostringstream header;
 
   // Write the identifiers
-  header << m_VB_IDENTIFIER_SYSTEM << std::endl;
-  header << m_VB_IDENTIFIER_FILETYPE << std::endl;
+  header << m_VB_IDENTIFIER_SYSTEM << std::endl << m_VB_IDENTIFIER_FILETYPE << std::endl;
 
   // Write the data type
   switch (m_ComponentType)
   {
-    case CHAR:
-    case UCHAR:
+    case IOComponentEnum::CHAR:
+    case IOComponentEnum::UCHAR:
       header << m_VB_DATATYPE << ":\t" << m_VB_DATATYPE_BYTE << std::endl;
       break;
-    case SHORT:
-    case USHORT:
+    case IOComponentEnum::SHORT:
+    case IOComponentEnum::USHORT:
       header << m_VB_DATATYPE << ":\t" << m_VB_DATATYPE_INT << std::endl;
       break;
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
       header << m_VB_DATATYPE << ":\t" << m_VB_DATATYPE_FLOAT << std::endl;
       break;
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
       header << m_VB_DATATYPE << ":\t" << m_VB_DATATYPE_DOUBLE << std::endl;
       break;
     default:
@@ -670,20 +668,20 @@ VoxBoCUBImageIO ::WriteImageInformation()
   }
 
   // Write the image dimensions
-  header << m_VB_DIMENSIONS << ":\t" << m_Dimensions[0] << "\t" << m_Dimensions[1] << "\t" << m_Dimensions[2]
+  header << m_VB_DIMENSIONS << ":\t" << m_Dimensions[0] << '\t' << m_Dimensions[1] << '\t' << m_Dimensions[2]
          << std::endl;
 
   // Write the spacing
-  header << m_VB_SPACING << ":\t" << m_Spacing[0] << "\t" << m_Spacing[1] << "\t" << m_Spacing[2] << std::endl;
+  header << m_VB_SPACING << ":\t" << m_Spacing[0] << '\t' << m_Spacing[1] << '\t' << m_Spacing[2] << std::endl;
 
   // Write the origin (have to convert to bytes)
 
   double x = -m_Origin[0] / m_Spacing[0];
   double y = -m_Origin[1] / m_Spacing[1];
   double z = -m_Origin[2] / m_Spacing[2];
-  header << m_VB_ORIGIN << ":\t" << ((x >= 0) ? (int)(x + .5) : (int)(x - .5)) << "\t"
-         << ((y >= 0) ? (int)(y + .5) : (int)(y - .5)) << "\t" << ((z >= 0) ? (int)(z + .5) : (int)(z - .5))
-         << std::endl;
+  header << m_VB_ORIGIN << ":\t" << ((x >= 0) ? static_cast<int>(x + .5) : static_cast<int>(x - .5)) << '\t'
+         << ((y >= 0) ? static_cast<int>(y + .5) : static_cast<int>(y - .5)) << '\t'
+         << ((z >= 0) ? static_cast<int>(z + .5) : static_cast<int>(z - .5)) << std::endl;
 
   // Write the byte order
   header << m_VB_BYTEORDER << ":\t"
@@ -704,7 +702,7 @@ VoxBoCUBImageIO ::WriteImageInformation()
   threeDDirection[2][2] = this->m_Direction[2][2];
   OrientationFlags oflag = soAdaptor.FromDirectionCosines(threeDDirection);
   {
-    InverseOrientationMap::const_iterator it = m_InverseOrientationMap.find(oflag);
+    auto it = m_InverseOrientationMap.find(oflag);
     if (it != m_InverseOrientationMap.end())
     {
       header << m_VB_ORIENTATION << ":\t" << it->second << std::endl;
@@ -719,7 +717,7 @@ VoxBoCUBImageIO ::WriteImageInformation()
     ExposeMetaData<std::string>(dic, key, word);
     if (!strcmp(key.c_str(), "resample_date"))
     {
-      time_t rawtime;
+      time_t rawtime = 0;
       time(&rawtime);
       word = ctime(&rawtime);
       header << key << ":\t" << word;
@@ -738,7 +736,7 @@ VoxBoCUBImageIO ::WriteImageInformation()
 
 /** The write function is not implemented */
 void
-VoxBoCUBImageIO ::Write(const void * buffer)
+VoxBoCUBImageIO::Write(const void * buffer)
 {
   m_Writer = CreateWriter(m_FileName.c_str());
   WriteImageInformation();
@@ -752,7 +750,7 @@ void
 VoxBoCUBImageIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "PixelType " << m_PixelType << "\n";
+  os << indent << "PixelType " << m_PixelType << '\n';
 }
 
 bool
@@ -760,9 +758,9 @@ VoxBoCUBImageIO::CheckExtension(const char * filename, bool & isCompressed)
 {
   std::string fname = filename;
 
-  if (fname == "")
+  if (fname.empty())
   {
-    itkDebugMacro(<< "No filename specified.");
+    itkDebugMacro("No filename specified.");
     return false;
   }
 
@@ -786,104 +784,103 @@ VoxBoCUBImageIO::CheckExtension(const char * filename, bool & isCompressed)
 }
 
 void
-VoxBoCUBImageIO ::InitializeOrientationMap()
+VoxBoCUBImageIO::InitializeOrientationMap()
 {
-  m_OrientationMap["RIP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RIP;
-  m_OrientationMap["LIP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LIP;
-  m_OrientationMap["RSP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RSP;
-  m_OrientationMap["LSP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LSP;
-  m_OrientationMap["RIA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RIA;
-  m_OrientationMap["LIA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LIA;
-  m_OrientationMap["RSA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RSA;
-  m_OrientationMap["LSA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LSA;
-  m_OrientationMap["IRP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_IRP;
-  m_OrientationMap["ILP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ILP;
-  m_OrientationMap["SRP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SRP;
-  m_OrientationMap["SLP"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SLP;
-  m_OrientationMap["IRA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_IRA;
-  m_OrientationMap["ILA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ILA;
-  m_OrientationMap["SRA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SRA;
-  m_OrientationMap["SLA"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SLA;
-  m_OrientationMap["RPI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RPI;
-  m_OrientationMap["LPI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LPI;
-  m_OrientationMap["RAI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RAI;
-  m_OrientationMap["LAI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LAI;
-  m_OrientationMap["RPS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RPS;
-  m_OrientationMap["LPS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LPS;
-  m_OrientationMap["RAS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_RAS;
-  m_OrientationMap["LAS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_LAS;
-  m_OrientationMap["PRI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PRI;
-  m_OrientationMap["PLI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PLI;
-  m_OrientationMap["ARI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ARI;
-  m_OrientationMap["ALI"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ALI;
-  m_OrientationMap["PRS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PRS;
-  m_OrientationMap["PLS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PLS;
-  m_OrientationMap["ARS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ARS;
-  m_OrientationMap["ALS"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ALS;
-  m_OrientationMap["IPR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_IPR;
-  m_OrientationMap["SPR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SPR;
-  m_OrientationMap["IAR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_IAR;
-  m_OrientationMap["SAR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SAR;
-  m_OrientationMap["IPL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_IPL;
-  m_OrientationMap["SPL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SPL;
-  m_OrientationMap["IAL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_IAL;
-  m_OrientationMap["SAL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_SAL;
-  m_OrientationMap["PIR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PIR;
-  m_OrientationMap["PSR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PSR;
-  m_OrientationMap["AIR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_AIR;
-  m_OrientationMap["ASR"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ASR;
-  m_OrientationMap["PIL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PIL;
-  m_OrientationMap["PSL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_PSL;
-  m_OrientationMap["AIL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_AIL;
-  m_OrientationMap["ASL"] = SpatialOrientation::ITK_COORDINATE_ORIENTATION_ASL;
+  m_OrientationMap["RIP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RIP;
+  m_OrientationMap["LIP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LIP;
+  m_OrientationMap["RSP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RSP;
+  m_OrientationMap["LSP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LSP;
+  m_OrientationMap["RIA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RIA;
+  m_OrientationMap["LIA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LIA;
+  m_OrientationMap["RSA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RSA;
+  m_OrientationMap["LSA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LSA;
+  m_OrientationMap["IRP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_IRP;
+  m_OrientationMap["ILP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ILP;
+  m_OrientationMap["SRP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SRP;
+  m_OrientationMap["SLP"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SLP;
+  m_OrientationMap["IRA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_IRA;
+  m_OrientationMap["ILA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ILA;
+  m_OrientationMap["SRA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SRA;
+  m_OrientationMap["SLA"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SLA;
+  m_OrientationMap["RPI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RPI;
+  m_OrientationMap["LPI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LPI;
+  m_OrientationMap["RAI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RAI;
+  m_OrientationMap["LAI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LAI;
+  m_OrientationMap["RPS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RPS;
+  m_OrientationMap["LPS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LPS;
+  m_OrientationMap["RAS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_RAS;
+  m_OrientationMap["LAS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_LAS;
+  m_OrientationMap["PRI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PRI;
+  m_OrientationMap["PLI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PLI;
+  m_OrientationMap["ARI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ARI;
+  m_OrientationMap["ALI"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ALI;
+  m_OrientationMap["PRS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PRS;
+  m_OrientationMap["PLS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PLS;
+  m_OrientationMap["ARS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ARS;
+  m_OrientationMap["ALS"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ALS;
+  m_OrientationMap["IPR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_IPR;
+  m_OrientationMap["SPR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SPR;
+  m_OrientationMap["IAR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_IAR;
+  m_OrientationMap["SAR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SAR;
+  m_OrientationMap["IPL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_IPL;
+  m_OrientationMap["SPL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SPL;
+  m_OrientationMap["IAL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_IAL;
+  m_OrientationMap["SAL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_SAL;
+  m_OrientationMap["PIR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PIR;
+  m_OrientationMap["PSR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PSR;
+  m_OrientationMap["AIR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_AIR;
+  m_OrientationMap["ASR"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ASR;
+  m_OrientationMap["PIL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PIL;
+  m_OrientationMap["PSL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_PSL;
+  m_OrientationMap["AIL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_AIL;
+  m_OrientationMap["ASL"] = SpatialOrientationEnums::ValidCoordinateOrientations::ITK_COORDINATE_ORIENTATION_ASL;
 
-  OrientationMap::const_iterator it;
-  for (it = m_OrientationMap.begin(); it != m_OrientationMap.end(); ++it)
+  for (auto & orientationElement : m_OrientationMap)
   {
-    m_InverseOrientationMap[it->second] = it->first;
+    m_InverseOrientationMap[orientationElement.second] = orientationElement.first;
   }
 }
 
 void
-VoxBoCUBImageIO ::SwapBytesIfNecessary(void * buffer, BufferSizeType numberOfBytes)
+VoxBoCUBImageIO::SwapBytesIfNecessary(void * buffer, BufferSizeType numberOfBytes)
 {
-  if (m_ComponentType == CHAR)
+  if (m_ComponentType == IOComponentEnum::CHAR)
   {
     VoxBoCUBImageIOSwapHelper<char>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == UCHAR)
+  else if (m_ComponentType == IOComponentEnum::UCHAR)
   {
     VoxBoCUBImageIOSwapHelper<unsigned char>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == SHORT)
+  else if (m_ComponentType == IOComponentEnum::SHORT)
   {
     VoxBoCUBImageIOSwapHelper<short>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == USHORT)
+  else if (m_ComponentType == IOComponentEnum::USHORT)
   {
     VoxBoCUBImageIOSwapHelper<unsigned short>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == INT)
+  else if (m_ComponentType == IOComponentEnum::INT)
   {
     VoxBoCUBImageIOSwapHelper<int>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == UINT)
+  else if (m_ComponentType == IOComponentEnum::UINT)
   {
     VoxBoCUBImageIOSwapHelper<unsigned int>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == LONG)
+  else if (m_ComponentType == IOComponentEnum::LONG)
   {
     VoxBoCUBImageIOSwapHelper<long>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == ULONG)
+  else if (m_ComponentType == IOComponentEnum::ULONG)
   {
     VoxBoCUBImageIOSwapHelper<unsigned long>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == FLOAT)
+  else if (m_ComponentType == IOComponentEnum::FLOAT)
   {
     VoxBoCUBImageIOSwapHelper<float>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }
-  else if (m_ComponentType == DOUBLE)
+  else if (m_ComponentType == IOComponentEnum::DOUBLE)
   {
     VoxBoCUBImageIOSwapHelper<double>::SwapIfNecessary(buffer, numberOfBytes, m_ByteOrder);
   }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,7 @@
 #include "itkRandomImageSource.h"
 #include "itkMedianImageFilter.h"
 #include "itkTextOutput.h"
-
+#include "itkSimpleFilterWatcher.h"
 
 int
 itkMedianImageFilterTest(int, char *[])
@@ -30,13 +30,12 @@ itkMedianImageFilterTest(int, char *[])
 
   using FloatImage2DType = itk::Image<float, 2>;
 
-  itk::RandomImageSource<FloatImage2DType>::Pointer random;
-  random = itk::RandomImageSource<FloatImage2DType>::New();
+  const itk::RandomImageSource<FloatImage2DType>::Pointer random = itk::RandomImageSource<FloatImage2DType>::New();
   random->SetMin(0.0);
   random->SetMax(1000.0);
 
   FloatImage2DType::SizeValueType randomSize[2];
-  randomSize[0] = randomSize[1] = 8;
+  randomSize[0] = randomSize[1] = 25;
   random->SetSize(randomSize);
 
   FloatImage2DType::SpacingValueType spacing[2] = { 0.7, 2.1 };
@@ -46,42 +45,20 @@ itkMedianImageFilterTest(int, char *[])
   random->SetOrigin(origin);
 
   // Create a median image
-  itk::MedianImageFilter<FloatImage2DType, FloatImage2DType>::Pointer median;
-  median = itk::MedianImageFilter<FloatImage2DType, FloatImage2DType>::New();
+  const itk::MedianImageFilter<FloatImage2DType, FloatImage2DType>::Pointer median =
+    itk::MedianImageFilter<FloatImage2DType, FloatImage2DType>::New();
   median->SetInput(random->GetOutput());
 
   // define the neighborhood size used for the median filter (5x5)
   FloatImage2DType::SizeType neighRadius;
-  neighRadius[0] = 1;
-  neighRadius[1] = 1;
+  neighRadius[0] = 5;
+  neighRadius[1] = 5;
   median->SetRadius(neighRadius);
 
+  const itk::SimpleFilterWatcher watcher(median, "To watch progress updates");
   // run the algorithm
   median->Update();
 
-  itk::ImageRegionIterator<FloatImage2DType> it;
-  it = itk::ImageRegionIterator<FloatImage2DType>(random->GetOutput(), random->GetOutput()->GetBufferedRegion());
-  std::cout << "Input image" << std::endl;
-  unsigned int i;
-  for (i = 1; !it.IsAtEnd(); ++i, ++it)
-  {
-    std::cout << "\t" << it.Get();
-    if ((i % 8) == 0)
-    {
-      std::cout << std::endl;
-    }
-  }
-
-  std::cout << "Output image" << std::endl;
-  it = itk::ImageRegionIterator<FloatImage2DType>(median->GetOutput(), median->GetOutput()->GetBufferedRegion());
-  for (i = 1; !it.IsAtEnd(); ++i, ++it)
-  {
-    std::cout << "\t" << it.Get();
-    if ((i % 8) == 0)
-    {
-      std::cout << std::endl;
-    }
-  }
 
   // Test the itkGetConstReferenceMacro
   const FloatImage2DType::SizeType & radius = median->GetRadius();

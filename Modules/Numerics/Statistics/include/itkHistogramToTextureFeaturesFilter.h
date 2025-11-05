@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,11 +23,38 @@
 #include "itkProcessObject.h"
 #include "itkSimpleDataObjectDecorator.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
+/** \class HistogramToTextureFeaturesFilterEnums
+ *\brief This class contains all enum classes used by HistogramToTextureFeaturesFilter class.
+ * \ingroup ITKStatistics
+ */
+class HistogramToTextureFeaturesFilterEnums
 {
-/** \class HistogramToTextureFeaturesFilter
+public:
+  /**
+   * \ingroup ITKStatistics
+   * Texture feature types
+   */
+  enum class TextureFeature : uint8_t
+  {
+    Energy,
+    Entropy,
+    Correlation,
+    InverseDifferenceMoment,
+    Inertia,
+    ClusterShade,
+    ClusterProminence,
+    HaralickCorrelation,
+    InvalidFeatureName
+  };
+};
+// Define how to print enumeration
+extern ITKStatistics_EXPORT std::ostream &
+operator<<(std::ostream & out, const HistogramToTextureFeaturesFilterEnums::TextureFeature value);
+
+/**
+ * \class HistogramToTextureFeaturesFilter
  *  \brief This class computes texture feature coefficients from a grey level
  * co-occurrence matrix.
  *
@@ -36,7 +63,7 @@ namespace Statistics
  * or related class).
  *
  * The features calculated are as follows (where \f$ g(i, j) \f$ is the element in
- * cell i, j of a a normalized GLCM):
+ * cell i, j of a normalized GLCM):
  *
  * "Energy" \f$ = f_1 = \sum_{i,j}g(i, j)^2 \f$
  *
@@ -73,23 +100,10 @@ namespace Statistics
  * Web references:
  *
  * http://www.cssip.uq.edu.au/meastex/www/algs/algs/algs.html
- * http://www.ucalgary.ca/~mhallbey/texture/texture_tutorial.html
+ * https://www.ucalgary.ca/~mhallbey/texture/texture_tutorial.html
  *
- * Print references:
- *
- * Haralick, R.M., K. Shanmugam and I. Dinstein. 1973.  Textural Features for
- * Image Classification. IEEE Transactions on Systems, Man and Cybernetics.
- * SMC-3(6):610-620.
- *
- * Haralick, R.M. 1979. Statistical and Structural Approaches to Texture.
- * Proceedings of the IEEE, 67:786-804.
- *
- * R.W. Conners and C.A. Harlow. A Theoretical Comaprison of Texture Algorithms.
- * IEEE Transactions on Pattern Analysis and Machine Intelligence,  2:204-222, 1980.
- *
- * R.W. Conners, M.M. Trivedi, and C.A. Harlow. Segmentation of a High-Resolution
- * Urban Scene using Texture  Operators. Computer Vision, Graphics and Image
- * Processing, 25:273-310,  1984.
+ * For algorithmic details see \cite haralick1973, \cite haralick1979,
+ * \cite conners1980 and \cite conners1984.
  *
  * \sa ScalarImageToCooccurrenceMatrixFilter
  * \sa ScalarImageToTextureFeaturesFilter
@@ -97,12 +111,11 @@ namespace Statistics
  * Author: Zachary Pincus
  * \ingroup ITKStatistics
  */
-
 template <typename THistogram>
 class ITK_TEMPLATE_EXPORT HistogramToTextureFeaturesFilter : public ProcessObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HistogramToTextureFeaturesFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(HistogramToTextureFeaturesFilter);
 
   /** Standard type alias */
   using Self = HistogramToTextureFeaturesFilter;
@@ -110,8 +123,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(HistogramToTextureFeaturesFilter, ProcessObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(HistogramToTextureFeaturesFilter);
 
   /** standard New() method support */
   itkNewMacro(Self);
@@ -202,23 +215,23 @@ public:
   const MeasurementObjectType *
   GetHaralickCorrelationOutput() const;
 
-  /** Texture feature types */
-  typedef enum
-  {
-    Energy,
-    Entropy,
-    Correlation,
-    InverseDifferenceMoment,
-    Inertia,
-    ClusterShade,
-    ClusterProminence,
-    HaralickCorrelation,
-    InvalidFeatureName
-  } TextureFeatureName;
+  using TextureFeatureEnum = HistogramToTextureFeaturesFilterEnums::TextureFeature;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr TextureFeatureEnum Energy = TextureFeatureEnum::Energy;
+  static constexpr TextureFeatureEnum Entropy = TextureFeatureEnum::Entropy;
+  static constexpr TextureFeatureEnum Correlation = TextureFeatureEnum::Correlation;
+  static constexpr TextureFeatureEnum InverseDifferenceMoment = TextureFeatureEnum::InverseDifferenceMoment;
+  static constexpr TextureFeatureEnum Inertia = TextureFeatureEnum::Inertia;
+  static constexpr TextureFeatureEnum ClusterShade = TextureFeatureEnum::ClusterShade;
+  static constexpr TextureFeatureEnum ClusterProminence = TextureFeatureEnum::ClusterProminence;
+  static constexpr TextureFeatureEnum HaralickCorrelation = TextureFeatureEnum::HaralickCorrelation;
+  static constexpr TextureFeatureEnum InvalidFeatureName = TextureFeatureEnum::InvalidFeatureName;
+#endif
 
   /** convenience method to access the texture values */
   MeasurementType
-  GetFeature(TextureFeatureName name);
+  GetFeature(TextureFeatureEnum feature);
 
 protected:
   HistogramToTextureFeaturesFilter();
@@ -241,10 +254,9 @@ private:
                            double & marginalDevSquared,
                            double & pixelVariance);
 
-  RelativeFrequencyContainerType m_RelativeFrequencyContainer;
+  RelativeFrequencyContainerType m_RelativeFrequencyContainer{};
 };
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkHistogramToTextureFeaturesFilter.hxx"

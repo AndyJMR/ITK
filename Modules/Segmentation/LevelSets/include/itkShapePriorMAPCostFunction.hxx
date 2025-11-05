@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,13 +18,10 @@
 #ifndef itkShapePriorMAPCostFunction_hxx
 #define itkShapePriorMAPCostFunction_hxx
 
-#include "itkShapePriorMAPCostFunction.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFeatureImage, typename TOutputPixel>
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ShapePriorMAPCostFunction()
 {
@@ -36,31 +33,28 @@ ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ShapePriorMAPCostFunctio
   m_Weights.Fill(1.0);
 }
 
-/**
- * PrintSelf
- */
 template <typename TFeatureImage, typename TOutputPixel>
 void
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
+
   os << indent << "ShapeParameterMeans: " << m_ShapeParameterMeans << std::endl;
-  os << indent << "ShapeParameterStandardDeviations:  ";
-  os << m_ShapeParameterStandardDeviations << std::endl;
+  os << indent << "ShapeParameterStandardDeviations: " << m_ShapeParameterStandardDeviations << std::endl;
   os << indent << "Weights: " << m_Weights << std::endl;
+
+  itkPrintSelfObjectMacro(GaussianFunction);
 }
 
-/**
- *
- */
 template <typename TFeatureImage, typename TOutputPixel>
-typename ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::MeasureType
+auto
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogInsideTerm(const ParametersType & parameters) const
+  -> MeasureType
 {
   this->m_ShapeFunction->SetParameters(parameters);
 
-  typename NodeContainerType::ConstIterator iter = this->GetActiveRegion()->Begin();
-  typename NodeContainerType::ConstIterator end = this->GetActiveRegion()->End();
+  typename NodeContainerType::ConstIterator       iter = this->GetActiveRegion()->Begin();
+  const typename NodeContainerType::ConstIterator end = this->GetActiveRegion()->End();
 
   MeasureType counter = 0.0;
 
@@ -75,7 +69,7 @@ ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogInsideTerm(con
 
     if (node.GetValue() <= 0.0)
     {
-      double value = this->m_ShapeFunction->Evaluate(point);
+      const double value = this->m_ShapeFunction->Evaluate(point);
       if (value > 0.0)
       {
         counter += 1.0;
@@ -89,22 +83,19 @@ ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogInsideTerm(con
     ++iter;
   }
 
-  MeasureType output = counter * m_Weights[0];
+  const MeasureType output = counter * m_Weights[0];
   return output;
 }
 
-/**
- *
- */
 template <typename TFeatureImage, typename TOutputPixel>
-typename ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::MeasureType
+auto
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogShapePriorTerm(
-  const ParametersType & parameters) const
+  const ParametersType & parameters) const -> MeasureType
 {
-  // assume the shape parameters is from a independent gaussian distributions
+  // assume the shape parameters is from an independent gaussian distributions
   MeasureType measure = 0.0;
 
-  for (unsigned int j = 0; j < this->m_ShapeFunction->GetNumberOfShapeParameters(); j++)
+  for (unsigned int j = 0; j < this->m_ShapeFunction->GetNumberOfShapeParameters(); ++j)
   {
     measure += itk::Math::sqr((parameters[j] - m_ShapeParameterMeans[j]) / m_ShapeParameterStandardDeviations[j]);
   }
@@ -112,18 +103,16 @@ ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogShapePriorTerm
   return measure;
 }
 
-/**
- *
- */
 template <typename TFeatureImage, typename TOutputPixel>
-typename ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::MeasureType
+auto
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogGradientTerm(const ParametersType & parameters) const
+  -> MeasureType
 {
   this->m_ShapeFunction->SetParameters(parameters);
 
-  typename NodeContainerType::ConstIterator iter = this->GetActiveRegion()->Begin();
-  typename NodeContainerType::ConstIterator end = this->GetActiveRegion()->End();
-  MeasureType                               sum = 0.0;
+  typename NodeContainerType::ConstIterator       iter = this->GetActiveRegion()->Begin();
+  const typename NodeContainerType::ConstIterator end = this->GetActiveRegion()->End();
+  MeasureType                                     sum = 0.0;
 
   // Assume that ( 1 - FeatureImage ) approximates a Gaussian (zero mean, unit
   // variance)
@@ -144,24 +133,17 @@ ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogGradientTerm(c
   }
 
   sum *= m_Weights[1];
-  //  std::cout << sum << " ";
   return sum;
 }
 
-/**
- *
- */
 template <typename TFeatureImage, typename TOutputPixel>
-typename ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::MeasureType
+auto
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::ComputeLogPosePriorTerm(
-  const ParametersType & itkNotUsed(parameters)) const
+  const ParametersType & itkNotUsed(parameters)) const -> MeasureType
 {
   return 0.0;
 }
 
-/**
- *
- */
 template <typename TFeatureImage, typename TOutputPixel>
 void
 ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::Initialize()
@@ -171,13 +153,13 @@ ShapePriorMAPCostFunction<TFeatureImage, TOutputPixel>::Initialize()
   // check if the mean and variances array are of the right size
   if (m_ShapeParameterMeans.Size() < this->m_ShapeFunction->GetNumberOfShapeParameters())
   {
-    itkExceptionMacro(<< "ShapeParameterMeans does not have at least "
+    itkExceptionMacro("ShapeParameterMeans does not have at least "
                       << this->m_ShapeFunction->GetNumberOfShapeParameters() << " number of elements.");
   }
 
   if (m_ShapeParameterStandardDeviations.Size() < this->m_ShapeFunction->GetNumberOfShapeParameters())
   {
-    itkExceptionMacro(<< "ShapeParameterStandardDeviations does not have at least "
+    itkExceptionMacro("ShapeParameterStandardDeviations does not have at least "
                       << this->m_ShapeFunction->GetNumberOfShapeParameters() << " number of elements.");
   }
 }

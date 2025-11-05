@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains the classes for the input and output
-of itkTransform object in txt format.")
+set(
+  DOCUMENTATION
+  "This module contains the classes for the input and output
+of itkTransform object in txt format."
+)
 
-itk_module(ITKIOTransformInsightLegacy
+itk_module(
+  ITKIOTransformInsightLegacy
   ENABLE_SHARED
   DEPENDS
     ITKIOTransformBase
@@ -11,6 +15,5 @@ itk_module(ITKIOTransformInsightLegacy
     ITKTestKernel
   FACTORY_NAMES
     TransformIO::Txt
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

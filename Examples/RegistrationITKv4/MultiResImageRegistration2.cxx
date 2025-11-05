@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -79,7 +79,7 @@ public:
   itkNewMacro(Self);
 
 protected:
-  CommandIterationUpdate(){};
+  CommandIterationUpdate() = default;
 
 public:
   using OptimizerType = itk::RegularStepGradientDescentOptimizer;
@@ -101,8 +101,8 @@ public:
     }
     std::cout << optimizer->GetCurrentIteration() << "   ";
     std::cout << optimizer->GetValue() << "   ";
-    std::cout << optimizer->GetCurrentPosition() << "  " << m_CumulativeIterationIndex++
-              << std::endl;
+    std::cout << optimizer->GetCurrentPosition() << "  "
+              << m_CumulativeIterationIndex++ << std::endl;
   }
 
 private:
@@ -153,8 +153,10 @@ public:
     }
     else
     {
-      optimizer->SetMaximumStepLength(optimizer->GetMaximumStepLength() / 4.0);
-      optimizer->SetMinimumStepLength(optimizer->GetMinimumStepLength() / 10.0);
+      optimizer->SetMaximumStepLength(optimizer->GetMaximumStepLength() /
+                                      4.0);
+      optimizer->SetMinimumStepLength(optimizer->GetMinimumStepLength() /
+                                      10.0);
     }
   }
   void
@@ -164,8 +166,11 @@ public:
   }
 };
 
+namespace
+{
+
 int
-main(int argc, char * argv[])
+ExampleMain(int argc, const char * const argv[])
 {
   if (argc < 4)
   {
@@ -191,9 +196,9 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  The configuration of the registration method in this example closely
-  //  follows the procedure in the previous section. The main changes involve the
-  //  construction and initialization of the transform. The instantiation of
-  //  the transform type requires only the dimension of the space and the
+  //  follows the procedure in the previous section. The main changes involve
+  //  the construction and initialization of the transform. The instantiation
+  //  of the transform type requires only the dimension of the space and the
   //  type used for representing space coordinates.
   //
   //  \index{itk::AffineTransform!Instantiation}
@@ -207,18 +212,20 @@ main(int argc, char * argv[])
   using OptimizerType = itk::RegularStepGradientDescentOptimizer;
   using InterpolatorType =
     itk::LinearInterpolateImageFunction<InternalImageType, double>;
-  using MetricType = itk::MattesMutualInformationImageToImageMetric<InternalImageType,
-                                                                    InternalImageType>;
+  using MetricType =
+    itk::MattesMutualInformationImageToImageMetric<InternalImageType,
+                                                   InternalImageType>;
 
   using OptimizerScalesType = OptimizerType::ScalesType;
 
   using RegistrationType =
-    itk::MultiResolutionImageRegistrationMethod<InternalImageType, InternalImageType>;
+    itk::MultiResolutionImageRegistrationMethod<InternalImageType,
+                                                InternalImageType>;
 
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
-  MetricType::Pointer       metric = MetricType::New();
+  auto optimizer = OptimizerType::New();
+  auto interpolator = InterpolatorType::New();
+  auto registration = RegistrationType::New();
+  auto metric = MetricType::New();
 
   registration->SetOptimizer(optimizer);
   registration->SetInterpolator(interpolator);
@@ -236,52 +243,51 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   registration->SetTransform(transform);
   // Software Guide : EndCodeSnippet
 
-  using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
-  using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
+  const auto fixedImage = itk::ReadImage<FixedImageType>(argv[1]);
+  const auto movingImage = itk::ReadImage<MovingImageType>(argv[2]);
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  using FixedCastFilterType =
+    itk::CastImageFilter<FixedImageType, InternalImageType>;
+  using MovingCastFilterType =
+    itk::CastImageFilter<MovingImageType, InternalImageType>;
+  auto fixedCaster = FixedCastFilterType::New();
+  auto movingCaster = MovingCastFilterType::New();
 
-  fixedImageReader->SetFileName(argv[1]);
-  movingImageReader->SetFileName(argv[2]);
-
-  using FixedCastFilterType = itk::CastImageFilter<FixedImageType, InternalImageType>;
-  using MovingCastFilterType = itk::CastImageFilter<MovingImageType, InternalImageType>;
-  FixedCastFilterType::Pointer  fixedCaster = FixedCastFilterType::New();
-  MovingCastFilterType::Pointer movingCaster = MovingCastFilterType::New();
-
-  fixedCaster->SetInput(fixedImageReader->GetOutput());
-  movingCaster->SetInput(movingImageReader->GetOutput());
+  fixedCaster->SetInput(fixedImage);
+  movingCaster->SetInput(movingImage);
 
   registration->SetFixedImage(fixedCaster->GetOutput());
   registration->SetMovingImage(movingCaster->GetOutput());
 
   fixedCaster->Update();
 
-  registration->SetFixedImageRegion(fixedCaster->GetOutput()->GetBufferedRegion());
+  registration->SetFixedImageRegion(
+    fixedCaster->GetOutput()->GetBufferedRegion());
 
   //  Software Guide : BeginLatex
   //
   //  One of the easiest ways of preparing a consistent set of parameters for
   //  the transform is to use the \doxygen{CenteredTransformInitializer}. Once
   //  the transform is initialized, we can invoke its \code{GetParameters()}
-  //  method to extract the array of parameters. Finally the array is passed to
-  //  the registration method using its \code{SetInitialTransformParameters()}
-  //  method.
+  //  method to extract the array of parameters. Finally the array is passed
+  //  to the registration method using its
+  //  \code{SetInitialTransformParameters()} method.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using TransformInitializerType =
-    itk::CenteredTransformInitializer<TransformType, FixedImageType, MovingImageType>;
-  TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+    itk::CenteredTransformInitializer<TransformType,
+                                      FixedImageType,
+                                      MovingImageType>;
+  auto initializer = TransformInitializerType::New();
   initializer->SetTransform(transform);
-  initializer->SetFixedImage(fixedImageReader->GetOutput());
-  initializer->SetMovingImage(movingImageReader->GetOutput());
+  initializer->SetFixedImage(fixedImage);
+  initializer->SetMovingImage(movingImage);
   initializer->MomentsOn();
   initializer->InitializeTransform();
   registration->SetInitialTransformParameters(transform->GetParameters());
@@ -369,23 +375,23 @@ main(int argc, char * argv[])
 
   if (argc > 8)
   {
-    // optionally, override the values with numbers taken from the command line
-    // arguments.
+    // optionally, override the values with numbers taken from the command
+    // line arguments.
     metric->SetNumberOfHistogramBins(std::stoi(argv[8]));
   }
 
   if (argc > 9)
   {
-    // optionally, override the values with numbers taken from the command line
-    // arguments.
+    // optionally, override the values with numbers taken from the command
+    // line arguments.
     metric->SetNumberOfSpatialSamples(std::stoi(argv[9]));
   }
 
   //  Software Guide : BeginLatex
   //
-  //  Given that the Mattes Mutual Information metric uses a random iterator in
-  //  order to collect the samples from the images, it is usually convenient to
-  //  initialize the seed of the random number generator.
+  //  Given that the Mattes Mutual Information metric uses a random iterator
+  //  in order to collect the samples from the images, it is usually
+  //  convenient to initialize the seed of the random number generator.
   //
   //  \index{itk::Mattes\-Mutual\-Information\-Image\-To\-Image\-Metric!ReinitializeSeed()}
   //
@@ -398,9 +404,9 @@ main(int argc, char * argv[])
   if (argc > 7)
   {
     // Define whether to calculate the metric derivative by explicitly
-    // computing the derivatives of the joint PDF with respect to the Transform
-    // parameters, or doing it by progressively accumulating contributions from
-    // each bin in the joint PDF.
+    // computing the derivatives of the joint PDF with respect to the
+    // Transform parameters, or doing it by progressively accumulating
+    // contributions from each bin in the joint PDF.
     metric->SetUseExplicitPDFDerivatives(std::stoi(argv[7]));
   }
 
@@ -425,42 +431,35 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
   // Create the Command interface observer and register it with the optimizer.
   //
   using CommandType = RegistrationInterfaceCommand<RegistrationType>;
-  CommandType::Pointer command = CommandType::New();
+  auto command = CommandType::New();
   registration->AddObserver(itk::IterationEvent(), command);
   registration->SetNumberOfLevels(3);
 
-  try
-  {
-    registration->Update();
-    std::cout << "Optimizer stop condition: "
-              << registration->GetOptimizer()->GetStopConditionDescription()
-              << std::endl;
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cout << "ExceptionObject caught !" << std::endl;
-    std::cout << err << std::endl;
-    return EXIT_FAILURE;
-  }
 
-  std::cout << "Optimizer Stopping Condition = " << optimizer->GetStopCondition()
+  registration->Update();
+  std::cout << "Optimizer stop condition: "
+            << registration->GetOptimizer()->GetStopConditionDescription()
             << std::endl;
+
+
+  std::cout << "Optimizer Stopping Condition = "
+            << optimizer->GetStopCondition() << std::endl;
 
   using ParametersType = RegistrationType::ParametersType;
   ParametersType finalParameters = registration->GetLastTransformParameters();
 
-  double TranslationAlongX = finalParameters[4];
-  double TranslationAlongY = finalParameters[5];
+  const double TranslationAlongX = finalParameters[4];
+  const double TranslationAlongY = finalParameters[5];
 
-  unsigned int numberOfIterations = optimizer->GetCurrentIteration();
+  const unsigned int numberOfIterations = optimizer->GetCurrentIteration();
 
-  double bestValue = optimizer->GetValue();
+  const double bestValue = optimizer->GetValue();
 
   // Print out results
   //
@@ -513,19 +512,19 @@ main(int argc, char * argv[])
   //
   //  Software Guide : EndLatex
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
-  TransformType::Pointer finalTransform = TransformType::New();
+  auto finalTransform = TransformType::New();
 
   finalTransform->SetParameters(finalParameters);
   finalTransform->SetFixedParameters(transform->GetFixedParameters());
 
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(finalTransform);
-  resample->SetInput(movingImageReader->GetOutput());
+  resample->SetInput(movingImage);
 
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   PixelType backgroundGrayLevel = 100;
   if (argc > 4)
@@ -541,17 +540,12 @@ main(int argc, char * argv[])
 
   using OutputPixelType = unsigned char;
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
-
-  writer->SetFileName(argv[3]);
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
+  auto caster = CastFilterType::New();
 
   caster->SetInput(resample->GetOutput());
-  writer->SetInput(caster->GetOutput());
-  writer->Update();
+  itk::WriteImage(caster->GetOutput(), argv[3]);
 
   //  Software Guide : BeginLatex
   //
@@ -560,11 +554,10 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.32\textwidth]{MultiResImageRegistration2Output}
   // \includegraphics[width=0.32\textwidth]{MultiResImageRegistration2CheckerboardBefore}
   // \includegraphics[width=0.32\textwidth]{MultiResImageRegistration2CheckerboardAfter}
-  // \itkcaption[Multi-Resolution Registration Input Images]{Mapped moving image
-  // (left) and composition of fixed and moving images before (center) and
-  // after (right) multi-resolution registration with the AffineTransform class.}
-  // \label{fig:MultiResImageRegistration2Output}
-  // \end{figure}
+  // \itkcaption[Multi-Resolution Registration Input Images]{Mapped moving
+  // image (left) and composition of fixed and moving images before (center)
+  // and after (right) multi-resolution registration with the AffineTransform
+  // class.} \label{fig:MultiResImageRegistration2Output} \end{figure}
   //
   //  The result of resampling the moving image is shown in the left image
   //  of Figure \ref{fig:MultiResImageRegistration2Output}. The center and
@@ -597,35 +590,55 @@ main(int argc, char * argv[])
   //
   using CheckerBoardFilterType = itk::CheckerBoardImageFilter<FixedImageType>;
 
-  CheckerBoardFilterType::Pointer checker = CheckerBoardFilterType::New();
+  auto checker = CheckerBoardFilterType::New();
 
   checker->SetInput1(fixedImage);
   checker->SetInput2(resample->GetOutput());
 
   caster->SetInput(checker->GetOutput());
-  writer->SetInput(caster->GetOutput());
 
   resample->SetDefaultPixelValue(0);
 
   // Write out checkerboard outputs
   // Before registration
-  TransformType::Pointer identityTransform = TransformType::New();
+  auto identityTransform = TransformType::New();
   identityTransform->SetIdentity();
   resample->SetTransform(identityTransform);
 
   if (argc > 5)
   {
-    writer->SetFileName(argv[5]);
-    writer->Update();
+    itk::WriteImage(caster->GetOutput(), argv[5]);
   }
 
   // After registration
   resample->SetTransform(finalTransform);
   if (argc > 6)
   {
-    writer->SetFileName(argv[6]);
-    writer->Update();
+    itk::WriteImage(caster->GetOutput(), argv[6]);
   }
 
   return EXIT_SUCCESS;
+}
+} // namespace
+
+int
+main(int argc, char * argv[])
+{
+  try
+  {
+    return ExampleMain(argc, argv);
+  }
+  catch (const itk::ExceptionObject & exceptionObject)
+  {
+    std::cerr << "ITK exception caught:\n" << exceptionObject << '\n';
+  }
+  catch (const std::exception & stdException)
+  {
+    std::cerr << "std exception caught:\n" << stdException.what() << '\n';
+  }
+  catch (...)
+  {
+    std::cerr << "Unhandled exception!\n";
+  }
+  return EXIT_FAILURE;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkConjugateGradientLineSearchOptimizerv4_hxx
 #define itkConjugateGradientLineSearchOptimizerv4_hxx
 
-#include "itkConjugateGradientLineSearchOptimizerv4.h"
 
 namespace itk
 {
@@ -39,10 +38,11 @@ void
 ConjugateGradientLineSearchOptimizerv4Template<TInternalComputationValueType>::StartOptimization(
   bool doOnlyInitialization)
 {
+  this->m_LearningRate = this->m_InitialLearningRate;
   this->m_ConjugateGradient.SetSize(this->m_Metric->GetNumberOfParameters());
-  this->m_ConjugateGradient.Fill(itk::NumericTraits<TInternalComputationValueType>::ZeroValue());
+  this->m_ConjugateGradient.Fill(TInternalComputationValueType{});
   this->m_LastGradient.SetSize(this->m_Metric->GetNumberOfParameters());
-  this->m_LastGradient.Fill(itk::NumericTraits<TInternalComputationValueType>::ZeroValue());
+  this->m_LastGradient.Fill(TInternalComputationValueType{});
   Superclass::StartOptimization(doOnlyInitialization);
 }
 
@@ -54,14 +54,13 @@ void
 ConjugateGradientLineSearchOptimizerv4Template<TInternalComputationValueType>::AdvanceOneStep()
 {
   itkDebugMacro("AdvanceOneStep");
-
   this->ModifyGradientByScales();
   if (this->m_CurrentIteration == 0)
   {
     this->EstimateLearningRate();
   }
 
-  TInternalComputationValueType gamma = itk::NumericTraits<TInternalComputationValueType>::ZeroValue();
+  TInternalComputationValueType gamma{};
   TInternalComputationValueType gammaDenom = inner_product(this->m_LastGradient, this->m_LastGradient);
   if (gammaDenom > itk::NumericTraits<TInternalComputationValueType>::epsilon())
   {
@@ -90,16 +89,25 @@ ConjugateGradientLineSearchOptimizerv4Template<TInternalComputationValueType>::A
     /* Pass gradient to transform and let it do its own updating. */
     this->m_Metric->UpdateTransformParameters(this->m_Gradient);
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
-    this->m_StopCondition = Superclass::UPDATE_PARAMETERS_ERROR;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::UPDATE_PARAMETERS_ERROR;
     this->m_StopConditionDescription << "UpdateTransformParameters error";
     this->StopOptimization();
     // Pass exception to caller
-    throw err;
+    throw;
   }
 
   this->InvokeEvent(IterationEvent());
+}
+
+template <typename TInternalComputationValueType>
+void
+ConjugateGradientLineSearchOptimizerv4Template<TInternalComputationValueType>::SetLearningRate(
+  TInternalComputationValueType learningRate)
+{
+  this->m_InitialLearningRate = learningRate; // Store initial learning rate - used in the first iteration
+  Superclass::SetLearningRate(learningRate);  // Call base class method to set the base class m_LearningRate
 }
 
 } // namespace itk

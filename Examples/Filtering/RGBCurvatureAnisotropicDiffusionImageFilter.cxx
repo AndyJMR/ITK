@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,8 @@
 //  \doxygen{VectorCurvatureAnisotropicDiffusionImageFilter} on an image with
 //  \doxygen{RGBPixel} type.
 //
-//  \index{itk::Vector\-Curvature\-Anisotropic\-Diffusion\-Image\-Filter!RGB Images}
+//  \index{itk::Vector\-Curvature\-Anisotropic\-Diffusion\-Image\-Filter!RGB
+//  Images}
 //
 //  Software Guide : EndLatex
 
@@ -104,8 +105,8 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  The filter type is now instantiated and a filter object is created by the
-  //  \code{New()} method.
+  //  The filter type is now instantiated and a filter object is created by
+  //  the \code{New()} method.
   //
   //  \index{itk::Vector\-Curvature\-Anisotropic\-Diffusion\-Image\-Filter!instantiation}
   //  \index{itk::Vector\-Curvature\-Anisotropic\-Diffusion\-Image\-Filter!New()}
@@ -115,8 +116,9 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using FilterType =
-    itk::VectorCurvatureAnisotropicDiffusionImageFilter<InputImageType, InputImageType>;
-  FilterType::Pointer filter = FilterType::New();
+    itk::VectorCurvatureAnisotropicDiffusionImageFilter<InputImageType,
+                                                        InputImageType>;
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -129,7 +131,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::ImageFileReader<InputImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
   filter->SetInput(reader->GetOutput());
   // Software Guide : EndCodeSnippet
@@ -144,8 +146,8 @@ main(int argc, char * argv[])
   //  This filter requires two parameters: the number of iterations to be
   //  performed and the time step used in the computation of the level set
   //  evolution. These parameters are set using the methods
-  //  \code{SetNumberOfIterations()} and \code{SetTimeStep()} respectively.  The filter
-  //  can be executed by invoking \code{Update()}.
+  //  \code{SetNumberOfIterations()} and \code{SetTimeStep()} respectively.
+  //  The filter can be executed by invoking \code{Update()}.
   //
   //  \index{itk::Vector\-Curvature\-Anisotropic\-Diffusion\-Image\-Filter!Update()}
   //  \index{itk::Vector\-Curvature\-Anisotropic\-Diffusion\-Image\-Filter!SetTimeStep()}
@@ -177,7 +179,7 @@ main(int argc, char * argv[])
   using WritePixelType = itk::RGBPixel<unsigned char>;
   using WriteImageType = itk::Image<WritePixelType, 2>;
   using CasterType = itk::CastImageFilter<InputImageType, WriteImageType>;
-  CasterType::Pointer caster = CasterType::New();
+  auto caster = CasterType::New();
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -189,7 +191,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using WriterType = itk::ImageFileWriter<WriteImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   caster->SetInput(filter->GetOutput());
   writer->SetInput(caster->GetOutput());
   writer->SetFileName(argv[2]);
@@ -225,12 +227,12 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.32\textwidth]{RGBGradientAnisotropicDiffusionImageFilterOutput2}
   // \includegraphics[width=0.32\textwidth]{RGBCurvatureAnisotropicDiffusionImageFilterOutput2}
   // \itkcaption[Various Anisotropic Diffusion compared] {Comparison between
-  // the gradient (center) and curvature (right) Anisotropic Diffusion filters.
-  // Original image at left.}
-  // \label{fig:ComparisionGradientCurvatureRGBAnisotropicDiffusion}
+  // the gradient (center) and curvature (right) Anisotropic Diffusion
+  // filters. Original image at left.}
+  // \label{fig:ComparisonGradientCurvatureRGBAnisotropicDiffusion}
   // \end{figure}
   //
-  //  Figure \ref{fig:ComparisionGradientCurvatureRGBAnisotropicDiffusion}
+  //  Figure \ref{fig:ComparisonGradientCurvatureRGBAnisotropicDiffusion}
   //  compares the effect of the gradient and curvature anisotropic diffusion
   //  filters on a small region of the same cryogenic slice used in Figure
   //  \ref{fig:RGBVectorCurvatureAnisotropicDiffusionImageFilterInputOutput}.

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,16 +19,17 @@
 #include "itkByteSwapper.h"
 
 #include "itksys/SystemTools.hxx"
+#include "itkMakeUniqueForOverwrite.h"
 
 
 namespace itk
 {
 VTKImageIO::VTKImageIO()
+
 {
   this->SetNumberOfDimensions(2);
-  m_ByteOrder = LittleEndian;
-  m_FileType = Binary;
-  m_HeaderSize = 0;
+  m_ByteOrder = IOByteOrderEnum::LittleEndian;
+  m_FileType = IOFileEnum::Binary;
 
   this->AddSupportedReadExtension(".vtk");
   this->AddSupportedWriteExtension(".vtk");
@@ -42,7 +43,7 @@ VTKImageIO::GetNextLine(std::ifstream & ifs, std::string & line, bool lowerCase,
   // The terminal condition for this recursive calls
   if (count > 5)
   {
-    itkExceptionMacro(<< "Error of GetNextLine due to consecutive 5 empty lines in the given .*vtk file ");
+    itkExceptionStringMacro("Error of GetNextLine due to consecutive 5 empty lines in the given .*vtk file ");
   }
 
   // Get a next line from a given *.vtk file
@@ -51,10 +52,10 @@ VTKImageIO::GetNextLine(std::ifstream & ifs, std::string & line, bool lowerCase,
   // Check the End-of-File of the file
   if (ifs.eof())
   {
-    itkExceptionMacro(<< "Premature EOF in reading a line");
+    itkExceptionStringMacro("Premature EOF in reading a line");
   }
 
-  // Convert characters of the line to lowercas
+  // Convert characters of the line to lowercase
   if (lowerCase)
   {
     std::transform(line.begin(), line.end(), line.begin(), ::tolower);
@@ -99,10 +100,8 @@ VTKImageIO::CanReadFile(const char * filename)
   {
     return true;
   }
-  else
-  {
-    return false;
-  }
+
+  return false;
 }
 
 
@@ -110,8 +109,8 @@ bool
 VTKImageIO::CanStreamRead()
 {
   bool canStreamRead = true;
-  canStreamRead &= this->GetPixelType() != ImageIOBase::SYMMETRICSECONDRANKTENSOR;
-  canStreamRead &= this->GetFileType() != ASCII;
+  canStreamRead &= this->GetPixelType() != IOPixelEnum::SYMMETRICSECONDRANKTENSOR;
+  canStreamRead &= this->GetFileType() != IOFileEnum::ASCII;
   return canStreamRead;
 }
 
@@ -119,28 +118,28 @@ bool
 VTKImageIO::CanStreamWrite()
 {
   bool canStreamWrite = true;
-  canStreamWrite &= this->GetPixelType() != ImageIOBase::SYMMETRICSECONDRANKTENSOR;
-  canStreamWrite &= this->GetFileType() != ASCII;
+  canStreamWrite &= this->GetPixelType() != IOPixelEnum::SYMMETRICSECONDRANKTENSOR;
+  canStreamWrite &= this->GetFileType() != IOFileEnum::ASCII;
   return canStreamWrite;
 }
 
 void
 VTKImageIO::SetPixelTypeFromString(const std::string & pixelType)
 {
-  ImageIOBase::IOComponentType compType = GetComponentTypeFromString(pixelType);
-  if (compType == UNKNOWNCOMPONENTTYPE)
+  const IOComponentEnum compType = GetComponentTypeFromString(pixelType);
+  if (compType == IOComponentEnum::UNKNOWNCOMPONENTTYPE)
   {
     if (pixelType.find("vtktypeuint64") < pixelType.length())
     {
-      SetComponentType(ULONGLONG);
+      SetComponentType(IOComponentEnum::ULONGLONG);
     }
     else if (pixelType.find("vtktypeint64") < pixelType.length())
     {
-      SetComponentType(LONGLONG);
+      SetComponentType(IOComponentEnum::LONGLONG);
     }
     else
     {
-      itkExceptionMacro(<< "Unrecognized pixel type");
+      itkExceptionStringMacro("Unrecognized pixel type");
     }
   }
   else
@@ -150,13 +149,13 @@ VTKImageIO::SetPixelTypeFromString(const std::string & pixelType)
 }
 
 std::string
-VTKImageIO::GetComponentTypeAsString(IOComponentType t)
+VTKImageIO::GetComponentTypeAsString(IOComponentEnum t)
 {
-  if (t == ULONGLONG)
+  if (t == IOComponentEnum::ULONGLONG)
   {
     return "vtktypeuint64";
   }
-  else if (t == LONGLONG)
+  if (t == IOComponentEnum::LONGLONG)
   {
     return "vtktypeint64";
   }
@@ -184,14 +183,14 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
   }
   else
   {
-    itkExceptionMacro(<< "Unrecognized type");
+    itkExceptionStringMacro("Unrecognized type");
   }
 
   this->GetNextLine(file, text);
 
   if (text.find("structured_points") >= text.length())
   {
-    itkExceptionMacro(<< "Not structured points, can't read");
+    itkExceptionStringMacro("Not structured points, can't read");
   }
 
   this->GetNextLine(file, text);
@@ -220,14 +219,14 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
     {
       this->SetNumberOfDimensions(3);
     }
-    for (unsigned int i = 0; i < this->GetNumberOfDimensions(); i++)
+    for (unsigned int i = 0; i < this->GetNumberOfDimensions(); ++i)
     {
       this->SetDimensions(i, dims[i]);
     }
   }
   else
   {
-    itkExceptionMacro(<< "No dimensions defined");
+    itkExceptionStringMacro("No dimensions defined");
   }
 
   for (bool readAttribute = false; !readAttribute;)
@@ -237,8 +236,12 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
     if (text.find("spacing") < text.length() || text.find("aspect_ratio") < text.length())
     {
       double spacing[3];
+      // save and reset old locale
+      const std::locale currentLocale = std::locale::global(std::locale::classic());
       sscanf(text.c_str(), "%*s %lf %lf %lf", spacing, spacing + 1, spacing + 2);
-      for (unsigned int i = 0; i < m_NumberOfDimensions; i++)
+      // reset locale
+      std::locale::global(currentLocale);
+      for (unsigned int i = 0; i < m_NumberOfDimensions; ++i)
       {
         this->SetSpacing(i, spacing[i]);
       }
@@ -247,8 +250,12 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
     else if (text.find("origin") < text.length())
     {
       double origin[3];
+      // save and reset old locale
+      const std::locale currentLocale = std::locale::global(std::locale::classic());
       sscanf(text.c_str(), "%*s %lf %lf %lf", origin, origin + 1, origin + 2);
-      for (unsigned int i = 0; i < m_NumberOfDimensions; i++)
+      // reset locale
+      std::locale::global(currentLocale);
+      for (unsigned int i = 0; i < m_NumberOfDimensions; ++i)
       {
         this->SetOrigin(i, origin[i]);
       }
@@ -259,9 +266,9 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
       readAttribute = true;
 
       this->SetNumberOfComponents(3);
-      this->SetPixelType(VECTOR);
+      this->SetPixelType(IOPixelEnum::VECTOR);
       char pixelType[256];
-      sscanf(text.c_str(), "%*s %*s %s", pixelType);
+      sscanf(text.c_str(), "%*s %*s %255s", pixelType);
       text = pixelType;
 
       this->SetPixelTypeFromString(text);
@@ -275,29 +282,29 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
       sscanf(text.c_str(), "%*s %*s %u", &numComp);
       if (numComp == 1)
       {
-        this->SetPixelType(SCALAR);
+        this->SetPixelType(IOPixelEnum::SCALAR);
       }
       else if (numComp == 3)
       {
-        this->SetPixelType(RGB);
+        this->SetPixelType(IOPixelEnum::RGB);
       }
       else if (numComp == 4)
       {
-        this->SetPixelType(RGBA);
+        this->SetPixelType(IOPixelEnum::RGBA);
       }
       else
       {
-        SetPixelType(VECTOR);
+        SetPixelType(IOPixelEnum::VECTOR);
       }
-      if (this->GetFileType() == ASCII)
+      if (this->GetFileType() == IOFileEnum::ASCII)
       {
         this->SetNumberOfComponents(numComp);
-        this->SetComponentType(FLOAT);
+        this->SetComponentType(IOComponentEnum::FLOAT);
       }
       else
       {
         this->SetNumberOfComponents(numComp);
-        this->SetComponentType(UCHAR);
+        this->SetComponentType(IOComponentEnum::UCHAR);
       }
     }
 
@@ -308,21 +315,21 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
       char         pixelType[256];
       unsigned int numComp = 1;
       // numComp is optional
-      sscanf(text.c_str(), "%*s %*s %s %u", pixelType, &numComp);
+      sscanf(text.c_str(), "%*s %*s %255s %u", pixelType, &numComp);
       text = pixelType;
       if (numComp == 1)
       {
-        this->SetPixelType(SCALAR);
+        this->SetPixelType(IOPixelEnum::SCALAR);
       }
       else
       {
-        this->SetPixelType(VECTOR);
+        this->SetPixelType(IOPixelEnum::VECTOR);
       }
       this->SetPixelTypeFromString(text);
       this->SetNumberOfComponents(numComp);
 
       // maybe "LOOKUP_TABLE default"
-      std::streampos pos = file.tellg();
+      const std::streampos pos = file.tellg();
 
       this->GetNextLine(file, text);
       if (!(text.find("lookup_table") < text.length()))
@@ -337,16 +344,16 @@ VTKImageIO::InternalReadImageInformation(std::ifstream & file)
       readAttribute = true;
 
       char pixelType[256];
-      sscanf(text.c_str(), "%*s %*s %s", pixelType);
+      sscanf(text.c_str(), "%*s %*s %255s", pixelType);
       text = pixelType;
-      this->SetPixelType(SYMMETRICSECONDRANKTENSOR);
+      this->SetPixelType(IOPixelEnum::SYMMETRICSECONDRANKTENSOR);
       this->SetNumberOfComponents(6);
       this->SetPixelTypeFromString(text);
     }
 
     if (!file.good())
     {
-      itkExceptionMacro(<< "Error reading header");
+      itkExceptionStringMacro("Error reading header");
     }
   }
 
@@ -378,7 +385,7 @@ VTKImageIO::ReadHeaderSize(std::ifstream & file)
       readAttribute = true;
 
       // maybe "LOOKUP_TABLE default"
-      std::streampos pos = file.tellg();
+      const std::streampos pos = file.tellg();
       this->GetNextLine(file, text);
 
       if (!(text.find("lookup_table") < text.length()))
@@ -387,13 +394,14 @@ VTKImageIO::ReadHeaderSize(std::ifstream & file)
         file.seekg(pos);
       }
       else
-      {}
+      {
+      }
     } // found scalars
   }
 
   if (file.fail())
   {
-    itkExceptionMacro(<< "Failed reading header information");
+    itkExceptionStringMacro("Failed reading header information");
   }
 
   // set the header size based on how much we just read
@@ -446,26 +454,26 @@ ReadTensorBuffer(std::istream & is, TComponent * buffer, const ImageIOBase::Size
 void
 VTKImageIO::ReadBufferAsASCII(std::istream &              is,
                               void *                      buffer,
-                              IOComponentType             ctype,
+                              IOComponentEnum             ctype,
                               const ImageIOBase::SizeType numComp)
 {
-  if (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR)
+  if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
   {
     if (this->GetNumberOfComponents() != 6)
     {
-      itkExceptionMacro(<< "itk::ERROR: VTKImageIO: Unsupported number of components in tensor.");
+      itkExceptionStringMacro("itk::ERROR: VTKImageIO: Unsupported number of components in tensor.");
     }
 
     switch (ctype)
     {
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
       {
         auto * buf = static_cast<float *>(buffer);
         ReadTensorBuffer(is, buf, numComp);
       }
       break;
 
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
       {
         auto * buf = static_cast<double *>(buffer);
         ReadTensorBuffer(is, buf, numComp);
@@ -488,11 +496,11 @@ VTKImageIO::ReadSymmetricTensorBufferAsBinary(std::istream & is, void * buffer, 
 {
   std::streamsize bytesRemaining = num;
   const SizeType  componentSize = this->GetComponentSize();
-  SizeType        pixelSize = componentSize * 6;
+  const SizeType  pixelSize = componentSize * 6;
 
   if (this->GetNumberOfComponents() != 6)
   {
-    itkExceptionMacro(<< "Unsupported tensor dimension.");
+    itkExceptionStringMacro("Unsupported tensor dimension.");
   }
   while (bytesRemaining)
   {
@@ -512,7 +520,7 @@ VTKImageIO::ReadSymmetricTensorBufferAsBinary(std::istream & is, void * buffer, 
 
   if (is.fail())
   {
-    itkExceptionMacro(<< "Failure during writing of file.");
+    itkExceptionStringMacro("Failure during writing of file.");
   }
 }
 
@@ -523,11 +531,11 @@ VTKImageIO::Read(void * buffer)
 
   if (this->RequestedToStream())
   {
-    itkAssertOrThrowMacro(m_FileType != ASCII, "Can not stream with ASCII type files");
+    itkAssertOrThrowMacro(m_FileType != IOFileEnum::ASCII, "Can not stream with ASCII type files");
 
-    if (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR)
+    if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
     {
-      itkExceptionMacro(<< "Cannot stream read binary second rank tensors.");
+      itkExceptionStringMacro("Cannot stream read binary second rank tensors.");
     }
 
     // open and stream read
@@ -541,16 +549,19 @@ VTKImageIO::Read(void * buffer)
       case 1:
         break;
       case 2:
-        ByteSwapper<uint16_t>::SwapRangeFromSystemToBigEndian((uint16_t *)buffer, this->GetIORegionSizeInComponents());
+        ByteSwapper<uint16_t>::SwapRangeFromSystemToBigEndian(static_cast<uint16_t *>(buffer),
+                                                              this->GetIORegionSizeInComponents());
         break;
       case 4:
-        ByteSwapper<uint32_t>::SwapRangeFromSystemToBigEndian((uint32_t *)buffer, this->GetIORegionSizeInComponents());
+        ByteSwapper<uint32_t>::SwapRangeFromSystemToBigEndian(static_cast<uint32_t *>(buffer),
+                                                              this->GetIORegionSizeInComponents());
         break;
       case 8:
-        ByteSwapper<uint64_t>::SwapRangeFromSystemToBigEndian((uint64_t *)buffer, this->GetIORegionSizeInComponents());
+        ByteSwapper<uint64_t>::SwapRangeFromSystemToBigEndian(static_cast<uint64_t *>(buffer),
+                                                              this->GetIORegionSizeInComponents());
         break;
       default:
-        itkExceptionMacro(<< "Unknown component size" << this->GetComponentSize());
+        itkExceptionMacro("Unknown component size" << this->GetComponentSize());
     }
   }
   else
@@ -562,23 +573,23 @@ VTKImageIO::Read(void * buffer)
 
     if (file.fail())
     {
-      itkExceptionMacro(<< "Failed seeking to data position");
+      itkExceptionStringMacro("Failed seeking to data position");
     }
 
     // seek pass the header
-    std::streampos dataPos = static_cast<std::streampos>(this->GetHeaderSize());
+    const std::streampos dataPos = static_cast<std::streampos>(this->GetHeaderSize());
     file.seekg(dataPos, std::ios::beg);
 
     // We are positioned at the data. The data is read depending on whether
     // it is ASCII or binary.
-    if (m_FileType == ASCII)
+    if (m_FileType == IOFileEnum::ASCII)
     {
       this->ReadBufferAsASCII(file, buffer, this->GetComponentType(), this->GetImageSizeInComponents());
     }
     else
     {
       // read the image
-      if (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR)
+      if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
       {
         this->ReadSymmetricTensorBufferAsBinary(file, buffer, this->GetImageSizeInBytes());
       }
@@ -592,16 +603,19 @@ VTKImageIO::Read(void * buffer)
         case 1:
           break;
         case 2:
-          ByteSwapper<uint16_t>::SwapRangeFromSystemToBigEndian((uint16_t *)buffer, this->GetImageSizeInComponents());
+          ByteSwapper<uint16_t>::SwapRangeFromSystemToBigEndian(static_cast<uint16_t *>(buffer),
+                                                                this->GetImageSizeInComponents());
           break;
         case 4:
-          ByteSwapper<uint32_t>::SwapRangeFromSystemToBigEndian((uint32_t *)buffer, this->GetImageSizeInComponents());
+          ByteSwapper<uint32_t>::SwapRangeFromSystemToBigEndian(static_cast<uint32_t *>(buffer),
+                                                                this->GetImageSizeInComponents());
           break;
         case 8:
-          ByteSwapper<uint64_t>::SwapRangeFromSystemToBigEndian((uint64_t *)buffer, this->GetImageSizeInComponents());
+          ByteSwapper<uint64_t>::SwapRangeFromSystemToBigEndian(static_cast<uint64_t *>(buffer),
+                                                                this->GetImageSizeInComponents());
           break;
         default:
-          itkExceptionMacro(<< "Unknown component size" << this->GetComponentSize());
+          itkExceptionMacro("Unknown component size" << this->GetComponentSize());
       }
     }
   }
@@ -630,17 +644,17 @@ VTKImageIO::WriteImageInformation(const void * itkNotUsed(buffer))
   this->OpenFileForWriting(file, m_FileName, true);
 
   // Check the image region for proper dimensions, etc.
-  unsigned int numDims = this->GetNumberOfDimensions();
+  const unsigned int numDims = this->GetNumberOfDimensions();
   if (numDims < 1 || numDims > 3)
   {
-    itkExceptionMacro(<< "VTK Writer can only write 1, 2 or 3-dimensional images");
+    itkExceptionStringMacro("VTK Writer can only write 1, 2 or 3-dimensional images");
   }
 
   // Write the VTK header information
-  file << "# vtk DataFile Version 3.0\n";
-  file << "VTK File Generated by Insight Segmentation and Registration Toolkit (ITK)\n";
+  file << "# vtk DataFile Version 3.0\n"
+       << "VTK File Generated by Insight Segmentation and Registration Toolkit (ITK)\n";
 
-  if (this->GetFileType() == ASCII)
+  if (this->GetFileType() == IOFileEnum::ASCII)
   {
     file << "ASCII\n";
   }
@@ -656,45 +670,41 @@ VTKImageIO::WriteImageInformation(const void * itkNotUsed(buffer))
   file.flush();
 
   // Write characteristics of the data
-  file << "DATASET STRUCTURED_POINTS\n";
-  file << "DIMENSIONS " << this->GetDimensions(0) << " "
-       << ((this->GetNumberOfDimensions() > 1) ? this->GetDimensions(1) : 1) << " "
-       << ((this->GetNumberOfDimensions() > 2) ? this->GetDimensions(2) : 1) << " "
-       << "\n";
-  file << "SPACING " << this->GetSpacing(0) << " " << ((this->GetNumberOfDimensions() > 1) ? this->GetSpacing(1) : 1.0)
-       << " " << ((this->GetNumberOfDimensions() > 2) ? this->GetSpacing(2) : 1.0) << " "
-       << "\n";
-  file << "ORIGIN " << this->GetOrigin(0) << " " << ((this->GetNumberOfDimensions() > 1) ? this->GetOrigin(1) : 0.0)
-       << " " << ((this->GetNumberOfDimensions() > 2) ? this->GetOrigin(2) : 0.0) << " "
-       << "\n";
+  file << "DATASET STRUCTURED_POINTS\n"
+       << "DIMENSIONS " << this->GetDimensions(0) << ' '
+       << ((this->GetNumberOfDimensions() > 1) ? this->GetDimensions(1) : 1) << ' '
+       << ((this->GetNumberOfDimensions() > 2) ? this->GetDimensions(2) : 1) << ' ' << '\n';
+  file << "SPACING " << this->GetSpacing(0) << ' ' << ((this->GetNumberOfDimensions() > 1) ? this->GetSpacing(1) : 1.0)
+       << ' ' << ((this->GetNumberOfDimensions() > 2) ? this->GetSpacing(2) : 1.0) << ' ' << '\n';
+  file << "ORIGIN " << this->GetOrigin(0) << ' ' << ((this->GetNumberOfDimensions() > 1) ? this->GetOrigin(1) : 0.0)
+       << ' ' << ((this->GetNumberOfDimensions() > 2) ? this->GetOrigin(2) : 0.0) << ' ' << '\n';
 
-  file << "POINT_DATA " << this->GetImageSizeInPixels() << "\n";
+  file << "POINT_DATA " << this->GetImageSizeInPixels() << '\n';
 
   // NOTE: we don't write out RGB pixel types with ascii due to complication of
   // the required datatypes and the different ranges
-  if (((this->GetPixelType() == RGB && this->GetNumberOfComponents() == 3) ||
-       (this->GetPixelType() == RGBA && this->GetNumberOfComponents() == 4)) &&
-      (this->GetComponentType() == UCHAR) && (this->GetFileType() == Binary))
+  if (((this->GetPixelType() == IOPixelEnum::RGB && this->GetNumberOfComponents() == 3) ||
+       (this->GetPixelType() == IOPixelEnum::RGBA && this->GetNumberOfComponents() == 4)) &&
+      (this->GetComponentType() == IOComponentEnum::UCHAR) && (this->GetFileType() == IOFileEnum::Binary))
   {
-    file << "COLOR_SCALARS color_scalars"
-         << " " << this->GetNumberOfComponents() << "\n";
+    file << "COLOR_SCALARS color_scalars" << ' ' << this->GetNumberOfComponents() << '\n';
   }
   // Prefer the VECTORS representation when possible:
-  else if (this->GetPixelType() == VECTOR && this->GetNumberOfComponents() == 3)
+  else if (this->GetPixelType() == IOPixelEnum::VECTOR && this->GetNumberOfComponents() == 3)
   {
-    file << "VECTORS vectors " << this->GetComponentTypeAsString(m_ComponentType) << "\n";
+    file << "VECTORS vectors " << Self::GetComponentTypeAsString(m_ComponentType) << '\n';
   }
-  else if (this->GetPixelType() == SYMMETRICSECONDRANKTENSOR)
+  else if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
   {
-    file << "TENSORS tensors " << this->GetComponentTypeAsString(m_ComponentType) << "\n";
+    file << "TENSORS tensors " << Self::GetComponentTypeAsString(m_ComponentType) << '\n';
   }
   else
   {
     // According to VTK documentation number of components should in
     // range (1,4):
     // todo this should be asserted or checked earlier!
-    file << "SCALARS scalars " << this->GetComponentTypeAsString(m_ComponentType) << " "
-         << this->GetNumberOfComponents() << "\n"
+    file << "SCALARS scalars " << Self::GetComponentTypeAsString(m_ComponentType) << ' '
+         << this->GetNumberOfComponents() << '\n'
          << "LOOKUP_TABLE default\n";
   }
 
@@ -718,8 +728,8 @@ WriteTensorBuffer(std::ostream &              os,
   ImageIOBase::SizeType i = 0;
   if (components == 3)
   {
-    PrintType zero(itk::NumericTraits<TComponent>::ZeroValue());
-    PrintType e12;
+    const auto zero(TComponent{});
+    PrintType  e12;
     while (i < num)
     {
       // row 1
@@ -763,7 +773,7 @@ WriteTensorBuffer(std::ostream &              os,
   }
   else
   {
-    ::itk::ExceptionObject e_(
+    itk::ExceptionObject e_(
       __FILE__, __LINE__, "itk::ERROR: VTKImageIO: Unsupported number of components in tensor.", ITK_LOCATION);
     throw e_;
   }
@@ -774,14 +784,14 @@ WriteTensorBuffer(std::ostream &              os,
 void
 VTKImageIO::WriteBufferAsASCII(std::ostream &              os,
                                const void *                buffer,
-                               IOComponentType             ctype,
+                               IOComponentEnum             ctype,
                                const ImageIOBase::SizeType numComp)
 {
-  if (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR)
+  if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
   {
     switch (ctype)
     {
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
       {
         using Type = const float *;
         auto buf = static_cast<Type>(buffer);
@@ -789,7 +799,7 @@ VTKImageIO::WriteBufferAsASCII(std::ostream &              os,
       }
       break;
 
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
       {
         using Type = const double *;
         auto buf = static_cast<Type>(buffer);
@@ -808,43 +818,41 @@ VTKImageIO::WriteBufferAsASCII(std::ostream &              os,
   }
 }
 
-#define WriteVTKImageBinaryBlockMACRO(storageType)                                                                     \
-  {                                                                                                                    \
-    const ImageIOBase::BufferSizeType numbytes =                                                                       \
-      static_cast<ImageIOBase::BufferSizeType>(this->GetImageSizeInBytes());                                           \
-    const ImageIOBase::BufferSizeType numberImageComponents =                                                          \
-      static_cast<ImageIOBase::BufferSizeType>(this->GetImageSizeInComponents());                                      \
-    const bool    isSymmetricSecondRankTensor = (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR);      \
-    storageType * tempmemory = new storageType[numberImageComponents];                                                 \
-    memcpy(tempmemory, buffer, numbytes);                                                                              \
-    ByteSwapper<storageType>::SwapRangeFromSystemToBigEndian(tempmemory, numberImageComponents);                       \
-    /* write the image */                                                                                              \
-    if (isSymmetricSecondRankTensor)                                                                                   \
-    {                                                                                                                  \
-      this->WriteSymmetricTensorBufferAsBinary(file, tempmemory, numbytes);                                            \
-    }                                                                                                                  \
-    else                                                                                                               \
-    {                                                                                                                  \
-      if (!this->WriteBufferAsBinary(file, tempmemory, numbytes))                                                      \
-      {                                                                                                                \
-        itkExceptionMacro(<< "Could not write file: " << m_FileName);                                                  \
-      }                                                                                                                \
-    }                                                                                                                  \
-    delete[] tempmemory;                                                                                               \
+#define WriteVTKImageBinaryBlockMACRO(storageType)                                                             \
+  {                                                                                                            \
+    const ImageIOBase::BufferSizeType numbytes =                                                               \
+      static_cast<ImageIOBase::BufferSizeType>(this->GetImageSizeInBytes());                                   \
+    const ImageIOBase::BufferSizeType numberImageComponents =                                                  \
+      static_cast<ImageIOBase::BufferSizeType>(this->GetImageSizeInComponents());                              \
+    const bool isSymmetricSecondRankTensor = (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR); \
+    const auto tempmemory = make_unique_for_overwrite<storageType[]>(numberImageComponents);                   \
+    memcpy(tempmemory.get(), buffer, numbytes);                                                                \
+    ByteSwapper<storageType>::SwapRangeFromSystemToBigEndian(tempmemory.get(), numberImageComponents);         \
+    /* write the image */                                                                                      \
+    if (isSymmetricSecondRankTensor)                                                                           \
+    {                                                                                                          \
+      this->WriteSymmetricTensorBufferAsBinary(file, tempmemory.get(), numbytes);                              \
+    }                                                                                                          \
+    else                                                                                                       \
+    {                                                                                                          \
+      if (!this->WriteBufferAsBinary(file, tempmemory.get(), numbytes))                                        \
+      {                                                                                                        \
+        itkExceptionMacro("Could not write file: " << m_FileName);                                             \
+      }                                                                                                        \
+    }                                                                                                          \
   }
 
-#define StreamWriteVTKImageBinaryBlockMACRO(storageType)                                                               \
-  {                                                                                                                    \
-    const ImageIOBase::BufferSizeType numbytes =                                                                       \
-      static_cast<ImageIOBase::BufferSizeType>(this->GetIORegionSizeInBytes());                                        \
-    const ImageIOBase::BufferSizeType numberImageComponents =                                                          \
-      static_cast<ImageIOBase::BufferSizeType>(this->GetIORegionSizeInComponents());                                   \
-    storageType * tempmemory = new storageType[numberImageComponents];                                                 \
-    memcpy(tempmemory, buffer, numbytes);                                                                              \
-    ByteSwapper<storageType>::SwapRangeFromSystemToBigEndian(tempmemory, numberImageComponents);                       \
-    /* write the image */                                                                                              \
-    this->StreamWriteBufferAsBinary(file, tempmemory);                                                                 \
-    delete[] tempmemory;                                                                                               \
+#define StreamWriteVTKImageBinaryBlockMACRO(storageType)                                               \
+  {                                                                                                    \
+    const ImageIOBase::BufferSizeType numbytes =                                                       \
+      static_cast<ImageIOBase::BufferSizeType>(this->GetIORegionSizeInBytes());                        \
+    const ImageIOBase::BufferSizeType numberImageComponents =                                          \
+      static_cast<ImageIOBase::BufferSizeType>(this->GetIORegionSizeInComponents());                   \
+    const auto tempmemory = make_unique_for_overwrite<storageType[]>(numberImageComponents);           \
+    memcpy(tempmemory.get(), buffer, numbytes);                                                        \
+    ByteSwapper<storageType>::SwapRangeFromSystemToBigEndian(tempmemory.get(), numberImageComponents); \
+    /* write the image */                                                                              \
+    this->StreamWriteBufferAsBinary(file, tempmemory.get());                                           \
   }
 
 void
@@ -854,16 +862,13 @@ VTKImageIO::WriteSymmetricTensorBufferAsBinary(std::ostream &                 os
 {
   std::streamsize bytesRemaining = num;
   const SizeType  componentSize = this->GetComponentSize();
-  SizeType        pixelSize;
-  char            zero[1024];
-
-  memset(zero, 0, 1024);
+  constexpr char  zero[1024]{};
 
   switch (this->GetNumberOfComponents())
   {
     case 3:
     {
-      pixelSize = componentSize * 3;
+      SizeType pixelSize = componentSize * 3;
       while (bytesRemaining)
       {
         // row 1
@@ -883,7 +888,7 @@ VTKImageIO::WriteSymmetricTensorBufferAsBinary(std::ostream &                 os
     }
     case 6:
     {
-      pixelSize = componentSize * 6;
+      SizeType pixelSize = componentSize * 6;
       while (bytesRemaining)
       {
         // row 1
@@ -905,12 +910,12 @@ VTKImageIO::WriteSymmetricTensorBufferAsBinary(std::ostream &                 os
       break;
     }
     default:
-      itkExceptionMacro(<< "Unsupported tensor dimension.");
+      itkExceptionStringMacro("Unsupported tensor dimension.");
   }
 
   if (os.fail())
   {
-    itkExceptionMacro(<< "Failure during writing of file.");
+    itkExceptionStringMacro("Failure during writing of file.");
   }
 }
 
@@ -919,11 +924,11 @@ VTKImageIO::Write(const void * buffer)
 {
   if (this->RequestedToStream())
   {
-    itkAssertOrThrowMacro(m_FileType != ASCII, "Can not stream with ASCII type files");
+    itkAssertOrThrowMacro(m_FileType != IOFileEnum::ASCII, "Can not stream with ASCII type files");
 
-    if (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR)
+    if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
     {
-      itkExceptionMacro(<< "Cannot stream write binary second rank tensors.");
+      itkExceptionStringMacro("Cannot stream write binary second rank tensors.");
     }
 
     std::ofstream file;
@@ -941,7 +946,7 @@ VTKImageIO::Write(const void * buffer)
       // write one byte at the end of the file to allocate (this is a
       // nifty trick which should not write the entire size of the file
       // just allocate it, if the system supports sparse files)
-      std::streampos seekPos = this->GetImageSizeInBytes() + this->GetHeaderSize() - 1;
+      const std::streampos seekPos = this->GetImageSizeInBytes() + this->GetHeaderSize() - 1;
       file.seekp(seekPos, std::ios::cur);
       file.write("\0", 1);
       file.seekp(0);
@@ -959,13 +964,15 @@ VTKImageIO::Write(const void * buffer)
     }
 
     // the binary data must be written in big endian format
-    if (!ByteSwapper<uint16_t>::SystemIsBigEndian())
+    if constexpr (!ByteSwapper<uint16_t>::SystemIsBigEndian())
     {
       // only swap  when needed
       switch (this->GetComponentSize())
       {
         case 1:
-          StreamWriteVTKImageBinaryBlockMACRO(char) break;
+          // When the component size is 1, byte swapping is not needed.
+          this->StreamWriteBufferAsBinary(file, buffer);
+          break;
         case 2:
           StreamWriteVTKImageBinaryBlockMACRO(uint16_t) break;
         case 4:
@@ -973,7 +980,7 @@ VTKImageIO::Write(const void * buffer)
         case 8:
           StreamWriteVTKImageBinaryBlockMACRO(uint64_t) break;
         default:
-          itkExceptionMacro(<< "Unknown component size" << this->GetComponentSize());
+          itkExceptionMacro("Unknown component size" << this->GetComponentSize());
       }
     }
     else
@@ -993,43 +1000,24 @@ VTKImageIO::Write(const void * buffer)
     itkAssertOrThrowMacro(this->GetHeaderSize() != 0, "Header size is unknown when it shouldn't be!");
 
     // seek pass the header
-    std::streampos dataPos = static_cast<std::streampos>(this->GetHeaderSize());
+    const std::streampos dataPos = static_cast<std::streampos>(this->GetHeaderSize());
     file.seekp(dataPos, std::ios::beg);
 
     if (file.fail())
     {
-      itkExceptionMacro(<< "Failed seeking to data position");
+      itkExceptionStringMacro("Failed seeking to data position");
     }
 
     // Write the actual pixel data
-    if (m_FileType == ASCII)
+    if (m_FileType == IOFileEnum::ASCII)
     {
       this->WriteBufferAsASCII(file, buffer, this->GetComponentType(), this->GetImageSizeInComponents());
     }
     else // binary
     {
-      // the binary data must be written in big endian format
-      if (!ByteSwapper<uint16_t>::SystemIsBigEndian())
-      {
-        // only swap  when needed
-        switch (this->GetComponentSize())
-        {
-          case 1:
-            WriteVTKImageBinaryBlockMACRO(char) break;
-          case 2:
-            WriteVTKImageBinaryBlockMACRO(uint16_t) break;
-          case 4:
-            WriteVTKImageBinaryBlockMACRO(uint32_t) break;
-          case 8:
-            WriteVTKImageBinaryBlockMACRO(uint64_t) break;
-          default:
-            itkExceptionMacro(<< "Unknown component size" << this->GetComponentSize());
-        }
-      }
-      else
-      {
+      const auto writeBufferAsBinary = [this, &file, buffer] {
         // write the image
-        if (this->GetPixelType() == ImageIOBase::SYMMETRICSECONDRANKTENSOR)
+        if (this->GetPixelType() == IOPixelEnum::SYMMETRICSECONDRANKTENSOR)
         {
           this->WriteSymmetricTensorBufferAsBinary(file, buffer, this->GetImageSizeInBytes());
         }
@@ -1037,9 +1025,34 @@ VTKImageIO::Write(const void * buffer)
         {
           if (!this->WriteBufferAsBinary(file, buffer, this->GetImageSizeInBytes()))
           {
-            itkExceptionMacro(<< "Could not write file: " << m_FileName);
+            itkExceptionMacro("Could not write file: " << m_FileName);
           }
         }
+      };
+
+      // the binary data must be written in big endian format
+      if constexpr (!ByteSwapper<uint16_t>::SystemIsBigEndian())
+      {
+        // only swap  when needed
+        switch (this->GetComponentSize())
+        {
+          case 1:
+            // When the component size is 1, byte swapping is not needed.
+            writeBufferAsBinary();
+            break;
+          case 2:
+            WriteVTKImageBinaryBlockMACRO(uint16_t) break;
+          case 4:
+            WriteVTKImageBinaryBlockMACRO(uint32_t) break;
+          case 8:
+            WriteVTKImageBinaryBlockMACRO(uint64_t) break;
+          default:
+            itkExceptionMacro("Unknown component size" << this->GetComponentSize());
+        }
+      }
+      else
+      {
+        writeBufferAsBinary();
       }
     }
   }
@@ -1054,13 +1067,13 @@ VTKImageIO::GetIORegionSizeInPixels() const
 ImageIOBase::SizeType
 VTKImageIO::GetIORegionSizeInComponents() const
 {
-  return (this->GetIORegionSizeInPixels() * m_NumberOfComponents);
+  return this->GetIORegionSizeInPixels() * m_NumberOfComponents;
 }
 
 ImageIOBase::SizeType
 VTKImageIO::GetIORegionSizeInBytes() const
 {
-  return (this->GetIORegionSizeInComponents() * this->GetComponentSize());
+  return this->GetIORegionSizeInComponents() * this->GetComponentSize();
 }
 
 void

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,8 +23,8 @@
 //  defined on this base cell class can be invoked. In order to use methods
 //  that are specific to each cell type it is necessary to down-cast the
 //  pointer to the actual type of the cell.  This can be done safely by taking
-//  advantage of the \code{GetType()} method that allows to identify the actual
-//  type of a cell.
+//  advantage of the \code{GetType()} method that allows to identify the
+//  actual type of a cell.
 //
 //  Let's start by assuming a mesh defined with one tetrahedron and all its
 //  boundary faces. That is, four triangles, six edges and four vertices.
@@ -50,7 +50,7 @@ main(int, char *[])
   using TriangleType = itk::TriangleCell<CellType>;
   using TetrahedronType = itk::TetrahedronCell<CellType>;
 
-  MeshType::Pointer mesh = MeshType::New();
+  auto mesh = MeshType::New();
 
 
   // Creating the points and inserting them in the mesh
@@ -240,7 +240,7 @@ main(int, char *[])
   while (cellIterator != cellEnd)
   {
     CellType * cell = cellIterator.Value();
-    if (cell->GetType() == CellType::LINE_CELL)
+    if (cell->GetType() == itk::CellGeometryEnum::LINE_CELL)
     {
       auto * line = static_cast<LineType *>(cell);
       std::cout << "dimension = " << line->GetDimension();
@@ -272,7 +272,7 @@ main(int, char *[])
     CellType * cell = cellIterator.Value();
     switch (cell->GetType())
     {
-      case CellType::VERTEX_CELL:
+      case itk::CellGeometryEnum::VERTEX_CELL:
       {
         std::cout << "VertexCell : " << std::endl;
         auto * line = dynamic_cast<VertexType *>(cell);
@@ -280,7 +280,7 @@ main(int, char *[])
         std::cout << "# points  = " << line->GetNumberOfPoints() << std::endl;
         break;
       }
-      case CellType::LINE_CELL:
+      case itk::CellGeometryEnum::LINE_CELL:
       {
         std::cout << "LineCell : " << std::endl;
         auto * line = dynamic_cast<LineType *>(cell);
@@ -288,7 +288,7 @@ main(int, char *[])
         std::cout << "# points  = " << line->GetNumberOfPoints() << std::endl;
         break;
       }
-      case CellType::TRIANGLE_CELL:
+      case itk::CellGeometryEnum::TRIANGLE_CELL:
       {
         std::cout << "TriangleCell : " << std::endl;
         auto * line = dynamic_cast<TriangleType *>(cell);

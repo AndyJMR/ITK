@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,12 +17,13 @@
  *=========================================================================*/
 #ifndef itkDenseFiniteDifferenceImageFilter_hxx
 #define itkDenseFiniteDifferenceImageFilter_hxx
-#include "itkDenseFiniteDifferenceImageFilter.h"
 
-#include <list>
 #include "itkImageRegionIterator.h"
 #include "itkNumericTraits.h"
 #include "itkNeighborhoodAlgorithm.h"
+
+#include <functional> // For equal_to.
+
 
 namespace itk
 {
@@ -30,23 +31,20 @@ template <typename TInputImage, typename TOutputImage>
 void
 DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::CopyInputToOutput()
 {
-  typename TInputImage::ConstPointer input = this->GetInput();
-  typename TOutputImage::Pointer     output = this->GetOutput();
+  const typename TInputImage::ConstPointer input = this->GetInput();
+  const typename TOutputImage::Pointer     output = this->GetOutput();
 
   if (!input || !output)
   {
-    itkExceptionMacro(<< "Either input and/or output is nullptr.");
+    itkExceptionStringMacro("Either input and/or output is nullptr.");
   }
 
   // Check if we are doing in-place filtering
-  if (this->GetInPlace() && this->CanRunInPlace())
+  if (this->GetInPlace() && this->CanRunInPlace() &&
+      std::equal_to<const void *>{}(input->GetPixelContainer(), output->GetPixelContainer()))
   {
-    typename TInputImage::Pointer tempPtr = dynamic_cast<TInputImage *>(output.GetPointer());
-    if (tempPtr && tempPtr->GetPixelContainer() == input->GetPixelContainer())
-    {
-      // the input and output container are the same - no need to copy
-      return;
-    }
+    // the input and output container are the same - no need to copy
+    return;
   }
 
   ImageRegionConstIterator<TInputImage> in(input, output->GetRequestedRegion());
@@ -66,7 +64,7 @@ void
 DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::AllocateUpdateBuffer()
 {
   // The update buffer looks just like the output.
-  typename TOutputImage::Pointer output = this->GetOutput();
+  const typename TOutputImage::Pointer output = this->GetOutput();
 
   m_UpdateBuffer->SetOrigin(output->GetOrigin());
   m_UpdateBuffer->SetSpacing(output->GetSpacing());
@@ -87,11 +85,9 @@ DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ApplyUpdate(const T
   str.Filter = this;
   str.TimeStep = dt;
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-  this->GetMultiThreader()->SetSingleMethod(this->ApplyUpdateThreaderCallback, &str);
-  // Multithread the execution
-  this->GetMultiThreader()->SingleMethodExecute();
+  this->GetMultiThreader()->SetSingleMethodAndExecute(this->ApplyUpdateThreaderCallback, &str);
 
-  // Explicitely call Modified on GetOutput here
+  // Explicitly call Modified on GetOutput here
   // since ThreadedApplyUpdate changes this buffer
   // through iterators which do not increment the
   // output timestamp
@@ -102,34 +98,34 @@ template <typename TInputImage, typename TOutputImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ApplyUpdateThreaderCallback(void * arg)
 {
-  ThreadIdType threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  ThreadIdType threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
+  const ThreadIdType workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const ThreadIdType workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  auto * str = (DenseFDThreadStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  auto * str = (DenseFDThreadStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // Execute the actual method with appropriate output region
   // first find out how many pieces extent can be split into.
   // Using the SplitRequestedRegion method from itk::ImageSource.
-  ThreadRegionType splitRegion;
-  ThreadIdType     total = str->Filter->SplitRequestedRegion(threadId, threadCount, splitRegion);
+  ThreadRegionType   splitRegion;
+  const ThreadIdType total = str->Filter->SplitRequestedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
-    str->Filter->ThreadedApplyUpdate(str->TimeStep, splitRegion, threadId);
+    str->Filter->ThreadedApplyUpdate(str->TimeStep, splitRegion, workUnitID);
   }
 
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::TimeStepType
-DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::CalculateChange()
+auto
+DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::CalculateChange() -> TimeStepType
 {
   // Set up for multithreaded processing.
   DenseFDThreadStruct str;
 
   str.Filter = this;
-  str.TimeStep = NumericTraits<TimeStepType>::ZeroValue(); // Not used during the
+  str.TimeStep = TimeStepType{}; // Not used during the
   // calculate change step.
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
   this->GetMultiThreader()->SetSingleMethod(this->CalculateChangeThreaderCallback, &str);
@@ -137,21 +133,21 @@ DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::CalculateChange()
   // Initialize the list of time step values that will be generated by the
   // various threads.  There is one distinct slot for each possible thread,
   // so this data structure is thread-safe.
-  ThreadIdType threadCount = this->GetMultiThreader()->GetNumberOfWorkUnits();
+  const ThreadIdType workUnitCount = this->GetMultiThreader()->GetNumberOfWorkUnits();
 
   str.TimeStepList.clear();
-  str.TimeStepList.resize(threadCount, NumericTraits<TimeStepType>::ZeroValue());
+  str.TimeStepList.resize(workUnitCount, TimeStepType{});
 
   str.ValidTimeStepList.clear();
-  str.ValidTimeStepList.resize(threadCount, false);
+  str.ValidTimeStepList.resize(workUnitCount, false);
 
   // Multithread the execution
   this->GetMultiThreader()->SingleMethodExecute();
 
   // Resolve the single value time step to return
-  TimeStepType dt = this->ResolveTimeStep(str.TimeStepList, str.ValidTimeStepList);
+  const TimeStepType dt = this->ResolveTimeStep(str.TimeStepList, str.ValidTimeStepList);
 
-  // Explicitely call Modified on m_UpdateBuffer here
+  // Explicitly call Modified on m_UpdateBuffer here
   // since ThreadedCalculateChange changes this buffer
   // through iterators which do not increment the
   // update buffer timestamp
@@ -164,22 +160,22 @@ template <typename TInputImage, typename TOutputImage>
 ITK_THREAD_RETURN_FUNCTION_CALL_CONVENTION
 DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::CalculateChangeThreaderCallback(void * arg)
 {
-  ThreadIdType threadId = ((MultiThreaderBase::WorkUnitInfo *)(arg))->WorkUnitID;
-  ThreadIdType threadCount = ((MultiThreaderBase::WorkUnitInfo *)(arg))->NumberOfWorkUnits;
+  const ThreadIdType workUnitID = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->WorkUnitID;
+  const ThreadIdType workUnitCount = (static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->NumberOfWorkUnits;
 
-  auto * str = (DenseFDThreadStruct *)(((MultiThreaderBase::WorkUnitInfo *)(arg))->UserData);
+  auto * str = (DenseFDThreadStruct *)((static_cast<MultiThreaderBase::WorkUnitInfo *>(arg))->UserData);
 
   // Execute the actual method with appropriate output region
   // first find out how many pieces extent can be split into.
   // Using the SplitRequestedRegion method from itk::ImageSource.
   ThreadRegionType splitRegion;
 
-  ThreadIdType total = str->Filter->SplitRequestedRegion(threadId, threadCount, splitRegion);
+  const ThreadIdType total = str->Filter->SplitRequestedRegion(workUnitID, workUnitCount, splitRegion);
 
-  if (threadId < total)
+  if (workUnitID < total)
   {
-    str->TimeStepList[threadId] = str->Filter->ThreadedCalculateChange(splitRegion, threadId);
-    str->ValidTimeStepList[threadId] = true;
+    str->TimeStepList[workUnitID] = str->Filter->ThreadedCalculateChange(splitRegion, workUnitID);
+    str->ValidTimeStepList[workUnitID] = true;
   }
 
   return ITK_THREAD_RETURN_DEFAULT_VALUE;
@@ -195,9 +191,6 @@ DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ThreadedApplyUpdate
   ImageRegionIterator<UpdateBufferType> u(m_UpdateBuffer, regionToProcess);
   ImageRegionIterator<OutputImageType>  o(this->GetOutput(), regionToProcess);
 
-  u.GoToBegin();
-  o.GoToBegin();
-
   while (!u.IsAtEnd())
   {
     o.Value() += static_cast<PixelType>(u.Value() * dt); // no adaptor
@@ -208,17 +201,17 @@ DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ThreadedApplyUpdate
 }
 
 template <typename TInputImage, typename TOutputImage>
-typename DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::TimeStepType
+auto
 DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ThreadedCalculateChange(
   const ThreadRegionType & regionToProcess,
-  ThreadIdType)
+  ThreadIdType) -> TimeStepType
 {
   using SizeType = typename OutputImageType::SizeType;
   using NeighborhoodIteratorType = typename FiniteDifferenceFunctionType::NeighborhoodType;
 
   using UpdateIteratorType = ImageRegionIterator<UpdateBufferType>;
 
-  typename OutputImageType::Pointer output = this->GetOutput();
+  const typename OutputImageType::Pointer output = this->GetOutput();
 
   // Get the FiniteDifferenceFunction to use in calculations.
   const typename FiniteDifferenceFunctionType::Pointer df = this->GetDifferenceFunction();
@@ -263,7 +256,6 @@ DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ThreadedCalculateCh
     UpdateIteratorType       bU(m_UpdateBuffer, *fIt);
 
     bD.GoToBegin();
-    bU.GoToBegin();
     while (!bD.IsAtEnd())
     {
       bU.Value() = df->ComputeUpdate(bD, globalData);
@@ -275,7 +267,7 @@ DenseFiniteDifferenceImageFilter<TInputImage, TOutputImage>::ThreadedCalculateCh
   // Ask the finite difference function to compute the time step for
   // this iteration.  We give it the global data pointer to use, then
   // ask it to free the global data memory.
-  TimeStepType timeStep = df->ComputeGlobalTimeStep(globalData);
+  const TimeStepType timeStep = df->ComputeGlobalTimeStep(globalData);
   df->ReleaseGlobalDataPointer(globalData);
 
   return timeStep;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,13 +22,14 @@
 
 namespace itk
 {
-/** \class QuadEdgeMeshToQuadEdgeMeshFilter
+/**
+ * \class QuadEdgeMeshToQuadEdgeMeshFilter
  *  \brief Duplicates the content of a Mesh
  *
  * \author Alexandre Gouaillard, Leonardo Florez-Valencia, Eric Boix
  *
  * This implementation was contributed as a paper to the Insight Journal
- * https://hdl.handle.net/1926/306
+ * https://doi.org/10.54294/4mx7kk
  *
  * \ingroup ITKQuadEdgeMesh
  */
@@ -36,7 +37,7 @@ template <typename TInputMesh, typename TOutputMesh>
 class ITK_TEMPLATE_EXPORT QuadEdgeMeshToQuadEdgeMeshFilter : public MeshToMeshFilter<TInputMesh, TOutputMesh>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(QuadEdgeMeshToQuadEdgeMeshFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(QuadEdgeMeshToQuadEdgeMeshFilter);
 
   /** Basic types. */
   using Self = QuadEdgeMeshToQuadEdgeMeshFilter;
@@ -48,7 +49,11 @@ public:
   using InputMeshType = TInputMesh;
   using InputMeshPointer = typename InputMeshType::Pointer;
   using InputMeshConstPointer = typename InputMeshType::ConstPointer;
-  using InputCoordRepType = typename InputMeshType::CoordRepType;
+  using InputCoordinateType = typename InputMeshType::CoordinateType;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using InputCoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `InputCoordRepType`. Please use `InputCoordinateType` instead!") = InputCoordinateType;
+#endif
   using InputPointType = typename InputMeshType::PointType;
   using InputPointIdentifier = typename InputMeshType::PointIdentifier;
   using InputQEPrimal = typename InputMeshType::QEPrimal;
@@ -75,7 +80,11 @@ public:
   using OutputMeshType = TOutputMesh;
   using OutputMeshPointer = typename OutputMeshType::Pointer;
   using OutputMeshConstPointer = typename OutputMeshType::ConstPointer;
-  using OutputCoordRepType = typename OutputMeshType::CoordRepType;
+  using OutputCoordinateType = typename OutputMeshType::CoordinateType;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using OutputCoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `OutputCoordRepType`. Please use `OutputCoordinateType` instead!") = OutputCoordinateType;
+#endif
   using OutputPointType = typename OutputMeshType::PointType;
   using OutputPointIdentifier = typename OutputMeshType::PointIdentifier;
   using OutputQEPrimal = typename OutputMeshType::QEPrimal;
@@ -90,7 +99,7 @@ public:
 
 public:
   itkNewMacro(Self);
-  itkTypeMacro(QuadEdgeMeshToQuadEdgeMeshFilter, MeshToMeshFilter);
+  itkOverrideGetNameOfClassMacro(QuadEdgeMeshToQuadEdgeMeshFilter);
 
 protected:
   QuadEdgeMeshToQuadEdgeMeshFilter();
@@ -147,15 +156,15 @@ CopyMeshToMeshCellData(const TInputMesh * in, TOutputMesh * out)
   using InputCellDataContainerConstPointer = typename InputCellDataContainer::ConstPointer;
   using OutputCellDataContainerPointer = typename OutputCellDataContainer::Pointer;
 
-  InputCellDataContainerConstPointer inputCellData = in->GetCellData();
+  const InputCellDataContainerConstPointer inputCellData = in->GetCellData();
 
-  if (inputCellData.IsNull())
+  if (inputCellData == nullptr)
   {
     // There is nothing to copy
     return;
   }
 
-  OutputCellDataContainerPointer outputCellData = OutputCellDataContainer::New();
+  const OutputCellDataContainerPointer outputCellData = OutputCellDataContainer::New();
   outputCellData->Reserve(inputCellData->Size());
 
   // Copy point data
@@ -163,7 +172,7 @@ CopyMeshToMeshCellData(const TInputMesh * in, TOutputMesh * out)
   InputCellDataContainerConstIterator inIt = inputCellData->Begin();
   while (inIt != inputCellData->End())
   {
-    typename OutputCellDataContainer::Element point(inIt.Value());
+    const typename OutputCellDataContainer::Element point(inIt.Value());
     outputCellData->SetElement(inIt.Index(), point);
     ++inIt;
   }
@@ -188,7 +197,7 @@ CopyMeshToMeshPointData(const TInputMesh * in, TOutputMesh * out)
     return;
   }
 
-  OutputPointDataContainerPointer outputPointData = OutputPointDataContainer::New();
+  const OutputPointDataContainerPointer outputPointData = OutputPointDataContainer::New();
   outputPointData->Reserve(inputPointData->Size());
 
   // Copy point data
@@ -196,7 +205,7 @@ CopyMeshToMeshPointData(const TInputMesh * in, TOutputMesh * out)
   InputPointDataContainerConstIterator inIt = inputPointData->Begin();
   while (inIt != inputPointData->End())
   {
-    typename OutputPointDataContainer::Element point(inIt.Value());
+    const typename OutputPointDataContainer::Element point(inIt.Value());
     outputPointData->SetElement(inIt.Index(), point);
     ++inIt;
   }
@@ -218,32 +227,35 @@ CopyMeshToMeshCells(const TInputMesh * in, TOutputMesh * out)
   using InputCellTraits = typename TInputMesh::CellTraits;
   using InputPointsIdInternalIterator = typename InputCellTraits::PointIdInternalIterator;
 
-  out->SetCellsAllocationMethod(TOutputMesh::CellsAllocationMethodType::CellsAllocatedDynamicallyCellByCell);
+  out->SetCellsAllocationMethod(MeshEnums::MeshClassCellsAllocationMethod::CellsAllocatedDynamicallyCellByCell);
 
-  InputCellsContainerConstPointer inCells = in->GetCells();
+  const InputCellsContainerConstPointer inCells = in->GetCells();
 
-  if (inCells)
+  if (inCells == nullptr)
   {
-    InputCellsContainerConstIterator cIt = inCells->Begin();
-    InputCellsContainerConstIterator cEnd = inCells->End();
-    while (cIt != cEnd)
-    {
-      auto * pe = dynamic_cast<InputPolygonCellType *>(cIt.Value());
-      if (pe)
-      {
-        InputPointIdList              points;
-        InputPointsIdInternalIterator pIt = pe->InternalPointIdsBegin();
-        InputPointsIdInternalIterator pEnd = pe->InternalPointIdsEnd();
+    // There is nothing to copy
+    return;
+  }
 
-        while (pIt != pEnd)
-        {
-          points.push_back((*pIt));
-          ++pIt;
-        }
-        out->AddFaceWithSecurePointList(points, false);
+  InputCellsContainerConstIterator       cIt = inCells->Begin();
+  const InputCellsContainerConstIterator cEnd = inCells->End();
+  while (cIt != cEnd)
+  {
+    auto * pe = dynamic_cast<InputPolygonCellType *>(cIt.Value());
+    if (pe)
+    {
+      InputPointIdList                    points;
+      InputPointsIdInternalIterator       pIt = pe->InternalPointIdsBegin();
+      const InputPointsIdInternalIterator pEnd = pe->InternalPointIdsEnd();
+
+      while (pIt != pEnd)
+      {
+        points.push_back(*pIt);
+        ++pIt;
       }
-      ++cIt;
+      out->AddFaceWithSecurePointList(points, false);
     }
+    ++cIt;
   }
 }
 
@@ -258,22 +270,25 @@ CopyMeshToMeshEdgeCells(const TInputMesh * in, TOutputMesh * out)
   using InputCellsContainerConstIterator = typename InputCellsContainer::ConstIterator;
   using InputEdgeCellType = typename TInputMesh::EdgeCellType;
 
-  InputCellsContainerConstPointer inEdgeCells = in->GetEdgeCells();
+  const InputCellsContainerConstPointer inEdgeCells = in->GetEdgeCells();
 
-  if (inEdgeCells)
+  if (inEdgeCells == nullptr)
   {
-    InputCellsContainerConstIterator ecIt = inEdgeCells->Begin();
-    InputCellsContainerConstIterator ecEnd = inEdgeCells->End();
+    // There is nothing to copy
+    return;
+  }
 
-    while (ecIt != ecEnd)
+  InputCellsContainerConstIterator       ecIt = inEdgeCells->Begin();
+  const InputCellsContainerConstIterator ecEnd = inEdgeCells->End();
+
+  while (ecIt != ecEnd)
+  {
+    auto * pe = dynamic_cast<InputEdgeCellType *>(ecIt.Value());
+    if (pe)
     {
-      auto * pe = dynamic_cast<InputEdgeCellType *>(ecIt.Value());
-      if (pe)
-      {
-        out->AddEdgeWithSecurePointList(pe->GetQEGeom()->GetOrigin(), pe->GetQEGeom()->GetDestination());
-      }
-      ++ecIt;
+      out->AddEdgeWithSecurePointList(pe->GetQEGeom()->GetOrigin(), pe->GetQEGeom()->GetDestination());
     }
+    ++ecIt;
   }
 }
 
@@ -290,27 +305,30 @@ CopyMeshToMeshPoints(const TInputMesh * in, TOutputMesh * out)
   using OutputPointsContainerPointer = typename TOutputMesh::PointsContainerPointer;
   using OutputPointType = typename TOutputMesh::PointType;
 
-  InputPointsContainerConstPointer inPoints = in->GetPoints();
+  const InputPointsContainerConstPointer inPoints = in->GetPoints();
 
-  if (inPoints)
+  if (inPoints == nullptr)
   {
-    InputPointsContainerConstIterator inIt = inPoints->Begin();
-    InputPointsContainerConstIterator inEnd = inPoints->End();
+    // There is nothing to copy
+    return;
+  }
 
-    OutputPointsContainerPointer oPoints = out->GetPoints();
-    if (oPoints.IsNull())
-    {
-      oPoints = OutputPointsContainer::New();
-      out->SetPoints(oPoints);
-    }
-    OutputPointType pOut;
+  InputPointsContainerConstIterator       inIt = inPoints->Begin();
+  const InputPointsContainerConstIterator inEnd = inPoints->End();
 
-    while (inIt != inEnd)
-    {
-      pOut.CastFrom(inIt.Value());
-      oPoints->InsertElement(inIt.Index(), pOut);
-      ++inIt;
-    }
+  OutputPointsContainerPointer oPoints = out->GetPoints();
+  if (oPoints == nullptr)
+  {
+    oPoints = OutputPointsContainer::New();
+    out->SetPoints(oPoints);
+  }
+  OutputPointType pOut;
+
+  while (inIt != inEnd)
+  {
+    pOut.CastFrom(inIt.Value());
+    oPoints->InsertElement(inIt.Index(), pOut);
+    ++inIt;
   }
 }
 } // end namespace itk

@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains ImageIO classes for reading the Gipl
-(Guys Image Processing Lab) image format.")
+set(
+  DOCUMENTATION
+  "This module contains ImageIO classes for reading the Gipl
+(Guys Image Processing Lab) image format."
+)
 
-itk_module(ITKIOGIPL
+itk_module(
+  ITKIOGIPL
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -11,6 +15,5 @@ itk_module(ITKIOGIPL
     ITKTestKernel
   FACTORY_NAMES
     ImageIO::Gipl
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

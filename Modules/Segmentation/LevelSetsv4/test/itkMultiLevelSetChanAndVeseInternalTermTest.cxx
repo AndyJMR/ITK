@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,7 @@
 int
 itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using InputPixelType = unsigned char;
   using InputImageType = itk::Image<InputPixelType, Dimension>;
@@ -57,16 +57,13 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
   size[0] = 10;
   size[1] = 10;
 
-  ImageType::RegionType region;
-  region.SetIndex(index);
-  region.SetSize(size);
+  const ImageType::RegionType region{ index, size };
 
-  PixelType value = 0.;
+  constexpr PixelType value{ 0. };
 
-  InputImageType::Pointer input = InputImageType::New();
+  auto input = InputImageType::New();
   input->SetRegions(region);
-  input->Allocate();
-  input->FillBuffer(0);
+  input->AllocateInitialized();
 
   InputIteratorType it(input, input->GetLargestPossibleRegion());
   it.GoToBegin();
@@ -76,12 +73,12 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
     ++it;
   }
 
-  ImageType::Pointer input1 = ImageType::New();
+  auto input1 = ImageType::New();
   input1->SetRegions(region);
   input1->Allocate();
   input1->FillBuffer(value);
 
-  ImageType::Pointer input2 = ImageType::New();
+  auto input2 = ImageType::New();
   input2->SetRegions(region);
   input2->Allocate();
   input2->FillBuffer(value);
@@ -89,19 +86,19 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
   ImageType::IndexType idx;
   IdListType           list_ids;
 
-  IdListImageType::Pointer id_image = IdListImageType::New();
+  auto id_image = IdListImageType::New();
   id_image->SetRegions(region);
   id_image->Allocate();
   id_image->FillBuffer(list_ids);
 
   // Define the Heaviside function
-  HeavisideFunctionBaseType::Pointer heaviside = HeavisideFunctionBaseType::New();
+  auto heaviside = HeavisideFunctionBaseType::New();
   heaviside->SetEpsilon(1.0);
 
-  DomainMapImageFilterType::Pointer domainMapFilter = DomainMapImageFilterType::New();
+  auto domainMapFilter = DomainMapImageFilterType::New();
   domainMapFilter->SetInput(id_image);
   domainMapFilter->Update();
-  CacheImageType::Pointer output = domainMapFilter->GetOutput();
+  const CacheImageType::Pointer output = domainMapFilter->GetOutput();
   std::cout << "Domain partition computed" << std::endl;
 
   IteratorType it1(input1, input1->GetLargestPossibleRegion());
@@ -142,12 +139,11 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
   level_set[2]->SetImage(input2);
 
   // Insert the levelsets in a levelset container
-  bool                           levelSetNotYetAdded;
-  LevelSetContainerType::Pointer lscontainer = LevelSetContainerType::New();
+  auto lscontainer = LevelSetContainerType::New();
   lscontainer->SetHeaviside(heaviside);
   lscontainer->SetDomainMapFilter(domainMapFilter);
 
-  levelSetNotYetAdded = lscontainer->AddLevelSet(0, level_set[1], false);
+  bool levelSetNotYetAdded = lscontainer->AddLevelSet(0, level_set[1], false);
   if (!levelSetNotYetAdded)
   {
     return EXIT_FAILURE;
@@ -160,7 +156,7 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
   std::cout << "Level set container created" << std::endl;
 
   // Create ChanAndVeseTerm
-  ChanAndVeseTermType::Pointer cvTerm = ChanAndVeseTermType::New();
+  auto cvTerm = ChanAndVeseTermType::New();
   cvTerm->SetInput(input);
   cvTerm->SetCoefficient(1.0);
   cvTerm->SetCurrentLevelSetId(0);
@@ -168,7 +164,7 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
   std::cout << "CV term created" << std::endl;
 
   // Create Term Container
-  TermContainerType::Pointer termContainer = TermContainerType::New();
+  auto termContainer = TermContainerType::New();
   termContainer->AddTerm(0, cvTerm);
   std::cout << "Term container created" << std::endl;
 
@@ -198,7 +194,7 @@ itkMultiLevelSetChanAndVeseInternalTermTest(int, char *[])
 
       for (const auto & lIt : *lout)
       {
-        std::cout << lIt << " ";
+        std::cout << lIt << ' ';
         levelSet = lscontainer->GetLevelSet(lIt - 1);
         std::cout << levelSet->Evaluate(temp_it.GetIndex()) << std::endl;
 

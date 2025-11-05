@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,33 +28,75 @@
 #ifndef itkGDCMImageIO_h
 #define itkGDCMImageIO_h
 
-#define ITKIO_DEPRECATED_GDCM1_API
-
+#include "itkCommonEnums.h"
 #include "itkImageIOBase.h"
 #include "ITKIOGDCMExport.h"
 #include <fstream>
 #include <string>
 
+
 namespace itk
 {
-/** \class GDCMImageIO
+/** \class GDCMImageIOEnums
+ * \ingroup ITKIOGDCM
+ */
+class GDCMImageIOEnums
+{
+public:
+  /**
+   * \class Compression
+   * \ingroup ITKIOGDCM
+   * Set/Get a compression type to use. */
+  enum class Compression : uint8_t
+  {
+    JPEG = 0,
+    JPEG2000,
+    JPEGLS,
+    RLE,
+    HTJ2K
+  };
+};
+
+// Define how to print enumeration
+extern ITKIOGDCM_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const GDCMImageIOEnums::Compression value);
+/**
+ * \class GDCMImageIO
  *
  *  \brief ImageIO class for reading and writing DICOM V3.0 and ACR/NEMA 1&2 uncompressed images.
  *  This class is only an adaptor to the GDCM library.
  *
  * GDCM can be found at:
- *   http://sourceforge.net/projects/gdcm
+ *   https://sourceforge.net/projects/gdcm
  *
  * To learn more about the revision shipped with ITK, call
  *
  *    git log -- Modules/ThirdParty/GDCM/src/
  *
- * From an ITK Git checkout.
- *
- * GDCM build, instead of the one included within ITK itself.
+ * from an ITK Git checkout.
  *
  * The compressors supported include "JPEG2000" (default), and
  * "JPEG". The compression level parameter is not supported.
+ *
+ * DICOM tags are represented as strings in the metadata
+ * dictionary. The string format is "XXXX,XXXX", DICOM group number followed
+ * by element number, both are hexadecimals. The separator character
+ * is either a pipe "|" or a comma ",".
+ *
+ * \warning As the metadata dictionary uses the DICOM tag strings as
+ * keys it is possible to have multiple entries representing the same
+ * DICOM tag with different values. The last one encountered will be
+ * used when writing the image to file. For example, the patient name tag
+ * "0010,0010" and "0010|0010" may both be in the dictionary with different values
+ * due to the different separator character. Similarly,
+ * the series description tag may appear multiple times as "0008,103e",
+ * "0008,103E", "0008|103e", or "0008|103E". The strings differ in
+ * the separator character and lower or upper case letters in the
+ * hexadecimal numbers. Note that when read from file, letters in
+ * the hexadecimal numbers are always set to lower case and the
+ * separator character is a pipe. To ensure consistency,
+ * it is best to always use lower case letters and the pipe separator
+ * when explicitly adding tags to the metadata dictionary.
  *
  *  \warning There are several restrictions to this current writer:
  *           -  Even though during the writing process you pass in a DICOM file as input
@@ -74,7 +116,7 @@ namespace itk
  * \ingroup ITKIOGDCM
  *
  * \sphinx
- * \sphinxexample{IO/GDCM/ResamleDICOMSeries,Resample DICOM Series}
+ * \sphinxexample{IO/GDCM/ResampleDICOMSeries,Resample DICOM Series}
  * \sphinxexample{IO/GDCM/ReadDICOMSeriesAndWrite3DImage,Read DICOM Series and Write 3D Image}
  * \endsphinx
  */
@@ -82,7 +124,7 @@ class InternalHeader;
 class ITKIOGDCM_EXPORT GDCMImageIO : public ImageIOBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GDCMImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(GDCMImageIO);
 
   /** Standard class type aliases. */
   using Self = GDCMImageIO;
@@ -92,8 +134,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GDCMImageIO, Superclass);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GDCMImageIO);
 
   /*-------- This part of the interface deals with reading data. ------ */
 
@@ -102,20 +144,21 @@ public:
   bool
   CanReadFile(const char *) override;
 
-  /** Set the spacing and dimension information for the current filename. */
+  /** Read the spacing and dimension information for the current filename. */
   void
   ReadImageInformation() override;
 
   /** Reads the data from disk into the memory buffer provided. */
   void
-  Read(void * buffer) override;
+  Read(void * pointer) override;
 
   /** Set/Get the original component type of the image. This differs from
    * ComponentType which may change as a function of rescale slope and
    * intercept. */
-  itkGetEnumMacro(InternalComponentType, IOComponentType);
-  itkSetEnumMacro(InternalComponentType, IOComponentType);
-
+  /** @ITKStartGrouping */
+  itkGetEnumMacro(InternalComponentType, itk::CommonEnums::IOComponent);
+  itkSetEnumMacro(InternalComponentType, itk::CommonEnums::IOComponent);
+  /** @ITKEndGrouping */
   /*-------- This part of the interfaces deals with writing data. ----- */
 
   /** Determine the file type. Returns true if this ImageIO can write the
@@ -133,101 +176,51 @@ public:
   void
   Write(const void * buffer) override;
 
-  /** Macro to access Rescale Slope and Rescale Intercept. Which are
-   * needed to rescale properly image when needed. User then need to
-   * Always check those value when access value from the DICOM header */
+  /** Macro to access Rescale Slope and Rescale Intercept. */
+  /** @ITKStartGrouping */
   itkGetConstMacro(RescaleSlope, double);
   itkGetConstMacro(RescaleIntercept, double);
-
+  /** @ITKEndGrouping */
   /** Macro to access the DICOM UID prefix. By default this is the ITK
-   *  root id. This default can be overriden if the exam is for example
-   *  part of an existing study.
-   */
+   * root id. This default can be overridden if the exam is for example
+   * part of an existing study. */
+  /** @ITKStartGrouping */
   itkGetStringMacro(UIDPrefix);
   itkSetStringMacro(UIDPrefix);
-
-  /** Access the generated DICOM UID's. */
+  /** @ITKEndGrouping */
+  /** Access the generated DICOM UIDs. */
+  /** @ITKStartGrouping */
   itkGetStringMacro(StudyInstanceUID);
   itkGetStringMacro(SeriesInstanceUID);
   itkGetStringMacro(FrameOfReferenceInstanceUID);
-
-  /** Preserve the original DICOM UID of the input files
-   */
+  /** @ITKEndGrouping */
+  /** Preserve the original DICOM UIDs of the input files. */
+  /** @ITKStartGrouping */
   itkSetMacro(KeepOriginalUID, bool);
   itkGetConstMacro(KeepOriginalUID, bool);
   itkBooleanMacro(KeepOriginalUID);
-
+  /** @ITKEndGrouping */
   /** Parse and load any private tags in the DICOM file. Loading DICOM
-   * files is faster when private tags are not needed. Default is false.
-   */
+   * files is faster when private tags are not needed. Default is false. */
+  /** @ITKStartGrouping */
   itkSetMacro(LoadPrivateTags, bool);
   itkGetConstMacro(LoadPrivateTags, bool);
   itkBooleanMacro(LoadPrivateTags);
-
-#if defined(ITKIO_DEPRECATED_GDCM1_API)
-  /** Convenience methods to query patient information and scanner
-   * information. These methods are here for compatibility with the
-   * DICOMImageIO2 class and as such should not be used in any new code.
-   * They rely on properly preallocated buffer, which is not a good practice.
-   * Instead user are encourage to use directly the GetValueFromTag function
-   */
-  void
-  GetPatientName(char * name);
-
-  void
-  GetPatientID(char * id);
-
-  void
-  GetPatientSex(char * sex);
-
-  void
-  GetPatientAge(char * age);
-
-  void
-  GetStudyID(char * id);
-
-  void
-  GetPatientDOB(char * dob);
-
-  void
-  GetStudyDescription(char * desc);
-
-  void
-  GetBodyPart(char * part);
-
-  void
-  GetNumberOfSeriesInStudy(char * series);
-
-  void
-  GetNumberOfStudyRelatedSeries(char * series);
-
-  void
-  GetStudyDate(char * date);
-
-  void
-  GetModality(char * modality);
-
-  void
-  GetManufacturer(char * manu);
-
-  void
-  GetInstitution(char * ins);
-
-  void
-  GetModel(char * model);
-
-  void
-  GetScanOptions(char * options);
-#endif
-
+  /** @ITKEndGrouping */
+  /** Convert Y'CbCr (YBR_FULL, YBR_FULL_422) to RGB. Default is true,
+   * not required for YBR_RCT and YBR_ICT. */
+  /** @ITKStartGrouping */
+  itkSetMacro(ReadYBRtoRGB, bool);
+  itkGetConstMacro(ReadYBRtoRGB, bool);
+  itkBooleanMacro(ReadYBRtoRGB);
+  /** @ITKEndGrouping */
   /** More general method to retrieve an arbitrary DICOM value based
-   * on a DICOM Tag (eg "0123|45ef").
-   */
+   * on a DICOM Tag (eg "0123|45ef"). */
   bool
   GetValueFromTag(const std::string & tag, std::string & value);
 
   /** Method for consulting the DICOM dictionary and recovering the text
-   * description of a field using its numeric tag represented as a string.  If
+   * description of a field using its numeric tag represented as a string. If
    * the tagkey is not found in the dictionary then this static method return
    * false and the value "Unknown " in the labelId. If the tagkey is found then
    * this static method returns true and the actual string descriptor of the
@@ -235,107 +228,37 @@ public:
   static bool
   GetLabelFromTag(const std::string & tag, std::string & labelId);
 
-#if defined(ITKIO_DEPRECATED_GDCM1_API)
-  /** A DICOM file can contains multiple binary stream that can be very long
-   * For example an Overlay on the image. Most of the time user do not want to load
-   * this binary structure in memory since it can consume lot of memory. Therefore
-   * any field that is bigger than the default value 0xfff is discarded and just seek'd
-   * This method allow advanced user to force the reading of such field
-   * \warning this is a GDCM 1.x only option, no effect on GDCM 2.x
-   */
-  virtual void
-  SetMaxSizeLoadEntry(const long)
-  {}
 
-  /** Parse any sequences in the DICOM file. Defaults to the value of
-   *  LoadSequencesDefault. Loading DICOM files is faster when
-   *  sequences are not needed.
-   * \warning this is a GDCM 1.x only option, no effect on GDCM 2.x
-   */
-  virtual void
-  SetLoadSequences(const bool)
-  {}
-  virtual bool
-  GetLoadSequences() const
-  {
-    return true;
-  }
-  virtual void
-  LoadSequencesOn()
-  {}
-  virtual void
-  LoadSequencesOff()
-  {}
-
-  /** Global method to define the default value for
-   * LoadSequences. When instances of GDCMImageIO are created, the
-   * ivar LoadSequences is initialized to the value of
-   * LoadSequencesDefault.  This method is useful when relying on the
-   * IO factory mechanism to load images rather than specifying a
-   * particular ImageIO object on the readers. Default is false.
-   * \warning this is a GDCM 1.x only option, no effect on GDCM 2.x
-   */
-  static void
-  SetLoadSequencesDefault(bool)
-  {}
-  static void
-  LoadSequencesDefaultOn()
-  {}
-  static void
-  LoadSequencesDefaultOff()
-  {}
-  static bool
-  GetLoadSequencesDefault()
-  {
-    return true;
-  }
-
-  /** Global method to define the default value for
-   * LoadPrivateTags. When instances of GDCMImageIO are created, the
-   * ivar LoadPrivateTags is initialized to the value of
-   * LoadPrivateTagsDefault.  This method is useful when relying on the
-   * IO factory mechanism to load images rather than specifying a
-   * particular ImageIO object on the readers. Default is false.
-   * \warning this is a GDCM 1.x only option, no effect on GDCM 2.x
-   */
-  static void
-  SetLoadPrivateTagsDefault(bool)
-  {}
-  static void
-  LoadPrivateTagsDefaultOn()
-  {}
-  static void
-  LoadPrivateTagsDefaultOff()
-  {}
-  static bool
-  GetLoadPrivateTagsDefault()
-  {
-    return true;
-  }
-#endif
-
-  /** \class TCompressionType
-   *
-   * \ingroup ITKIOGDCM
-   * Set/Get a compression type to use. */
-  enum class TCompressionType : uint8_t
-  {
-    JPEG = 0,
-    JPEG2000,
-    JPEGLS,
-    RLE
-  };
+  using CompressionEnum = GDCMImageIOEnums::Compression;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr TCompressionType JPEG = TCompressionType::JPEG;
-  static constexpr TCompressionType JPEG2000 = TCompressionType::JPEG2000;
-  static constexpr TCompressionType JPEGLS = TCompressionType::JPEGLS;
-  static constexpr TCompressionType RLE = TCompressionType::RLE;
+  static constexpr CompressionEnum JPEG = CompressionEnum::JPEG;
+  static constexpr CompressionEnum JPEG2000 = CompressionEnum::JPEG2000;
+  static constexpr CompressionEnum JPEGLS = CompressionEnum::JPEGLS;
+  static constexpr CompressionEnum RLE = CompressionEnum::RLE;
 #endif
 
-  itkSetEnumMacro(CompressionType, TCompressionType);
-  itkGetEnumMacro(CompressionType, TCompressionType);
+  /** Set the compression type to use for writing.
+   *
+   * Currently only JPEG2000 and JPEG are supported.
+   * These map to the following DICOM standards:
+   *   JPEG2000: JPEG 2000 Image Compression (Lossless Only)
+   *   JPEG:     JPEG Lossless, Non-Hierarchical, First-Order Prediction
+   *
+   *
+   * @param _arg
+   */
+  itkSetEnumMacro(CompressionType, CompressionEnum);
+  /** Get the compression type to use for writing.
+   *
+   * Currently only JPEG2000 and JPEG are supported.
+   * These map to the following DICOM standards:
+   *   JPEG2000: JPEG 2000 Image Compression (Lossless Only)
+   *   JPEG:     JPEG Lossless, Non-Hierarchical, First-Order Prediction
+   *
+   */
+  itkGetEnumMacro(CompressionType, CompressionEnum);
 
   void
   InternalSetCompressor(const std::string & _compressor) override;
@@ -349,50 +272,35 @@ protected:
   void
   InternalReadImageInformation();
 
-  double m_RescaleSlope;
-  double m_RescaleIntercept;
+  double m_RescaleSlope{};
 
-  std::string m_UIDPrefix;
-  std::string m_StudyInstanceUID;
-  std::string m_SeriesInstanceUID;
-  std::string m_FrameOfReferenceInstanceUID;
+  double m_RescaleIntercept{};
 
-  bool m_KeepOriginalUID;
+  std::string m_UIDPrefix{};
 
-  bool m_LoadPrivateTags;
+  std::string m_StudyInstanceUID{};
+
+  std::string m_SeriesInstanceUID{};
+
+  std::string m_FrameOfReferenceInstanceUID{};
+
+  bool m_KeepOriginalUID{};
+
+  bool m_LoadPrivateTags{};
+
+  bool m_ReadYBRtoRGB{};
 
 private:
-#if defined(ITKIO_DEPRECATED_GDCM1_API)
-  std::string m_PatientName;
-  std::string m_PatientID;
-  std::string m_PatientDOB;
-  std::string m_StudyID;
-  std::string m_StudyDescription;
-  std::string m_BodyPart;
-  std::string m_NumberOfSeriesInStudy;
-  std::string m_NumberOfStudyRelatedSeries;
-  std::string m_PatientSex;
-  std::string m_PatientAge;
-  std::string m_StudyDate;
-  std::string m_Modality;
-  std::string m_Manufacturer;
-  std::string m_Institution;
-  std::string m_Model;
-  std::string m_ScanOptions;
-#endif
+  unsigned int m_GlobalNumberOfDimensions{};
 
-  /** defines whether this image is a 2D out of a 2D image
-   *  or a 2D out of a 3D image. */
-  unsigned int     m_GlobalNumberOfDimensions;
-  TCompressionType m_CompressionType;
+  CompressionEnum m_CompressionType{};
 
-  ImageIOBase::IOComponentType m_InternalComponentType;
-  InternalHeader *             m_DICOMHeader;
+  bool m_SingleBit{};
+
+  IOComponentEnum m_InternalComponentType{};
+
+  InternalHeader * m_DICOMHeader{};
 };
-
-// Define how to print enumeration
-extern ITKIOGDCM_EXPORT std::ostream &
-                        operator<<(std::ostream & out, const GDCMImageIO::TCompressionType value);
 
 } // end namespace itk
 

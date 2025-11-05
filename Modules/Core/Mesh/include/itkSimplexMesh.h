@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,7 +35,7 @@ namespace itk
  * A simplex mesh can be used for deformable model segmentation of 3D image data.
  * To create a simplex mesh one needs a triangle mesh, which can be converted
  * to using the class itkTriangleMeshToSimplexMeshFilter. The back filtering
- * (from simplex to trinagle mesh)is done through a itkSimplexMeshToTriangleMeshFilter.
+ * (from simplex to triangle mesh)is done through a itkSimplexMeshToTriangleMeshFilter.
  *
  * \author Thomas Boettger. Division Medical and Biological Informatics, German Cancer Research Center, Heidelberg.
  * \ingroup ITKMesh
@@ -47,7 +47,7 @@ template <typename TPixelType,
 class ITK_TEMPLATE_EXPORT SimplexMesh : public Mesh<TPixelType, VDimension, TMeshTraits>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SimplexMesh);
+  ITK_DISALLOW_COPY_AND_MOVE(SimplexMesh);
 
   /** Standard type alias. */
   using Self = SimplexMesh;
@@ -86,10 +86,11 @@ public:
   using CovariantVectorType = CovariantVector<typename VectorType::ValueType, 3>;
 
   /** */
-  using CellType = typename Superclass::CellType;
+  using typename Superclass::CellType;
 
   /** */
   using CellAutoPointer = typename CellType::CellAutoPointer;
+
   /** */
   using LineType = itk::LineCell<CellType>;
 
@@ -104,24 +105,27 @@ public:
   using GeometryMapIterator = typename GeometryMapType::Iterator;
   using GeometryMapConstIterator = typename GeometryMapType::ConstIterator;
 
+  // Backward compatibility to expose enum from class.
+  using MeshClassCellsAllocationMethodEnum = itk::MeshEnums::MeshClassCellsAllocationMethod;
+
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Standard part of every itk Object. */
-  itkTypeMacro(SimplexMesh, Mesh);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SimplexMesh);
 
   /** Hold on to the type information specified by the template parameters. */
   using MeshTraits = TMeshTraits;
   using PixelType = typename MeshTraits::PixelType;
   using PointsContainer = typename MeshTraits::PointsContainer;
-  using PointsContainerPointer = typename Superclass::PointsContainerPointer;
+  using typename Superclass::PointsContainerPointer;
   using PointsContainerIterator = typename Superclass::PointsContainer::Iterator;
-  using PointsContainerConstIterator = typename Superclass::PointsContainerConstIterator;
-  using CellsContainerPointer = typename Superclass::CellsContainerPointer;
-  using CellsContainerConstPointer = typename Superclass::CellsContainerConstPointer;
-  using CellsContainerIterator = typename Superclass::CellsContainerIterator;
-  using CellsContainerConstIterator = typename Superclass::CellsContainerConstIterator;
-  using CellIdentifier = typename Superclass::CellIdentifier;
+  using typename Superclass::PointsContainerConstIterator;
+  using typename Superclass::CellsContainerPointer;
+  using typename Superclass::CellsContainerConstPointer;
+  using typename Superclass::CellsContainerIterator;
+  using typename Superclass::CellsContainerConstIterator;
+  using typename Superclass::CellIdentifier;
 
   /** set the map of geometrydata to the new pointer */
   itkSetMacro(GeometryData, GeometryMapPointer);
@@ -172,33 +176,33 @@ public:
    * Get the three direct neighbors of a point
    */
   IndexArray
-  GetNeighbors(PointIdentifier pointId) const;
+  GetNeighbors(PointIdentifier idx) const;
 
   /**
    * Get all neighbor points with a specified radius
    */
   NeighborListType *
-  GetNeighbors(PointIdentifier pointId, unsigned int radius, NeighborListType * list = nullptr) const;
+  GetNeighbors(PointIdentifier idx, unsigned int radius, NeighborListType * list = nullptr) const;
 
   /**
    * Add a neighbor to a point.
    * Note: This can destroy the simplex mesh topology!
-   * Better use te simplex mesh creation filters.
+   * Better use the simplex mesh creation filters.
    */
   void
-  AddNeighbor(PointIdentifier pointId, PointIdentifier neighborId);
+  AddNeighbor(PointIdentifier pointIdx, PointIdentifier neighborIdx);
 
   /**
    * Replace a neighbor of a specific point by a new one
    */
   void
-  ReplaceNeighbor(PointIdentifier pointId, PointIdentifier oldNeighborId, PointIdentifier newNeighborIdx);
+  ReplaceNeighbor(PointIdentifier pointIdx, PointIdentifier oldIdx, PointIdentifier newIdx);
 
   /**
    * Swap the order of two neighbors
    */
   void
-  SwapNeighbors(PointIdentifier pointId, PointIdentifier firstNeighborId, PointIdentifier secondNeighborId);
+  SwapNeighbors(PointIdentifier pointIdx, PointIdentifier firstIdx, PointIdentifier secondIdx);
 
   /**
    * Set the geometry data for a specified point
@@ -210,7 +214,7 @@ public:
    * Set the geometry data for a specified point
    */
   void
-  SetBarycentricCoordinates(PointIdentifier idx, PointType values);
+  SetBarycentricCoordinates(PointIdentifier idx, PointType value);
 
   /**
    * Set the barycentric coordinates for a specified point
@@ -222,7 +226,7 @@ public:
    * Set the reference metrics for a specified point
    */
   void
-  SetReferenceMetrics(PointIdentifier idx, PointType values);
+  SetReferenceMetrics(PointIdentifier idx, PointType value);
 
   /**
    *  Return the reference metrics for the specified point
@@ -234,7 +238,7 @@ public:
    * Set the simplex angle for the specified point
    */
   void
-  SetPhi(PointIdentifier idx, double values);
+  SetPhi(PointIdentifier idx, double value);
 
   /**
    * Get the simplex angle for the specified point
@@ -246,7 +250,7 @@ public:
    * Set the mean curvature for the specified point
    */
   void
-  SetMeanCurvature(PointIdentifier idx, double values);
+  SetMeanCurvature(PointIdentifier idx, double value);
 
   /**
    * Get the mean curvature for the specified point
@@ -258,7 +262,7 @@ public:
    * Set the circum circles radius for the specified point
    */
   void
-  SetRadius(PointIdentifier idx, double values);
+  SetRadius(PointIdentifier idx, double value);
 
   /**
    * Get the circum circles radius for the specified point
@@ -270,7 +274,7 @@ public:
    * Set the distance to the foot point for the specified point
    */
   void
-  SetDistance(PointIdentifier idx, double values);
+  SetDistance(PointIdentifier idx, double value);
 
   /**
    * Get the distance to the foot point for the specified point
@@ -283,16 +287,17 @@ public:
   ComputeNormal(PointIdentifier idx) const;
 
 protected:
-  //  /** Constructor for use by New() method. */
+  /** Constructor for use by New() method. */
+  /** @ITKStartGrouping */
   SimplexMesh();
   ~SimplexMesh() override;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
-
+  /** @ITKEndGrouping */
   /**
    * The map stores a SimplexMeshGeometry object for each mesh point
    */
-  GeometryMapPointer m_GeometryData;
+  GeometryMapPointer m_GeometryData{};
 
   /**
    * The last cell id is the index which is used for insertion of new
@@ -300,7 +305,7 @@ protected:
    * one cannot rely on the size of the map or the highest index when
    * cells are removed.
    */
-  CellIdentifier m_LastCellId;
+  CellIdentifier m_LastCellId{};
 }; // End Class:  SimplexMesh
 } // end namespace itk
 

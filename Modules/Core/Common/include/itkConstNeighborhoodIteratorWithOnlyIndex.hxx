@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkConstNeighborhoodIteratorWithOnlyIndex_hxx
 #define itkConstNeighborhoodIteratorWithOnlyIndex_hxx
 
-#include "itkConstNeighborhoodIteratorWithOnlyIndex.h"
 
 namespace itk
 {
@@ -32,7 +31,7 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::InBounds() const
   }
 
   bool ans = true;
-  for (DimensionValueType i = 0; i < Dimension; i++)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
     if (m_Loop[i] < m_InnerBoundsLow[i] || m_Loop[i] >= m_InnerBoundsHigh[i])
     {
@@ -58,7 +57,7 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::IndexInBounds(const NeighborInde
   {
     return true;
   }
-  else if (this->InBounds()) // Is this whole neighborhood in bounds?
+  if (this->InBounds()) // Is this whole neighborhood in bounds?
   {
     return true;
   }
@@ -104,12 +103,12 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::IndexInBounds(const NeighborInde
 }
 
 template <typename TImage>
-typename ConstNeighborhoodIteratorWithOnlyIndex<TImage>::OffsetType
-ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ComputeInternalIndex(NeighborIndexType n) const
+auto
+ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ComputeInternalIndex(NeighborIndexType n) const -> OffsetType
 {
   OffsetType ans;
-  auto       r = (unsigned long)n;
-  for (long i = static_cast<long>(Dimension) - 1; i >= 0; --i)
+  auto       r = static_cast<unsigned long>(n);
+  for (long i = long{ Dimension } - 1; i >= 0; --i)
   {
     ans[i] = static_cast<OffsetValueType>(r / this->GetStride(i));
     r = r % this->GetStride(i);
@@ -118,65 +117,15 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ComputeInternalIndex(NeighborInd
 }
 
 template <typename TImage>
-typename ConstNeighborhoodIteratorWithOnlyIndex<TImage>::RegionType
-ConstNeighborhoodIteratorWithOnlyIndex<TImage>::GetBoundingBoxAsImageRegion() const
+auto
+ConstNeighborhoodIteratorWithOnlyIndex<TImage>::GetBoundingBoxAsImageRegion() const -> RegionType
 {
-  const IndexValueType zero = NumericTraits<IndexValueType>::ZeroValue();
-  RegionType           ans;
-  ans.SetIndex(this->GetIndex(zero));
-  ans.SetSize(this->GetSize());
+  constexpr IndexValueType zero{};
+  const RegionType         ans(this->GetIndex(zero), this->GetSize());
 
   return ans;
 }
 
-template <typename TImage>
-ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ConstNeighborhoodIteratorWithOnlyIndex()
-{
-  IndexType zeroIndex;
-  zeroIndex.Fill(0);
-
-  SizeType zeroSize;
-  zeroSize.Fill(0);
-
-  m_Bound.Fill(0);
-  m_BeginIndex.Fill(0);
-  m_EndIndex.Fill(0);
-  m_Loop.Fill(0);
-  m_Region.SetIndex(zeroIndex);
-  m_Region.SetSize(zeroSize);
-
-  for (DimensionValueType i = 0; i < Dimension; i++)
-  {
-    m_InBounds[i] = false;
-  }
-
-  m_IsInBounds = false;
-  m_IsInBoundsValid = false;
-  m_NeedToUseBoundaryCondition = false;
-}
-
-template <typename TImage>
-ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ConstNeighborhoodIteratorWithOnlyIndex(const Self & orig)
-  : Neighborhood<DummyNeighborhoodPixelType, Dimension>(orig)
-{
-  m_Bound = orig.m_Bound;
-  m_BeginIndex = orig.m_BeginIndex;
-  m_ConstImage = orig.m_ConstImage;
-  m_EndIndex = orig.m_EndIndex;
-  m_Loop = orig.m_Loop;
-  m_Region = orig.m_Region;
-
-  m_NeedToUseBoundaryCondition = orig.m_NeedToUseBoundaryCondition;
-  for (DimensionValueType i = 0; i < Dimension; ++i)
-  {
-    m_InBounds[i] = orig.m_InBounds[i];
-  }
-  m_IsInBoundsValid = orig.m_IsInBoundsValid;
-  m_IsInBounds = orig.m_IsInBounds;
-
-  m_InnerBoundsLow = orig.m_InnerBoundsLow;
-  m_InnerBoundsHigh = orig.m_InnerBoundsHigh;
-}
 
 template <typename TImage>
 ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ConstNeighborhoodIteratorWithOnlyIndex(const SizeType &   radius,
@@ -184,10 +133,6 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::ConstNeighborhoodIteratorWithOnl
                                                                                        const RegionType & region)
 {
   this->Initialize(radius, ptr, region);
-  for (unsigned int i = 0; i < Dimension; i++)
-  {
-    m_InBounds[i] = false;
-  }
 }
 
 template <typename TImage>
@@ -268,40 +213,10 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::Initialize(const SizeType &   ra
 }
 
 template <typename TImage>
-ConstNeighborhoodIteratorWithOnlyIndex<TImage> &
-ConstNeighborhoodIteratorWithOnlyIndex<TImage>::operator=(const Self & orig)
-{
-  if (this != &orig)
-  {
-    Superclass::operator=(orig);
-
-    m_Bound = orig.m_Bound;
-    m_ConstImage = orig.m_ConstImage;
-    m_EndIndex = orig.m_EndIndex;
-    m_Loop = orig.m_Loop;
-    m_Region = orig.m_Region;
-    m_BeginIndex = orig.m_BeginIndex;
-
-    m_NeedToUseBoundaryCondition = orig.m_NeedToUseBoundaryCondition;
-
-    m_InnerBoundsLow = orig.m_InnerBoundsLow;
-    m_InnerBoundsHigh = orig.m_InnerBoundsHigh;
-
-    for (DimensionValueType i = 0; i < Dimension; ++i)
-    {
-      m_InBounds[i] = orig.m_InBounds[i];
-    }
-    m_IsInBoundsValid = orig.m_IsInBoundsValid;
-    m_IsInBounds = orig.m_IsInBounds;
-  }
-  return *this;
-}
-
-template <typename TImage>
 bool
 ConstNeighborhoodIteratorWithOnlyIndex<TImage>::operator<(const Self & it) const
 {
-  for (DimensionValueType i = 1; i <= Dimension; i++)
+  for (DimensionValueType i = 1; i <= Dimension; ++i)
   {
     if (this->GetIndex()[Dimension - i] < it.GetIndex()[Dimension - i])
     {
@@ -330,7 +245,7 @@ template <typename TImage>
 bool
 ConstNeighborhoodIteratorWithOnlyIndex<TImage>::operator>(const Self & it) const
 {
-  for (DimensionValueType i = 1; i <= Dimension; i++)
+  for (DimensionValueType i = 1; i <= Dimension; ++i)
   {
     if (this->GetIndex()[Dimension - i] > it.GetIndex()[Dimension - i])
     {
@@ -371,7 +286,7 @@ ConstNeighborhoodIteratorWithOnlyIndex<TImage>::IsAtEnd() const
     e.SetDescription(msg.str().c_str());
     throw e;
   }
-  return (this->GetIndex()[Dimension - 1] == this->m_EndIndex[Dimension - 1]);
+  return this->GetIndex()[Dimension - 1] == this->m_EndIndex[Dimension - 1];
 }
 
 template <typename TImage>
@@ -431,56 +346,55 @@ template <typename TImage>
 void
 ConstNeighborhoodIteratorWithOnlyIndex<TImage>::PrintSelf(std::ostream & os, Indent indent) const
 {
-  DimensionValueType i;
+  Superclass::PrintSelf(os, indent);
 
   os << indent;
   os << "ConstNeighborhoodIteratorWithOnlyIndex {this= " << this;
   os << ", m_Region = { Start = {";
-  for (i = 0; i < Dimension; ++i)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_Region.GetIndex()[i] << " ";
+    os << m_Region.GetIndex()[i] << ' ';
   }
   os << "}, Size = { ";
-  for (i = 0; i < Dimension; ++i)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_Region.GetSize()[i] << " ";
+    os << m_Region.GetSize()[i] << ' ';
   }
   os << "} }";
   os << ", m_BeginIndex = { ";
-  for (i = 0; i < Dimension; ++i)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_BeginIndex[i] << " ";
+    os << m_BeginIndex[i] << ' ';
   }
   os << "} , m_EndIndex = { ";
-  for (i = 0; i < Dimension; ++i)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_EndIndex[i] << " ";
+    os << m_EndIndex[i] << ' ';
   }
   os << "} , m_Loop = { ";
-  for (i = 0; i < Dimension; ++i)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_Loop[i] << " ";
+    os << m_Loop[i] << ' ';
   }
   os << "}, m_Bound = { ";
-  for (i = 0; i < Dimension; ++i)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_Bound[i] << " ";
+    os << m_Bound[i] << ' ';
   }
   os << "}, m_IsInBounds = {" << m_IsInBounds;
   os << "}, m_IsInBoundsValid = {" << m_IsInBoundsValid;
 
   os << indent << ",  m_InnerBoundsLow = { ";
-  for (i = 0; i < Dimension; i++)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_InnerBoundsLow[i] << " ";
+    os << m_InnerBoundsLow[i] << ' ';
   }
   os << "}, m_InnerBoundsHigh = { ";
-  for (i = 0; i < Dimension; i++)
+  for (DimensionValueType i = 0; i < Dimension; ++i)
   {
-    os << m_InnerBoundsHigh[i] << " ";
+    os << m_InnerBoundsHigh[i] << ' ';
   }
   os << "} }" << std::endl;
-  Superclass::PrintSelf(os, indent.GetNextIndent());
 }
 
 template <typename TImage>

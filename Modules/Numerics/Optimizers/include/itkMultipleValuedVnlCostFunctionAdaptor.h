@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -85,7 +85,7 @@ public:
 
   /**  Delegate computation of value and gradient to the costFunction.     */
   virtual void
-  compute(const InternalParametersType & x, InternalMeasureType * f, InternalDerivativeType * g);
+  compute(const InternalParametersType & x, InternalMeasureType * ff, InternalDerivativeType * g);
 
   /**  Convert external derivative measures  into internal type */
   void
@@ -148,15 +148,15 @@ private:
   /** Get current parameters scaling. */
   itkGetConstReferenceMacro(InverseScales, ScalesType);
 
-  MultipleValuedCostFunction::Pointer m_CostFunction;
+  MultipleValuedCostFunction::Pointer m_CostFunction{};
 
-  bool            m_ScalesInitialized;
-  ScalesType      m_InverseScales;
-  Object::Pointer m_Reporter;
+  bool            m_ScalesInitialized{};
+  ScalesType      m_InverseScales{};
+  Object::Pointer m_Reporter{};
 
-  mutable MeasureType    m_CachedValue;
-  mutable DerivativeType m_CachedDerivative;
-  mutable ParametersType m_CachedCurrentParameters;
+  mutable MeasureType    m_CachedValue{};
+  mutable DerivativeType m_CachedDerivative{};
+  mutable ParametersType m_CachedCurrentParameters{};
 }; // end of Class CostFunction
 } // end namespace itk
 

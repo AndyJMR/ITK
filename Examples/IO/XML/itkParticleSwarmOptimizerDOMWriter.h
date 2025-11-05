@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,14 +18,15 @@
 
 /**
  * This is a fully working example of DOM-based writer for the ITK object
- * itk::ParticleSwarmOptimizer. To demonstrate the power and flexibility of the new
- * DOM-based object writing/reading, we formulate our XML format for the PSO object in a
- * special way, e.g. using children and text nodes (instead of attributes) for some data
- * fields. This may not be the favouriate way for some users, but users can always
- * define their own XML format, and customize this implementation.
+ * itk::ParticleSwarmOptimizer. To demonstrate the power and flexibility of
+ * the new DOM-based object writing/reading, we formulate our XML format for
+ * the PSO object in a special way, e.g. using children and text nodes
+ * (instead of attributes) for some data fields. This may not be the
+ * favourite way for some users, but users can always define their own XML
+ * format, and customize this implementation.
  *
- * Please see [ITK_HOME]/Testing/Data/InputXML/test.pso.xml for an example of our XML
- * format for the PSO object.
+ * Please see [ITK_HOME]/Testing/Data/InputXML/test.pso.xml for an example of
+ * our XML format for the PSO object.
  */
 
 #ifndef itkParticleSwarmOptimizerDOMWriter_h
@@ -37,10 +38,11 @@
 namespace itk
 {
 
-class ParticleSwarmOptimizerDOMWriter : public DOMWriter<ParticleSwarmOptimizer>
+class ParticleSwarmOptimizerDOMWriter
+  : public DOMWriter<ParticleSwarmOptimizer>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ParticleSwarmOptimizerDOMWriter);
+  ITK_DISALLOW_COPY_AND_MOVE(ParticleSwarmOptimizerDOMWriter);
 
   /** Standard class type aliases. */
   using Self = ParticleSwarmOptimizerDOMWriter;
@@ -52,15 +54,15 @@ public:
   itkNewMacro(Self);
 
   /** Run-time type information (and related methods). */
-  itkTypeMacro(ParticleSwarmOptimizerDOMWriter, DOMWriter);
+  itkOverrideGetNameOfClassMacro(ParticleSwarmOptimizerDOMWriter);
 
 protected:
   ParticleSwarmOptimizerDOMWriter() = default;
 
   /**
-   * This function is called automatically when update functions are performed.
-   * It should fill the contents of the intermediate DOM object by pulling information
-   * from the input object.
+   * This function is called automatically when update functions are
+   * performed. It should fill the contents of the intermediate DOM object by
+   * pulling information from the input object.
    */
   void
   GenerateData(DOMNodeType * outputdom, const void *) const override;

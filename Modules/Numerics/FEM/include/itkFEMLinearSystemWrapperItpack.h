@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,9 +46,7 @@ extern "C"
                                           integer *);
 }
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
  * \class LinearSystemWrapperItpack
@@ -98,7 +96,7 @@ public:
   /**
    * Get the maximum number iterations that may be performed
    */
-  int
+  [[nodiscard]] int
   GetMaximumNumberIterations() const
   {
     return m_IPARM[0];
@@ -109,7 +107,7 @@ public:
   /**
    * Get a flag indicating the type of error reporting
    */
-  int
+  [[nodiscard]] int
   GetErrorReportingLevel() const
   {
     return m_IPARM[1];
@@ -128,7 +126,7 @@ public:
   /**
    * Get the communication flag - meaningless in this implementation
    */
-  int
+  [[nodiscard]] int
   GetCommunicationSwitch() const
   {
     return m_IPARM[2];
@@ -139,7 +137,7 @@ public:
   /**
    * Get the output number - meaningless in this implementation
    */
-  int
+  [[nodiscard]] int
   GetOutputNumber() const
   {
     return m_IPARM[3];
@@ -177,7 +175,7 @@ public:
   /**
    * Get flag indicating ??
    */
-  int
+  [[nodiscard]] int
   GetAdaptiveSwitch() const
   {
     return m_IPARM[5];
@@ -196,7 +194,7 @@ public:
   /**
    * Get flag indicating ??
    */
-  int
+  [[nodiscard]] int
   GetAdaptiveCaseSwitch() const
   {
     return m_IPARM[6];
@@ -293,7 +291,7 @@ public:
   /**
    * Get the flag for level of error reporting - meaningless in this implementation
    */
-  int
+  [[nodiscard]] int
   GetErrorAnalysisSwitch() const
   {
     return m_IPARM[11];
@@ -312,7 +310,7 @@ public:
   /**
    * Get the level of accuracy
    */
-  double
+  [[nodiscard]] double
   GetAccuracy() const
   {
     return m_RPARM[0];
@@ -331,7 +329,7 @@ public:
   /**
    * Get ??
    */
-  double
+  [[nodiscard]] double
   GetLargestJacobiEigenvalueEstimate() const
   {
     return m_RPARM[1];
@@ -339,7 +337,7 @@ public:
 
   /**
    * Set ??
-   * \param i smalles jacobian eigenvalue estimate
+   * \param i smallest jacobian eigenvalue estimate
    */
   void
   SetSmallestJacobiEigenvalueEstimate(double i)
@@ -369,7 +367,7 @@ public:
   /**
    * Get the damping factor used by ??
    */
-  double
+  [[nodiscard]] double
   GetDampingFactor() const
   {
     return m_RPARM[3];
@@ -407,7 +405,7 @@ public:
   /**
    * Get the ??
    */
-  double
+  [[nodiscard]] double
   GetEstimatedSpectralRadiusSSOR() const
   {
     return m_RPARM[5];
@@ -426,7 +424,7 @@ public:
   /**
    * Get the ??
    */
-  double
+  [[nodiscard]] double
   GetEstimatedSpectralRadiusLU() const
   {
     return m_RPARM[6];
@@ -502,7 +500,7 @@ public:
   /**
    * Get the number of digits in the error
    */
-  double
+  [[nodiscard]] double
   GetDigitsInError() const
   {
     return m_RPARM[10];
@@ -521,7 +519,7 @@ public:
   /**
    * Get the number of digits in the residual
    */
-  double
+  [[nodiscard]] double
   GetDigitsInResidual() const
   {
     return m_RPARM[11];
@@ -658,7 +656,7 @@ public:
   DestroySolution(unsigned int solutionIndex) override;
 
   /* assembly & solving routines */
-  Float
+  [[nodiscard]] Float
   GetMatrixValue(unsigned int i, unsigned int j, unsigned int matrixIndex) const override;
 
   void
@@ -670,7 +668,7 @@ public:
   void
   GetColumnsOfNonZeroMatrixElementsInRow(unsigned int row, ColumnArray & cols, unsigned int matrixIndex) override;
 
-  Float
+  [[nodiscard]] Float
   GetVectorValue(unsigned int i, unsigned int vectorIndex) const override;
 
   void
@@ -679,7 +677,7 @@ public:
   void
   AddVectorValue(unsigned int i, Float value, unsigned int vectorIndex) override;
 
-  Float
+  [[nodiscard]] Float
   GetSolutionValue(unsigned int i, unsigned int solutionIndex) const override;
 
   void
@@ -702,7 +700,7 @@ public:
   SwapSolutions(unsigned int solutionIndex1, unsigned int solutionIndex2) override;
 
   void
-  CopySolution2Vector(unsigned solutionIndex, unsigned int vectorIndex) override;
+  CopySolution2Vector(unsigned int solutionIndex, unsigned int vectorIndex) override;
 
   void
   CopyVector2Solution(unsigned int vectorIndex, unsigned int solutionIndex) override;
@@ -726,30 +724,30 @@ public:
 
 private:
   /** pointer to vector of matrices */
-  MatrixHolder * m_Matrices;
+  MatrixHolder * m_Matrices{};
 
   /** pointer to vector of force arrays */
-  VectorHolder * m_Vectors;
+  VectorHolder * m_Vectors{};
 
   /** pointer to vector of solution arrays */
-  VectorHolder * m_Solutions;
+  VectorHolder * m_Solutions{};
 
   /** pointer to array of unsigned int's indicating max number of entries in
     each matrix */
   // UnsignedIntegerArrayPtr m_MaximumNonZeroValues;
-  unsigned int m_MaximumNonZeroValues;
+  unsigned int m_MaximumNonZeroValues{};
 
   /** Array of pointers to available solver functions */
-  ItkItpackSolverFunction m_Methods[7];
+  ItkItpackSolverFunction m_Methods[7]{};
 
   /** flag indicating which solver function should be used */
-  integer m_Method;
+  integer m_Method{};
 
   /** vector of length 12 used to initialize various parameters on input */
-  integer m_IPARM[12];
+  integer m_IPARM[12]{};
 
   /** vector of length 12 used to initialize various parameters on input */
-  doublereal m_RPARM[12];
+  doublereal m_RPARM[12]{};
 };
 
 /**
@@ -770,15 +768,14 @@ public:
    * must be provided: file, lineNumber, location and a detailed description
    * of the exception.
    */
-  FEMExceptionItpackSolver(const char * file, unsigned int lineNumber, std::string location, integer errorCode);
+  FEMExceptionItpackSolver(std::string file, unsigned int lineNumber, std::string location, integer errorCode);
 
   /** Virtual destructor needed for subclasses. Has to have empty throw(). */
-  ~FEMExceptionItpackSolver() noexcept override {}
+  ~FEMExceptionItpackSolver() noexcept override = default;
 
-  /** Type related information. */
-  itkTypeMacro(FEMExceptionItpackSolver, FEMException);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FEMExceptionItpackSolver);
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif // itkFEMLinearSystemWrapperItpack_h

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,24 +18,22 @@
 #ifndef itkBinaryThresholdImageFunction_hxx
 #define itkBinaryThresholdImageFunction_hxx
 
-#include "itkBinaryThresholdImageFunction.h"
 #include "itkMath.h"
 
 namespace itk
 {
-template <typename TInputImage, typename TCoordRep>
-BinaryThresholdImageFunction<TInputImage, TCoordRep>::BinaryThresholdImageFunction()
-{
-  m_Lower = NumericTraits<PixelType>::NonpositiveMin();
-  m_Upper = NumericTraits<PixelType>::max();
-}
+template <typename TInputImage, typename TCoordinate>
+BinaryThresholdImageFunction<TInputImage, TCoordinate>::BinaryThresholdImageFunction()
+  : m_Lower(NumericTraits<PixelType>::NonpositiveMin())
+  , m_Upper(NumericTraits<PixelType>::max())
+{}
 
 /**
  * Values greater than or equal to the value are inside
  */
-template <typename TInputImage, typename TCoordRep>
+template <typename TInputImage, typename TCoordinate>
 void
-BinaryThresholdImageFunction<TInputImage, TCoordRep>::ThresholdAbove(PixelType thresh)
+BinaryThresholdImageFunction<TInputImage, TCoordinate>::ThresholdAbove(PixelType thresh)
 {
   if (Math::NotExactlyEquals(m_Lower, thresh) || Math::NotExactlyEquals(m_Upper, NumericTraits<PixelType>::max()))
   {
@@ -48,9 +46,9 @@ BinaryThresholdImageFunction<TInputImage, TCoordRep>::ThresholdAbove(PixelType t
 /**
  * The values less than or equal to the value are inside
  */
-template <typename TInputImage, typename TCoordRep>
+template <typename TInputImage, typename TCoordinate>
 void
-BinaryThresholdImageFunction<TInputImage, TCoordRep>::ThresholdBelow(PixelType thresh)
+BinaryThresholdImageFunction<TInputImage, TCoordinate>::ThresholdBelow(PixelType thresh)
 {
   if (Math::NotExactlyEquals(m_Lower, NumericTraits<PixelType>::NonpositiveMin()) ||
       Math::NotExactlyEquals(m_Upper, thresh))
@@ -64,9 +62,9 @@ BinaryThresholdImageFunction<TInputImage, TCoordRep>::ThresholdBelow(PixelType t
 /**
  * The values less than or equal to the value are inside
  */
-template <typename TInputImage, typename TCoordRep>
+template <typename TInputImage, typename TCoordinate>
 void
-BinaryThresholdImageFunction<TInputImage, TCoordRep>::ThresholdBetween(PixelType lower, PixelType upper)
+BinaryThresholdImageFunction<TInputImage, TCoordinate>::ThresholdBetween(PixelType lower, PixelType upper)
 {
   if (Math::NotExactlyEquals(m_Lower, lower) || Math::NotExactlyEquals(m_Upper, upper))
   {
@@ -76,9 +74,9 @@ BinaryThresholdImageFunction<TInputImage, TCoordRep>::ThresholdBetween(PixelType
   }
 }
 
-template <typename TInputImage, typename TCoordRep>
+template <typename TInputImage, typename TCoordinate>
 void
-BinaryThresholdImageFunction<TInputImage, TCoordRep>::PrintSelf(std::ostream & os, Indent indent) const
+BinaryThresholdImageFunction<TInputImage, TCoordinate>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 

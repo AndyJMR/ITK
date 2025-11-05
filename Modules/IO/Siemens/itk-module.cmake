@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains a class for reading the SiemensVision
-medical file format.")
+set(
+  DOCUMENTATION
+  "This module contains a class for reading the SiemensVision
+medical file format."
+)
 
-itk_module(ITKIOSiemens
+itk_module(
+  ITKIOSiemens
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -9,6 +13,5 @@ itk_module(ITKIOSiemens
     ITKIOIPL
   TEST_DEPENDS
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

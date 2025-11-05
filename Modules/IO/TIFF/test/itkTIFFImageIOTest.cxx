@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,9 +31,9 @@ TestMultipleReads(const std::string & fname, TImage *)
   using ImageType = TImage;
   using ReaderType = itk::ImageFileReader<ImageType>;
 
-  typename ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
 
-  itk::TIFFImageIO::Pointer io = itk::TIFFImageIO::New();
+  const itk::TIFFImageIO::Pointer io = itk::TIFFImageIO::New();
   reader->SetFileName(fname.c_str());
   reader->SetImageIO(io);
 
@@ -46,7 +46,7 @@ TestMultipleReads(const std::string & fname, TImage *)
     reader->GetOutput()->ReleaseData();
     reader->GetOutput()->UpdateOutputData();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "exception in file reader for bug  " << std::endl;
     std::cerr << e << std::endl;
@@ -66,10 +66,10 @@ itkTIFFImageIOTestHelper(int, char * argv[])
   using ReaderType = itk::ImageFileReader<ImageType>;
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  typename ReaderType::Pointer reader = ReaderType::New();
-  typename WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
-  itk::TIFFImageIO::Pointer io = itk::TIFFImageIO::New();
+  const itk::TIFFImageIO::Pointer io = itk::TIFFImageIO::New();
   reader->SetFileName(argv[1]);
   reader->SetImageIO(io);
 
@@ -79,11 +79,11 @@ itkTIFFImageIOTestHelper(int, char * argv[])
   TestMultipleReads<ImageType>(argv[1], nullptr);
 
 
-  typename ImageType::Pointer image = reader->GetOutput();
+  const typename ImageType::Pointer image = reader->GetOutput();
 
   image->Print(std::cout);
 
-  typename ImageType::RegionType region = image->GetLargestPossibleRegion();
+  const typename ImageType::RegionType region = image->GetLargestPossibleRegion();
   std::cout << "region " << region << std::endl;
 
   // Generate test image
@@ -110,7 +110,7 @@ itkTIFFImageIOTest(int argc, char * argv[])
               << "[pixeltype: 1:RBG<char>(default); 2:RBG<ushort>; 3:short; 4:float; 5:ushort]" << std::endl;
     return EXIT_FAILURE;
   }
-  else if (argc == 4)
+  if (argc == 4)
   {
     dimension = std::stoi(argv[3]);
   }
@@ -125,7 +125,7 @@ itkTIFFImageIOTest(int argc, char * argv[])
     using PixelType = itk::RGBPixel<unsigned char>;
     return itkTIFFImageIOTestHelper<itk::Image<PixelType, 2>>(argc, argv);
   }
-  else if (dimension == 2 && pixelType == 2)
+  if (dimension == 2 && pixelType == 2)
   {
     using PixelType = itk::RGBPixel<unsigned short>;
     return itkTIFFImageIOTestHelper<itk::Image<PixelType, 2>>(argc, argv);
@@ -161,7 +161,7 @@ itkTIFFImageIOTest(int argc, char * argv[])
   }
   else if (dimension == 4 && pixelType == 3)
   {
-    itk::Image<short, 4>::Pointer dummy;
+    const itk::Image<short, 4>::Pointer dummy;
     return itkTIFFImageIOTestHelper<itk::Image<short, 4>>(argc, argv);
   }
   else if (dimension == 4 && pixelType == 4)

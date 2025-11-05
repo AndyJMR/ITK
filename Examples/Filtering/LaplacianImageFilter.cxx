@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -47,27 +47,32 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<CharImageType>;
   using WriterType = itk::ImageFileWriter<CharImageType>;
 
-  using CastToRealFilterType = itk::CastImageFilter<CharImageType, RealImageType>;
-  using CastToCharFilterType = itk::CastImageFilter<RealImageType, CharImageType>;
+  using CastToRealFilterType =
+    itk::CastImageFilter<CharImageType, RealImageType>;
+  using CastToCharFilterType =
+    itk::CastImageFilter<RealImageType, CharImageType>;
 
-  using RescaleFilter = itk::RescaleIntensityImageFilter<RealImageType, RealImageType>;
+  using RescaleFilter =
+    itk::RescaleIntensityImageFilter<RealImageType, RealImageType>;
 
-  using LaplacianFilter = itk::LaplacianImageFilter<RealImageType, RealImageType>;
+  using LaplacianFilter =
+    itk::LaplacianImageFilter<RealImageType, RealImageType>;
 
-  using ZeroCrossingFilter = itk::ZeroCrossingImageFilter<RealImageType, RealImageType>;
+  using ZeroCrossingFilter =
+    itk::ZeroCrossingImageFilter<RealImageType, RealImageType>;
 
   // Setting the IO
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
-  CastToRealFilterType::Pointer toReal = CastToRealFilterType::New();
-  CastToCharFilterType::Pointer toChar = CastToCharFilterType::New();
-  RescaleFilter::Pointer        rescale = RescaleFilter::New();
+  auto toReal = CastToRealFilterType::New();
+  auto toChar = CastToCharFilterType::New();
+  auto rescale = RescaleFilter::New();
 
   // Setting the ITK pipeline filter
 
-  LaplacianFilter::Pointer    lapFilter = LaplacianFilter::New();
-  ZeroCrossingFilter::Pointer zeroFilter = ZeroCrossingFilter::New();
+  auto lapFilter = LaplacianFilter::New();
+  auto zeroFilter = ZeroCrossingFilter::New();
 
   reader->SetFileName(inputFilename);
   writer->SetFileName(outputFilename);
@@ -91,7 +96,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;

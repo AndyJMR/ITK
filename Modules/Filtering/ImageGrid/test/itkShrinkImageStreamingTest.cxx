@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,20 +27,18 @@ int
 itkShrinkImageStreamingTest(int, char *[])
 {
 
-  constexpr unsigned int numberOfStreamDivisions = 4;
+  constexpr unsigned int numberOfStreamDivisions{ 4 };
 
   // type alias to simplify the syntax
   using ShortImage = itk::Image<short, 2>;
-  ShortImage::Pointer sourceImage = ShortImage::New();
+  auto sourceImage = ShortImage::New();
 
   using MonitorFilter = itk::PipelineMonitorImageFilter<ShortImage>;
 
   // fill in an image
-  ShortImage::IndexType  index = { { 100, 100 } };
-  ShortImage::SizeType   size = { { 8, 12 } };
-  ShortImage::RegionType region;
-  region.SetSize(size);
-  region.SetIndex(index);
+  constexpr ShortImage::IndexType index{ 100, 100 };
+  constexpr ShortImage::SizeType  size{ 8, 12 };
+  const ShortImage::RegionType    region{ index, size };
   sourceImage->SetRegions(region);
   sourceImage->Allocate();
 
@@ -55,34 +53,34 @@ itkShrinkImageStreamingTest(int, char *[])
 
   // use caster to copy source to intermediate image of only the
   // requested region
-  itk::CastImageFilter<ShortImage, ShortImage>::Pointer caster;
-  caster = itk::CastImageFilter<ShortImage, ShortImage>::New();
+  const itk::CastImageFilter<ShortImage, ShortImage>::Pointer caster =
+    itk::CastImageFilter<ShortImage, ShortImage>::New();
   caster->SetInput(sourceImage);
 
 
-  MonitorFilter::Pointer monitor1 = MonitorFilter::New();
+  auto monitor1 = MonitorFilter::New();
   monitor1->SetInput(caster->GetOutput());
 
   // Create a filter, shrink by 2,3
-  itk::ShrinkImageFilter<ShortImage, ShortImage>::Pointer shrink;
-  shrink = itk::ShrinkImageFilter<ShortImage, ShortImage>::New();
+  const itk::ShrinkImageFilter<ShortImage, ShortImage>::Pointer shrink =
+    itk::ShrinkImageFilter<ShortImage, ShortImage>::New();
   shrink->SetInput(monitor1->GetOutput());
 
   unsigned int factors[2] = { 2, 3 };
   shrink->SetShrinkFactors(factors);
 
 
-  MonitorFilter::Pointer monitor2 = MonitorFilter::New();
+  auto monitor2 = MonitorFilter::New();
   monitor2->SetInput(shrink->GetOutput());
 
-  itk::StreamingImageFilter<ShortImage, ShortImage>::Pointer streamer;
-  streamer = itk::StreamingImageFilter<ShortImage, ShortImage>::New();
+  const itk::StreamingImageFilter<ShortImage, ShortImage>::Pointer streamer =
+    itk::StreamingImageFilter<ShortImage, ShortImage>::New();
   streamer->SetInput(monitor2->GetOutput());
   streamer->SetNumberOfStreamDivisions(numberOfStreamDivisions);
   streamer->Update();
 
 
-  // this verifies that the pipeline was executed as expected allong
+  // this verifies that the pipeline was executed as expected along
   // with correct region propagation and output information
   if (!monitor2->VerifyAllInputCanStream(numberOfStreamDivisions))
   {

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,25 +19,22 @@
 
 namespace itk
 {
-/** Define how to print enumerations */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const DTITubeSpatialObjectPointFieldEnumType value)
+operator<<(std::ostream & out, const DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case DTITubeSpatialObjectPointFieldEnumType::FA:
-      s = "DTITubeSpatialObjectPointFieldEnumType::FA";
-      break;
-    case DTITubeSpatialObjectPointFieldEnumType::ADC:
-      s = "DTITubeSpatialObjectPointFieldEnumType::ADC";
-      break;
-    case DTITubeSpatialObjectPointFieldEnumType::GA:
-      s = "DTITubeSpatialObjectPointFieldEnumType::GA";
-      break;
-    default:
-      s = "INVALID VALUE FOR DTITubeSpatialObjectPointFieldEnumType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField::FA:
+        return "itk::DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField::FA";
+      case DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField::ADC:
+        return "itk::DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField::ADC";
+      case DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField::GA:
+        return "itk::DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField::GA";
+      default:
+        return "INVALID VALUE FOR itk::DTITubeSpatialObjectPointEnums::DTITubeSpatialObjectPointField";
+    }
+  }();
 }
 } // end namespace itk

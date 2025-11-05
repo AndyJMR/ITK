@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkQuasiNewtonOptimizerv4_hxx
 #define itkQuasiNewtonOptimizerv4_hxx
 
-#include "itkQuasiNewtonOptimizerv4.h"
 #include "itkQuasiNewtonOptimizerv4EstimateNewtonStepThreader.h"
 
 namespace itk
@@ -29,6 +28,7 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::QuasiNewtonOptimi
   : m_PreviousValue(0.0)
   , m_BestValue(0.0)
   , m_BestPosition(0)
+  , m_MaximumNewtonStepSizeInPhysicalUnits(TInternalComputationValueType{})
 
 {
   this->m_LearningRate = NumericTraits<TInternalComputationValueType>::OneValue();
@@ -37,12 +37,10 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::QuasiNewtonOptimi
   // rate estimation. it may be initialized either by calling
   // SetMaximumNewtonStepSizeInPhysicalUnits manually or by using m_ScalesEstimator
   // automatically. and the former has higher priority than the latter.
-  this->m_MaximumNewtonStepSizeInPhysicalUnits = NumericTraits<TInternalComputationValueType>::ZeroValue();
-
   /** Threader for Quasi-Newton method */
   using OptimizerType = QuasiNewtonOptimizerv4EstimateNewtonStepThreaderTemplate<TInternalComputationValueType>;
   using OptimizerPointer = typename OptimizerType::Pointer;
-  OptimizerPointer estimateNewtonStepThreader = OptimizerType::New();
+  const OptimizerPointer estimateNewtonStepThreader = OptimizerType::New();
 
   this->m_EstimateNewtonStepThreader = estimateNewtonStepThreader;
 }
@@ -70,7 +68,7 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::StartOptimization
   this->m_NewtonStepValidFlags.resize(numLocals);
 
   this->m_HessianArray.resize(numLocals);
-  for (SizeValueType loc = 0; loc < numLocals; loc++)
+  for (SizeValueType loc = 0; loc < numLocals; ++loc)
   {
     this->m_HessianArray[loc].SetSize(numLocalPara, numLocalPara);
   }
@@ -80,7 +78,7 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::StartOptimization
     if (this->m_MaximumNewtonStepSizeInPhysicalUnits <= NumericTraits<TInternalComputationValueType>::epsilon())
     {
       // Newton step size might be bigger than one voxel spacing.
-      // emperically, we set it to 1~5 voxel spacings.
+      // empirically, we set it to 1~5 voxel spacings.
       this->m_MaximumNewtonStepSizeInPhysicalUnits = 3.0 * this->m_ScalesEstimator->EstimateMaximumStepSize();
     }
   }
@@ -126,12 +124,12 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::AdvanceOneStep()
     this->m_CurrentPosition = this->m_BestPosition;
     this->m_CurrentMetricValue = this->m_BestValue;
 
-    this->m_StopCondition = Superclass::STEP_TOO_SMALL;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::STEP_TOO_SMALL;
     this->m_StopConditionDescription << "Optimization stops after " << this->GetCurrentIteration()
                                      << " iterations since"
                                      << " there is no progress in the last " << m_MaximumIterationsWithoutProgress
                                      << " steps." << std::endl
-                                     << " The best value is from Iteration " << m_BestIteration << ".";
+                                     << " The best value is from Iteration " << m_BestIteration << '.';
     this->StopOptimization();
     return;
   }
@@ -142,7 +140,7 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::AdvanceOneStep()
     lastStep = this->m_CurrentPosition - this->m_PreviousPosition;
     if (lastStep.squared_magnitude() < NumericTraits<TInternalComputationValueType>::epsilon())
     {
-      this->m_StopCondition = Superclass::STEP_TOO_SMALL;
+      this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::STEP_TOO_SMALL;
       this->m_StopConditionDescription << "Optimization stops after " << this->GetCurrentIteration()
                                        << " iterations since"
                                        << " the last step is almost zero.";
@@ -166,14 +164,14 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::AdvanceOneStep()
     /* Pass gradient to transform and let it do its own updating */
     this->m_Metric->UpdateTransformParameters(this->m_NewtonStep);
   }
-  catch (ExceptionObject & err)
+  catch (const ExceptionObject &)
   {
-    this->m_StopCondition = Superclass::UPDATE_PARAMETERS_ERROR;
+    this->m_StopCondition = StopConditionObjectToObjectOptimizerEnum::UPDATE_PARAMETERS_ERROR;
     this->m_StopConditionDescription << "UpdateTransformParameters error";
     this->StopOptimization();
 
     // Pass exception to caller
-    throw err;
+    throw;
   }
 
   this->InvokeEvent(IterationEvent());
@@ -187,7 +185,7 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::CombineGradientNe
   const SizeValueType numLocals = this->m_Metric->GetNumberOfParameters() / numLocalPara;
 
   bool validNewtonStepExists = false;
-  for (SizeValueType loc = 0; loc < numLocals; loc++)
+  for (SizeValueType loc = 0; loc < numLocals; ++loc)
   {
     if (this->m_NewtonStepValidFlags[loc])
     {
@@ -207,13 +205,13 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::CombineGradientNe
     }
   }
 
-  for (SizeValueType loc = 0; loc < numLocals; loc++)
+  for (SizeValueType loc = 0; loc < numLocals; ++loc)
   {
     if (!this->m_NewtonStepValidFlags[loc])
     {
       // Using the Gradient step
       const SizeValueType offset = loc * numLocalPara;
-      for (SizeValueType p = offset; p < (offset + numLocalPara); p++)
+      for (SizeValueType p = offset; p < (offset + numLocalPara); ++p)
       {
         this->m_NewtonStep[p] = this->m_Gradient[p] * ratio;
       }
@@ -247,7 +245,7 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::ModifyCombinedNew
     }
   }
 
-  if (std::abs(this->m_LearningRate - NumericTraits<TInternalComputationValueType>::OneValue()) > 0.01)
+  if (itk::Math::abs(this->m_LearningRate - NumericTraits<TInternalComputationValueType>::OneValue()) > 0.01)
   {
     this->m_NewtonStep *= this->m_LearningRate;
   }
@@ -260,19 +258,19 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::ResetNewtonStep(I
   const SizeValueType numLocalPara = this->m_Metric->GetNumberOfLocalParameters();
 
   // Initialize Hessian to identity matrix
-  m_HessianArray[loc].Fill(NumericTraits<TInternalComputationValueType>::ZeroValue());
+  m_HessianArray[loc].Fill(TInternalComputationValueType{});
 
-  for (unsigned int i = 0; i < numLocalPara; i++)
+  for (unsigned int i = 0; i < numLocalPara; ++i)
   {
     m_HessianArray[loc][i][i] = NumericTraits<TInternalComputationValueType>::OneValue(); // identity matrix
   }
 
-  IndexValueType offset = loc * numLocalPara;
-  for (SizeValueType p = 0; p < numLocalPara; p++)
+  const IndexValueType offset = loc * numLocalPara;
+  for (SizeValueType p = 0; p < numLocalPara; ++p)
   {
     // Set to zero for invalid Newton steps.
     // They must be defined since they will be used during step scale estimation.
-    this->m_NewtonStep[offset + p] = NumericTraits<TInternalComputationValueType>::ZeroValue();
+    this->m_NewtonStep[offset + p] = TInternalComputationValueType{};
   }
 }
 
@@ -308,8 +306,8 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::EstimateNewtonSte
 {
   const SizeValueType numLocalPara = this->m_Metric->GetNumberOfLocalParameters();
 
-  IndexValueType low = subrange[0] / numLocalPara;
-  IndexValueType high = subrange[1] / numLocalPara;
+  const IndexValueType low = subrange[0] / numLocalPara;
+  IndexValueType       high = subrange[1] / numLocalPara;
 
   // let us denote the i-th thread's sub range by subrange_i
   // we assume subrange_i[1] + 1 = subrange_(i+1)[0] .
@@ -319,10 +317,10 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::EstimateNewtonSte
   // we assign this ending block of local parameters to thread_(i+1) .
   if ((subrange[1] + 1) % numLocalPara != 0)
   {
-    high--;
+    --high;
   }
 
-  for (IndexValueType loc = low; loc <= high; loc++)
+  for (IndexValueType loc = low; loc <= high; ++loc)
   {
     if (this->GetCurrentIteration() == 0)
     {
@@ -350,14 +348,14 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::ComputeHessianAnd
     return false;
   }
 
-  const SizeValueType numLocalPara = this->m_Metric->GetNumberOfLocalParameters();
-  IndexValueType      offset = loc * numLocalPara;
+  const SizeValueType  numLocalPara = this->m_Metric->GetNumberOfLocalParameters();
+  const IndexValueType offset = loc * numLocalPara;
 
   ParametersType dx(numLocalPara);  // delta of position x: x_k+1 - x_k
   DerivativeType dg(numLocalPara);  // delta of gradient: g_k+1 - g_k
   DerivativeType edg(numLocalPara); // estimated delta of gradient: hessian_k * dx
 
-  for (SizeValueType p = 0; p < numLocalPara; p++)
+  for (SizeValueType p = 0; p < numLocalPara; ++p)
   {
     dx[p] = this->m_CurrentPosition[offset + p] - this->m_PreviousPosition[offset + p];
     // gradient is already negated
@@ -369,19 +367,19 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::ComputeHessianAnd
   TInternalComputationValueType dot_dg_dx = inner_product(dg, dx);
   TInternalComputationValueType dot_edg_dx = inner_product(edg, dx);
 
-  if (std::abs(dot_dg_dx) <= NumericTraits<TInternalComputationValueType>::epsilon() ||
-      std::abs(dot_edg_dx) <= NumericTraits<TInternalComputationValueType>::epsilon())
+  if (itk::Math::abs(dot_dg_dx) <= NumericTraits<TInternalComputationValueType>::epsilon() ||
+      itk::Math::abs(dot_edg_dx) <= NumericTraits<TInternalComputationValueType>::epsilon())
   {
     return false;
   }
 
-  vnl_matrix<TInternalComputationValueType> plus = outer_product(dg, dg) / dot_dg_dx;
-  vnl_matrix<TInternalComputationValueType> minus = outer_product(edg, edg) / dot_edg_dx;
-  vnl_matrix<TInternalComputationValueType> newHessian = this->m_HessianArray[loc] + plus - minus;
+  const vnl_matrix<TInternalComputationValueType> plus = outer_product(dg, dg) / dot_dg_dx;
+  const vnl_matrix<TInternalComputationValueType> minus = outer_product(edg, edg) / dot_edg_dx;
+  vnl_matrix<TInternalComputationValueType>       newHessian = this->m_HessianArray[loc] + plus - minus;
 
   this->m_HessianArray[loc] = newHessian;
 
-  for (SizeValueType p = 0; p < numLocalPara; p++)
+  for (SizeValueType p = 0; p < numLocalPara; ++p)
   {
     if (newHessian[p][p] < 0)
     {
@@ -391,24 +389,24 @@ QuasiNewtonOptimizerv4Template<TInternalComputationValueType>::ComputeHessianAnd
 
   TInternalComputationValueType threshold = NumericTraits<TInternalComputationValueType>::epsilon();
 
-  if (std::abs(vnl_determinant(newHessian)) <= threshold)
+  if (itk::Math::abs(vnl_determinant(newHessian)) <= threshold)
   {
     return false;
   }
   else
   {
-    vnl_matrix<TInternalComputationValueType> hessianInverse =
-      vnl_matrix_inverse<TInternalComputationValueType>(newHessian);
     DerivativeType gradient(numLocalPara);
-    DerivativeType newtonStep(numLocalPara);
-    for (SizeValueType p = 0; p < numLocalPara; p++)
+    for (SizeValueType p = 0; p < numLocalPara; ++p)
     {
       gradient[p] = this->m_Gradient[offset + p];
     }
-    // gradient is already negated
-    newtonStep = hessianInverse * gradient;
 
-    for (SizeValueType p = 0; p < numLocalPara; p++)
+    const vnl_matrix<TInternalComputationValueType> hessianInverse{
+      vnl_matrix_inverse<TInternalComputationValueType>(newHessian).as_matrix()
+    };
+    // gradient is already negated
+    const DerivativeType newtonStep{ hessianInverse * gradient };
+    for (SizeValueType p = 0; p < numLocalPara; ++p)
     {
       this->m_NewtonStep[offset + p] = newtonStep[p];
     }

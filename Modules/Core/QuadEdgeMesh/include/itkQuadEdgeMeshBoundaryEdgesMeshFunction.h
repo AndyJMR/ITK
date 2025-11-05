@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -35,20 +35,20 @@ namespace itk
  */
 template <typename TMesh>
 class ITK_TEMPLATE_EXPORT QuadEdgeMeshBoundaryEdgesMeshFunction
-  : public FunctionBase<TMesh, typename TMesh::EdgeListPointerType>
+  : public FunctionBase<TMesh, typename TMesh::EdgeListType *>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(QuadEdgeMeshBoundaryEdgesMeshFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(QuadEdgeMeshBoundaryEdgesMeshFunction);
 
   // Standard types
   using Self = QuadEdgeMeshBoundaryEdgesMeshFunction;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
-  using Superclass = FunctionBase<TMesh, typename TMesh::EdgeListPointerType>;
+  using Superclass = FunctionBase<TMesh, typename TMesh::EdgeListType *>;
 
   // Types in superclass:
-  using InputType = typename Superclass::InputType;
-  using OutputType = typename Superclass::OutputType;
+  using typename Superclass::InputType;
+  using typename Superclass::OutputType;
 
   // Local aliases
   using MeshType = InputType;
@@ -56,7 +56,7 @@ public:
   using EdgeCellType = typename MeshType::EdgeCellType;
   using EdgeListType = typename MeshType::EdgeListType;
 
-  itkTypeMacro(QuadEdgeMeshBoundaryEdgesMeshFunction, FunctionBase);
+  itkOverrideGetNameOfClassMacro(QuadEdgeMeshBoundaryEdgesMeshFunction);
   itkNewMacro(Self);
 
   OutputType

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #ifndef itkDOMWriter_hxx
 #define itkDOMWriter_hxx
 
-#include "itkDOMWriter.h"
 #include "itksys/SystemTools.hxx"
 #include "itkStdStreamLogOutput.h"
 #include "itkFileTools.h"
@@ -34,16 +33,16 @@ DOMWriter<TInput>::DOMWriter()
   // Create the logger.
   this->m_Logger = LoggerType::New();
   // by default logged messages go to the console
-  typename StdStreamLogOutput::Pointer defout = StdStreamLogOutput::New();
+  auto defout = StdStreamLogOutput::New();
   defout->SetStream(std::cout);
   this->m_Logger->AddLogOutput(defout);
   // settings that may be important
   this->m_Logger->SetName(this->GetNameOfClass());
-  this->m_Logger->SetPriorityLevel(Logger::PriorityLevelType::NOTSET); // log everything
+  this->m_Logger->SetPriorityLevel(Logger::PriorityLevelEnum::NOTSET); // log everything
   this->m_Logger->SetLevelForFlushing(
-    Logger::PriorityLevelType::MUSTFLUSH); // never flush (MUSTFLUSH actually leads to no flush, a bug in Logger)
+    Logger::PriorityLevelEnum::MUSTFLUSH); // never flush (MUSTFLUSH actually leads to no flush, a bug in Logger)
   // some other settings
-  this->m_Logger->SetTimeStampFormat(Logger::HUMANREADABLE);
+  this->m_Logger->SetTimeStampFormat(Logger::TimeStampFormatEnum::HUMANREADABLE);
   this->m_Logger->SetHumanReadableFormat("%Y-%b-%d %H:%M:%S"); // time stamp format
 }
 
@@ -59,8 +58,8 @@ DOMWriter<TInput>::SetInput(const InputType * input)
 
 /** Get the input object to be written. */
 template <typename TInput>
-const typename DOMWriter<TInput>::InputType *
-DOMWriter<TInput>::GetInput() const
+auto
+DOMWriter<TInput>::GetInput() const -> const InputType *
 {
   return this->m_Input;
 }
@@ -76,12 +75,12 @@ DOMWriter<TInput>::Update(DOMNodeType * outputdom, const void * userdata)
 {
   if (outputdom == nullptr)
   {
-    itkExceptionMacro("write to an invalid DOM object");
+    itkExceptionStringMacro("write to an invalid DOM object");
   }
 
   if (this->GetInput() == nullptr)
   {
-    itkExceptionMacro("input object is null");
+    itkExceptionStringMacro("input object is null");
   }
 
   // remove previous data
@@ -91,8 +90,8 @@ DOMWriter<TInput>::Update(DOMNodeType * outputdom, const void * userdata)
   this->GetLogger()->SetName(this->GetNameOfClass());
 
   // variable/info needed for logging
-  FancyString info;
-  FancyString objname = this->GetInput()->GetNameOfClass();
+  FancyString       info;
+  const FancyString objname = this->GetInput()->GetNameOfClass();
 
   // log start of writing
   info << ClearContent << "Writing \"" << objname << "\" ...\n";
@@ -115,19 +114,19 @@ DOMWriter<TInput>::Update()
 {
   if (this->m_IntermediateDOM.IsNull())
   {
-    typename DOMNodeType::Pointer temp = DOMNodeType::New();
+    auto temp = DOMNodeType::New();
     this->SetIntermediateDOM(temp);
   }
 
-  FancyString fn(this->m_FileName);
+  const FancyString fn(this->m_FileName);
 
   // create the output file if necessary
   // this is to make sure that the output directory is created if it does exist
   FileTools::CreateFile(fn);
 
   // save the current working directory (WD), and change the WD to where the XML file is located
-  FancyString sOldWorkingDir = itksys::SystemTools::GetCurrentWorkingDirectory();
-  FancyString sNewWorkingDir = itksys::SystemTools::GetFilenamePath(fn);
+  const FancyString sOldWorkingDir = itksys::SystemTools::GetCurrentWorkingDirectory();
+  const FancyString sNewWorkingDir = itksys::SystemTools::GetFilenamePath(fn);
   itksys::SystemTools::ChangeDirectory(sNewWorkingDir);
 
   this->Update(this->m_IntermediateDOM);
@@ -136,7 +135,7 @@ DOMWriter<TInput>::Update()
   itksys::SystemTools::ChangeDirectory(sOldWorkingDir);
 
   // write the newly updated DOM object to the output XML file
-  typename DOMNodeXMLWriter::Pointer writer = DOMNodeXMLWriter::New();
+  auto writer = DOMNodeXMLWriter::New();
   writer->SetFileName(fn.ToString());
   writer->SetInput(this->m_IntermediateDOM);
   writer->Update();

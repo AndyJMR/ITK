@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,8 @@
 
 namespace itk
 {
-/** \class GridImageSource
+/**
+ * \class GridImageSource
  * \brief Generate an n-dimensional image of a grid.
  *
  * GridImageSource generates an image of a grid.
@@ -48,7 +49,7 @@ namespace itk
  * \author Tustison N., Avants B., Gee J. University of Pennsylvania
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/475
+ * https://doi.org/10.54294/ze1ssz
  *
  * \ingroup DataSources
  * \ingroup ITKImageSources
@@ -57,7 +58,7 @@ template <typename TOutputImage>
 class ITK_TEMPLATE_EXPORT GridImageSource : public GenerateImageSource<TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GridImageSource);
+  ITK_DISALLOW_COPY_AND_MOVE(GridImageSource);
 
   /** Standard class type aliases. */
   using Self = GridImageSource;
@@ -65,8 +66,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(GridImageSource, GenerateImageSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GridImageSource);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -90,33 +91,39 @@ public:
   using ArrayType = FixedArray<RealType, Self::ImageDimension>;
   using BoolArrayType = FixedArray<bool, Self::ImageDimension>;
   using PixelArrayType = vnl_vector<RealType>;
-  using PixelArrayContainerType = VectorContainer<SizeValueType, PixelArrayType>;
+  using PixelArrayContainerType = VectorContainer<PixelArrayType>;
 
   /** Set/Get kernel function used to create the grid. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(KernelFunction, KernelFunctionType);
   itkGetConstReferenceObjectMacro(KernelFunction, KernelFunctionType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the standard deviation of the Gaussians or width of the box
    * functions.*/
+  /** @ITKStartGrouping */
   itkSetMacro(Sigma, ArrayType);
   itkGetConstReferenceMacro(Sigma, ArrayType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the grid spacing of the peaks. */
+  /** @ITKStartGrouping */
   itkSetMacro(GridSpacing, ArrayType);
   itkGetConstReferenceMacro(GridSpacing, ArrayType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the grid offset. */
+  /** @ITKStartGrouping */
   itkSetMacro(GridOffset, ArrayType);
   itkGetConstReferenceMacro(GridOffset, ArrayType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the dimensions which are gridded. */
+  /** @ITKStartGrouping */
   itkSetMacro(WhichDimensions, BoolArrayType);
   itkGetConstReferenceMacro(WhichDimensions, BoolArrayType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the scale factor to multiply the true value of the grid. */
+  /** @ITKStartGrouping */
   itkSetMacro(Scale, RealType);
   itkGetConstReferenceMacro(Scale, RealType);
-
+  /** @ITKEndGrouping */
 protected:
   GridImageSource();
   ~GridImageSource() override = default;
@@ -132,17 +139,17 @@ protected:
 
 private:
   /** Internal variable to speed up the calculation of pixel values. */
-  typename PixelArrayContainerType::Pointer m_PixelArrays;
+  typename PixelArrayContainerType::Pointer m_PixelArrays{};
 
-  typename KernelFunctionType::Pointer m_KernelFunction;
+  typename KernelFunctionType::Pointer m_KernelFunction{};
 
-  ArrayType m_Sigma;
+  ArrayType m_Sigma{};
 
-  ArrayType m_GridSpacing;
+  ArrayType m_GridSpacing{};
 
-  ArrayType m_GridOffset;
+  ArrayType m_GridOffset{};
 
-  BoolArrayType m_WhichDimensions;
+  BoolArrayType m_WhichDimensions{};
 
   RealType m_Scale{ 255.0 };
 };

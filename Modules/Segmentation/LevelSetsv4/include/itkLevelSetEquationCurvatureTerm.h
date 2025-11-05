@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,7 +49,7 @@ template <typename TInput, // Input image or mesh
 class ITK_TEMPLATE_EXPORT LevelSetEquationCurvatureTerm : public LevelSetEquationTermBase<TInput, TLevelSetContainer>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(LevelSetEquationCurvatureTerm);
+  ITK_DISALLOW_COPY_AND_MOVE(LevelSetEquationCurvatureTerm);
 
   using Self = LevelSetEquationCurvatureTerm;
   using Pointer = SmartPointer<Self>;
@@ -59,29 +59,29 @@ public:
   /** Method for creation through object factory */
   itkNewMacro(Self);
 
-  /** Run-time type information */
-  itkTypeMacro(LevelSetEquationCurvatureTerm, LevelSetEquationTermBase);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LevelSetEquationCurvatureTerm);
 
-  using InputImageType = typename Superclass::InputImageType;
-  using InputImagePointer = typename Superclass::InputImagePointer;
-  using InputPixelType = typename Superclass::InputPixelType;
-  using InputPixelRealType = typename Superclass::InputPixelRealType;
+  using typename Superclass::InputImageType;
+  using typename Superclass::InputImagePointer;
+  using typename Superclass::InputPixelType;
+  using typename Superclass::InputPixelRealType;
 
-  using LevelSetContainerType = typename Superclass::LevelSetContainerType;
-  using LevelSetContainerPointer = typename Superclass::LevelSetContainerPointer;
-  using LevelSetType = typename Superclass::LevelSetType;
-  using LevelSetPointer = typename Superclass::LevelSetPointer;
-  using LevelSetOutputPixelType = typename Superclass::LevelSetOutputPixelType;
-  using LevelSetOutputRealType = typename Superclass::LevelSetOutputRealType;
-  using LevelSetInputIndexType = typename Superclass::LevelSetInputIndexType;
-  using LevelSetGradientType = typename Superclass::LevelSetGradientType;
-  using LevelSetHessianType = typename Superclass::LevelSetHessianType;
-  using LevelSetIdentifierType = typename Superclass::LevelSetIdentifierType;
+  using typename Superclass::LevelSetContainerType;
+  using typename Superclass::LevelSetContainerPointer;
+  using typename Superclass::LevelSetType;
+  using typename Superclass::LevelSetPointer;
+  using typename Superclass::LevelSetOutputPixelType;
+  using typename Superclass::LevelSetOutputRealType;
+  using typename Superclass::LevelSetInputIndexType;
+  using typename Superclass::LevelSetGradientType;
+  using typename Superclass::LevelSetHessianType;
+  using typename Superclass::LevelSetIdentifierType;
 
-  using HeavisideType = typename Superclass::HeavisideType;
-  using HeavisideConstPointer = typename Superclass::HeavisideConstPointer;
+  using typename Superclass::HeavisideType;
+  using typename Superclass::HeavisideConstPointer;
 
-  using LevelSetDataType = typename Superclass::LevelSetDataType;
+  using typename Superclass::LevelSetDataType;
 
   static constexpr unsigned int ImageDimension = InputImageType::ImageDimension;
 
@@ -91,10 +91,11 @@ public:
   /** Set/Get the propagation image. By default, if no PropagationImage has
   been set, it casts the input image and uses it in the term contribution
   calculation. */
+  /** @ITKStartGrouping */
   void
-  SetCurvatureImage(CurvatureImageType * CurvatureImage);
+  SetCurvatureImage(CurvatureImageType * iImage);
   itkGetModifiableObjectMacro(CurvatureImage, CurvatureImageType);
-
+  /** @ITKEndGrouping */
   itkSetMacro(UseCurvatureImage, bool);
   itkGetMacro(UseCurvatureImage, bool);
   itkBooleanMacro(UseCurvatureImage);
@@ -108,7 +109,8 @@ public:
 
   /** Update the term parameter values at end of iteration */
   void
-  Update() override;
+  Update() override
+  {}
 
   /** Initialize the parameters in the terms prior to an iteration */
   void
@@ -116,13 +118,15 @@ public:
 
   /** Initialize term parameters in the dense case by computing for each pixel location */
   void
-  Initialize(const LevelSetInputIndexType &) override;
+  Initialize(const LevelSetInputIndexType &) override
+  {}
 
   /** Supply updates at pixels to keep the term parameters always updated */
   void
-  UpdatePixel(const LevelSetInputIndexType & iP,
-              const LevelSetOutputRealType & oldValue,
-              const LevelSetOutputRealType & newValue) override;
+  UpdatePixel(const LevelSetInputIndexType & itkNotUsed(iP),
+              const LevelSetOutputRealType & itkNotUsed(oldValue),
+              const LevelSetOutputRealType & itkNotUsed(newValue)) override
+  {}
 
 protected:
   LevelSetEquationCurvatureTerm();
@@ -139,11 +143,11 @@ protected:
   LevelSetOutputRealType
   Value(const LevelSetInputIndexType & iP, const LevelSetDataType & iData) override;
 
-  LevelSetOutputRealType m_NeighborhoodScales[ImageDimension];
+  LevelSetOutputRealType m_NeighborhoodScales[ImageDimension]{};
 
-  CurvatureImagePointer m_CurvatureImage;
+  CurvatureImagePointer m_CurvatureImage{};
 
-  bool m_UseCurvatureImage;
+  bool m_UseCurvatureImage{};
 };
 
 } // namespace itk

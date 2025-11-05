@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,8 +15,6 @@
  *  limitations under the License.
  *
  *=========================================================================*/
-#ifndef _itkRegularStepGradientDescentBaseOptimizer_hxx
-#define _itkRegularStepGradientDescentBaseOptimizer_hxx
 
 #include "itkRegularStepGradientDescentBaseOptimizer.h"
 
@@ -25,24 +23,19 @@ namespace itk
 /**
  * Constructor
  */
-RegularStepGradientDescentBaseOptimizer ::RegularStepGradientDescentBaseOptimizer()
+RegularStepGradientDescentBaseOptimizer::RegularStepGradientDescentBaseOptimizer()
+  : m_GradientMagnitudeTolerance(1e-4)
+  , m_MaximumStepLength(1.0)
+  , m_MinimumStepLength(1e-3)
+  , m_RelaxationFactor(0.5)
+  , m_StopCondition(StopConditionEnum::Unknown)
+  , m_NumberOfIterations(100)
+
 
 {
-  itkDebugMacro("Constructor");
-
-  m_MaximumStepLength = 1.0;
-  m_MinimumStepLength = 1e-3;
-  m_GradientMagnitudeTolerance = 1e-4;
-  m_NumberOfIterations = 100;
-  m_CurrentIteration = 0;
-  m_Value = 0;
-  m_Maximize = false;
   m_CostFunction = nullptr;
-  m_CurrentStepLength = 0;
-  m_StopCondition = StopConditionType::Unknown;
   m_Gradient.Fill(0.0f);
   m_PreviousGradient.Fill(0.0f);
-  m_RelaxationFactor = 0.5;
   m_StopConditionDescription.str("");
 }
 
@@ -50,22 +43,21 @@ RegularStepGradientDescentBaseOptimizer ::RegularStepGradientDescentBaseOptimize
  * Start the optimization
  */
 void
-RegularStepGradientDescentBaseOptimizer ::StartOptimization()
+RegularStepGradientDescentBaseOptimizer::StartOptimization()
 {
   itkDebugMacro("StartOptimization");
 
   m_CurrentStepLength = m_MaximumStepLength;
   m_CurrentIteration = 0;
 
-  m_StopCondition = StopConditionType::Unknown;
+  m_StopCondition = StopConditionEnum::Unknown;
   m_StopConditionDescription.str("");
   m_StopConditionDescription << this->GetNameOfClass() << ": ";
 
   // validity check for the value of GradientMagnitudeTolerance
   if (m_GradientMagnitudeTolerance < 0.0)
   {
-    itkExceptionMacro(<< "Gradient magnitude tolerance must be"
-                         "greater or equal 0.0. Current value is "
+    itkExceptionMacro("Gradient magnitude tolerance must begreater or equal 0.0. Current value is "
                       << m_GradientMagnitudeTolerance);
   }
 
@@ -84,7 +76,7 @@ RegularStepGradientDescentBaseOptimizer ::StartOptimization()
  * Resume the optimization
  */
 void
-RegularStepGradientDescentBaseOptimizer ::ResumeOptimization()
+RegularStepGradientDescentBaseOptimizer::ResumeOptimization()
 {
   itkDebugMacro("ResumeOptimization");
 
@@ -96,7 +88,7 @@ RegularStepGradientDescentBaseOptimizer ::ResumeOptimization()
   {
     if (m_CurrentIteration >= m_NumberOfIterations)
     {
-      m_StopCondition = StopConditionType::MaximumNumberOfIterations;
+      m_StopCondition = StopConditionEnum::MaximumNumberOfIterations;
       m_StopConditionDescription << "Maximum number of iterations (" << m_NumberOfIterations << ") exceeded.";
       this->StopOptimization();
       break;
@@ -108,13 +100,13 @@ RegularStepGradientDescentBaseOptimizer ::ResumeOptimization()
     {
       m_CostFunction->GetValueAndDerivative(this->GetCurrentPosition(), m_Value, m_Gradient);
     }
-    catch (ExceptionObject & excp)
+    catch (const ExceptionObject & excp)
     {
-      m_StopCondition = StopConditionType::CostFunctionError;
+      m_StopCondition = StopConditionEnum::CostFunctionError;
       m_StopConditionDescription << "Cost function error after " << m_CurrentIteration << " iterations. "
                                  << excp.GetDescription();
       this->StopOptimization();
-      throw excp;
+      throw;
     }
 
     if (m_Stop)
@@ -124,7 +116,7 @@ RegularStepGradientDescentBaseOptimizer ::ResumeOptimization()
 
     this->AdvanceOneStep();
 
-    m_CurrentIteration++;
+    ++m_CurrentIteration;
   }
 }
 
@@ -132,7 +124,7 @@ RegularStepGradientDescentBaseOptimizer ::ResumeOptimization()
  * Stop optimization
  */
 void
-RegularStepGradientDescentBaseOptimizer ::StopOptimization()
+RegularStepGradientDescentBaseOptimizer::StopOptimization()
 {
   itkDebugMacro("StopOptimization");
 
@@ -144,7 +136,7 @@ RegularStepGradientDescentBaseOptimizer ::StopOptimization()
  * Advance one Step following the gradient direction
  */
 void
-RegularStepGradientDescentBaseOptimizer ::AdvanceOneStep()
+RegularStepGradientDescentBaseOptimizer::AdvanceOneStep()
 {
   itkDebugMacro("AdvanceOneStep");
 
@@ -156,29 +148,30 @@ RegularStepGradientDescentBaseOptimizer ::AdvanceOneStep()
 
   if (m_RelaxationFactor < 0.0)
   {
-    itkExceptionMacro(<< "Relaxation factor must be positive. Current value is " << m_RelaxationFactor);
+    itkExceptionMacro("Relaxation factor must be positive. Current value is " << m_RelaxationFactor);
   }
 
   if (m_RelaxationFactor >= 1.0)
   {
-    itkExceptionMacro(<< "Relaxation factor must less than 1.0. Current value is " << m_RelaxationFactor);
+    itkExceptionMacro("Relaxation factor must less than 1.0. Current value is " << m_RelaxationFactor);
   }
 
   // Make sure the scales have been set properly
   if (scales.size() != spaceDimension)
   {
-    itkExceptionMacro(<< "The size of Scales is " << scales.size()
-                      << ", but the NumberOfParameters for the CostFunction is " << spaceDimension << ".");
+    itkExceptionMacro("The size of Scales is "
+                      << scales.size() << ", but the NumberOfParameters for the CostFunction is " << spaceDimension
+                      << '.');
   }
 
-  for (unsigned int i = 0; i < spaceDimension; i++)
+  for (unsigned int i = 0; i < spaceDimension; ++i)
   {
     transformedGradient[i] = m_Gradient[i] / scales[i];
     previousTransformedGradient[i] = m_PreviousGradient[i] / scales[i];
   }
 
   double magnitudeSquare = 0;
-  for (unsigned int dim = 0; dim < spaceDimension; dim++)
+  for (unsigned int dim = 0; dim < spaceDimension; ++dim)
   {
     const double weighted = transformedGradient[dim];
     magnitudeSquare += weighted * weighted;
@@ -188,7 +181,7 @@ RegularStepGradientDescentBaseOptimizer ::AdvanceOneStep()
 
   if (gradientMagnitude < m_GradientMagnitudeTolerance)
   {
-    m_StopCondition = StopConditionType::GradientMagnitudeTolerance;
+    m_StopCondition = StopConditionEnum::GradientMagnitudeTolerance;
     m_StopConditionDescription << "Gradient magnitude tolerance met after " << m_CurrentIteration
                                << " iterations. Gradient magnitude (" << gradientMagnitude
                                << ") is less than gradient magnitude tolerance (" << m_GradientMagnitudeTolerance
@@ -199,7 +192,7 @@ RegularStepGradientDescentBaseOptimizer ::AdvanceOneStep()
 
   double scalarProduct = 0;
 
-  for (unsigned int i = 0; i < spaceDimension; i++)
+  for (unsigned int i = 0; i < spaceDimension; ++i)
   {
     const double weight1 = transformedGradient[i];
     const double weight2 = previousTransformedGradient[i];
@@ -214,21 +207,17 @@ RegularStepGradientDescentBaseOptimizer ::AdvanceOneStep()
 
   if (m_CurrentStepLength < m_MinimumStepLength)
   {
-    m_StopCondition = StopConditionType::StepTooSmall;
+    m_StopCondition = StopConditionEnum::StepTooSmall;
     m_StopConditionDescription << "Step too small after " << m_CurrentIteration << " iterations. Current step ("
                                << m_CurrentStepLength << ") is less than minimum step (" << m_MinimumStepLength << ").";
     this->StopOptimization();
     return;
   }
 
-  double direction;
+  double direction = -1.0;
   if (this->m_Maximize)
   {
     direction = 1.0;
-  }
-  else
-  {
-    direction = -1.0;
   }
 
   const double factor = direction * m_CurrentStepLength / gradientMagnitude;
@@ -240,14 +229,14 @@ RegularStepGradientDescentBaseOptimizer ::AdvanceOneStep()
   this->InvokeEvent(IterationEvent());
 }
 
-const std::string
-RegularStepGradientDescentBaseOptimizer ::GetStopConditionDescription() const
+std::string
+RegularStepGradientDescentBaseOptimizer::GetStopConditionDescription() const
 {
   return m_StopConditionDescription.str();
 }
 
 void
-RegularStepGradientDescentBaseOptimizer ::PrintSelf(std::ostream & os, Indent indent) const
+RegularStepGradientDescentBaseOptimizer::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "MaximumStepLength: " << m_MaximumStepLength << std::endl;
@@ -258,50 +247,33 @@ RegularStepGradientDescentBaseOptimizer ::PrintSelf(std::ostream & os, Indent in
   os << indent << "CurrentIteration: " << m_CurrentIteration << std::endl;
   os << indent << "Value: " << m_Value << std::endl;
   os << indent << "Maximize: " << m_Maximize << std::endl;
-  if (m_CostFunction)
-  {
-    os << indent << "CostFunction: " << &m_CostFunction << std::endl;
-  }
-  else
-  {
-    os << indent << "CostFunction: "
-       << "(None)" << std::endl;
-  }
   os << indent << "CurrentStepLength: " << m_CurrentStepLength << std::endl;
   os << indent << "StopCondition: " << m_StopCondition << std::endl;
   os << indent << "Gradient: " << m_Gradient << std::endl;
 }
 
-/**Print enum values */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const RegularStepGradientDescentBaseOptimizer::StopConditionType value)
+operator<<(std::ostream & out, const RegularStepGradientDescentBaseOptimizerEnums::StopCondition value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case RegularStepGradientDescentBaseOptimizer::StopConditionType::GradientMagnitudeTolerance:
-      s = "RegularStepGradientDescentBaseOptimizer::StopConditionType::GradientMagnitudeTolerance";
-      break;
-    case RegularStepGradientDescentBaseOptimizer::StopConditionType::StepTooSmall:
-      s = "RegularStepGradientDescentBaseOptimizer::StopConditionType::StepTooSmall";
-      break;
-    case RegularStepGradientDescentBaseOptimizer::StopConditionType::ImageNotAvailable:
-      s = "RegularStepGradientDescentBaseOptimizer::StopConditionType::ImageNotAvailable";
-      break;
-    case RegularStepGradientDescentBaseOptimizer::StopConditionType::CostFunctionError:
-      s = "RegularStepGradientDescentBaseOptimizer::StopConditionType::CostFunctionError";
-      break;
-    case RegularStepGradientDescentBaseOptimizer::StopConditionType::MaximumNumberOfIterations:
-      s = "RegularStepGradientDescentBaseOptimizer::StopConditionType::MaximumNumberOfIterations";
-      break;
-    case RegularStepGradientDescentBaseOptimizer::StopConditionType::Unknown:
-      s = "RegularStepGradientDescentBaseOptimizer::StopConditionType::Unknown";
-      break;
-    default:
-      s = "INVALID VALUE FOR ";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case RegularStepGradientDescentBaseOptimizerEnums::StopCondition::GradientMagnitudeTolerance:
+        return "itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition::GradientMagnitudeTolerance";
+      case RegularStepGradientDescentBaseOptimizerEnums::StopCondition::StepTooSmall:
+        return "itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition::StepTooSmall";
+      case RegularStepGradientDescentBaseOptimizerEnums::StopCondition::ImageNotAvailable:
+        return "itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition::ImageNotAvailable";
+      case RegularStepGradientDescentBaseOptimizerEnums::StopCondition::CostFunctionError:
+        return "itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition::CostFunctionError";
+      case RegularStepGradientDescentBaseOptimizerEnums::StopCondition::MaximumNumberOfIterations:
+        return "itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition::MaximumNumberOfIterations";
+      case RegularStepGradientDescentBaseOptimizerEnums::StopCondition::Unknown:
+        return "itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition::Unknown";
+      default:
+        return "INVALID VALUE FOR itk::RegularStepGradientDescentBaseOptimizerEnums::StopCondition";
+    }
+  }();
 }
 } // end namespace itk
-
-#endif

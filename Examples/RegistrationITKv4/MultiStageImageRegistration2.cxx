@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,10 +32,11 @@
 //  part, identical to the previous multistage example. The main difference
 //  is that no initial transform is used, and the output of the first stage
 //  is directly linked to the second stage, and the whole registration process
-//  is triggered only once by calling \code{Update()} after the last stage stage.
+//  is triggered only once by calling \code{Update()} after the last stage
+//  stage.
 //
-//  We will focus on the most relevent changes in current code and skip all the
-//  similar parts already explained in the previous example.
+//  We will focus on the most relevant changes in current code and skip all
+//  the similar parts already explained in the previous example.
 //
 // \index{itk::ImageRegistrationMethodv4!Multi-Stage}
 //
@@ -96,6 +97,10 @@ public:
     {
       return;
     }
+    if (object == nullptr)
+    {
+      itkExceptionMacro(<< "nullptr passed for 'object' ");
+    }
 
     std::cout << "\nObserving from class " << object->GetNameOfClass();
     if (!object->GetObjectName().empty())
@@ -103,23 +108,27 @@ public:
       std::cout << " \"" << object->GetObjectName() << "\"" << std::endl;
     }
 
-    const auto * registration = static_cast<const RegistrationType *>(object);
+    const auto * registration =
+      reinterpret_cast<const RegistrationType *>(object);
     if (registration == nullptr)
     {
       itkExceptionMacro(<< "Dynamic cast failed, object of type "
                         << object->GetNameOfClass());
     }
 
-    unsigned int currentLevel = registration->GetCurrentLevel();
-    typename RegistrationType::ShrinkFactorsPerDimensionContainerType shrinkFactors =
-      registration->GetShrinkFactorsPerDimension(currentLevel);
+    const unsigned int currentLevel = registration->GetCurrentLevel();
+    const typename RegistrationType::ShrinkFactorsPerDimensionContainerType
+      shrinkFactors =
+        registration->GetShrinkFactorsPerDimension(currentLevel);
     typename RegistrationType::SmoothingSigmasArrayType smoothingSigmas =
       registration->GetSmoothingSigmasPerLevel();
 
     std::cout << "-------------------------------------" << std::endl;
-    std::cout << " Current multi-resolution level = " << currentLevel << std::endl;
+    std::cout << " Current multi-resolution level = " << currentLevel
+              << std::endl;
     std::cout << "    shrink factor = " << shrinkFactors << std::endl;
-    std::cout << "    smoothing sigma = " << smoothingSigmas[currentLevel] << std::endl;
+    std::cout << "    smoothing sigma = " << smoothingSigmas[currentLevel]
+              << std::endl;
     std::cout << std::endl;
   }
 };
@@ -136,7 +145,7 @@ public:
   itkNewMacro(Self);
 
 protected:
-  CommandIterationUpdate(){};
+  CommandIterationUpdate() = default;
 
 public:
   using OptimizerType = itk::GradientDescentOptimizerv4Template<double>;
@@ -162,16 +171,18 @@ public:
     }
     std::cout << optimizer->GetCurrentIteration() << "   ";
     std::cout << optimizer->GetValue() << "   ";
-    std::cout << optimizer->GetCurrentPosition() << "  " << m_CumulativeIterationIndex++
-              << std::endl;
+    std::cout << optimizer->GetCurrentPosition() << "  "
+              << m_CumulativeIterationIndex++ << std::endl;
   }
 
 private:
   unsigned int m_CumulativeIterationIndex{ 0 };
 };
 
+namespace
+{
 int
-main(int argc, char * argv[])
+ExampleMain(int argc, const char * const argv[])
 {
   if (argc < 4)
   {
@@ -200,44 +211,45 @@ main(int argc, char * argv[])
   using TTransformType = itk::TranslationTransform<double, Dimension>;
   using TOptimizerType = itk::RegularStepGradientDescentOptimizerv4<double>;
   using MetricType =
-    itk::MattesMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType>;
+    itk::MattesMutualInformationImageToImageMetricv4<FixedImageType,
+                                                     MovingImageType>;
   using TRegistrationType =
     itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType>;
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
   //
-  //  Type definitions are the same as previous example with an important subtle
-  //  change: the transform type is not passed to the
-  //  registration method as a template parameter anymore. In this case, the
-  //  registration filter will consider the transform base class
-  //  \doxygen{Transform} as the type of its output transform.
+  //  Type definitions are the same as previous example with an important
+  //  subtle change: the transform type is not passed to the registration
+  //  method as a template parameter anymore. In this case, the registration
+  //  filter will consider the transform base class \doxygen{Transform} as the
+  //  type of its output transform.
   //
   //  Software Guide : EndLatex
 
   //  All the components are instantiated using their \code{New()} method
   //  and connected to the registration object as in previous example.
   //
-  TOptimizerType::Pointer    transOptimizer = TOptimizerType::New();
-  MetricType::Pointer        transMetric = MetricType::New();
-  TRegistrationType::Pointer transRegistration = TRegistrationType::New();
+  auto transOptimizer = TOptimizerType::New();
+  auto transMetric = MetricType::New();
+  auto transRegistration = TRegistrationType::New();
 
   transRegistration->SetOptimizer(transOptimizer);
   transRegistration->SetMetric(transMetric);
 
   //  Software Guide : BeginLatex
   //
-  //  Instead of passing the transform type, we create an explicit instantiation
-  //  of the transform object outside of the registration filter, and connect
-  //  that to the registration object using the \code{SetInitialTransform()} method.
-  //  Also, by calling \code{InPlaceOn()} method, this transform object will be
-  //  the output transform of the registration filter or will be grafted to the
-  //  output.
+  //  Instead of passing the transform type, we create an explicit
+  //  instantiation of the transform object outside of the registration
+  //  filter, and connect that to the registration object using the
+  //  \code{SetInitialTransform()} method. Also, by calling \code{InPlaceOn()}
+  //  method, this transform object will be the output transform of the
+  //  registration filter or will be grafted to the output.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TTransformType::Pointer translationTx = TTransformType::New();
+  auto translationTx = TTransformType::New();
 
   transRegistration->SetInitialTransform(translationTx);
   transRegistration->InPlaceOn();
@@ -249,28 +261,22 @@ main(int argc, char * argv[])
   //
   //  Software Guide : EndLatex
 
-  using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
-  using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
+  const auto fixedImage = itk::ReadImage<FixedImageType>(argv[1]);
+  const auto movingImage = itk::ReadImage<MovingImageType>(argv[2]);
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
-
-  fixedImageReader->SetFileName(argv[1]);
-  movingImageReader->SetFileName(argv[2]);
-
-  transRegistration->SetFixedImage(fixedImageReader->GetOutput());
-  transRegistration->SetMovingImage(movingImageReader->GetOutput());
+  transRegistration->SetFixedImage(fixedImage);
+  transRegistration->SetMovingImage(movingImage);
   transRegistration->SetObjectName("TranslationRegistration");
 
   //  Software Guide : BeginLatex
   //
-  //  As in the previous example, the first stage is run using only one level of
-  //  registration at a coarse resolution level. However, notice that we
-  //  do not need to update the translation registration filter at this
-  //  step since the output of this stage will be directly connected to the
-  //  initial input of the next stage. Due to ITK's pipeline structure,
-  //  when we call the \code{Update()} at the last stage, the first stage
-  //  will be updated as well.
+  //  As in the previous example, the first stage is run using only one level
+  //  of registration at a coarse resolution level. However, notice that we do
+  //  not need to update the translation registration filter at this step
+  //  since the output of this stage will be directly connected to the initial
+  //  input of the next stage. Due to ITK's pipeline structure, when we call
+  //  the \code{Update()} at the last stage, the first stage will be updated
+  //  as well.
   //
   //  Software Guide : EndLatex
 
@@ -292,8 +298,8 @@ main(int argc, char * argv[])
 
   if (argc > 7)
   {
-    // optionally, override the values with numbers taken from the command line
-    // arguments.
+    // optionally, override the values with numbers taken from the command
+    // line arguments.
     transMetric->SetNumberOfHistogramBins(std::stoi(argv[7]));
   }
 
@@ -304,28 +310,30 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer1 = CommandIterationUpdate::New();
+  auto observer1 = CommandIterationUpdate::New();
   transOptimizer->AddObserver(itk::IterationEvent(), observer1);
 
   // Create the Command interface observer and register it with the optimizer.
   //
-  using TranslationCommandType = RegistrationInterfaceCommand<TRegistrationType>;
-  TranslationCommandType::Pointer command1 = TranslationCommandType::New();
-  transRegistration->AddObserver(itk::MultiResolutionIterationEvent(), command1);
+  using TranslationCommandType =
+    RegistrationInterfaceCommand<TRegistrationType>;
+  auto command1 = TranslationCommandType::New();
+  transRegistration->AddObserver(itk::MultiResolutionIterationEvent(),
+                                 command1);
 
   //  Software Guide : BeginLatex
   //
-  //  Now we upgrade to an Affine transform as the second stage of registration
-  //  process,
-  //  and as before, we initially define and instantiate different components of the
-  //  current registration stage. We have used a new optimizer but the same
-  //  metric in new configurations.
+  //  Now we upgrade to an Affine transform as the second stage of
+  //  registration process, and as before, we initially define and instantiate
+  //  different components of the current registration stage. We have used a
+  //  new optimizer but the same metric in new configurations.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using ATransformType = itk::AffineTransform<double, Dimension>;
-  using AOptimizerType = itk::ConjugateGradientLineSearchOptimizerv4Template<double>;
+  using AOptimizerType =
+    itk::ConjugateGradientLineSearchOptimizerv4Template<double>;
   using ARegistrationType =
     itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType>;
   // Software Guide : EndCodeSnippet
@@ -340,15 +348,15 @@ main(int argc, char * argv[])
   //
   //  Then, all components are instantiated using their \code{New()} method
   //  and connected to the registration object among the transform type.
-  //  Despite the previous example, here we use the fixed image's center of mass
-  //  to initialize the fixed parameters of the Affine transform.
+  //  Despite the previous example, here we use the fixed image's center of
+  //  mass to initialize the fixed parameters of the Affine transform.
   //  \doxygen{ImageMomentsCalculator} filter is used for this purpose.
   //
   //  Software Guide : EndLatex
 
-  AOptimizerType::Pointer    affineOptimizer = AOptimizerType::New();
-  MetricType::Pointer        affineMetric = MetricType::New();
-  ARegistrationType::Pointer affineRegistration = ARegistrationType::New();
+  auto affineOptimizer = AOptimizerType::New();
+  auto affineMetric = MetricType::New();
+  auto affineRegistration = ARegistrationType::New();
 
   affineRegistration->SetOptimizer(affineOptimizer);
   affineRegistration->SetMetric(affineMetric);
@@ -356,18 +364,17 @@ main(int argc, char * argv[])
   affineMetric->SetNumberOfHistogramBins(24);
   if (argc > 7)
   {
-    // optionally, override the values with numbers taken from the command line
-    // arguments.
+    // optionally, override the values with numbers taken from the command
+    // line arguments.
     affineMetric->SetNumberOfHistogramBins(std::stoi(argv[7]));
   }
 
-  fixedImageReader->Update();
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   // Software Guide : BeginCodeSnippet
-  using FixedImageCalculatorType = itk::ImageMomentsCalculator<FixedImageType>;
+  using FixedImageCalculatorType =
+    itk::ImageMomentsCalculator<FixedImageType>;
 
-  FixedImageCalculatorType::Pointer fixedCalculator = FixedImageCalculatorType::New();
+  auto fixedCalculator = FixedImageCalculatorType::New();
   fixedCalculator->SetImage(fixedImage);
   fixedCalculator->Compute();
 
@@ -377,15 +384,16 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  // Then, we initialize the fixed parameters (center of rotation) in the Affine
-  // transform and connect that to the registration object.
+  // Then, we initialize the fixed parameters (center of rotation) in the
+  // Affine transform and connect that to the registration object.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ATransformType::Pointer affineTx = ATransformType::New();
+  auto affineTx = ATransformType::New();
 
-  const unsigned int numberOfFixedParameters = affineTx->GetFixedParameters().Size();
+  const unsigned int numberOfFixedParameters =
+    affineTx->GetFixedParameters().Size();
   ATransformType::ParametersType fixedParameters(numberOfFixedParameters);
   for (unsigned int i = 0; i < numberOfFixedParameters; ++i)
   {
@@ -397,8 +405,8 @@ main(int argc, char * argv[])
   affineRegistration->InPlaceOn();
   // Software Guide : EndCodeSnippet
 
-  affineRegistration->SetFixedImage(fixedImageReader->GetOutput());
-  affineRegistration->SetMovingImage(movingImageReader->GetOutput());
+  affineRegistration->SetFixedImage(fixedImage);
+  affineRegistration->SetMovingImage(movingImage);
   affineRegistration->SetObjectName("AffineRegistration");
 
   //  Software Guide : BeginLatex
@@ -423,7 +431,7 @@ main(int argc, char * argv[])
 
   using ScalesEstimatorType =
     itk::RegistrationParameterScalesFromPhysicalShift<MetricType>;
-  ScalesEstimatorType::Pointer scalesEstimator = ScalesEstimatorType::New();
+  auto scalesEstimator = ScalesEstimatorType::New();
   scalesEstimator->SetMetric(affineMetric);
   scalesEstimator->SetTransformForward(true);
 
@@ -439,7 +447,7 @@ main(int argc, char * argv[])
 
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate::Pointer observer2 = CommandIterationUpdate::New();
+  auto observer2 = CommandIterationUpdate::New();
   affineOptimizer->AddObserver(itk::IterationEvent(), observer2);
 
   //  Software Guide : BeginLatex
@@ -468,32 +476,29 @@ main(int argc, char * argv[])
   // Create the Command interface observer and register it with the optimizer.
   //
   using AffineCommandType = RegistrationInterfaceCommand<ARegistrationType>;
-  AffineCommandType::Pointer command2 = AffineCommandType::New();
-  affineRegistration->AddObserver(itk::MultiResolutionIterationEvent(), command2);
+  auto command2 = AffineCommandType::New();
+  affineRegistration->AddObserver(itk::MultiResolutionIterationEvent(),
+                                  command2);
 
   //  Software Guide : BeginLatex
   //
   //  Once all the registration components are in place,
-  //  finally we trigger the whole registration process, including two cascaded
-  //  registration stages, by calling \code{Update()} on the registration
-  //  filter of the last stage, which causes both stages be updated.
+  //  finally we trigger the whole registration process, including two
+  //  cascaded registration stages, by calling \code{Update()} on the
+  //  registration filter of the last stage, which causes both stages be
+  //  updated.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  try
-  {
-    affineRegistration->Update();
-    std::cout << "Optimizer stop condition: "
-              << affineRegistration->GetOptimizer()->GetStopConditionDescription()
-              << std::endl;
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    std::cout << "ExceptionObject caught !" << std::endl;
-    std::cout << err << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  affineRegistration->Update();
+  std::cout
+    << "Optimizer stop condition: "
+    << affineRegistration->GetOptimizer()->GetStopConditionDescription()
+    << std::endl;
+
+
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -508,17 +513,19 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using CompositeTransformType = itk::CompositeTransform<double, Dimension>;
-  CompositeTransformType::Pointer compositeTransform = CompositeTransformType::New();
+  auto compositeTransform = CompositeTransformType::New();
   compositeTransform->AddTransform(translationTx);
   compositeTransform->AddTransform(affineTx);
   // Software Guide : EndCodeSnippet
 
-  std::cout << " Translation transform parameters after registration: " << std::endl
+  std::cout << " Translation transform parameters after registration: "
+            << std::endl
             << transOptimizer->GetCurrentPosition() << std::endl
-            << " Last LearningRate: " << transOptimizer->GetCurrentStepLength()
-            << std::endl;
+            << " Last LearningRate: "
+            << transOptimizer->GetCurrentStepLength() << std::endl;
 
-  std::cout << " Affine transform parameters after registration: " << std::endl
+  std::cout << " Affine transform parameters after registration: "
+            << std::endl
             << affineOptimizer->GetCurrentPosition() << std::endl
             << " Last LearningRate: " << affineOptimizer->GetLearningRate()
             << std::endl;
@@ -540,7 +547,8 @@ main(int argc, char * argv[])
   //  [0.9860, -0.1742, 0.1751, 0.9862, 0.9219, 0.8023]
   //  \end{verbatim}
   //
-  //  Let's reorder the Affine array of parameters again as coefficients of matrix
+  //  Let's reorder the Affine array of parameters again as coefficients of
+  //  matrix
   //  $\bf{M}$ and vector $\bf{T}$. They can now be seen as
   //
   //  \begin{equation}
@@ -560,7 +568,8 @@ main(int argc, char * argv[])
   //  $10.02$ degrees is the rotation value computed from the affine matrix
   //  parameters, which approximately equals the intentional misalignment.
   //
-  //  Also for the total translation value resulted from both transforms, we have:
+  //  Also for the total translation value resulted from both transforms, we
+  //  have:
   //
   //  In $X$ direction:
   //  \begin{equation}
@@ -571,15 +580,17 @@ main(int argc, char * argv[])
   //  15.1814 + 0.8023 = 15.9837
   //  \end{equation}
   //
-  //  These results closely match the true misalignment introduced in the moving image.
+  //  These results closely match the true misalignment introduced in the
+  //  moving image.
   //
   //  Software Guide : EndLatex
 
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  auto resample = ResampleFilterType::New();
 
   resample->SetTransform(compositeTransform);
-  resample->SetInput(movingImageReader->GetOutput());
+  resample->SetInput(movingImage);
 
   PixelType backgroundGrayLevel = 100;
   if (argc > 4)
@@ -595,17 +606,12 @@ main(int argc, char * argv[])
 
   using OutputPixelType = unsigned char;
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
-
-  writer->SetFileName(argv[3]);
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
+  auto caster = CastFilterType::New();
 
   caster->SetInput(resample->GetOutput());
-  writer->SetInput(caster->GetOutput());
-  writer->Update();
+  itk::WriteImage(caster->GetOutput(), argv[3]);
 
   //  Software Guide : BeginLatex
   //
@@ -632,13 +638,12 @@ main(int argc, char * argv[])
   //
   using CheckerBoardFilterType = itk::CheckerBoardImageFilter<FixedImageType>;
 
-  CheckerBoardFilterType::Pointer checker = CheckerBoardFilterType::New();
+  auto checker = CheckerBoardFilterType::New();
 
   checker->SetInput1(fixedImage);
   checker->SetInput2(resample->GetOutput());
 
   caster->SetInput(checker->GetOutput());
-  writer->SetInput(caster->GetOutput());
 
   resample->SetDefaultPixelValue(0);
 
@@ -646,31 +651,45 @@ main(int argc, char * argv[])
   // Before registration
   using TransformType = itk::IdentityTransform<double, Dimension>;
   TransformType::Pointer identityTransform;
-  try
-  {
-    identityTransform = TransformType::New();
-  }
-  catch (itk::ExceptionObject & err)
-  {
-    err.Print(std::cerr);
-    return EXIT_FAILURE;
-  }
+
+  identityTransform = TransformType::New();
+
   identityTransform->SetIdentity();
   resample->SetTransform(identityTransform);
 
   if (argc > 5)
   {
-    writer->SetFileName(argv[5]);
-    writer->Update();
+    itk::WriteImage(caster->GetOutput(), argv[5]);
   }
 
   // After registration
   resample->SetTransform(compositeTransform);
   if (argc > 6)
   {
-    writer->SetFileName(argv[6]);
-    writer->Update();
+    itk::WriteImage(caster->GetOutput(), argv[6]);
   }
 
   return EXIT_SUCCESS;
+}
+} // namespace
+int
+main(int argc, char * argv[])
+{
+  try
+  {
+    return ExampleMain(argc, argv);
+  }
+  catch (const itk::ExceptionObject & exceptionObject)
+  {
+    std::cerr << "ITK exception caught:\n" << exceptionObject << '\n';
+  }
+  catch (const std::exception & stdException)
+  {
+    std::cerr << "std exception caught:\n" << stdException.what() << '\n';
+  }
+  catch (...)
+  {
+    std::cerr << "Unhandled exception!\n";
+  }
+  return EXIT_FAILURE;
 }

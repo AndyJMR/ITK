@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,9 +39,7 @@ namespace itk
  * For the output, the extended velocity is only valid for a distance
  * of OutputNarrowBandwidth / 2 of either side of the level set of interest.
  *
- * Implementation of this class is based on Chapter 11 of
- * "Level Set Methods and Fast Marching Methods", J.A. Sethian,
- * Cambridge Press, Second edition, 1999.
+ * Implementation of this class is based on \cite sethian1999b.
  *
  * \ingroup LevelSetSegmentation
  * \ingroup ITKLevelSets
@@ -50,7 +48,7 @@ template <typename TLevelSet, typename TAuxValue = float, unsigned int VAuxDimen
 class ITK_TEMPLATE_EXPORT ExtensionVelocitiesImageFilter : public ReinitializeLevelSetImageFilter<TLevelSet>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ExtensionVelocitiesImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ExtensionVelocitiesImageFilter);
 
   /** Standard class type aliases. */
   using Self = ExtensionVelocitiesImageFilter;
@@ -61,8 +59,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ExtensionVelocitiesImageFilter, ReinitializeLevelSetImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ExtensionVelocitiesImageFilter);
 
   /** The type of level set and the pointer type. */
   using LevelSetType = LevelSetTypeDefault<TLevelSet>;
@@ -99,12 +97,8 @@ public:
   AuxImageType *
   GetOutputVelocityImage(unsigned int idx = 0);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(AuxValueHasNumericTraitsCheck, (Concept::HasNumericTraits<TAuxValue>));
   itkConceptMacro(LevelSetOStreamWritableCheck, (Concept::OStreamWritable<PixelType>));
-  // End concept checking
-#endif
 
 protected:
   ExtensionVelocitiesImageFilter();
@@ -130,9 +124,9 @@ private:
   using FastMarchingImageFilterType =
     FastMarchingExtensionImageFilter<TLevelSet, TAuxValue, VAuxDimension, SpeedImageType>;
 
-  typename LocatorType::Pointer m_Locator;
+  typename LocatorType::Pointer m_Locator{};
 
-  typename FastMarchingImageFilterType::Pointer m_Marcher;
+  typename FastMarchingImageFilterType::Pointer m_Marcher{};
 };
 } // namespace itk
 

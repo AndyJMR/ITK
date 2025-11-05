@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,11 +42,11 @@ namespace itk
  * Example:
  * A user wants to optimize two Affine transforms together, then add a
  * Deformation Field (DF) transform, and optimize it separately.
- * He first adds the two Affines, then runs the optimization and both Affines
- * transforms are optimized. Next, he adds the DF transform and calls
+ * They first add the two Affines, then run the optimization and both Affines
+ * transform parameters are optimized. Next, they add the DF transform and call
  * SetOnlyMostRecentTransformToOptimizeOn, which clears the optimization flags
  * for both of the affine transforms, and leaves the flag set only for the DF
- * transform, since it was the last transform added. Now he runs the
+ * transform, since it was the last transform added. Now they run the
  * optimization and only the DF transform is optimized, but the affines are
  * included in the transformation during the optimization.
  *
@@ -83,78 +83,91 @@ namespace itk
  *
  * \ingroup ITKTransform
  */
-template <typename TParametersValueType = double, unsigned int NDimensions = 3>
-class ITK_TEMPLATE_EXPORT CompositeTransform : public MultiTransform<TParametersValueType, NDimensions, NDimensions>
+template <typename TParametersValueType = double, unsigned int VDimension = 3>
+class ITK_TEMPLATE_EXPORT CompositeTransform : public MultiTransform<TParametersValueType, VDimension, VDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(CompositeTransform);
+  ITK_DISALLOW_COPY_AND_MOVE(CompositeTransform);
 
   /** Standard class type aliases. */
   using Self = CompositeTransform;
-  using Superclass = MultiTransform<TParametersValueType, NDimensions, NDimensions>;
+  using Superclass = MultiTransform<TParametersValueType, VDimension, VDimension>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(CompositeTransform, Transform);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(CompositeTransform);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);
 
   /** Sub transform type **/
   using TransformType = typename Superclass::TransformType;
-  using TransformTypePointer = typename Superclass::TransformTypePointer;
+  using typename Superclass::TransformTypePointer;
+
   /** InverseTransform type. */
-  using InverseTransformBasePointer = typename Superclass::InverseTransformBasePointer;
+  using typename Superclass::InverseTransformBasePointer;
+
   /** Scalar type. */
-  using ScalarType = typename Superclass::ScalarType;
+  using typename Superclass::ScalarType;
+
   /** Parameters type. */
-  using FixedParametersType = typename Superclass::FixedParametersType;
-  using FixedParametersValueType = typename Superclass::FixedParametersValueType;
-  using ParametersType = typename Superclass::ParametersType;
-  using ParametersValueType = typename Superclass::ParametersValueType;
+  using typename Superclass::FixedParametersType;
+  using typename Superclass::FixedParametersValueType;
+  using typename Superclass::ParametersType;
+  using typename Superclass::ParametersValueType;
+
   /** Derivative type */
-  using DerivativeType = typename Superclass::DerivativeType;
+  using typename Superclass::DerivativeType;
+
   /** Jacobian types. */
-  using JacobianType = typename Superclass::JacobianType;
-  using JacobianPositionType = typename Superclass::JacobianPositionType;
-  using InverseJacobianPositionType = typename Superclass::InverseJacobianPositionType;
+  using typename Superclass::JacobianType;
+  using typename Superclass::JacobianPositionType;
+  using typename Superclass::InverseJacobianPositionType;
+
   /** Transform category type. */
-  using TransformCategoryType = typename Superclass::TransformCategoryType;
+  using typename Superclass::TransformCategoryEnum;
+
   /** Standard coordinate point type for this class. */
-  using InputPointType = typename Superclass::InputPointType;
-  using OutputPointType = typename Superclass::OutputPointType;
+  using typename Superclass::InputPointType;
+  using typename Superclass::OutputPointType;
+
   /** Standard vector type for this class. */
-  using InputVectorType = typename Superclass::InputVectorType;
-  using OutputVectorType = typename Superclass::OutputVectorType;
+  using typename Superclass::InputVectorType;
+  using typename Superclass::OutputVectorType;
+
   /** Standard covariant vector type for this class */
-  using InputCovariantVectorType = typename Superclass::InputCovariantVectorType;
-  using OutputCovariantVectorType = typename Superclass::OutputCovariantVectorType;
+  using typename Superclass::InputCovariantVectorType;
+  using typename Superclass::OutputCovariantVectorType;
+
   /** Standard vnl_vector type for this class. */
-  using InputVnlVectorType = typename Superclass::InputVnlVectorType;
-  using OutputVnlVectorType = typename Superclass::OutputVnlVectorType;
+  using typename Superclass::InputVnlVectorType;
+  using typename Superclass::OutputVnlVectorType;
+
   /** Standard Vectorpixel type for this class */
-  using InputVectorPixelType = typename Superclass::InputVectorPixelType;
-  using OutputVectorPixelType = typename Superclass::OutputVectorPixelType;
+  using typename Superclass::InputVectorPixelType;
+  using typename Superclass::OutputVectorPixelType;
+
   /** Standard DiffusionTensor3D type alias for this class */
-  using InputDiffusionTensor3DType = typename Superclass::InputDiffusionTensor3DType;
-  using OutputDiffusionTensor3DType = typename Superclass::OutputDiffusionTensor3DType;
+  using typename Superclass::InputDiffusionTensor3DType;
+  using typename Superclass::OutputDiffusionTensor3DType;
+
   /** Standard SymmetricSecondRankTensor type alias for this class */
-  using InputSymmetricSecondRankTensorType = typename Superclass::InputSymmetricSecondRankTensorType;
-  using OutputSymmetricSecondRankTensorType = typename Superclass::OutputSymmetricSecondRankTensorType;
+  using typename Superclass::InputSymmetricSecondRankTensorType;
+  using typename Superclass::OutputSymmetricSecondRankTensorType;
 
   /** Transform queue type */
-  using TransformQueueType = typename Superclass::TransformQueueType;
+  using typename Superclass::TransformQueueType;
 
   /** The number of parameters defining this transform. */
-  using NumberOfParametersType = typename Superclass::NumberOfParametersType;
+  using typename Superclass::NumberOfParametersType;
 
   /** Optimization flags queue type */
   using TransformsToOptimizeFlagsType = std::deque<bool>;
 
   /** Dimension of the domain spaces. */
-  static constexpr unsigned int InputDimension = NDimensions;
-  static constexpr unsigned int OutputDimension = NDimensions;
+  static constexpr unsigned int InputDimension = VDimension;
+  static constexpr unsigned int OutputDimension = VDimension;
 
   /** Active Transform state manipulation */
 
@@ -198,7 +211,7 @@ public:
 
   /* With AddTransform() as the only way to add a transform, we
    * can have this method to easily allow user to optimize only
-   * the transform added most recenlty. */
+   * the transform added most recently. */
   virtual void
   SetOnlyMostRecentTransformToOptimizeOn()
   {
@@ -206,7 +219,7 @@ public:
     this->SetNthTransformToOptimizeOn(this->GetNumberOfTransforms() - 1);
   }
 
-  /* Get whether the Nth transform is set to be optimizied */
+  /* Get whether the Nth transform is set to be optimized */
   /* NOTE: ambiguous function name here - are we getting if the Nth transform
       is set to be optimized, or the Nth of the transforms that are set to be
       optimized? */
@@ -329,12 +342,12 @@ public:
    * are linear, then return category Linear. Otherwise if all
    * transforms set to optimize are DisplacementFields, then
    * return DisplacementField category. */
-  TransformCategoryType
+  TransformCategoryEnum
   GetTransformCategory() const override;
 
   /** Get/Set Parameter functions work on the current list of transforms
       that are set to be optimized (active) using the
-      'Set[Nth|All]TransformToOptimze' routines.
+      'Set[Nth|All]TransformToOptimize' routines.
       The parameter data from each active transform is
       concatenated into a single ParametersType object.
       \note The sub-transforms are read in \b reverse queue order,
@@ -348,7 +361,7 @@ public:
   /* SetParameters only for transforms that are set to be optimized
    * See GetParameters() for parameter ordering. */
   void
-  SetParameters(const ParametersType & p) override;
+  SetParameters(const ParametersType & inputParameters) override;
 
   /* GetFixedParameters only for transforms that are set to be optimized
    * See GetParameters() for parameter ordering. */
@@ -358,7 +371,7 @@ public:
   /* SetFixedParameters only for transforms that are set to be optimized.
    * See GetParameters() for parameter ordering. */
   void
-  SetFixedParameters(const FixedParametersType & fixedParameters) override;
+  SetFixedParameters(const FixedParametersType & inputParameters) override;
 
   /* Get total number of parameters for transforms that are set to be
    * optimized */
@@ -391,14 +404,14 @@ public:
    * transform using Jacobian rule. See comments in the implementation.
    */
   void
-  ComputeJacobianWithRespectToParameters(const InputPointType & p, JacobianType & j) const override;
+  ComputeJacobianWithRespectToParameters(const InputPointType & p, JacobianType & outJacobian) const override;
 
   /**
    * Expanded interface to Compute the Jacobian with respect to the parameters for the composite
    * transform using Jacobian rule. This version takes in temporary
    * variables to avoid excessive constructions and memory allocations.
    * NOTE: outJacobian MUST be sized correctly prior to the call;
-   * outJacobian's size should be [NDimensions, this->GetNumberOfLocalParameters() ]
+   * outJacobian's size should be [VDimension, this->GetNumberOfLocalParameters() ]
    * jacobianCache may be resized internally and will be reused between calls
    */
   void
@@ -407,7 +420,7 @@ public:
                                                           JacobianType &         cacheJacobian) const override;
 
 protected:
-  CompositeTransform();
+  CompositeTransform() = default;
   ~CompositeTransform() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -447,14 +460,14 @@ protected:
   }
 
   /** Get a list of transforms to optimize. Helper function. */
-  TransformQueueType &
+  const TransformQueueType &
   GetTransformsToOptimizeQueue() const;
 
-  mutable TransformQueueType            m_TransformsToOptimizeQueue;
-  mutable TransformsToOptimizeFlagsType m_TransformsToOptimizeFlags;
+  mutable TransformQueueType    m_TransformsToOptimizeQueue{};
+  TransformsToOptimizeFlagsType m_TransformsToOptimizeFlags{};
 
 private:
-  mutable ModifiedTimeType m_PreviousTransformsToOptimizeUpdateTime;
+  mutable ModifiedTimeType m_PreviousTransformsToOptimizeUpdateTime{};
 };
 
 } // end namespace itk

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,7 @@
  *=========================================================================*/
 #include "itkAffineTransform.h"
 #include "itkCompositeTransform.h"
-const double epsilon = 1e-10;
+constexpr double epsilon{ 1e-10 };
 
 template <typename TMatrix>
 bool
@@ -25,11 +25,11 @@ testMatrix(const TMatrix & m1, const TMatrix & m2)
 {
   bool pass = true;
 
-  for (unsigned int i = 0; i < TMatrix::RowDimensions; i++)
+  for (unsigned int i = 0; i < TMatrix::RowDimensions; ++i)
   {
-    for (unsigned int j = 0; j < TMatrix::ColumnDimensions; j++)
+    for (unsigned int j = 0; j < TMatrix::ColumnDimensions; ++j)
     {
-      if (std::fabs(m1[i][j] - m2[i][j]) > epsilon)
+      if (itk::Math::abs(m1[i][j] - m2[i][j]) > epsilon)
       {
         pass = false;
       }
@@ -44,9 +44,9 @@ testVector(const TVector & v1, const TVector & v2)
 {
   bool pass = true;
 
-  for (unsigned int i = 0; i < TVector::Dimension; i++)
+  for (unsigned int i = 0; i < TVector::Dimension; ++i)
   {
-    if (std::fabs(v1[i] - v2[i]) > epsilon)
+    if (itk::Math::abs(v1[i] - v2[i]) > epsilon)
     {
       pass = false;
     }
@@ -59,8 +59,8 @@ itkTransformCloneTest(int, char *[])
 {
   using AffineTransformType = itk::AffineTransform<double, 3>;
   using Transform3DType = itk::Transform<double, 3, 3>;
-  AffineTransformType::Pointer          affineXfrm = AffineTransformType::New();
-  AffineTransformType::OutputVectorType axis, offset;
+  auto                                  affineXfrm = AffineTransformType::New();
+  AffineTransformType::OutputVectorType axis;
   axis[0] = -1.0;
   axis[1] = 1.0;
   axis[2] = 0.0;
@@ -69,13 +69,14 @@ itkTransformCloneTest(int, char *[])
   axis[1] = 0.0;
   axis[2] = -1.0;
   affineXfrm->Rotate3D(axis, 0.5);
+  AffineTransformType::OutputVectorType offset;
   offset[0] = 999.0;
   offset[1] = -31415926.0;
   offset[2] = 32.768;
   affineXfrm->Translate(offset);
 
-  Transform3DType::Pointer     clonePtr = affineXfrm->Clone().GetPointer();
-  AffineTransformType::Pointer cloneAffineXfrm = dynamic_cast<AffineTransformType *>(clonePtr.GetPointer());
+  const Transform3DType::Pointer     clonePtr = affineXfrm->Clone().GetPointer();
+  const AffineTransformType::Pointer cloneAffineXfrm = dynamic_cast<AffineTransformType *>(clonePtr.GetPointer());
 
   if (cloneAffineXfrm.IsNull())
   {
@@ -96,23 +97,22 @@ itkTransformCloneTest(int, char *[])
     return EXIT_FAILURE;
   }
   using CompositeTransformType = itk::CompositeTransform<double, 3>;
-  CompositeTransformType::Pointer compositeXfrm = CompositeTransformType::New();
+  auto compositeXfrm = CompositeTransformType::New();
   compositeXfrm->AddTransform(clonePtr);
   compositeXfrm->SetOnlyMostRecentTransformToOptimizeOn();
 
-  CompositeTransformType::Pointer cloneCompositeXfrm =
-    dynamic_cast<CompositeTransformType *>(compositeXfrm->Clone().GetPointer());
+  const CompositeTransformType::Pointer cloneCompositeXfrm = compositeXfrm->Clone().GetPointer();
 
   if ((compositeXfrm->GetNumberOfTransforms() != cloneCompositeXfrm->GetNumberOfTransforms()))
   {
     std::cerr << "Number of transforms doesn't match" << std::endl;
     return EXIT_FAILURE;
   }
-  for (unsigned i = 0; i < compositeXfrm->GetNumberOfTransforms(); ++i)
+  for (unsigned int i = 0; i < compositeXfrm->GetNumberOfTransforms(); ++i)
   {
-    AffineTransformType::ConstPointer originalXfrm =
+    const AffineTransformType::ConstPointer originalXfrm =
       dynamic_cast<const AffineTransformType *>(compositeXfrm->GetNthTransformConstPointer(i));
-    AffineTransformType::ConstPointer cloneXfrm =
+    const AffineTransformType::ConstPointer cloneXfrm =
       dynamic_cast<const AffineTransformType *>(cloneCompositeXfrm->GetNthTransformConstPointer(i));
 
     if (originalXfrm.IsNull() || cloneXfrm.IsNull())

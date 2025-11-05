@@ -1,11 +1,15 @@
-set(DOCUMENTATION "This module contains classes related to level-set
+set(
+  DOCUMENTATION
+  "This module contains classes related to level-set
 segmentation.  In level-set segmentation, the segmentation contour is modeled as
 the zero level set of a higher dimensional level-set function.  The level-set
 function evolves according to a differential equation based on image-based
 features and characteristics of the level-set function.  The segmentation
-evolves from an initial value for the segmenting contour.")
+evolves from an initial value for the segmenting contour."
+)
 
-itk_module(ITKLevelSets
+itk_module(
+  ITKLevelSets
   DEPENDS
     ITKImageFeature
     ITKFiniteDifference
@@ -21,6 +25,5 @@ itk_module(ITKLevelSets
     ITKIOImageBase
   TEST_DEPENDS
     ITKTestKernel
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

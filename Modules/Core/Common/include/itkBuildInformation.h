@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,8 +32,8 @@ namespace itk
  * std::map< std::string, std::string> of key value pairs
  * that describe this version of ITK.
  *
- * Values in in the map provide information about
- * the ITK (i.e. it's version, the build options,
+ * Values in the map provide information about
+ * the ITK (i.e. its version, the build options,
  * configuration options, the home URL for the project,
  * and other static information) that can be gathered
  * at configuration time.
@@ -49,7 +49,7 @@ class ITKCommon_EXPORT BuildInformation final : public Object
 public:
   // Using the `rule of zero` to this aggregate type
   // C++20 changes the definition of aggregate such that classes with any user-declared ctors are no longer aggregates.
-  ITK_DISALLOW_COPY_AND_ASSIGN(BuildInformation);
+  ITK_DISALLOW_COPY_AND_MOVE(BuildInformation);
 
   /** Standard class type aliases. */
   using Self = BuildInformation;
@@ -77,25 +77,26 @@ public:
   using MapStorageType = InformationValueType;
   using MapType = std::map<MapKeyType, MapStorageType>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BuildInformation, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BuildInformation);
 
   /** Returns the global instance */
   static Pointer
   New();
 
   /** Returns the global singleton instance of the BuildInformation */
+  /** @ITKStartGrouping */
   static Pointer
   GetInstance();
   static const MapType &
   GetMap();
   static const MapValueType
-  GetValue(const MapKeyType &&);
+  GetValue(const MapKeyType &);
   static const MapValueDescriptionType
-  GetDescription(const MapKeyType &&);
+  GetDescription(const MapKeyType &);
   static const std::vector<MapKeyType>
   GetAllKeys();
-
+  /** @ITKEndGrouping */
 private:
   BuildInformation();
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,30 +23,30 @@ namespace itk
 
 namespace
 {
-double globalDefaultCoordinateTolerance = 1.0e-6;
-double globalDefaultDirectionTolerance = 1.0e-6;
+double globalDefaultCoordinateTolerance = DefaultImageCoordinateTolerance;
+double globalDefaultDirectionTolerance = DefaultImageDirectionTolerance;
 } // namespace
 
 void
-ImageToImageFilterCommon ::SetGlobalDefaultCoordinateTolerance(double tolerance)
+ImageToImageFilterCommon::SetGlobalDefaultCoordinateTolerance(double tolerance)
 {
   globalDefaultCoordinateTolerance = tolerance;
 }
 
 double
-ImageToImageFilterCommon ::GetGlobalDefaultCoordinateTolerance()
+ImageToImageFilterCommon::GetGlobalDefaultCoordinateTolerance()
 {
   return globalDefaultCoordinateTolerance;
 }
 
 void
-ImageToImageFilterCommon ::SetGlobalDefaultDirectionTolerance(double tolerance)
+ImageToImageFilterCommon::SetGlobalDefaultDirectionTolerance(double tolerance)
 {
   globalDefaultDirectionTolerance = tolerance;
 }
 
 double
-ImageToImageFilterCommon ::GetGlobalDefaultDirectionTolerance()
+ImageToImageFilterCommon::GetGlobalDefaultDirectionTolerance()
 {
   return globalDefaultDirectionTolerance;
 }

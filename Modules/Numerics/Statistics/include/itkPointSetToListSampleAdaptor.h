@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,11 +24,10 @@
 #include "itkListSample.h"
 #include "itkSmartPointer.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-/** \class PointSetToListSampleAdaptor
+/**
+ * \class PointSetToListSampleAdaptor
  *  \brief This class provides ListSample interface to ITK PointSet
  *
  * After calling SetPointSet(PointSet*) method to plug-in
@@ -46,7 +45,7 @@ template <typename TPointSet>
 class ITK_TEMPLATE_EXPORT PointSetToListSampleAdaptor : public ListSample<typename TPointSet::PointType>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PointSetToListSampleAdaptor);
+  ITK_DISALLOW_COPY_AND_MOVE(PointSetToListSampleAdaptor);
 
   /** Standard class type aliases */
   using Self = PointSetToListSampleAdaptor;
@@ -54,8 +53,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PointSetToListSampleAdaptor, ListSample);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PointSetToListSampleAdaptor);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -73,12 +72,12 @@ public:
 
   /** Superclass type alias for Measurement vector, measurement,
    * Instance Identifier, frequency, size, size element value */
-  using MeasurementType = typename Superclass::MeasurementType;
-  using MeasurementVectorType = typename Superclass::MeasurementVectorType;
-  using AbsoluteFrequencyType = typename Superclass::AbsoluteFrequencyType;
-  using TotalAbsoluteFrequencyType = typename Superclass::TotalAbsoluteFrequencyType;
-  using MeasurementVectorSizeType = typename Superclass::MeasurementVectorSizeType;
-  using InstanceIdentifier = typename Superclass::InstanceIdentifier;
+  using typename Superclass::MeasurementType;
+  using typename Superclass::MeasurementVectorType;
+  using typename Superclass::AbsoluteFrequencyType;
+  using typename Superclass::TotalAbsoluteFrequencyType;
+  using typename Superclass::MeasurementVectorSizeType;
+  using typename Superclass::InstanceIdentifier;
 
   using ValueType = MeasurementVectorType;
 
@@ -97,7 +96,7 @@ public:
   /** returns the measurement vector that is specified by the instance
    * identifier argument. */
   const MeasurementVectorType &
-  GetMeasurementVector(InstanceIdentifier id) const override;
+  GetMeasurementVector(InstanceIdentifier identifier) const override;
 
   /** returns 1 as other subclasses of ListSampleBase does */
   AbsoluteFrequencyType
@@ -107,7 +106,8 @@ public:
   TotalAbsoluteFrequencyType
   GetTotalFrequency() const override;
 
-  /** \class ConstIterator
+  /**
+   * \class ConstIterator
    * \ingroup ITKStatistics
    */
   class ConstIterator
@@ -115,35 +115,30 @@ public:
     friend class PointSetToListSampleAdaptor;
 
   public:
+    ConstIterator() = delete;
     ConstIterator(const PointSetToListSampleAdaptor * adaptor) { *this = adaptor->Begin(); }
 
     ConstIterator(const ConstIterator & iter)
-    {
-      m_Iter = iter.m_Iter;
-      m_InstanceIdentifier = iter.m_InstanceIdentifier;
-    }
+      : m_Iter(iter.m_Iter)
+      , m_InstanceIdentifier(iter.m_InstanceIdentifier)
+    {}
 
     ConstIterator &
-    operator=(const ConstIterator & iter)
-    {
-      m_Iter = iter.m_Iter;
-      m_InstanceIdentifier = iter.m_InstanceIdentifier;
-      return *this;
-    }
+    operator=(const ConstIterator & iter) = default;
 
-    AbsoluteFrequencyType
+    [[nodiscard]] AbsoluteFrequencyType
     GetFrequency() const
     {
       return 1;
     }
 
-    const MeasurementVectorType &
+    [[nodiscard]] const MeasurementVectorType &
     GetMeasurementVector() const
     {
       return (const MeasurementVectorType &)m_Iter.Value();
     }
 
-    InstanceIdentifier
+    [[nodiscard]] InstanceIdentifier
     GetInstanceIdentifier() const
     {
       return m_InstanceIdentifier;
@@ -158,32 +153,27 @@ public:
     }
 
     bool
-    operator!=(const ConstIterator & it)
+    operator==(const ConstIterator & it) const
     {
-      return (m_Iter != it.m_Iter);
+      return m_Iter == it.m_Iter;
     }
 
-    bool
-    operator==(const ConstIterator & it)
-    {
-      return (m_Iter == it.m_Iter);
-    }
+    ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(ConstIterator);
 
   protected:
     // This method should only be available to the ListSample class
     ConstIterator(PointsContainerConstIteratorType iter, InstanceIdentifier iid)
-    {
-      m_Iter = iter;
-      m_InstanceIdentifier = iid;
-    }
+      : m_Iter(iter)
+      , m_InstanceIdentifier(iid)
+    {}
 
   private:
-    ConstIterator() = delete;
     PointsContainerConstIteratorType m_Iter;
     InstanceIdentifier               m_InstanceIdentifier;
   };
 
-  /** \class Iterator
+  /**
+   * \class Iterator
    * \ingroup ITKStatistics
    */
   class Iterator : public ConstIterator
@@ -206,28 +196,26 @@ public:
       return *this;
     }
 
-  protected:
-    Iterator(PointsContainerIteratorType iter, InstanceIdentifier iid)
-      : ConstIterator(iter, iid)
-    {}
-
-  private:
-    // To ensure const-correctness these method must not be in the public API.
-    // The are not implemented, since they should never be called.
     Iterator() = delete;
     Iterator(const Self * adaptor) = delete;
     Iterator(PointsContainerConstIteratorType iter, InstanceIdentifier iid) = delete;
     Iterator(const ConstIterator & it) = delete;
     ConstIterator &
     operator=(const ConstIterator & it) = delete;
+
+  protected:
+    Iterator(PointsContainerIteratorType iter, InstanceIdentifier iid)
+      : ConstIterator(iter, iid)
+    {}
   };
 
   /** returns an iterator that points to the beginning of the container */
   Iterator
   Begin()
   {
-    PointsContainerPointer nonConstPointsDataContainer = const_cast<PointsContainer *>(m_PointsContainer.GetPointer());
-    Iterator               iter(nonConstPointsDataContainer->Begin(), 0);
+    const PointsContainerPointer nonConstPointsDataContainer =
+      const_cast<PointsContainer *>(m_PointsContainer.GetPointer());
+    const Iterator iter(nonConstPointsDataContainer->Begin(), 0);
 
     return iter;
   }
@@ -236,9 +224,10 @@ public:
   Iterator
   End()
   {
-    PointsContainerPointer nonConstPointsDataContainer = const_cast<PointsContainer *>(m_PointsContainer.GetPointer());
+    const PointsContainerPointer nonConstPointsDataContainer =
+      const_cast<PointsContainer *>(m_PointsContainer.GetPointer());
 
-    Iterator iter(nonConstPointsDataContainer->End(), m_PointsContainer->Size());
+    const Iterator iter(nonConstPointsDataContainer->End(), m_PointsContainer->Size());
 
     return iter;
   }
@@ -247,7 +236,7 @@ public:
   ConstIterator
   Begin() const
   {
-    ConstIterator iter(m_PointsContainer->Begin(), 0);
+    const ConstIterator iter(m_PointsContainer->Begin(), 0);
 
     return iter;
   }
@@ -256,7 +245,7 @@ public:
   ConstIterator
   End() const
   {
-    ConstIterator iter(m_PointsContainer->End(), m_PointsContainer->Size());
+    const ConstIterator iter(m_PointsContainer->End(), m_PointsContainer->Size());
 
     return iter;
   }
@@ -270,17 +259,16 @@ protected:
 
 private:
   /** the PointSet data source pointer */
-  PointSetConstPointer m_PointSet;
+  PointSetConstPointer m_PointSet{};
 
   /** the points container which will be actually used for storing
    * measurement vectors */
-  PointsContainerConstPointer m_PointsContainer;
+  PointsContainerConstPointer m_PointsContainer{};
 
   /** temporary points for conversions */
-  mutable PointType m_TempPoint;
+  mutable PointType m_TempPoint{};
 }; // end of class PointSetToListSampleAdaptor
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkPointSetToListSampleAdaptor.hxx"

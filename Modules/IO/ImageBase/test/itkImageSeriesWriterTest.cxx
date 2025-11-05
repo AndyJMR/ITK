@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,53 +23,51 @@
 #include "itkImageSeriesWriter.h"
 #include "itkNumericSeriesFileNames.h"
 #include "itkSimpleFilterWatcher.h"
+#include "itkTestingMacros.h"
 
 int
-itkImageSeriesWriterTest(int ac, char * av[])
+itkImageSeriesWriterTest(int argc, char * argv[])
 {
 
-  if (ac < 4)
+  if (argc < 4)
   {
-    std::cerr << "Usage: " << av[0] << " DicomDirectory OutputDirectory FileSuffix\n";
+    std::cerr << "Missing Parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " DicomDirectory OutputDirectory FileSuffix"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
   using ImageNDType = itk::Image<short, 3>;
   using ReaderType = itk::ImageSeriesReader<ImageNDType>;
 
-  itk::GDCMImageIO::Pointer io = itk::GDCMImageIO::New();
+  const itk::GDCMImageIO::Pointer io = itk::GDCMImageIO::New();
 
   // Get the DICOM filenames from the directory
-  itk::GDCMSeriesFileNames::Pointer nameGenerator = itk::GDCMSeriesFileNames::New();
-  nameGenerator->SetDirectory(av[1]);
+  const itk::GDCMSeriesFileNames::Pointer nameGenerator = itk::GDCMSeriesFileNames::New();
+  nameGenerator->SetDirectory(argv[1]);
 
   using SeriesIdContainer = std::vector<std::string>;
   const SeriesIdContainer & seriesUID = nameGenerator->GetSeriesUIDs();
-  std::string               seriesIdentifier = seriesUID.begin()->c_str();
+  const std::string         seriesIdentifier = seriesUID.begin()->c_str();
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileNames(nameGenerator->GetFileNames(seriesIdentifier));
   reader->SetImageIO(io);
 
-  itk::SimpleFilterWatcher watcher(reader);
+  const itk::SimpleFilterWatcher watcher(reader);
 
-  try
-  {
-    reader->Update();
-    reader->GetOutput()->Print(std::cout);
-  }
-  catch (itk::ExceptionObject & ex)
-  {
-    std::cout << ex;
-    return EXIT_FAILURE;
-  }
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
+
+  reader->GetOutput()->Print(std::cout);
+
 
   using WritePixelType = unsigned char;
   using RescaleImageType = itk::Image<WritePixelType, 3>;
   using OutputImageType = itk::Image<WritePixelType, 2>;
 
   using RescaleFilterType = itk::RescaleIntensityImageFilter<ImageNDType, RescaleImageType>;
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
   rescaler->SetInput(reader->GetOutput());
   rescaler->SetOutputMinimum(0);
   rescaler->SetOutputMaximum(255);
@@ -80,63 +78,74 @@ itkImageSeriesWriterTest(int ac, char * av[])
     // for generating the list of filenames.  This API will be removed after ITK 1.8
     using WriterType = itk::ImageSeriesWriter<RescaleImageType, OutputImageType>;
 
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
 
-    itk::SimpleFilterWatcher watcher2(writer);
+    ITK_EXERCISE_BASIC_OBJECT_METHODS(writer, ImageSeriesWriter, ProcessObject);
+
+
+    const itk::SimpleFilterWatcher watcher2(writer);
 
     writer->SetInput(rescaler->GetOutput());
-    char format[4096];
-    sprintf(format, "%s/series.%%d.%s", av[2], av[3]);
-    writer->SetSeriesFormat(format);
 
-    try
-    {
-      writer->Update();
-    }
-    catch (itk::ExceptionObject & excp)
-    {
-      std::cerr << "Error while writing the series with old API" << std::endl;
-      std::cerr << excp << std::endl;
-      return EXIT_FAILURE;
-    }
+    constexpr itk::SizeValueType startIndex{ 1 };
+    writer->SetStartIndex(startIndex);
+    ITK_TEST_SET_GET_VALUE(startIndex, writer->GetStartIndex());
+
+    constexpr itk::SizeValueType incrementIndex{ 1 };
+    writer->SetIncrementIndex(incrementIndex);
+    ITK_TEST_SET_GET_VALUE(incrementIndex, writer->GetIncrementIndex());
+
+    char format[4096];
+    snprintf(format, sizeof(format), "%s/series.%%d.%s", argv[2], argv[3]);
+    writer->SetSeriesFormat(format);
+    ITK_TEST_SET_GET_VALUE(std::string(format), std::string(writer->GetSeriesFormat()));
+
+    ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
 
     // Verify that attempting to use a MetaDataDictionary without setting the ImageIO
     // should throw an exception.
     writer->SetMetaDataDictionaryArray(reader->GetMetaDataDictionaryArray());
-    try
-    {
-      writer->Update();
-      std::cerr << "Failed to throw expected exception of using MetaDataDictionary without ImageIO" << std::endl;
-      return EXIT_FAILURE;
-    }
-    catch (itk::ExceptionObject &)
-    {
-      std::cout << "Exercised expected exception" << std::endl;
-    }
+
+    ITK_TRY_EXPECT_EXCEPTION(writer->Update());
+
+    writer->SetImageIO(io);
+    ITK_TEST_SET_GET_VALUE(io, writer->GetImageIO());
+
 
     std::cout << "Old API PASSED !" << std::endl;
   }
 
   { // This is the new API, using the NumericSeriesFileNames (or any other filename generator).
-    itk::NumericSeriesFileNames::Pointer fit = itk::NumericSeriesFileNames::New();
+    const itk::NumericSeriesFileNames::Pointer fit = itk::NumericSeriesFileNames::New();
 
     using WriterType = itk::ImageSeriesWriter<RescaleImageType, OutputImageType>;
 
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
 
 
     char format[4096];
-    sprintf(format, "%s/series.%%d.%s", av[2], av[3]);
+    snprintf(format, sizeof(format), "%s/series.%%d.%s", argv[2], argv[3]);
 
     std::cout << "Format = " << format << std::endl;
 
-    ImageNDType::RegionType region = reader->GetOutput()->GetBufferedRegion();
-    ImageNDType::SizeType   size = region.GetSize();
+    const ImageNDType::RegionType region = reader->GetOutput()->GetBufferedRegion();
+    ImageNDType::SizeType         size = region.GetSize();
 
-    fit->SetStartIndex(0);
-    fit->SetEndIndex(size[2] - 1); // The number of slices to write
-    fit->SetIncrementIndex(1);
+    constexpr itk::SizeValueType startIndex{ 0 };
+    fit->SetStartIndex(startIndex);
+    ITK_TEST_SET_GET_VALUE(startIndex, fit->GetStartIndex());
+
+    const itk::SizeValueType endIndex = size[2] - 1;
+    fit->SetEndIndex(endIndex); // The number of slices to write
+    ITK_TEST_SET_GET_VALUE(endIndex, fit->GetEndIndex());
+
+    constexpr itk::SizeValueType incrementIndex{ 1 };
+    fit->SetIncrementIndex(incrementIndex);
+    ITK_TEST_SET_GET_VALUE(incrementIndex, fit->GetIncrementIndex());
+
     fit->SetSeriesFormat(format);
+    ITK_TEST_SET_GET_VALUE(std::string(format), std::string(fit->GetSeriesFormat()));
 
     writer->SetInput(rescaler->GetOutput());
     writer->SetFileNames(fit->GetFileNames());
@@ -147,37 +156,22 @@ itkImageSeriesWriterTest(int ac, char * av[])
       std::cerr << "Wrong default use compression value" << std::endl;
       return EXIT_FAILURE;
     }
-    writer->SetUseCompression(true);
-    writer->UseCompressionOn();
-    writer->UseCompressionOff();
+    constexpr bool useCompression{ false };
+    ITK_TEST_SET_GET_BOOLEAN(writer, UseCompression, useCompression);
 
-    try
-    {
-      writer->Update();
-    }
-    catch (itk::ExceptionObject & excp)
-    {
-      std::cerr << "Error while writing the series with SeriesFileNames generator" << std::endl;
-      std::cerr << excp << std::endl;
-      return EXIT_FAILURE;
-    }
+    ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
+
 
     // Verify that attempting to use a MetaDataDictionary without setting the ImageIO
     // should throw an exception.
     writer->SetMetaDataDictionaryArray(reader->GetMetaDataDictionaryArray());
-    try
-    {
-      writer->Update();
-      std::cerr << "Failed to throw expected exception of using MetaDataDictionary without ImageIO" << std::endl;
-      return EXIT_FAILURE;
-    }
-    catch (itk::ExceptionObject &)
-    {
-      std::cout << "Exercised expected exception" << std::endl;
-    }
+
+    ITK_TRY_EXPECT_EXCEPTION(writer->Update());
+
 
     std::cout << "Test with NumericSeriesFileNames PASSED !" << std::endl;
   }
 
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

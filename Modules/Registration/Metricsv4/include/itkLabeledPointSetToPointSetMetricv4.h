@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,7 +36,7 @@ namespace itk
  * \li \c JensenHavrdaCharvatTsallisPointSetToPointSetMetricv4
  *
  * where it is assumed that the point set \c PixelType associated with
- * each point is a label (i.e. \c LabelType).  This class is used to find
+ * each point is a label (i.e. \c LabelEnum).  This class is used to find
  * the total metric and total derivative based on the matching between the
  * separate fixed and moving labeled point sets.  This class first determines
  * the common label set between the fixed and moving point sets.  For each
@@ -56,7 +56,7 @@ class ITK_TEMPLATE_EXPORT LabeledPointSetToPointSetMetricv4
   : public PointSetToPointSetMetricv4<TFixedPointSet, TMovingPointSet, TInternalComputationValueType>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(LabeledPointSetToPointSetMetricv4);
+  ITK_DISALLOW_COPY_AND_MOVE(LabeledPointSetToPointSetMetricv4);
 
   /** Standard class type aliases. */
   using Self = LabeledPointSetToPointSetMetricv4;
@@ -67,8 +67,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(LabeledPointSetToPointSetMetricv4, PointSetToPointSetMetricv4);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(LabeledPointSetToPointSetMetricv4);
 
   using FixedPointSetType = TFixedPointSet;
   using FixedPointSetPointer = typename FixedPointSetType::Pointer;
@@ -76,11 +76,11 @@ public:
   using MovingPointSetPointer = typename MovingPointSetType::Pointer;
 
   /** Types transferred from the base class */
-  using MeasureType = typename Superclass::MeasureType;
-  using DerivativeType = typename Superclass::DerivativeType;
-  using LocalDerivativeType = typename Superclass::LocalDerivativeType;
-  using PointType = typename Superclass::PointType;
-  using PointIdentifier = typename Superclass::PointIdentifier;
+  using typename Superclass::MeasureType;
+  using typename Superclass::DerivativeType;
+  using typename Superclass::LocalDerivativeType;
+  using typename Superclass::PointType;
+  using typename Superclass::PointIdentifier;
 
   using LabelType = typename Superclass::PixelType;
   using LabelSetType = std::vector<LabelType>;
@@ -116,9 +116,10 @@ public:
    * Set/get the specific unlabeled point set metric type.  Default is
    * the \c EuclideanDistancePointSetToPointSetMetricv4.
    */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(PointSetMetric, PointSetMetricType);
   itkGetModifiableObjectMacro(PointSetMetric, PointSetMetricType);
-
+  /** @ITKEndGrouping */
   /**
    * Ensure label type is an integer type
    */
@@ -154,12 +155,12 @@ private:
   MovingPointSetPointer
   GetLabeledMovingPointSet(const LabelType) const;
 
-  PointSetMetricPointer              m_PointSetMetric;
-  std::vector<PointSetMetricPointer> m_PointSetMetricClones;
+  PointSetMetricPointer              m_PointSetMetric{};
+  std::vector<PointSetMetricPointer> m_PointSetMetricClones{};
 
-  LabelSetType m_FixedPointSetLabels;
-  LabelSetType m_MovingPointSetLabels;
-  LabelSetType m_CommonPointSetLabels;
+  LabelSetType m_FixedPointSetLabels{};
+  LabelSetType m_MovingPointSetLabels{};
+  LabelSetType m_CommonPointSetLabels{};
 };
 } // end namespace itk
 

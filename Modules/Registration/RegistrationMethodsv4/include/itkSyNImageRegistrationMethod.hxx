@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkSyNImageRegistrationMethod_hxx
 #define itkSyNImageRegistrationMethod_hxx
 
-#include "itkSyNImageRegistrationMethod.h"
 
 #include "itkComposeDisplacementFieldsImageFilter.h"
 #include "itkGaussianOperator.h"
@@ -32,9 +31,7 @@
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TFixedImage,
           typename TMovingImage,
           typename TOutputTransform,
@@ -73,36 +70,30 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
       this->m_FixedToMiddleTransform = OutputTransformType::New();
       this->m_MovingToMiddleTransform = OutputTransformType::New();
 
-      VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
+      const VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
 
-      const DisplacementVectorType zeroVector(0.0);
-
-      typename DisplacementFieldType::Pointer fixedDisplacementField = DisplacementFieldType::New();
+      auto fixedDisplacementField = DisplacementFieldType::New();
       fixedDisplacementField->CopyInformation(virtualDomainImage);
       fixedDisplacementField->SetRegions(virtualDomainImage->GetBufferedRegion());
-      fixedDisplacementField->Allocate();
-      fixedDisplacementField->FillBuffer(zeroVector);
+      fixedDisplacementField->AllocateInitialized();
 
-      typename DisplacementFieldType::Pointer fixedInverseDisplacementField = DisplacementFieldType::New();
+      auto fixedInverseDisplacementField = DisplacementFieldType::New();
       fixedInverseDisplacementField->CopyInformation(virtualDomainImage);
       fixedInverseDisplacementField->SetRegions(virtualDomainImage->GetBufferedRegion());
-      fixedInverseDisplacementField->Allocate();
-      fixedInverseDisplacementField->FillBuffer(zeroVector);
+      fixedInverseDisplacementField->AllocateInitialized();
 
       this->m_FixedToMiddleTransform->SetDisplacementField(fixedDisplacementField);
       this->m_FixedToMiddleTransform->SetInverseDisplacementField(fixedInverseDisplacementField);
 
-      typename DisplacementFieldType::Pointer movingDisplacementField = DisplacementFieldType::New();
+      auto movingDisplacementField = DisplacementFieldType::New();
       movingDisplacementField->CopyInformation(virtualDomainImage);
       movingDisplacementField->SetRegions(virtualDomainImage->GetBufferedRegion());
-      movingDisplacementField->Allocate();
-      movingDisplacementField->FillBuffer(zeroVector);
+      movingDisplacementField->AllocateInitialized();
 
-      typename DisplacementFieldType::Pointer movingInverseDisplacementField = DisplacementFieldType::New();
+      auto movingInverseDisplacementField = DisplacementFieldType::New();
       movingInverseDisplacementField->CopyInformation(virtualDomainImage);
       movingInverseDisplacementField->SetRegions(virtualDomainImage->GetBufferedRegion());
-      movingInverseDisplacementField->Allocate();
-      movingInverseDisplacementField->FillBuffer(zeroVector);
+      movingInverseDisplacementField->AllocateInitialized();
 
       this->m_MovingToMiddleTransform->SetDisplacementField(movingDisplacementField);
       this->m_MovingToMiddleTransform->SetInverseDisplacementField(movingInverseDisplacementField);
@@ -120,7 +111,7 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
       }
       else
       {
-        itkExceptionMacro("Invalid state restoration.");
+        itkExceptionStringMacro("Invalid state restoration.");
       }
     }
   }
@@ -133,9 +124,6 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
   }
 }
 
-/*
- * Start the optimization at each level.  We just do a basic gradient descent operation.
- */
 template <typename TFixedImage,
           typename TMovingImage,
           typename TOutputTransform,
@@ -144,25 +132,25 @@ template <typename TFixedImage,
 void
 SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtualImage, TPointSet>::StartOptimization()
 {
-  VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
+  const VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
 
   if (virtualDomainImage.IsNull())
   {
-    itkExceptionMacro("The virtual domain image is not found.");
+    itkExceptionStringMacro("The virtual domain image is not found.");
   }
 
   auto * fixedInitialTransform = const_cast<InitialTransformType *>(this->GetFixedInitialTransform());
 
   // Monitor the convergence
   using ConvergenceMonitoringType = itk::Function::WindowConvergenceMonitoringFunction<RealType>;
-  typename ConvergenceMonitoringType::Pointer convergenceMonitoring = ConvergenceMonitoringType::New();
+  auto convergenceMonitoring = ConvergenceMonitoringType::New();
   convergenceMonitoring->SetWindowSize(this->m_ConvergenceWindowSize);
 
   IterationReporter reporter(this, 0, 1);
 
   while (this->m_CurrentIteration++ < this->m_NumberOfIterationsPerLevel[this->m_CurrentLevel] && !this->m_IsConverged)
   {
-    typename CompositeTransformType::Pointer fixedComposite = CompositeTransformType::New();
+    auto fixedComposite = CompositeTransformType::New();
     if (fixedInitialTransform != nullptr)
     {
       fixedComposite->AddTransform(fixedInitialTransform);
@@ -171,7 +159,7 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
     fixedComposite->FlattenTransformQueue();
     fixedComposite->SetOnlyMostRecentTransformToOptimizeOn();
 
-    typename CompositeTransformType::Pointer movingComposite = CompositeTransformType::New();
+    auto movingComposite = CompositeTransformType::New();
     movingComposite->AddTransform(this->m_CompositeTransform);
     movingComposite->AddTransform(this->m_MovingToMiddleTransform->GetInverseTransform());
     movingComposite->FlattenTransformQueue();
@@ -182,25 +170,26 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
     MeasureType fixedMetricValue = 0.0;
     MeasureType movingMetricValue = 0.0;
 
-    DisplacementFieldPointer fixedToMiddleSmoothUpdateField = this->ComputeUpdateField(this->m_FixedSmoothImages,
-                                                                                       this->m_FixedPointSets,
-                                                                                       fixedComposite,
-                                                                                       this->m_MovingSmoothImages,
-                                                                                       this->m_MovingPointSets,
-                                                                                       movingComposite,
-                                                                                       this->m_FixedImageMasks,
-                                                                                       this->m_MovingImageMasks,
-                                                                                       movingMetricValue);
+    const DisplacementFieldPointer fixedToMiddleSmoothUpdateField = this->ComputeUpdateField(this->m_FixedSmoothImages,
+                                                                                             this->m_FixedPointSets,
+                                                                                             fixedComposite,
+                                                                                             this->m_MovingSmoothImages,
+                                                                                             this->m_MovingPointSets,
+                                                                                             movingComposite,
+                                                                                             this->m_FixedImageMasks,
+                                                                                             this->m_MovingImageMasks,
+                                                                                             movingMetricValue);
 
-    DisplacementFieldPointer movingToMiddleSmoothUpdateField = this->ComputeUpdateField(this->m_MovingSmoothImages,
-                                                                                        this->m_MovingPointSets,
-                                                                                        movingComposite,
-                                                                                        this->m_FixedSmoothImages,
-                                                                                        this->m_FixedPointSets,
-                                                                                        fixedComposite,
-                                                                                        this->m_MovingImageMasks,
-                                                                                        this->m_FixedImageMasks,
-                                                                                        fixedMetricValue);
+    const DisplacementFieldPointer movingToMiddleSmoothUpdateField =
+      this->ComputeUpdateField(this->m_MovingSmoothImages,
+                               this->m_MovingPointSets,
+                               movingComposite,
+                               this->m_FixedSmoothImages,
+                               this->m_FixedPointSets,
+                               fixedComposite,
+                               this->m_MovingImageMasks,
+                               this->m_FixedImageMasks,
+                               fixedMetricValue);
 
     if (this->m_AverageMidPointGradients)
     {
@@ -217,32 +206,32 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
 
     using ComposerType = ComposeDisplacementFieldsImageFilter<DisplacementFieldType>;
 
-    typename ComposerType::Pointer fixedComposer = ComposerType::New();
+    auto fixedComposer = ComposerType::New();
     fixedComposer->SetDisplacementField(fixedToMiddleSmoothUpdateField);
     fixedComposer->SetWarpingField(this->m_FixedToMiddleTransform->GetDisplacementField());
     fixedComposer->Update();
 
-    DisplacementFieldPointer fixedToMiddleSmoothTotalFieldTmp = this->GaussianSmoothDisplacementField(
+    const DisplacementFieldPointer fixedToMiddleSmoothTotalFieldTmp = this->GaussianSmoothDisplacementField(
       fixedComposer->GetOutput(), this->m_GaussianSmoothingVarianceForTheTotalField);
 
-    typename ComposerType::Pointer movingComposer = ComposerType::New();
+    auto movingComposer = ComposerType::New();
     movingComposer->SetDisplacementField(movingToMiddleSmoothUpdateField);
     movingComposer->SetWarpingField(this->m_MovingToMiddleTransform->GetDisplacementField());
     movingComposer->Update();
 
-    DisplacementFieldPointer movingToMiddleSmoothTotalFieldTmp = this->GaussianSmoothDisplacementField(
+    const DisplacementFieldPointer movingToMiddleSmoothTotalFieldTmp = this->GaussianSmoothDisplacementField(
       movingComposer->GetOutput(), this->m_GaussianSmoothingVarianceForTheTotalField);
 
     // Iteratively estimate the inverse fields.
 
-    DisplacementFieldPointer fixedToMiddleSmoothTotalFieldInverse = this->InvertDisplacementField(
+    const DisplacementFieldPointer fixedToMiddleSmoothTotalFieldInverse = this->InvertDisplacementField(
       fixedToMiddleSmoothTotalFieldTmp, this->m_FixedToMiddleTransform->GetInverseDisplacementField());
-    DisplacementFieldPointer fixedToMiddleSmoothTotalField =
+    const DisplacementFieldPointer fixedToMiddleSmoothTotalField =
       this->InvertDisplacementField(fixedToMiddleSmoothTotalFieldInverse, fixedToMiddleSmoothTotalFieldTmp);
 
-    DisplacementFieldPointer movingToMiddleSmoothTotalFieldInverse = this->InvertDisplacementField(
+    const DisplacementFieldPointer movingToMiddleSmoothTotalFieldInverse = this->InvertDisplacementField(
       movingToMiddleSmoothTotalFieldTmp, this->m_MovingToMiddleTransform->GetInverseDisplacementField());
-    DisplacementFieldPointer movingToMiddleSmoothTotalField =
+    const DisplacementFieldPointer movingToMiddleSmoothTotalField =
       this->InvertDisplacementField(movingToMiddleSmoothTotalFieldInverse, movingToMiddleSmoothTotalFieldTmp);
 
     // Assign the displacement fields and their inverses to the proper transforms.
@@ -283,17 +272,17 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     const MovingImageMasksContainerType movingImageMasks,
     MeasureType &                       value)
 {
-  DisplacementFieldPointer metricGradientField = this->ComputeMetricGradientField(fixedImages,
-                                                                                  fixedPointSets,
-                                                                                  fixedTransform,
-                                                                                  movingImages,
-                                                                                  movingPointSets,
-                                                                                  movingTransform,
-                                                                                  fixedImageMasks,
-                                                                                  movingImageMasks,
-                                                                                  value);
+  const DisplacementFieldPointer metricGradientField = this->ComputeMetricGradientField(fixedImages,
+                                                                                        fixedPointSets,
+                                                                                        fixedTransform,
+                                                                                        movingImages,
+                                                                                        movingPointSets,
+                                                                                        movingTransform,
+                                                                                        fixedImageMasks,
+                                                                                        movingImageMasks,
+                                                                                        value);
 
-  DisplacementFieldPointer updateField =
+  const DisplacementFieldPointer updateField =
     this->GaussianSmoothDisplacementField(metricGradientField, this->m_GaussianSmoothingVarianceForTheUpdateField);
 
   DisplacementFieldPointer scaledUpdateField = this->ScaleUpdateField(updateField);
@@ -319,15 +308,16 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
                                const MovingImageMasksContainerType movingImageMasks,
                                MeasureType &                       value)
 {
-  typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
+  const typename MultiMetricType::Pointer multiMetric = dynamic_cast<MultiMetricType *>(this->m_Metric.GetPointer());
 
-  VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
+  const VirtualImageBaseConstPointer virtualDomainImage = this->GetCurrentLevelVirtualDomainImage();
 
   if (multiMetric)
   {
-    for (SizeValueType n = 0; n < multiMetric->GetNumberOfMetrics(); n++)
+    for (SizeValueType n = 0; n < multiMetric->GetNumberOfMetrics(); ++n)
     {
-      if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+      if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+          ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
       {
         multiMetric->GetMetricQueue()[n]->SetFixedObject(fixedPointSets[n]);
         multiMetric->GetMetricQueue()[n]->SetMovingObject(movingPointSets[n]);
@@ -337,7 +327,8 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
         dynamic_cast<PointSetMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())
           ->SetCalculateValueAndDerivativeInTangentSpace(true);
       }
-      else if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() == MetricType::IMAGE_METRIC)
+      else if (multiMetric->GetMetricQueue()[n]->GetMetricCategory() ==
+               ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
       {
         if (!this->m_DownsampleImagesForMetricDerivatives)
         {
@@ -355,7 +346,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
         else
         {
           using FixedResamplerType = ResampleImageFilter<FixedImageType, FixedImageType, RealType>;
-          typename FixedResamplerType::Pointer fixedResampler = FixedResamplerType::New();
+          auto fixedResampler = FixedResamplerType::New();
           fixedResampler->SetInput(fixedImages[n]);
           fixedResampler->SetTransform(fixedTransform);
           fixedResampler->UseReferenceImageOn();
@@ -364,7 +355,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
           fixedResampler->Update();
 
           using MovingResamplerType = ResampleImageFilter<MovingImageType, MovingImageType, RealType>;
-          typename MovingResamplerType::Pointer movingResampler = MovingResamplerType::New();
+          auto movingResampler = MovingResamplerType::New();
           movingResampler->SetInput(movingImages[n]);
           movingResampler->SetTransform(movingTransform);
           movingResampler->UseReferenceImageOn();
@@ -379,15 +370,14 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
           {
             using NearestNeighborInterpolatorType =
               NearestNeighborInterpolateImageFunction<FixedMaskImageType, RealType>;
-            typename NearestNeighborInterpolatorType::Pointer nearestNeighborInterpolator =
-              NearestNeighborInterpolatorType::New();
+            auto nearestNeighborInterpolator = NearestNeighborInterpolatorType::New();
             nearestNeighborInterpolator->SetInputImage(
               dynamic_cast<ImageMaskSpatialObjectType *>(
                 const_cast<FixedImageMaskType *>(fixedImageMasks[n].GetPointer()))
                 ->GetImage());
 
             using FixedMaskResamplerType = ResampleImageFilter<FixedMaskImageType, FixedMaskImageType, RealType>;
-            typename FixedMaskResamplerType::Pointer fixedMaskResampler = FixedMaskResamplerType::New();
+            auto fixedMaskResampler = FixedMaskResamplerType::New();
             fixedMaskResampler->SetInput(dynamic_cast<ImageMaskSpatialObjectType *>(
                                            const_cast<FixedImageMaskType *>(fixedImageMasks[n].GetPointer()))
                                            ->GetImage());
@@ -398,7 +388,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
             fixedMaskResampler->SetDefaultPixelValue(0);
             fixedMaskResampler->Update();
 
-            typename ImageMaskSpatialObjectType::Pointer resampledFixedImageMask = ImageMaskSpatialObjectType::New();
+            auto resampledFixedImageMask = ImageMaskSpatialObjectType::New();
             resampledFixedImageMask->SetImage(fixedMaskResampler->GetOutput());
 
             dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())
@@ -409,15 +399,14 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
           {
             using NearestNeighborInterpolatorType =
               NearestNeighborInterpolateImageFunction<MovingMaskImageType, RealType>;
-            typename NearestNeighborInterpolatorType::Pointer nearestNeighborInterpolator =
-              NearestNeighborInterpolatorType::New();
+            auto nearestNeighborInterpolator = NearestNeighborInterpolatorType::New();
             nearestNeighborInterpolator->SetInputImage(
               dynamic_cast<ImageMaskSpatialObjectType *>(
                 const_cast<MovingImageMaskType *>(movingImageMasks[n].GetPointer()))
                 ->GetImage());
 
             using MovingMaskResamplerType = ResampleImageFilter<MovingMaskImageType, MovingMaskImageType, RealType>;
-            typename MovingMaskResamplerType::Pointer movingMaskResampler = MovingMaskResamplerType::New();
+            auto movingMaskResampler = MovingMaskResamplerType::New();
             movingMaskResampler->SetInput(dynamic_cast<ImageMaskSpatialObjectType *>(
                                             const_cast<MovingImageMaskType *>(movingImageMasks[n].GetPointer()))
                                             ->GetImage());
@@ -428,7 +417,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
             movingMaskResampler->SetDefaultPixelValue(0);
             movingMaskResampler->Update();
 
-            typename ImageMaskSpatialObjectType::Pointer resampledMovingImageMask = ImageMaskSpatialObjectType::New();
+            auto resampledMovingImageMask = ImageMaskSpatialObjectType::New();
             resampledMovingImageMask->SetImage(movingMaskResampler->GetOutput());
 
             dynamic_cast<ImageMetricType *>(multiMetric->GetMetricQueue()[n].GetPointer())
@@ -438,13 +427,13 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
       }
       else
       {
-        itkExceptionMacro("Invalid metric.");
+        itkExceptionStringMacro("Invalid metric.");
       }
     }
   }
   else
   {
-    if (this->m_Metric->GetMetricCategory() == MetricType::POINT_SET_METRIC)
+    if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
     {
       this->m_Metric->SetFixedObject(fixedPointSets[0]);
       this->m_Metric->SetMovingObject(movingPointSets[0]);
@@ -464,13 +453,13 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
       // with original SyN, the corresponding metric gradient values must be mapped to the closest
       // voxel locations in the reference domain.  The rest of the gradient values are zeroed
       // out prior to gaussian smoothing via convolution.  For the B-spline analog, the underlying
-      // smoothing operation is done using the BSplineScatteredDataPointSettoImageFilter so we
+      // smoothing operation is done using the BSplineScatteredDataPointSetToImageFilter so we
       // don't need to artificially zero out "missing" values.
 
       dynamic_cast<PointSetMetricType *>(this->m_Metric.GetPointer())
         ->SetStoreDerivativeAsSparseFieldForLocalSupportTransforms(true);
     }
-    else if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+    else if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
     {
 
       if (!this->m_DownsampleImagesForMetricDerivatives)
@@ -489,7 +478,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
       else
       {
         using FixedResamplerType = ResampleImageFilter<FixedImageType, FixedImageType, RealType>;
-        typename FixedResamplerType::Pointer fixedResampler = FixedResamplerType::New();
+        auto fixedResampler = FixedResamplerType::New();
         fixedResampler->SetInput(fixedImages[0]);
         fixedResampler->SetTransform(fixedTransform);
         fixedResampler->UseReferenceImageOn();
@@ -498,7 +487,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
         fixedResampler->Update();
 
         using MovingResamplerType = ResampleImageFilter<MovingImageType, MovingImageType, RealType>;
-        typename MovingResamplerType::Pointer movingResampler = MovingResamplerType::New();
+        auto movingResampler = MovingResamplerType::New();
         movingResampler->SetInput(movingImages[0]);
         movingResampler->SetTransform(movingTransform);
         movingResampler->UseReferenceImageOn();
@@ -512,15 +501,14 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
         if (fixedImageMasks[0])
         {
           using NearestNeighborInterpolatorType = NearestNeighborInterpolateImageFunction<FixedMaskImageType, RealType>;
-          typename NearestNeighborInterpolatorType::Pointer nearestNeighborInterpolator =
-            NearestNeighborInterpolatorType::New();
+          auto nearestNeighborInterpolator = NearestNeighborInterpolatorType::New();
           nearestNeighborInterpolator->SetInputImage(
             dynamic_cast<ImageMaskSpatialObjectType *>(
               const_cast<FixedImageMaskType *>(fixedImageMasks[0].GetPointer()))
               ->GetImage());
 
           using FixedMaskResamplerType = ResampleImageFilter<FixedMaskImageType, FixedMaskImageType, RealType>;
-          typename FixedMaskResamplerType::Pointer fixedMaskResampler = FixedMaskResamplerType::New();
+          auto fixedMaskResampler = FixedMaskResamplerType::New();
           fixedMaskResampler->SetInput(dynamic_cast<ImageMaskSpatialObjectType *>(
                                          const_cast<FixedImageMaskType *>(fixedImageMasks[0].GetPointer()))
                                          ->GetImage());
@@ -531,7 +519,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
           fixedMaskResampler->SetDefaultPixelValue(0);
           fixedMaskResampler->Update();
 
-          typename ImageMaskSpatialObjectType::Pointer resampledFixedImageMask = ImageMaskSpatialObjectType::New();
+          auto resampledFixedImageMask = ImageMaskSpatialObjectType::New();
           resampledFixedImageMask->SetImage(fixedMaskResampler->GetOutput());
 
           dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer())->SetFixedImageMask(resampledFixedImageMask);
@@ -541,15 +529,14 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
         {
           using NearestNeighborInterpolatorType =
             NearestNeighborInterpolateImageFunction<MovingMaskImageType, RealType>;
-          typename NearestNeighborInterpolatorType::Pointer nearestNeighborInterpolator =
-            NearestNeighborInterpolatorType::New();
+          auto nearestNeighborInterpolator = NearestNeighborInterpolatorType::New();
           nearestNeighborInterpolator->SetInputImage(
             dynamic_cast<ImageMaskSpatialObjectType *>(
               const_cast<MovingImageMaskType *>(movingImageMasks[0].GetPointer()))
               ->GetImage());
 
           using MovingMaskResamplerType = ResampleImageFilter<MovingMaskImageType, MovingMaskImageType, RealType>;
-          typename MovingMaskResamplerType::Pointer movingMaskResampler = MovingMaskResamplerType::New();
+          auto movingMaskResampler = MovingMaskResamplerType::New();
           movingMaskResampler->SetInput(dynamic_cast<ImageMaskSpatialObjectType *>(
                                           const_cast<MovingImageMaskType *>(movingImageMasks[0].GetPointer()))
                                           ->GetImage());
@@ -560,7 +547,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
           movingMaskResampler->SetDefaultPixelValue(0);
           movingMaskResampler->Update();
 
-          typename ImageMaskSpatialObjectType::Pointer resampledMovingImageMask = ImageMaskSpatialObjectType::New();
+          auto resampledMovingImageMask = ImageMaskSpatialObjectType::New();
           resampledMovingImageMask->SetImage(movingMaskResampler->GetOutput());
 
           dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer())->SetMovingImageMask(resampledMovingImageMask);
@@ -569,31 +556,28 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     }
     else
     {
-      itkExceptionMacro("Invalid metric.");
+      itkExceptionStringMacro("Invalid metric.");
     }
   }
 
   if (this->m_DownsampleImagesForMetricDerivatives &&
-      this->m_Metric->GetMetricCategory() != MetricType::POINT_SET_METRIC)
+      this->m_Metric->GetMetricCategory() != ObjectToObjectMetricBaseTemplateEnums::MetricCategory::POINT_SET_METRIC)
   {
-    const DisplacementVectorType zeroVector(0.0);
-
-    typename DisplacementFieldType::Pointer identityField = DisplacementFieldType::New();
+    auto identityField = DisplacementFieldType::New();
     identityField->CopyInformation(virtualDomainImage);
     identityField->SetRegions(virtualDomainImage->GetLargestPossibleRegion());
-    identityField->Allocate();
-    identityField->FillBuffer(zeroVector);
+    identityField->AllocateInitialized();
 
-    DisplacementFieldTransformPointer identityDisplacementFieldTransform = DisplacementFieldTransformType::New();
+    const DisplacementFieldTransformPointer identityDisplacementFieldTransform = DisplacementFieldTransformType::New();
     identityDisplacementFieldTransform->SetDisplacementField(identityField);
     identityDisplacementFieldTransform->SetInverseDisplacementField(identityField);
 
-    if (this->m_Metric->GetMetricCategory() == MetricType::MULTI_METRIC)
+    if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::MULTI_METRIC)
     {
       multiMetric->SetFixedTransform(identityDisplacementFieldTransform);
       multiMetric->SetMovingTransform(identityDisplacementFieldTransform);
     }
-    else if (this->m_Metric->GetMetricCategory() == MetricType::IMAGE_METRIC)
+    else if (this->m_Metric->GetMetricCategory() == ObjectToObjectMetricBaseTemplateEnums::MetricCategory::IMAGE_METRIC)
     {
       dynamic_cast<ImageMetricType *>(this->m_Metric.GetPointer())
         ->SetFixedTransform(identityDisplacementFieldTransform);
@@ -609,7 +593,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     virtualDomainImage->GetLargestPossibleRegion().GetNumberOfPixels() * ImageDimension;
   MetricDerivativeType metricDerivative(metricDerivativeSize);
 
-  metricDerivative.Fill(NumericTraits<typename MetricDerivativeType::ValueType>::ZeroValue());
+  metricDerivative.Fill(typename MetricDerivativeType::ValueType{});
   this->m_Metric->GetValueAndDerivative(value, metricDerivative);
 
   // Ensure that the size of the optimizer weights is the same as the
@@ -619,7 +603,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     typename MetricDerivativeType::iterator it;
     for (it = metricDerivative.begin(); it != metricDerivative.end(); it += ImageDimension)
     {
-      for (unsigned int d = 0; d < ImageDimension; d++)
+      for (unsigned int d = 0; d < ImageDimension; ++d)
       {
         *(it + d) *= this->m_OptimizerWeights[d];
       }
@@ -630,18 +614,18 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   // we first need to convert to a displacement field to look
   // at the max norm of the field.
 
-  typename DisplacementFieldType::Pointer gradientField = DisplacementFieldType::New();
+  auto gradientField = DisplacementFieldType::New();
   gradientField->CopyInformation(virtualDomainImage);
   gradientField->SetRegions(virtualDomainImage->GetRequestedRegion());
   gradientField->Allocate();
 
-  ImageRegionIterator<DisplacementFieldType> ItG(gradientField, gradientField->GetRequestedRegion());
-
   SizeValueType count = 0;
-  for (ItG.GoToBegin(); !ItG.IsAtEnd(); ++ItG)
+  for (ImageRegionIterator<DisplacementFieldType> ItG(gradientField, gradientField->GetRequestedRegion());
+       !ItG.IsAtEnd();
+       ++ItG)
   {
     DisplacementVectorType displacement;
-    for (SizeValueType d = 0; d < ImageDimension; d++)
+    for (SizeValueType d = 0; d < ImageDimension; ++d)
     {
       displacement[d] = metricDerivative[count++];
     }
@@ -661,16 +645,17 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtualImage, TPointSet>::ScaleUpdateField(
     const DisplacementFieldType * updateField)
 {
-  typename DisplacementFieldType::SpacingType     spacing = updateField->GetSpacing();
-  ImageRegionConstIterator<DisplacementFieldType> ItF(updateField, updateField->GetLargestPossibleRegion());
+  typename DisplacementFieldType::SpacingType spacing = updateField->GetSpacing();
 
   RealType maxNorm = NumericTraits<RealType>::NonpositiveMin();
-  for (ItF.GoToBegin(); !ItF.IsAtEnd(); ++ItF)
+  for (ImageRegionConstIterator<DisplacementFieldType> ItF(updateField, updateField->GetLargestPossibleRegion());
+       !ItF.IsAtEnd();
+       ++ItF)
   {
     DisplacementVectorType vector = ItF.Get();
 
     RealType localNorm = 0;
-    for (SizeValueType d = 0; d < ImageDimension; d++)
+    for (SizeValueType d = 0; d < ImageDimension; ++d)
     {
       localNorm += itk::Math::sqr(vector[d] / spacing[d]);
     }
@@ -683,7 +668,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   }
 
   RealType scale = this->m_LearningRate;
-  if (maxNorm > NumericTraits<RealType>::ZeroValue())
+  if (maxNorm > RealType{})
   {
     scale /= maxNorm;
   }
@@ -691,7 +676,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   using RealImageType = Image<RealType, ImageDimension>;
 
   using MultiplierType = MultiplyImageFilter<DisplacementFieldType, RealImageType, DisplacementFieldType>;
-  typename MultiplierType::Pointer multiplier = MultiplierType::New();
+  auto multiplier = MultiplierType::New();
   multiplier->SetInput(updateField);
   multiplier->SetConstant(scale);
 
@@ -714,7 +699,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
 {
   using InverterType = InvertDisplacementFieldImageFilter<DisplacementFieldType>;
 
-  typename InverterType::Pointer inverter = InverterType::New();
+  auto inverter = InverterType::New();
   inverter->SetInput(field);
   inverter->SetInverseFieldInitialEstimate(inverseFieldEstimate);
   inverter->SetMaximumNumberOfIterations(20);
@@ -738,7 +723,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     GaussianSmoothDisplacementField(const DisplacementFieldType * field, const RealType variance)
 {
   using DuplicatorType = ImageDuplicator<DisplacementFieldType>;
-  typename DuplicatorType::Pointer duplicator = DuplicatorType::New();
+  auto duplicator = DuplicatorType::New();
   duplicator->SetInputImage(field);
   duplicator->Update();
 
@@ -754,9 +739,9 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
 
   using GaussianSmoothingSmootherType =
     VectorNeighborhoodOperatorImageFilter<DisplacementFieldType, DisplacementFieldType>;
-  typename GaussianSmoothingSmootherType::Pointer smoother = GaussianSmoothingSmootherType::New();
+  auto smoother = GaussianSmoothingSmootherType::New();
 
-  for (SizeValueType d = 0; d < ImageDimension; d++)
+  for (SizeValueType d = 0; d < ImageDimension; ++d)
   {
     // smooth along this dimension
     gaussianSmoothingOperator.SetDirection(d);
@@ -772,7 +757,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     {
       smoother->Update();
     }
-    catch (ExceptionObject & exc)
+    catch (const ExceptionObject & exc)
     {
       std::string msg("Caught exception: ");
       msg += exc.what();
@@ -784,7 +769,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
     smoothField->DisconnectPipeline();
   }
 
-  const DisplacementVectorType zeroVector(0.0);
+  constexpr DisplacementVectorType zeroVector{};
 
   // make sure boundary does not move
   RealType weight1 = 1.0;
@@ -792,7 +777,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   {
     weight1 = 1.0 - 1.0 * (variance / 0.5);
   }
-  RealType weight2 = 1.0 - weight1;
+  const RealType weight2 = 1.0 - weight1;
 
   const typename DisplacementFieldType::RegionType region = field->GetLargestPossibleRegion();
   const typename DisplacementFieldType::SizeType   size = region.GetSize();
@@ -804,7 +789,7 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   {
     typename DisplacementFieldType::IndexType index = ItF.GetIndex();
     bool                                      isOnBoundary = false;
-    for (unsigned int d = 0; d < ImageDimension; d++)
+    for (unsigned int d = 0; d < ImageDimension; ++d)
     {
       if (index[d] == startIndex[d] || index[d] == static_cast<IndexValueType>(size[d]) - startIndex[d] - 1)
       {
@@ -825,9 +810,6 @@ typename SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform,
   return smoothField;
 }
 
-/*
- * Start the registration
- */
 template <typename TFixedImage,
           typename TMovingImage,
           typename TOutputTransform,
@@ -855,12 +837,12 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
 
   using ComposerType = ComposeDisplacementFieldsImageFilter<DisplacementFieldType, DisplacementFieldType>;
 
-  typename ComposerType::Pointer composer = ComposerType::New();
+  auto composer = ComposerType::New();
   composer->SetDisplacementField(this->m_MovingToMiddleTransform->GetInverseDisplacementField());
   composer->SetWarpingField(this->m_FixedToMiddleTransform->GetDisplacementField());
   composer->Update();
 
-  typename ComposerType::Pointer inverseComposer = ComposerType::New();
+  auto inverseComposer = ComposerType::New();
   inverseComposer->SetDisplacementField(this->m_FixedToMiddleTransform->GetInverseDisplacementField());
   inverseComposer->SetWarpingField(this->m_MovingToMiddleTransform->GetDisplacementField());
   inverseComposer->Update();
@@ -871,9 +853,6 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
   this->GetTransformOutput()->Set(this->m_OutputTransform);
 }
 
-/*
- * PrintSelf
- */
 template <typename TFixedImage,
           typename TMovingImage,
           typename TOutputTransform,
@@ -886,15 +865,23 @@ SyNImageRegistrationMethod<TFixedImage, TMovingImage, TOutputTransform, TVirtual
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "Number of current iterations per level: " << this->m_NumberOfIterationsPerLevel << std::endl;
-  os << indent << "Learning rate: " << this->m_LearningRate << std::endl;
-  os << indent << "Convergence threshold: " << this->m_ConvergenceThreshold << std::endl;
-  os << indent << "Convergence window size: " << this->m_ConvergenceWindowSize << std::endl;
-  os << indent
-     << "Gaussian smoothing variance for the update field: " << this->m_GaussianSmoothingVarianceForTheUpdateField
+  os << indent << "LearningRate: " << static_cast<typename NumericTraits<RealType>::PrintType>(this->m_LearningRate)
      << std::endl;
-  os << indent
-     << "Gaussian smoothing variance for the total field: " << this->m_GaussianSmoothingVarianceForTheTotalField
+  os << indent << "ConvergenceThreshold: "
+     << static_cast<typename NumericTraits<RealType>::PrintType>(this->m_ConvergenceThreshold) << std::endl;
+  os << indent << "ConvergenceWindowSize: " << this->m_ConvergenceWindowSize << std::endl;
+
+  itkPrintSelfObjectMacro(MovingToMiddleTransform);
+  itkPrintSelfObjectMacro(FixedToMiddleTransform);
+
+  os << indent << "NumberOfIterationsPerLevel: " << this->m_NumberOfIterationsPerLevel << std::endl;
+  os << indent << "DownsampleImagesForMetricDerivatives: " << m_DownsampleImagesForMetricDerivatives << std::endl;
+  os << indent << "AverageMidPointGradients: " << m_AverageMidPointGradients << std::endl;
+  os << indent << "GaussianSmoothingVarianceForTheUpdateField: "
+     << static_cast<typename NumericTraits<RealType>::PrintType>(this->m_GaussianSmoothingVarianceForTheUpdateField)
+     << std::endl;
+  os << indent << "GaussianSmoothingVarianceForTheTotalField: "
+     << static_cast<typename NumericTraits<RealType>::PrintType>(this->m_GaussianSmoothingVarianceForTheTotalField)
      << std::endl;
 }
 

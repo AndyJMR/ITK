@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkImageLinearConstIteratorWithIndex_hxx
 #define itkImageLinearConstIteratorWithIndex_hxx
 
-#include "itkImageLinearConstIteratorWithIndex.h"
 
 namespace itk
 {
@@ -40,7 +39,7 @@ template <typename TImage>
 void
 ImageLinearConstIteratorWithIndex<TImage>::GoToReverseBeginOfLine()
 {
-  OffsetValueType distanceToEnd = this->m_EndIndex[m_Direction] - this->m_PositionIndex[m_Direction] - 1;
+  const OffsetValueType distanceToEnd = this->m_EndIndex[m_Direction] - this->m_PositionIndex[m_Direction] - 1;
 
   this->m_Position += m_Jump * distanceToEnd;
   this->m_PositionIndex[m_Direction] = this->m_EndIndex[m_Direction] - 1;
@@ -53,7 +52,7 @@ template <typename TImage>
 void
 ImageLinearConstIteratorWithIndex<TImage>::GoToBeginOfLine()
 {
-  OffsetValueType distanceToBegin = this->m_PositionIndex[m_Direction] - this->m_BeginIndex[m_Direction];
+  const OffsetValueType distanceToBegin = this->m_PositionIndex[m_Direction] - this->m_BeginIndex[m_Direction];
 
   this->m_Position -= m_Jump * distanceToBegin;
 
@@ -67,7 +66,7 @@ template <typename TImage>
 void
 ImageLinearConstIteratorWithIndex<TImage>::GoToEndOfLine()
 {
-  OffsetValueType distanceToEnd = this->m_EndIndex[m_Direction] - this->m_PositionIndex[m_Direction];
+  const OffsetValueType distanceToEnd = this->m_EndIndex[m_Direction] - this->m_PositionIndex[m_Direction];
 
   this->m_Position += m_Jump * distanceToEnd;
 

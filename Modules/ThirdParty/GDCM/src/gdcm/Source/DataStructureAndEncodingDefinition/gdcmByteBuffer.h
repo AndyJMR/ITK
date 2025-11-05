@@ -26,7 +26,7 @@ namespace gdcm
 /**
  * \brief ByteBuffer
  *
- * \details Detailled description here
+ * \details Detailed description here
  * \note
  * looks like a std::streambuf or std::filebuf class with the get and
  * peek pointer
@@ -82,7 +82,7 @@ public:
         Start = /*buffer =*/ newBuf;
         }
       }
-    assert( (int)Internal.capacity() >= len );
+    gdcm_assert( (int)Internal.capacity() >= len );
     return End;
     }
 

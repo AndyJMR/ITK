@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,7 @@ itkMinimumDecisionRuleTest(int, char *[])
 
   using MembershipVectorType = MinimumDecisionRuleType::MembershipVectorType;
 
-  MinimumDecisionRuleType::Pointer decisionRule = MinimumDecisionRuleType::New();
+  auto decisionRule = MinimumDecisionRuleType::New();
 
   std::cout << decisionRule->GetNameOfClass() << std::endl;
   std::cout << decisionRule->MinimumDecisionRuleType::Superclass::GetNameOfClass() << std::endl;
@@ -35,16 +35,13 @@ itkMinimumDecisionRuleTest(int, char *[])
 
   MembershipVectorType membershipScoreVector;
 
-  double membershipScore1;
-  membershipScore1 = 1.1;
+  double membershipScore1 = 1.1;
   membershipScoreVector.push_back(membershipScore1);
 
-  double membershipScore2;
-  membershipScore2 = 0.5;
+  double membershipScore2 = 0.5;
   membershipScoreVector.push_back(membershipScore2);
 
-  double membershipScore3;
-  membershipScore3 = 1.9;
+  double membershipScore3 = 1.9;
   membershipScoreVector.push_back(membershipScore3);
 
   // the minimum score is the third component. The decision rule should

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,8 @@
 namespace itk
 {
 
-/** \class ObjectToObjectMetric
+/**
+ * \class ObjectToObjectMetric
  * \brief Computes similarity between regions of two objects.
  *
  * This class is templated over the dimensionality of the two input objects.
@@ -47,7 +48,7 @@ namespace itk
  *
  * Similarity is evaluated using fixed and moving transforms.
  * Both transforms are initialized to an IdentityTransform, and can be
- * set by the user using SetFixedTranform() and SetMovingTransform().
+ * set by the user using SetFixedTransform() and SetMovingTransform().
  *
  * Virtual Domain
  *
@@ -91,7 +92,7 @@ template <unsigned int TFixedDimension,
 class ITK_TEMPLATE_EXPORT ObjectToObjectMetric : public ObjectToObjectMetricBaseTemplate<TParametersValueType>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ObjectToObjectMetric);
+  ITK_DISALLOW_COPY_AND_MOVE(ObjectToObjectMetric);
 
   /** Standard class type aliases. */
   using Self = ObjectToObjectMetric;
@@ -99,8 +100,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ObjectToObjectMetric, ObjectToObjectMetricBaseTemplate);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ObjectToObjectMetric);
 
   /** Type used for representing object components  */
   using CoordinateRepresentationType = TParametersValueType;
@@ -109,20 +110,20 @@ public:
   using InternalComputationValueType = TParametersValueType;
 
   /**  Type of the measure. */
-  using MeasureType = typename Superclass::MeasureType;
+  using typename Superclass::MeasureType;
 
   /**  Type of object. */
   using ObjectType = typename Superclass::Object;
 
   /**  Type of the derivative. */
-  using DerivativeType = typename Superclass::DerivativeType;
-  using DerivativeValueType = typename Superclass::DerivativeValueType;
+  using typename Superclass::DerivativeType;
+  using typename Superclass::DerivativeValueType;
 
   /**  Type of the parameters. */
-  using ParametersType = typename Superclass::ParametersType;
-  using NumberOfParametersType = typename Superclass::NumberOfParametersType;
+  using typename Superclass::ParametersType;
+  using typename Superclass::NumberOfParametersType;
 
-  using GradientSourceType = typename Superclass::GradientSourceType;
+  using typename Superclass::GradientSourceEnum;
 
   /** Dimension type */
   using DimensionType = SizeValueType;
@@ -212,28 +213,29 @@ public:
 
   /** Get the number of valid points after a call to evaluate the
    * metric. */
-  itkGetConstMacro(NumberOfValidPoints, SizeValueType)
+  itkGetConstMacro(NumberOfValidPoints, SizeValueType);
 
-    /** Define the virtual reference space. This space defines the resolution
-     * at which the registration is performed as well as the physical coordinate
-     * system.  Useful for unbiased registration.
-     * This method will allocate \c m_VirtualImage with the passed
-     * information, with the pixel buffer left unallocated.
-     * Metric evaluation will be performed within the constraints of the virtual
-     * domain depending on implementation in derived classes.
-     * A default domain is created during initialization in derived
-     * classes according to their need.
-     * \param spacing   spacing
-     * \param origin    origin
-     * \param direction direction
-     * \param region    region is used to set all image regions.
-     *
-     * \sa SetVirtualDomainFromImage
-     */
-    void SetVirtualDomain(const VirtualSpacingType &   spacing,
-                          const VirtualOriginType &    origin,
-                          const VirtualDirectionType & direction,
-                          const VirtualRegionType &    region);
+  /** Define the virtual reference space. This space defines the resolution
+   * at which the registration is performed as well as the physical coordinate
+   * system.  Useful for unbiased registration.
+   * This method will allocate \c m_VirtualImage with the passed
+   * information, with the pixel buffer left unallocated.
+   * Metric evaluation will be performed within the constraints of the virtual
+   * domain depending on implementation in derived classes.
+   * A default domain is created during initialization in derived
+   * classes according to their need.
+   * \param spacing   spacing
+   * \param origin    origin
+   * \param direction direction
+   * \param region    region is used to set all image regions.
+   *
+   * \sa SetVirtualDomainFromImage
+   */
+  void
+  SetVirtualDomain(const VirtualSpacingType &   spacing,
+                   const VirtualOriginType &    origin,
+                   const VirtualDirectionType & direction,
+                   const VirtualRegionType &    region);
 
   /** Use a virtual domain image to define the virtual reference space.
    * \sa SetVirtualDomain */
@@ -307,18 +309,19 @@ public:
    * \note Returns true if the virtual domain has not been defined. This
    * allows, for example, use in point set metrics where the virtual domain
    * is implicitly defined by the point sets and transforms. */
+  /** @ITKStartGrouping */
   bool
   IsInsideVirtualDomain(const VirtualPointType & point) const;
   bool
   IsInsideVirtualDomain(const VirtualIndexType & index) const;
-
-  using MetricCategoryType = typename Superclass::MetricCategoryType;
+  /** @ITKEndGrouping */
+  using MetricCategoryType = typename Superclass::MetricCategoryEnum;
 
   /** Get metric category */
   MetricCategoryType
   GetMetricCategory() const override
   {
-    return Superclass::OBJECT_METRIC;
+    return MetricCategoryType::OBJECT_METRIC;
   }
 
 protected:
@@ -355,14 +358,14 @@ protected:
   VerifyNumberOfValidPoints(MeasureType & value, DerivativeType & derivative) const;
 
   /** Transforms */
-  FixedTransformPointer  m_FixedTransform;
-  MovingTransformPointer m_MovingTransform;
+  FixedTransformPointer  m_FixedTransform{};
+  MovingTransformPointer m_MovingTransform{};
 
-  VirtualImagePointer m_VirtualImage;
+  VirtualImagePointer m_VirtualImage{};
 
   /** Flag that is set when user provides a virtual domain, either via
    * SetVirtualDomain() or SetVirtualDomainFromImage(). */
-  bool m_UserHasSetVirtualDomain;
+  bool m_UserHasSetVirtualDomain{};
 
   /** Store the number of points used during most recent value and derivative
    * calculation.

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -109,9 +109,10 @@ main(int argc, char ** argv)
 
   // Software Guide : BeginCodeSnippet
   using FilterType =
-    itk::VectorIndexSelectionCastImageFilter<InputImageType, ComponentImageType>;
+    itk::VectorIndexSelectionCastImageFilter<InputImageType,
+                                             ComponentImageType>;
 
-  FilterType::Pointer componentExtractor = FilterType::New();
+  auto componentExtractor = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -119,8 +120,8 @@ main(int argc, char ** argv)
   //
   //  The VectorIndexSelectionCastImageFilter class requires us to specify
   //  which of the vector components is to be extracted from the vector image.
-  //  This is done with the \code{SetIndex()} method. In this example we obtain
-  //  this value from the command line arguments.
+  //  This is done with the \code{SetIndex()} method. In this example we
+  //  obtain this value from the command line arguments.
   //
   //  \index{itk::Vector\-Index\-Selection\-Cast\-Image\-Filter!SetIndex()}
   //
@@ -130,7 +131,8 @@ main(int argc, char ** argv)
 
   if (indexOfComponentToExtract >= Dimension)
   {
-    std::cerr << "You are requesting an index out of the range for the Vector dimension"
+    std::cerr << "You are requesting an index out of the range for the "
+                 "Vector dimension"
               << std::endl;
     std::cerr << "Vector dimension is = " << Dimension << std::endl;
     std::cerr << "but your requested index = " << indexOfComponentToExtract
@@ -157,7 +159,7 @@ main(int argc, char ** argv)
   using RescaleFilterType =
     itk::RescaleIntensityImageFilter<ComponentImageType, OutputImageType>;
 
-  RescaleFilterType::Pointer rescaler = RescaleFilterType::New();
+  auto rescaler = RescaleFilterType::New();
   //  Software Guide : EndCodeSnippet
 
 
@@ -193,8 +195,8 @@ main(int argc, char ** argv)
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -239,8 +241,8 @@ main(int argc, char ** argv)
   //  Software Guide : BeginLatex
   //
   //  Finally we execute the pipeline by invoking \code{Update()} on the
-  //  writer. The call is placed in a \code{try/catch} block in case exceptions
-  //  are thrown.
+  //  writer. The call is placed in a \code{try/catch} block in case
+  //  exceptions are thrown.
   //
   //  Software Guide : EndLatex
 
@@ -249,7 +251,7 @@ main(int argc, char ** argv)
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;
@@ -262,7 +264,7 @@ main(int argc, char ** argv)
   // file
   //
   using ComponentWriterType = itk::ImageFileWriter<ComponentImageType>;
-  ComponentWriterType::Pointer componentWriter = ComponentWriterType::New();
+  auto componentWriter = ComponentWriterType::New();
   componentWriter->SetInput(componentExtractor->GetOutput());
   componentWriter->SetFileName(argv[2]);
   componentWriter->Update();

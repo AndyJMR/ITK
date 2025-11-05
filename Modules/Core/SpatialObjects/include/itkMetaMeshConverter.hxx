@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkMetaMeshConverter_hxx
 #define itkMetaMeshConverter_hxx
 
-#include "itkMetaMeshConverter.h"
 #include "itkTetrahedronCell.h"
 #include "itkPolygonCell.h"
 #include "itkHexahedronCell.h"
@@ -28,25 +27,26 @@
 namespace itk
 {
 
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
-typename MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectType *
-MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::CreateMetaObject()
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+auto
+MetaMeshConverter<VDimension, PixelType, TMeshTraits>::CreateMetaObject() -> MetaObjectType *
 {
   return dynamic_cast<MetaObjectType *>(new MeshMetaObjectType);
 }
 
 /** Convert a metaMesh into an Mesh SpatialObject  */
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
-typename MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::SpatialObjectPointer
-MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObject(const MetaObjectType * mo)
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+auto
+MetaMeshConverter<VDimension, PixelType, TMeshTraits>::MetaObjectToSpatialObject(const MetaObjectType * mo)
+  -> SpatialObjectPointer
 {
   const auto * _mesh = dynamic_cast<const MeshMetaObjectType *>(mo);
   if (_mesh == nullptr)
   {
-    itkExceptionMacro(<< "Can't convert MetaObject to MetaMesh");
+    itkExceptionStringMacro("Can't convert MetaObject to MetaMesh");
   }
 
-  typename MeshSpatialObjectType::Pointer meshSO = MeshSpatialObjectType::New();
+  auto meshSO = MeshSpatialObjectType::New();
 
   meshSO->GetProperty().SetName(_mesh->Name());
   meshSO->SetId(_mesh->ID());
@@ -57,7 +57,7 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObjec
   meshSO->GetProperty().SetAlpha(_mesh->Color()[3]);
 
   // Create a new Mesh
-  typename MeshType::Pointer mesh = MeshType::New();
+  auto mesh = MeshType::New();
 
   // Add Points
   using PointListType = typename MeshMetaObjectType::PointListType;
@@ -67,23 +67,23 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObjec
   while (it_points != points.end())
   {
     typename MeshType::PointType pt;
-    for (unsigned int i = 0; i < NDimensions; i++)
+    for (unsigned int i = 0; i < VDimension; ++i)
     {
-      pt[i] = ((*it_points)->m_X)[i];
+      pt[i] = ((*it_points)->m_X)[i] * _mesh->ElementSpacing(i);
     }
     mesh->SetPoint((*it_points)->m_Id, pt);
-    it_points++;
+    ++it_points;
   }
 
   // Add Cells
   using CellType = typename MeshType::CellType;
   using CellAutoPointer = typename CellType::CellAutoPointer;
-  mesh->SetCellsAllocationMethod(MeshClassCellsAllocationMethodType::CellsAllocatedDynamicallyCellByCell);
+  mesh->SetCellsAllocationMethod(MeshEnums::MeshClassCellsAllocationMethod::CellsAllocatedDynamicallyCellByCell);
 
-  for (unsigned int celltype = 0; celltype < MET_NUM_CELL_TYPES; celltype++)
+  for (unsigned int celltype = 0; celltype < MET_NUM_CELL_TYPES; ++celltype)
   {
     using CellListType = typename MetaMesh::CellListType;
-    const CellListType cells = _mesh->GetCells((MET_CellGeometry)celltype);
+    const CellListType cells = _mesh->GetCells(static_cast<MET_CellGeometry>(celltype));
     auto               it_cells = cells.begin();
 
     using CellInterfaceType = typename MeshType::CellType;
@@ -101,7 +101,7 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObjec
     {
       CellAutoPointer cell;
 
-      switch ((MET_CellGeometry)celltype)
+      switch (static_cast<MET_CellGeometry>(celltype))
       {
         case MET_VERTEX_CELL:
           cell.TakeOwnership(new VertexCellType);
@@ -134,13 +134,13 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObjec
           cell.TakeOwnership(new VertexCellType);
       }
 
-      for (unsigned int i = 0; i < MET_CellSize[celltype]; i++)
+      for (unsigned int i = 0; i < MET_CellSize[celltype]; ++i)
       {
         cell->SetPointId(i, (*it_cells)->m_PointsId[i]);
       }
 
       mesh->SetCell((*it_cells)->m_Id, cell);
-      it_cells++;
+      ++it_cells;
     }
   }
 
@@ -150,47 +150,47 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObjec
   auto                   it_links = links.begin();
 
   using CellLinksContainerType = typename MeshType::CellLinksContainer;
-  typename CellLinksContainerType::Pointer linkContainer = CellLinksContainerType::New();
+  auto linkContainer = CellLinksContainerType::New();
 
   while (it_links != links.end())
   {
     typename MeshType::PointCellLinksContainer pcl;
 
-    std::list<int>::const_iterator it_link = (*it_links)->m_Links.begin();
+    auto it_link = (*it_links)->m_Links.begin();
     while (it_link != (*it_links)->m_Links.end())
     {
       pcl.insert(*it_link);
-      it_link++;
+      ++it_link;
     }
     linkContainer->InsertElement((*it_links)->m_Id, pcl);
-    it_links++;
+    ++it_links;
   }
 
   mesh->SetCellLinks(linkContainer);
 
   // Add point data
   using PointDataContainer = typename MeshType::PointDataContainer;
-  typename PointDataContainer::Pointer pointData = PointDataContainer::New();
+  auto pointData = PointDataContainer::New();
 
   auto it_pd = _mesh->GetPointData().begin();
 
   while (it_pd != _mesh->GetPointData().end())
   {
     pointData->InsertElement((*it_pd)->m_Id, static_cast<MeshData<PixelType> *>(*it_pd)->m_Data);
-    it_pd++;
+    ++it_pd;
   }
   mesh->SetPointData(pointData);
 
   // Add cell data
   using CellDataContainer = typename MeshType::CellDataContainer;
-  typename CellDataContainer::Pointer cellData = CellDataContainer::New();
+  auto cellData = CellDataContainer::New();
 
   auto it_cd = _mesh->GetCellData().begin();
   while (it_cd != _mesh->GetCellData().end())
   {
     using CellPixelType = typename MeshType::CellPixelType;
     cellData->InsertElement((*it_cd)->m_Id, static_cast<MeshData<CellPixelType> *>(*it_cd)->m_Data);
-    it_cd++;
+    ++it_cd;
   }
 
   mesh->SetCellData(cellData);
@@ -201,19 +201,20 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectToSpatialObjec
 }
 
 /** Convert a Mesh SpatialObject into a metaMesh */
-template <unsigned int NDimensions, typename PixelType, typename TMeshTraits>
-typename MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::MetaObjectType *
-MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::SpatialObjectToMetaObject(const SpatialObjectType * so)
+template <unsigned int VDimension, typename PixelType, typename TMeshTraits>
+auto
+MetaMeshConverter<VDimension, PixelType, TMeshTraits>::SpatialObjectToMetaObject(const SpatialObjectType * so)
+  -> MetaObjectType *
 {
   const MeshSpatialObjectConstPointer meshSO = dynamic_cast<const MeshSpatialObjectType *>(so);
 
   if (meshSO.IsNull())
   {
-    itkExceptionMacro(<< "Can't downcast SpatialObject to MeshSpatialObject");
+    itkExceptionStringMacro("Can't downcast SpatialObject to MeshSpatialObject");
   }
-  auto * metamesh = new MeshMetaObjectType(NDimensions);
+  auto * metamesh = new MeshMetaObjectType(VDimension);
 
-  typename MeshType::ConstPointer mesh = meshSO->GetMesh();
+  const typename MeshType::ConstPointer mesh = meshSO->GetMesh();
 
   if (!mesh)
   {
@@ -231,8 +232,8 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::SpatialObjectToMetaObjec
 
   while (it_points != points->End())
   {
-    auto * pnt = new MeshPoint(NDimensions);
-    for (unsigned int i = 0; i < NDimensions; i++)
+    auto * pnt = new MeshPoint(VDimension);
+    for (unsigned int i = 0; i < VDimension; ++i)
     {
       pnt->m_X[i] = (*it_points)->Value()[i];
     }
@@ -248,48 +249,47 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::SpatialObjectToMetaObjec
 
   while (it_cells != cells->End())
   {
-    unsigned int celldim = (*it_cells)->Value()->GetNumberOfPoints();
-    auto *       cell = new MeshCell(celldim);
+    const unsigned int celldim = (*it_cells)->Value()->GetNumberOfPoints();
+    auto *             cell = new MeshCell(celldim);
 
     typename MeshType::CellTraits::PointIdConstIterator itptids = (*it_cells)->Value()->GetPointIds();
     unsigned int                                        i = 0;
     while (itptids != (*it_cells)->Value()->PointIdsEnd())
     {
       cell->m_PointsId[i++] = *itptids;
-      itptids++;
+      ++itptids;
     }
     cell->m_Id = (*it_cells)->Index();
 
-    typename MeshType::MeshTraits::CellType::CellGeometry geom = (*it_cells)->Value()->GetType();
-    using CellType = typename MeshType::MeshTraits::CellType;
+    const CellGeometryEnum geom = (*it_cells)->Value()->GetType();
 
     switch (geom)
     {
-      case CellType::VERTEX_CELL:
+      case CellGeometryEnum::VERTEX_CELL:
         metamesh->GetCells(MET_VERTEX_CELL).push_back(cell);
         break;
-      case CellType::LINE_CELL:
+      case CellGeometryEnum::LINE_CELL:
         metamesh->GetCells(MET_LINE_CELL).push_back(cell);
         break;
-      case CellType::TRIANGLE_CELL:
+      case CellGeometryEnum::TRIANGLE_CELL:
         metamesh->GetCells(MET_TRIANGLE_CELL).push_back(cell);
         break;
-      case CellType::QUADRILATERAL_CELL:
+      case CellGeometryEnum::QUADRILATERAL_CELL:
         metamesh->GetCells(MET_QUADRILATERAL_CELL).push_back(cell);
         break;
-      case CellType::POLYGON_CELL:
+      case CellGeometryEnum::POLYGON_CELL:
         metamesh->GetCells(MET_POLYGON_CELL).push_back(cell);
         break;
-      case CellType::TETRAHEDRON_CELL:
+      case CellGeometryEnum::TETRAHEDRON_CELL:
         metamesh->GetCells(MET_TETRAHEDRON_CELL).push_back(cell);
         break;
-      case CellType::HEXAHEDRON_CELL:
+      case CellGeometryEnum::HEXAHEDRON_CELL:
         metamesh->GetCells(MET_HEXAHEDRON_CELL).push_back(cell);
         break;
-      case CellType::QUADRATIC_EDGE_CELL:
+      case CellGeometryEnum::QUADRATIC_EDGE_CELL:
         metamesh->GetCells(MET_QUADRATIC_EDGE_CELL).push_back(cell);
         break;
-      case CellType::QUADRATIC_TRIANGLE_CELL:
+      case CellGeometryEnum::QUADRATIC_TRIANGLE_CELL:
         metamesh->GetCells(MET_QUADRATIC_TRIANGLE_CELL).push_back(cell);
         break;
       default:
@@ -315,7 +315,7 @@ MetaMeshConverter<NDimensions, PixelType, TMeshTraits>::SpatialObjectToMetaObjec
       while (it != (*it_celllinks)->Value().end())
       {
         link->m_Links.push_back(*it);
-        it++;
+        ++it;
       }
       metamesh->GetCellLinks().push_back(link);
       ++it_celllinks;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,30 +18,29 @@
 #ifndef itkMetaBlobConverter_hxx
 #define itkMetaBlobConverter_hxx
 
-#include "itkMetaBlobConverter.h"
 
 namespace itk
 {
 
-template <unsigned int NDimensions>
-typename MetaBlobConverter<NDimensions>::MetaObjectType *
-MetaBlobConverter<NDimensions>::CreateMetaObject()
+template <unsigned int VDimension>
+auto
+MetaBlobConverter<VDimension>::CreateMetaObject() -> MetaObjectType *
 {
   return dynamic_cast<MetaObjectType *>(new BlobMetaObjectType);
 }
 
 /** Convert a metaBlob into an Blob SpatialObject  */
-template <unsigned int NDimensions>
-typename MetaBlobConverter<NDimensions>::SpatialObjectPointer
-MetaBlobConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType * mo)
+template <unsigned int VDimension>
+auto
+MetaBlobConverter<VDimension>::MetaObjectToSpatialObject(const MetaObjectType * mo) -> SpatialObjectPointer
 {
   const auto * Blob = dynamic_cast<const BlobMetaObjectType *>(mo);
   if (Blob == nullptr)
   {
-    itkExceptionMacro(<< "Can't downcast MetaObject to BlobMetaObject");
+    itkExceptionStringMacro("Can't downcast MetaObject to BlobMetaObject");
   }
 
-  typename BlobSpatialObjectType::Pointer blob = BlobSpatialObjectType::New();
+  auto blob = BlobSpatialObjectType::New();
 
   blob->GetProperty().SetName(Blob->Name());
   blob->SetId(Blob->ID());
@@ -51,22 +50,22 @@ MetaBlobConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType *
   blob->GetProperty().SetBlue(Blob->Color()[2]);
   blob->GetProperty().SetAlpha(Blob->Color()[3]);
 
-  using BlobPointType = itk::SpatialObjectPoint<NDimensions>;
+  using BlobPointType = itk::SpatialObjectPoint<VDimension>;
 
   auto it2 = Blob->GetPoints().begin();
 
-  vnl_vector<double> v(NDimensions);
+  const vnl_vector<double> v(VDimension);
 
-  for (unsigned int identifier = 0; identifier < Blob->GetPoints().size(); identifier++)
+  for (unsigned int identifier = 0; identifier < Blob->GetPoints().size(); ++identifier)
   {
     BlobPointType pnt;
 
     using PointType = typename BlobSpatialObjectType::PointType;
     PointType point;
 
-    for (unsigned int ii = 0; ii < NDimensions; ii++)
+    for (unsigned int ii = 0; ii < VDimension; ++ii)
     {
-      point[ii] = (*it2)->m_X[ii];
+      point[ii] = (*it2)->m_X[ii] * Blob->ElementSpacing(ii);
     }
 
     pnt.SetPositionInObjectSpace(point);
@@ -77,45 +76,44 @@ MetaBlobConverter<NDimensions>::MetaObjectToSpatialObject(const MetaObjectType *
     pnt.SetAlpha((*it2)->m_Color[3]);
 
     blob->AddPoint(pnt);
-    it2++;
+    ++it2;
   }
 
   return SpatialObjectPointer(blob);
 }
 
 /** Convert a Blob SpatialObject into a metaBlob */
-template <unsigned int NDimensions>
-typename MetaBlobConverter<NDimensions>::MetaObjectType *
-MetaBlobConverter<NDimensions>::SpatialObjectToMetaObject(const SpatialObjectType * spatialObject)
+template <unsigned int VDimension>
+auto
+MetaBlobConverter<VDimension>::SpatialObjectToMetaObject(const SpatialObjectType * spatialObject) -> MetaObjectType *
 {
-  BlobSpatialObjectConstPointer blobSO = dynamic_cast<const BlobSpatialObjectType *>(spatialObject);
+  const BlobSpatialObjectConstPointer blobSO = dynamic_cast<const BlobSpatialObjectType *>(spatialObject);
   if (blobSO.IsNull())
   {
-    itkExceptionMacro(<< "Can't downcast SpatialObject to BlobSpatialObject");
+    itkExceptionStringMacro("Can't downcast SpatialObject to BlobSpatialObject");
   }
 
-  auto * Blob = new MetaBlob(NDimensions);
+  auto * Blob = new MetaBlob(VDimension);
 
   // fill in the Blob information
-  typename BlobSpatialObjectType::BlobPointListType::const_iterator it;
-  for (it = blobSO->GetPoints().begin(); it != blobSO->GetPoints().end(); it++)
+  for (auto it = blobSO->GetPoints().begin(); it != blobSO->GetPoints().end(); ++it)
   {
-    auto * pnt = new BlobPnt(NDimensions);
+    auto * pnt = new BlobPnt(VDimension);
 
-    for (unsigned int d = 0; d < NDimensions; d++)
+    for (unsigned int d = 0; d < VDimension; ++d)
     {
-      pnt->m_X[d] = (*it).GetPositionInObjectSpace()[d];
+      pnt->m_X[d] = it->GetPositionInObjectSpace()[d];
     }
 
-    pnt->m_Color[0] = (*it).GetRed();
-    pnt->m_Color[1] = (*it).GetGreen();
-    pnt->m_Color[2] = (*it).GetBlue();
-    pnt->m_Color[3] = (*it).GetAlpha();
+    pnt->m_Color[0] = it->GetRed();
+    pnt->m_Color[1] = it->GetGreen();
+    pnt->m_Color[2] = it->GetBlue();
+    pnt->m_Color[3] = it->GetAlpha();
 
     Blob->GetPoints().push_back(pnt);
   }
 
-  if (NDimensions == 2)
+  if constexpr (VDimension == 2)
   {
     Blob->PointDim("x y red green blue alpha");
   }
@@ -125,7 +123,7 @@ MetaBlobConverter<NDimensions>::SpatialObjectToMetaObject(const SpatialObjectTyp
   }
 
   float color[4];
-  for (unsigned int ii = 0; ii < 4; ii++)
+  for (unsigned int ii = 0; ii < 4; ++ii)
   {
     color[ii] = spatialObject->GetProperty().GetColor()[ii];
   }

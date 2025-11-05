@@ -48,12 +48,14 @@
 #include <clocale>
 #include <cfloat>
 #ifdef _MSC_VER
-#  include <vcl_msvc_warnings.h>
+#  include "vcl_msvc_warnings.h"
 #endif
 
 #include <vcl_where_root_dir.h>
-#include <vcl_deprecated.h>
-#define vcl_deprecated_header_h_ // to avoid deprecation warning in here
-#include <vcl_deprecated_header.h>
+// #include <vcl_deprecated.h> // This causes compile warnings
 
-int main() { return 0; }
+int
+main()
+{
+  return 0;
+}

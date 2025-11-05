@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,6 +28,7 @@
 #include "itkCorrelationImageToImageMetricv4.h"
 #include "itkJointHistogramMutualInformationImageToImageMetricv4.h"
 #include "itkObjectToObjectMultiMetricv4.h"
+#include "itkTestingMacros.h"
 
 template <unsigned int TImageDimension>
 class RigidTransformTraits
@@ -79,8 +80,8 @@ public:
       return;
     }
 
-    unsigned int                                             currentLevel = filter->GetCurrentLevel();
-    typename TFilter::ShrinkFactorsPerDimensionContainerType shrinkFactors =
+    const unsigned int                                             currentLevel = filter->GetCurrentLevel();
+    const typename TFilter::ShrinkFactorsPerDimensionContainerType shrinkFactors =
       filter->GetShrinkFactorsPerDimension(currentLevel);
     typename TFilter::SmoothingSigmasArrayType                 smoothingSigmas = filter->GetSmoothingSigmasPerLevel();
     typename TFilter::TransformParametersAdaptorsContainerType adaptors =
@@ -88,7 +89,7 @@ public:
 
     const itk::ObjectToObjectOptimizerBase * optimizerBase = filter->GetOptimizer();
     using GradientDescentOptimizerv4Type = itk::GradientDescentOptimizerv4;
-    typename GradientDescentOptimizerv4Type::ConstPointer optimizer =
+    const typename GradientDescentOptimizerv4Type::ConstPointer optimizer =
       dynamic_cast<const GradientDescentOptimizerv4Type *>(optimizerBase);
     if (!optimizer)
     {
@@ -121,7 +122,7 @@ public:
     {
       for (itk::SizeValueType i = 0; i < gradient.GetSize(); i += (gradient.GetSize() / 16))
       {
-        std::cout << gradient[i] << " ";
+        std::cout << gradient[i] << ' ';
       }
     }
     std::cout << std::endl;
@@ -134,11 +135,12 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
 {
   if (argc < 6)
   {
-    std::cout
-      << argv[0]
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr
       << " imageDimension fixedImage movingImage outputImage numberOfAffineIterations numberOfDeformableIterations"
       << std::endl;
-    exit(1);
+    return EXIT_FAILURE;
   }
 
   using PixelType = double;
@@ -147,23 +149,23 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
 
   using ImageReaderType = itk::ImageFileReader<FixedImageType>;
 
-  typename ImageReaderType::Pointer fixedImageReader = ImageReaderType::New();
+  auto fixedImageReader = ImageReaderType::New();
   fixedImageReader->SetFileName(argv[2]);
   fixedImageReader->Update();
-  typename FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const typename FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
   fixedImage->Update();
   fixedImage->DisconnectPipeline();
 
-  typename ImageReaderType::Pointer movingImageReader = ImageReaderType::New();
+  auto movingImageReader = ImageReaderType::New();
   movingImageReader->SetFileName(argv[3]);
   movingImageReader->Update();
-  typename MovingImageType::Pointer movingImage = movingImageReader->GetOutput();
+  const typename MovingImageType::Pointer movingImage = movingImageReader->GetOutput();
   movingImage->Update();
   movingImage->DisconnectPipeline();
 
   // Set up MI metric
   using MIMetricType = itk::JointHistogramMutualInformationImageToImageMetricv4<FixedImageType, MovingImageType>;
-  typename MIMetricType::Pointer mutualInformationMetric = MIMetricType::New();
+  auto mutualInformationMetric = MIMetricType::New();
   mutualInformationMetric->SetNumberOfHistogramBins(20);
   mutualInformationMetric->SetUseMovingImageGradientFilter(false);
   mutualInformationMetric->SetUseFixedImageGradientFilter(false);
@@ -171,18 +173,18 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
 
   // Set up CC metric
   using GlobalCorrelationMetricType = itk::CorrelationImageToImageMetricv4<FixedImageType, MovingImageType>;
-  typename GlobalCorrelationMetricType::Pointer gCorrelationMetric = GlobalCorrelationMetricType::New();
+  auto gCorrelationMetric = GlobalCorrelationMetricType::New();
 
 
   // Stage1: Rigid registration
   //
   using RegistrationType = itk::ImageRegistrationMethodv4<FixedImageType, MovingImageType>;
-  typename RegistrationType::Pointer rigidRegistration = RegistrationType::New();
+  auto rigidRegistration = RegistrationType::New();
   rigidRegistration->SetObjectName("RigidSimple");
   // Set up rigid multi metric: It only has one metric component
   using MultiMetricType = itk::ObjectToObjectMultiMetricv4<VImageDimension, VImageDimension>;
 
-  typename MultiMetricType::Pointer rigidMultiMetric = MultiMetricType::New();
+  auto rigidMultiMetric = MultiMetricType::New();
   rigidMultiMetric->AddMetric(mutualInformationMetric);
   rigidRegistration->SetMetric(rigidMultiMetric);
 
@@ -191,7 +193,7 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
 
   // Rigid transform that is set to be optimized
   using RigidTransformType = typename RigidTransformTraits<VImageDimension>::TransformType;
-  typename RigidTransformType::Pointer rigidTransform = RigidTransformType::New();
+  auto rigidTransform = RigidTransformType::New();
   rigidRegistration->SetInitialTransform(rigidTransform);
   rigidRegistration->InPlaceOn();
 
@@ -202,13 +204,16 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   rigidShrinkFactorsPerLevel[2] = 4;
   rigidRegistration->SetShrinkFactorsPerLevel(rigidShrinkFactorsPerLevel);
 
-  typename RegistrationType::MetricSamplingStrategyType rigidSamplingStrategy = RegistrationType::RANDOM;
-  double                                                rigidSamplingPercentage = 0.20;
+  const typename RegistrationType::MetricSamplingStrategyEnum rigidSamplingStrategy =
+    RegistrationType::MetricSamplingStrategyEnum::RANDOM;
+  constexpr double rigidSamplingPercentage{ 0.20 };
   rigidRegistration->SetMetricSamplingStrategy(rigidSamplingStrategy);
+  ITK_TEST_SET_GET_VALUE(rigidSamplingStrategy, rigidRegistration->GetMetricSamplingStrategy());
+
   rigidRegistration->SetMetricSamplingPercentage(rigidSamplingPercentage);
 
   using RigidScalesEstimatorType = itk::RegistrationParameterScalesFromPhysicalShift<MIMetricType>;
-  typename RigidScalesEstimatorType::Pointer rigidScalesEstimator = RigidScalesEstimatorType::New();
+  auto rigidScalesEstimator = RigidScalesEstimatorType::New();
   rigidScalesEstimator->SetMetric(mutualInformationMetric);
   rigidScalesEstimator->SetTransformForward(true);
 
@@ -229,13 +234,13 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   rigidOptimizer->SetScalesEstimator(rigidScalesEstimator);
 
   using CommandType = CommandIterationUpdate<RegistrationType>;
-  typename CommandType::Pointer rigidObserver = CommandType::New();
+  auto rigidObserver = CommandType::New();
   rigidRegistration->AddObserver(itk::MultiResolutionIterationEvent(), rigidObserver);
 
 
   // Stage2: Affine registration
   //
-  typename RegistrationType::Pointer affineSimple = RegistrationType::New();
+  auto affineSimple = RegistrationType::New();
   affineSimple->SetObjectName("affineSimple");
   // Ensuring code coverage for boolean macros
   affineSimple->SmoothingSigmasAreSpecifiedInPhysicalUnitsOff();
@@ -247,7 +252,7 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   }
 
   // Set up affine multi metric: It has two metric components
-  typename MultiMetricType::Pointer affineMultiMetric = MultiMetricType::New();
+  auto affineMultiMetric = MultiMetricType::New();
   affineMultiMetric->AddMetric(mutualInformationMetric);
   affineMultiMetric->AddMetric(gCorrelationMetric);
   affineSimple->SetMetric(affineMultiMetric);
@@ -258,14 +263,14 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   affineSimple->SetMovingImage(1, movingImage);
 
   using AffineTransformType = itk::AffineTransform<double, VImageDimension>;
-  typename AffineTransformType::Pointer affineTransform = AffineTransformType::New();
+  auto affineTransform = AffineTransformType::New();
   affineSimple->SetInitialTransform(affineTransform);
   affineSimple->InPlaceOn();
 
   affineSimple->SetMovingInitialTransformInput(rigidRegistration->GetTransformOutput());
 
   using AffineScalesEstimatorType = itk::RegistrationParameterScalesFromPhysicalShift<MIMetricType>;
-  typename AffineScalesEstimatorType::Pointer scalesEstimator1 = AffineScalesEstimatorType::New();
+  auto scalesEstimator1 = AffineScalesEstimatorType::New();
   scalesEstimator1->SetMetric(mutualInformationMetric);
   scalesEstimator1->SetTransformForward(true);
 
@@ -288,7 +293,7 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
     affineSimple->SetSmoothingSigmasPerLevel(smoothingSigmasPerLevel);
   }
 
-  typename GradientDescentOptimizerv4Type::Pointer affineOptimizer =
+  const typename GradientDescentOptimizerv4Type::Pointer affineOptimizer =
     dynamic_cast<GradientDescentOptimizerv4Type *>(affineSimple->GetModifiableOptimizer());
   if (!affineOptimizer)
   {
@@ -304,19 +309,11 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   affineOptimizer->SetDoEstimateLearningRateAtEachIteration(true);
   affineOptimizer->SetScalesEstimator(scalesEstimator1);
 
-  typename CommandType::Pointer affineObserver = CommandType::New();
+  auto affineObserver = CommandType::New();
   affineSimple->AddObserver(itk::IterationEvent(), affineObserver);
 
-  try
-  {
-    std::cout << "Affine txf:" << std::endl;
-    affineSimple->Update();
-  }
-  catch (itk::ExceptionObject & e)
-  {
-    std::cerr << "Exception caught: " << e << std::endl;
-    return EXIT_FAILURE;
-  }
+  ITK_TRY_EXPECT_NO_EXCEPTION(affineSimple->Update());
+
 
   {
     std::cout << "Affine parameters after registration: " << std::endl
@@ -327,12 +324,12 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   }
 
   using CompositeTransformType = itk::CompositeTransform<double, VImageDimension>;
-  typename CompositeTransformType::Pointer compositeTransform = CompositeTransformType::New();
+  auto compositeTransform = CompositeTransformType::New();
   compositeTransform->AddTransform(rigidTransform);
   compositeTransform->AddTransform(affineTransform);
 
   using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
-  typename ResampleFilterType::Pointer resampler = ResampleFilterType::New();
+  auto resampler = ResampleFilterType::New();
   resampler->SetTransform(compositeTransform);
   resampler->SetInput(movingImage);
   resampler->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
@@ -343,7 +340,7 @@ PerformSimpleImageRegistration2(int argc, char * argv[])
   resampler->Update();
 
   using WriterType = itk::ImageFileWriter<FixedImageType>;
-  typename WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(argv[4]);
   writer->SetInput(resampler->GetOutput());
   writer->Update();
@@ -356,8 +353,10 @@ itkSimpleImageRegistrationTest2(int argc, char * argv[])
 {
   if (argc < 6)
   {
-    std::cout << argv[0] << " imageDimension fixedImage movingImage outputImage numberOfAffineIterations" << std::endl;
-    exit(1);
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
+    std::cerr << " imageDimension fixedImage movingImage outputImage numberOfAffineIterations" << std::endl;
+    return EXIT_FAILURE;
   }
 
   switch (std::stoi(argv[1]))
@@ -370,6 +369,6 @@ itkSimpleImageRegistrationTest2(int argc, char * argv[])
 
     default:
       std::cerr << "Unsupported dimension" << std::endl;
-      exit(EXIT_FAILURE);
+      return EXIT_FAILURE;
   }
 }

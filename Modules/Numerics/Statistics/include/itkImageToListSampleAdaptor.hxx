@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,25 +18,20 @@
 #ifndef itkImageToListSampleAdaptor_hxx
 #define itkImageToListSampleAdaptor_hxx
 
-#include "itkImageToListSampleAdaptor.h"
-
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 template <typename TImage>
 ImageToListSampleAdaptor<TImage>::ImageToListSampleAdaptor()
-{
-  m_Image = nullptr;
-}
+  : m_Image(nullptr)
+{}
 
 template <typename TImage>
-const typename ImageToListSampleAdaptor<TImage>::MeasurementVectorType &
-ImageToListSampleAdaptor<TImage>::GetMeasurementVector(InstanceIdentifier id) const
+auto
+ImageToListSampleAdaptor<TImage>::GetMeasurementVector(InstanceIdentifier id) const -> const MeasurementVectorType &
 {
   if (m_Image.IsNull())
   {
-    itkExceptionMacro("Image has not been set yet");
+    itkExceptionStringMacro("Image has not been set yet");
   }
   MeasurementVectorTraits::Assign(m_MeasurementVectorInternal, m_Image->GetPixel(m_Image->ComputeIndex(id)));
 
@@ -45,24 +40,24 @@ ImageToListSampleAdaptor<TImage>::GetMeasurementVector(InstanceIdentifier id) co
 
 /** returns the number of measurement vectors in this container*/
 template <typename TImage>
-typename ImageToListSampleAdaptor<TImage>::InstanceIdentifier
-ImageToListSampleAdaptor<TImage>::Size() const
+auto
+ImageToListSampleAdaptor<TImage>::Size() const -> InstanceIdentifier
 {
   if (m_Image.IsNull())
   {
-    itkExceptionMacro("Image has not been set yet");
+    itkExceptionStringMacro("Image has not been set yet");
   }
 
   return m_Image->GetLargestPossibleRegion().GetNumberOfPixels();
 }
 
 template <typename TImage>
-inline typename ImageToListSampleAdaptor<TImage>::AbsoluteFrequencyType ImageToListSampleAdaptor<TImage>::GetFrequency(
-  InstanceIdentifier) const
+inline auto
+ImageToListSampleAdaptor<TImage>::GetFrequency(InstanceIdentifier) const -> AbsoluteFrequencyType
 {
   if (m_Image.IsNull())
   {
-    itkExceptionMacro("Image has not been set yet");
+    itkExceptionStringMacro("Image has not been set yet");
   }
 
   return NumericTraits<AbsoluteFrequencyType>::OneValue();
@@ -108,24 +103,23 @@ ImageToListSampleAdaptor<TImage>::GetImage() const
 {
   if (m_Image.IsNull())
   {
-    itkExceptionMacro("Image has not been set yet");
+    itkExceptionStringMacro("Image has not been set yet");
   }
 
   return m_Image.GetPointer();
 }
 
 template <typename TImage>
-typename ImageToListSampleAdaptor<TImage>::TotalAbsoluteFrequencyType
-ImageToListSampleAdaptor<TImage>::GetTotalFrequency() const
+auto
+ImageToListSampleAdaptor<TImage>::GetTotalFrequency() const -> TotalAbsoluteFrequencyType
 {
   if (m_Image.IsNull())
   {
-    itkExceptionMacro("Image has not been set yet");
+    itkExceptionStringMacro("Image has not been set yet");
   }
 
   return this->Size();
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,9 +28,7 @@
 #include <typeinfo>
 #include <string>
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 /**
  * \class LinearSystemWrapper
@@ -54,6 +52,8 @@ namespace fem
 class ITKFEM_EXPORT LinearSystemWrapper : public Solution
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(LinearSystemWrapper);
+
   using Self = LinearSystemWrapper;
   using Superclass = Solution;
   using Pointer = Self *;
@@ -65,12 +65,8 @@ public:
    * Constructor for linear system, should perform any initialization that
    * is required by derived class.
    */
-  LinearSystemWrapper()
-    : m_Order(0)
-    , m_NumberOfMatrices(1)
-    , m_NumberOfVectors(1)
-    , m_NumberOfSolutions(1)
-  {}
+  LinearSystemWrapper() = default;
+
   /* , m_PrimaryMatrixSetupFunction(0), m_PrimaryVectorSetupFunction(0),
     m_PrimarySolutionSetupFunction(0) {} */
 
@@ -101,7 +97,7 @@ public:
   /**
    * Get the order of the system
    */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetSystemOrder() const
   {
     return m_Order;
@@ -130,7 +126,7 @@ public:
   /**
    * Get Index of matrices used by system
    */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfMatrices() const
   {
     return m_NumberOfMatrices;
@@ -149,7 +145,7 @@ public:
   /**
    * Get Index of vectors used by system
    */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfVectors() const
   {
     return m_NumberOfVectors;
@@ -168,7 +164,7 @@ public:
   /**
    * Get Index of solutions used by system
    */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetNumberOfSolutions() const
   {
     return m_NumberOfSolutions;
@@ -176,7 +172,7 @@ public:
 
   /**
    * Initialization of the A matrix. First any existing data for matrix A
-   * must be be destroyed, and then a new matrix is created in the memory. All
+   * must be destroyed, and then a new matrix is created in the memory. All
    * elements in A must be set to zero.
    *
    * \param matrixIndex index of matrix to initialize
@@ -249,7 +245,7 @@ public:
    * \param j column of the element
    * \param matrixIndex index of matrix to get value from
    */
-  virtual Float
+  [[nodiscard]] virtual Float
   GetMatrixValue(unsigned int i, unsigned int j, unsigned int matrixIndex = 0) const = 0;
 
   /**
@@ -292,7 +288,7 @@ public:
    * \param i row of the element
    * \param vectorIndex index of vector to get value from
    */
-  virtual Float
+  [[nodiscard]] virtual Float
   GetVectorValue(unsigned int i, unsigned int vectorIndex = 0) const = 0;
 
   /**
@@ -489,22 +485,22 @@ public:
 
 protected:
   /** Order of linear system */
-  unsigned int m_Order;
+  unsigned int m_Order{ 0 };
 
   /**
    * Number of matrices used by system
    */
-  unsigned int m_NumberOfMatrices;
+  unsigned int m_NumberOfMatrices{ 1 };
 
   /**
    * Number of vectors used by system
    */
-  unsigned int m_NumberOfVectors;
+  unsigned int m_NumberOfVectors{ 1 };
 
   /**
    * Number of solutions used by system
    */
-  unsigned int m_NumberOfSolutions;
+  unsigned int m_NumberOfSolutions{ 1 };
 
   /*
    * Function used to prepare primary matrix for numerical solving
@@ -534,13 +530,6 @@ private:
                                         ColumnArray & newNumbering,
                                         unsigned int  nextRowNumber,
                                         unsigned int  matrixIndex = 0);
-
-  /** Copy constructor is not allowed. */
-  LinearSystemWrapper(const LinearSystemWrapper &);
-
-  /** Asignment operator is not allowed. */
-  const LinearSystemWrapper &
-  operator=(const LinearSystemWrapper &);
 };
 
 class ITK_ABI_EXPORT FEMExceptionLinearSystem : public FEMException
@@ -551,7 +540,7 @@ public:
    * must be provided: file, lineNumber, location and a detailed description
    * of the exception.
    */
-  FEMExceptionLinearSystem(const char * file,
+  FEMExceptionLinearSystem(std::string  file,
                            unsigned int lineNumber,
                            std::string  location,
                            std::string  moreDescription);
@@ -559,8 +548,8 @@ public:
   /** Virtual destructor needed for subclasses. Has to have empty throw(). */
   ~FEMExceptionLinearSystem() noexcept override;
 
-  /** Type related information. */
-  itkTypeMacro(FEMExceptionLinearSystem, FEMException);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FEMExceptionLinearSystem);
 };
 
 class ITK_ABI_EXPORT FEMExceptionLinearSystemBounds : public FEMException
@@ -571,7 +560,7 @@ public:
    * must be provided: file, lineNumber, location and a detailed description
    * of the exception, and the invalid index
    */
-  FEMExceptionLinearSystemBounds(const char * file,
+  FEMExceptionLinearSystemBounds(std::string  file,
                                  unsigned int lineNumber,
                                  std::string  location,
                                  std::string  moreDescription,
@@ -581,7 +570,7 @@ public:
    * Constructor. In order to construct this exception object, six parameters
    * must be provided: file, lineNumber, location and a detailed description
    * of the exception, the first index, and the second index   */
-  FEMExceptionLinearSystemBounds(const char * file,
+  FEMExceptionLinearSystemBounds(std::string  file,
                                  unsigned int lineNumber,
                                  std::string  location,
                                  std::string  moreDescription,
@@ -591,10 +580,9 @@ public:
   /** Virtual destructor needed for subclasses. Has to have empty throw(). */
   ~FEMExceptionLinearSystemBounds() noexcept override;
 
-  /** Type related information. */
-  itkTypeMacro(FEMExceptionLinearSystem, FEMException);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FEMExceptionLinearSystemBounds);
 };
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif // itkFEMLinearSystemWrapper_h

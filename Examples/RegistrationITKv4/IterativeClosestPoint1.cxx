@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -67,7 +67,7 @@ public:
     auto optimizer = dynamic_cast<OptimizerPointer>(object);
     if (optimizer == nullptr)
     {
-      itkExceptionMacro("Could not cast optimizer.");
+      itkExceptionStringMacro("Could not cast optimizer.");
     }
 
     if (!itk::IterationEvent().CheckEvent(&event))
@@ -89,8 +89,9 @@ main(int argc, char * argv[])
   if (argc < 3)
   {
     std::cerr << "Arguments Missing. " << std::endl;
-    std::cerr << "Usage:  IterativeClosestPoint1   fixedPointsFile  movingPointsFile "
-              << std::endl;
+    std::cerr
+      << "Usage:  IterativeClosestPoint1   fixedPointsFile  movingPointsFile "
+      << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -106,15 +107,15 @@ main(int argc, char * argv[])
 
   using PointSetType = itk::PointSet<float, Dimension>;
 
-  PointSetType::Pointer fixedPointSet = PointSetType::New();
-  PointSetType::Pointer movingPointSet = PointSetType::New();
+  auto fixedPointSet = PointSetType::New();
+  auto movingPointSet = PointSetType::New();
 
   using PointType = PointSetType::PointType;
 
   using PointsContainer = PointSetType::PointsContainer;
 
-  PointsContainer::Pointer fixedPointContainer = PointsContainer::New();
-  PointsContainer::Pointer movingPointContainer = PointsContainer::New();
+  auto fixedPointContainer = PointsContainer::New();
+  auto movingPointContainer = PointsContainer::New();
 
   PointType fixedPoint;
   PointType movingPoint;
@@ -139,8 +140,8 @@ main(int argc, char * argv[])
     pointId++;
   }
   fixedPointSet->SetPoints(fixedPointContainer);
-  std::cout << "Number of fixed Points = " << fixedPointSet->GetNumberOfPoints()
-            << std::endl;
+  std::cout << "Number of fixed Points = "
+            << fixedPointSet->GetNumberOfPoints() << std::endl;
 
   // Read the file containing coordinates of moving points.
   std::ifstream movingFile;
@@ -161,8 +162,8 @@ main(int argc, char * argv[])
     pointId++;
   }
   movingPointSet->SetPoints(movingPointContainer);
-  std::cout << "Number of moving Points = " << movingPointSet->GetNumberOfPoints()
-            << std::endl;
+  std::cout << "Number of moving Points = "
+            << movingPointSet->GetNumberOfPoints() << std::endl;
 
   // Software Guide : BeginLatex
   //
@@ -171,9 +172,10 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using MetricType = itk::EuclideanDistancePointMetric<PointSetType, PointSetType>;
+  using MetricType =
+    itk::EuclideanDistancePointMetric<PointSetType, PointSetType>;
 
-  MetricType::Pointer metric = MetricType::New();
+  auto metric = MetricType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -186,20 +188,20 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using TransformType = itk::TranslationTransform<double, Dimension>;
 
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
 
   // Optimizer Type
   using OptimizerType = itk::LevenbergMarquardtOptimizer;
 
-  OptimizerType::Pointer optimizer = OptimizerType::New();
+  auto optimizer = OptimizerType::New();
   optimizer->SetUseCostFunctionGradient(false);
 
   // Registration Method
   using RegistrationType =
     itk::PointSetToPointSetRegistrationMethod<PointSetType, PointSetType>;
 
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto registration = RegistrationType::New();
 
   // Scale the translation components of the Transform in the Optimizer
   OptimizerType::ScalesType scales(transform->GetNumberOfParameters());
@@ -214,10 +216,10 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  unsigned long numberOfIterations = 100;
-  double        gradientTolerance = 1e-5; // convergence criterion
-  double        valueTolerance = 1e-5;    // convergence criterion
-  double        epsilonFunction = 1e-6;   // convergence criterion
+  constexpr unsigned long numberOfIterations = 100;
+  constexpr double        gradientTolerance = 1e-5; // convergence criterion
+  constexpr double        valueTolerance = 1e-5;    // convergence criterion
+  constexpr double        epsilonFunction = 1e-6;   // convergence criterion
 
 
   optimizer->SetScales(scales);
@@ -255,7 +257,7 @@ main(int argc, char * argv[])
   registration->SetMovingPointSet(movingPointSet);
 
   // Connect an observer
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
   // Software Guide : EndCodeSnippet
 
@@ -263,7 +265,7 @@ main(int argc, char * argv[])
   {
     registration->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << e << std::endl;
     return EXIT_FAILURE;

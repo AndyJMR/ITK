@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -82,8 +82,9 @@
 //
 // \begin{figure} \center
 // \includegraphics[width=\textwidth]{ShapeDetectionCollaborationDiagram1}
-// \itkcaption[ShapeDetectionLevelSetImageFilter collaboration diagram]{Collaboration
-// diagram for the ShapeDetectionLevelSetImageFilter applied to a segmentation task.}
+// \itkcaption[ShapeDetectionLevelSetImageFilter collaboration
+// diagram]{Collaboration diagram for the ShapeDetectionLevelSetImageFilter
+// applied to a segmentation task.}
 // \label{fig:ShapeDetectionCollaborationDiagram}
 // \end{figure}
 //
@@ -162,7 +163,7 @@
 #include "itksys/SystemTools.hxx"
 
 
-//  The RescaleIntensityImageFilter is used to renormailize the output
+//  The RescaleIntensityImageFilter is used to renormalize the output
 //  of filters before sending them to files.
 #include "itkRescaleIntensityImageFilter.h"
 
@@ -221,7 +222,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using ThresholdingFilterType =
     itk::BinaryThresholdImageFilter<InternalImageType, OutputImageType>;
-  ThresholdingFilterType::Pointer thresholder = ThresholdingFilterType::New();
+  auto thresholder = ThresholdingFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -244,17 +245,7 @@ main(int argc, char * argv[])
   // Software Guide : EndCodeSnippet
 
 
-  // We instantiate reader and writer types in the following lines.
-  //
-  using ReaderType = itk::ImageFileReader<InternalImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader->SetFileName(inputImageFile);
-  writer->SetFileName(outputImageFile);
-
+  const auto input = itk::ReadImage<InternalImageType>(inputImageFile);
 
   //  The RescaleIntensityImageFilter type is declared below. This filter will
   //  renormalize image before sending them to writers.
@@ -271,7 +262,8 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using SmoothingFilterType =
-    itk::CurvatureAnisotropicDiffusionImageFilter<InternalImageType, InternalImageType>;
+    itk::CurvatureAnisotropicDiffusionImageFilter<InternalImageType,
+                                                  InternalImageType>;
   // Software Guide : EndCodeSnippet
 
 
@@ -283,7 +275,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  SmoothingFilterType::Pointer smoothing = SmoothingFilterType::New();
+  auto smoothing = SmoothingFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -313,8 +305,8 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  GradientFilterType::Pointer gradientMagnitude = GradientFilterType::New();
-  SigmoidFilterType::Pointer  sigmoid = SigmoidFilterType::New();
+  auto gradientMagnitude = GradientFilterType::New();
+  auto sigmoid = SigmoidFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -358,7 +350,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  FastMarchingFilterType::Pointer fastMarching = FastMarchingFilterType::New();
+  auto fastMarching = FastMarchingFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -372,8 +364,9 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ShapeDetectionFilterType =
-    itk::ShapeDetectionLevelSetImageFilter<InternalImageType, InternalImageType>;
-  ShapeDetectionFilterType::Pointer shapeDetection = ShapeDetectionFilterType::New();
+    itk::ShapeDetectionLevelSetImageFilter<InternalImageType,
+                                           InternalImageType>;
+  auto shapeDetection = ShapeDetectionFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -386,7 +379,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  smoothing->SetInput(reader->GetOutput());
+  smoothing->SetInput(input);
   gradientMagnitude->SetInput(smoothing->GetOutput());
   sigmoid->SetInput(gradientMagnitude->GetOutput());
 
@@ -394,8 +387,6 @@ main(int argc, char * argv[])
   shapeDetection->SetFeatureImage(sigmoid->GetOutput());
 
   thresholder->SetInput(shapeDetection->GetOutput());
-
-  writer->SetInput(thresholder->GetOutput());
   // Software Guide : EndCodeSnippet
 
 
@@ -421,8 +412,9 @@ main(int argc, char * argv[])
   //  The GradientMagnitudeRecursiveGaussianImageFilter performs the
   //  equivalent of a convolution with a Gaussian kernel followed by a
   //  derivative operator. The sigma of this Gaussian can be used to control
-  //  the range of influence of the image edges. This filter has been discussed
-  //  in Section~\ref{sec:GradientMagnitudeRecursiveGaussianImageFilter}.
+  //  the range of influence of the image edges. This filter has been
+  //  discussed in
+  //  Section~\ref{sec:GradientMagnitudeRecursiveGaussianImageFilter}.
   //
   //  \index{itk::Gradient\-Magnitude\-Recursive\-Gaussian\-Image\-Filter!SetSigma()}
   //
@@ -477,7 +469,7 @@ main(int argc, char * argv[])
   //  Software Guide : BeginCodeSnippet
   using NodeContainer = FastMarchingFilterType::NodeContainer;
   using NodeType = FastMarchingFilterType::NodeType;
-  NodeContainer::Pointer seeds = NodeContainer::New();
+  auto seeds = NodeContainer::New();
   //  Software Guide : EndCodeSnippet
 
 
@@ -558,47 +550,37 @@ main(int argc, char * argv[])
 
   //  Here we configure all the writers required to see the intermediate
   //  outputs of the pipeline. This is added here only for
-  //  pedagogical/debugging purposes. These intermediate output are normaly
+  //  pedagogical/debugging purposes. These intermediate output are normally
   //  not required. Only the output of the final thresholding filter should
   //  be relevant.  Observing intermediate output is helpful in the process
   //  of fine tuning the parameters of filters in the pipeline.
   //
-  CastFilterType::Pointer caster1 = CastFilterType::New();
-  CastFilterType::Pointer caster2 = CastFilterType::New();
-  CastFilterType::Pointer caster3 = CastFilterType::New();
-  CastFilterType::Pointer caster4 = CastFilterType::New();
-
-  WriterType::Pointer writer1 = WriterType::New();
-  WriterType::Pointer writer2 = WriterType::New();
-  WriterType::Pointer writer3 = WriterType::New();
-  WriterType::Pointer writer4 = WriterType::New();
+  auto caster1 = CastFilterType::New();
+  auto caster2 = CastFilterType::New();
+  auto caster3 = CastFilterType::New();
+  auto caster4 = CastFilterType::New();
 
   const std::string outputImageFilePrefix =
     itksys::SystemTools::GetFilenameWithoutExtension(outputImageFile);
   caster1->SetInput(smoothing->GetOutput());
-  writer1->SetInput(caster1->GetOutput());
-  writer1->SetFileName(outputImageFilePrefix + "Smoothing.png");
   caster1->SetOutputMinimum(0);
   caster1->SetOutputMaximum(255);
-  writer1->Update();
+  itk::WriteImage(caster1->GetOutput(),
+                  outputImageFilePrefix + "Smoothing.png");
 
   caster2->SetInput(gradientMagnitude->GetOutput());
-  writer2->SetInput(caster2->GetOutput());
-  writer2->SetFileName(outputImageFilePrefix + "GradientMagnitude.png");
   caster2->SetOutputMinimum(0);
   caster2->SetOutputMaximum(255);
-  writer2->Update();
+  itk::WriteImage(caster2->GetOutput(),
+                  outputImageFilePrefix + "GradientMagnitude.png");
 
   caster3->SetInput(sigmoid->GetOutput());
-  writer3->SetInput(caster3->GetOutput());
-  writer3->SetFileName(outputImageFilePrefix + "Sigmoid.png");
   caster3->SetOutputMinimum(0);
   caster3->SetOutputMaximum(255);
-  writer3->Update();
+  itk::WriteImage(caster3->GetOutput(),
+                  outputImageFilePrefix + "Sigmoid.png");
 
   caster4->SetInput(fastMarching->GetOutput());
-  writer4->SetInput(caster4->GetOutput());
-  writer4->SetFileName(outputImageFilePrefix + "FastMarching.png");
   caster4->SetOutputMinimum(0);
   caster4->SetOutputMaximum(255);
 
@@ -615,7 +597,7 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  fastMarching->SetOutputSize(reader->GetOutput()->GetBufferedRegion().GetSize());
+  fastMarching->SetOutputSize(input->GetBufferedRegion().GetSize());
   // Software Guide : EndCodeSnippet
 
 
@@ -686,9 +668,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   try
   {
-    writer->Update();
+    itk::WriteImage(thresholder->GetOutput(), outputImageFile);
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;
@@ -698,36 +680,38 @@ main(int argc, char * argv[])
 
   // Print out some useful information
   std::cout << std::endl;
-  std::cout << "Max. no. iterations: " << shapeDetection->GetNumberOfIterations()
+  std::cout << "Max. no. iterations: "
+            << shapeDetection->GetNumberOfIterations() << std::endl;
+  std::cout << "Max. RMS error: " << shapeDetection->GetMaximumRMSError()
             << std::endl;
-  std::cout << "Max. RMS error: " << shapeDetection->GetMaximumRMSError() << std::endl;
   std::cout << std::endl;
-  std::cout << "No. elpased iterations: " << shapeDetection->GetElapsedIterations()
-            << std::endl;
+  std::cout << "No. elpased iterations: "
+            << shapeDetection->GetElapsedIterations() << std::endl;
   std::cout << "RMS change: " << shapeDetection->GetRMSChange() << std::endl;
 
-  writer4->Update();
+  itk::WriteImage(caster4->GetOutput(),
+                  outputImageFilePrefix + "FastMarching.png");
 
 
-  // The following writer type is used to save the output of the time-crossing
-  // map in a file with apropiate pixel representation. The advantage of saving
-  // this image in native format is that it can be used with a viewer to help
-  // determine an appropriate threshold to be used on the output of the
-  // fastmarching filter.
+  // The following writer type is used to save the output of the
+  // time-crossing map in a file with appropriate pixel representation. The
+  // advantage of saving this image in native format is that it can be used
+  // with a viewer to help determine an appropriate threshold to be used on
+  // the output of the fastmarching filter.
   //
   using InternalWriterType = itk::ImageFileWriter<InternalImageType>;
 
-  InternalWriterType::Pointer mapWriter = InternalWriterType::New();
+  auto mapWriter = InternalWriterType::New();
   mapWriter->SetInput(fastMarching->GetOutput());
   mapWriter->SetFileName("ShapeDetectionLevelSetFilterOutput4.mha");
   mapWriter->Update();
 
-  InternalWriterType::Pointer speedWriter = InternalWriterType::New();
+  auto speedWriter = InternalWriterType::New();
   speedWriter->SetInput(sigmoid->GetOutput());
   speedWriter->SetFileName("ShapeDetectionLevelSetFilterOutput3.mha");
   speedWriter->Update();
 
-  InternalWriterType::Pointer gradientWriter = InternalWriterType::New();
+  auto gradientWriter = InternalWriterType::New();
   gradientWriter->SetInput(gradientMagnitude->GetOutput());
   gradientWriter->SetFileName("ShapeDetectionLevelSetFilterOutput2.mha");
   gradientWriter->Update();
@@ -740,22 +724,23 @@ main(int argc, char * argv[])
   //  \code{Examples/Data}. We can easily segment the major anatomical
   //  structures by providing seeds in the appropriate locations.
   //  Table~\ref{tab:ShapeDetectionLevelSetFilterOutput} presents the
-  //  parameters used for some structures.  For all of the examples illustrated
-  //  in this table, the propagation scaling was set to $1.0$, and the
-  //  curvature scaling set to 0.05.
+  //  parameters used for some structures.  For all of the examples
+  //  illustrated in this table, the propagation scaling was set to $1.0$, and
+  //  the curvature scaling set to 0.05.
   //
   //  \begin{table}
   //  \begin{center}
   //  \begin{tabular}{|l|c|c|c|c|c|c|}
   //  \hline
-  //  Structure    & Seed Index & Distance & $\sigma$ & $\alpha$ & $\beta$ & Output
-  //  Image \\ \hline Left Ventricle  & $(81,114)$ & 5.0 & 1.0 & -0.5 & 3.0  & First  in
-  //  Figure \ref{fig:ShapeDetectionLevelSetFilterOutput2} \\  \hline Right Ventricle &
+  //  Structure    & Seed Index & Distance & $\sigma$ & $\alpha$ & $\beta$ &
+  //  Output Image \\ \hline Left Ventricle  & $(81,114)$ & 5.0 & 1.0 & -0.5
+  //  & 3.0  & First  in Figure \ref{fig:ShapeDetectionLevelSetFilterOutput2}
+  //  \\  \hline Right Ventricle &
   //  $(99,114)$ & 5.0 & 1.0 & -0.5 & 3.0  & Second in Figure
-  //  \ref{fig:ShapeDetectionLevelSetFilterOutput2} \\  \hline White matter    & $(56,
-  //  92)$ & 5.0 & 1.0 & -0.3 & 2.0  & Third  in Figure
-  //  \ref{fig:ShapeDetectionLevelSetFilterOutput2} \\  \hline Gray matter     & $(40,
-  //  90)$ & 5.0 & 0.5 & -0.3 & 2.0  & Fourth in Figure
+  //  \ref{fig:ShapeDetectionLevelSetFilterOutput2} \\  \hline White matter &
+  //  $(56, 92)$ & 5.0 & 1.0 & -0.3 & 2.0  & Third  in Figure
+  //  \ref{fig:ShapeDetectionLevelSetFilterOutput2} \\  \hline Gray matter &
+  //  $(40, 90)$ & 5.0 & 0.5 & -0.3 & 2.0  & Fourth in Figure
   //  \ref{fig:ShapeDetectionLevelSetFilterOutput2} \\  \hline \end{tabular}
   //  \end{center}
   //  \itkcaption[ShapeDetection example parameters]{Parameters used for
@@ -770,31 +755,32 @@ main(int argc, char * argv[])
   //  intermediate outputs of the pipeline illustrated in
   //  Figure~\ref{fig:ShapeDetectionCollaborationDiagram}. They are from left
   //  to right: the output of the anisotropic diffusion filter, the gradient
-  //  magnitude of the smoothed image and the sigmoid of the gradient magnitude
-  //  which is finally used as the edge potential for the
+  //  magnitude of the smoothed image and the sigmoid of the gradient
+  //  magnitude which is finally used as the edge potential for the
   //  ShapeDetectionLevelSetImageFilter.
   //
   //  Notice that in Figure~\ref{fig:ShapeDetectionLevelSetFilterOutput2} the
   //  segmented shapes are rounder than in
-  //  Figure~\ref{fig:FastMarchingImageFilterOutput2} due to the effects of the
-  //  curvature term in the driving equation. As with the previous example,
-  //  segmentation of the gray matter is still problematic.
+  //  Figure~\ref{fig:FastMarchingImageFilterOutput2} due to the effects of
+  //  the curvature term in the driving equation. As with the previous
+  //  example, segmentation of the gray matter is still problematic.
   //
   // \begin{figure} \center
   // \includegraphics[height=0.40\textheight]{BrainProtonDensitySlice}
   // \includegraphics[height=0.40\textheight]{ShapeDetectionLevelSetFilterOutput1Smoothing}
   // \includegraphics[height=0.40\textheight]{ShapeDetectionLevelSetFilterOutput1GradientMagnitude}
   // \includegraphics[height=0.40\textheight]{ShapeDetectionLevelSetFilterOutput1Sigmoid}
-  // \itkcaption[ShapeDetectionLevelSetImageFilter intermediate output]{Images generated
-  // by the segmentation process based on the ShapeDetectionLevelSetImageFilter. From
-  // left to right and top to bottom: input image to be segmented, image smoothed with
-  // an edge-preserving smoothing filter, gradient magnitude of the smoothed image,
-  // sigmoid of the gradient magnitude. This last image, the sigmoid, is used to compute
+  // \itkcaption[ShapeDetectionLevelSetImageFilter intermediate output]{Images
+  // generated by the segmentation process based on the
+  // ShapeDetectionLevelSetImageFilter. From left to right and top to bottom:
+  // input image to be segmented, image smoothed with an edge-preserving
+  // smoothing filter, gradient magnitude of the smoothed image, sigmoid of
+  // the gradient magnitude. This last image, the sigmoid, is used to compute
   // the speed term for the front propagation.}
   // \label{fig:ShapeDetectionLevelSetFilterOutput}
   // \end{figure}
   //
-  //  A larger number of iterations is reguired for segmenting large
+  //  A larger number of iterations is required for segmenting large
   //  structures since it takes longer for the front to propagate and cover
   //  the structure. This drawback can be easily mitigated by setting many
   //  seed points in the initialization of the
@@ -808,10 +794,11 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.24\textwidth]{ShapeDetectionLevelSetFilterOutput2}
   // \includegraphics[width=0.24\textwidth]{ShapeDetectionLevelSetFilterOutput3}
   // \includegraphics[width=0.24\textwidth]{ShapeDetectionLevelSetFilterOutput4}
-  // \itkcaption[ShapeDetectionLevelSetImageFilter segmentations]{Images generated by
-  // the segmentation process based on the ShapeDetectionLevelSetImageFilter. From left
-  // to right: segmentation of the left ventricle, segmentation of the right ventricle,
-  // segmentation of the white matter, attempt of segmentation of the gray matter.}
+  // \itkcaption[ShapeDetectionLevelSetImageFilter segmentations]{Images
+  // generated by the segmentation process based on the
+  // ShapeDetectionLevelSetImageFilter. From left to right: segmentation of
+  // the left ventricle, segmentation of the right ventricle, segmentation of
+  // the white matter, attempt of segmentation of the gray matter.}
   // \label{fig:ShapeDetectionLevelSetFilterOutput2}
   // \end{figure}
   //

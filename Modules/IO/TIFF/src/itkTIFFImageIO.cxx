@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,6 +20,7 @@
 #include "itkTIFFReaderInternal.h"
 #include "itksys/SystemTools.hxx"
 #include "itkMetaDataObject.h"
+#include "itkMakeUniqueForOverwrite.h"
 
 #include "itk_tiff.h"
 
@@ -30,24 +31,21 @@ bool
 TIFFImageIO::CanReadFile(const char * file)
 {
   // First check the filename
-  std::string filename = file;
+  const std::string filename = file;
 
   if (filename.empty())
   {
-    itkDebugMacro(<< "No filename specified.");
+    itkDebugMacro("No filename specified.");
     return false;
   }
 
   // Now check if this is a valid TIFF image
-  TIFFErrorHandler save = TIFFSetErrorHandler(nullptr);
-  int              res = m_InternalImage->Open(file);
+  const int res = m_InternalImage->Open(file, true);
   if (res)
   {
-    TIFFSetErrorHandler(save);
     return true;
   }
   m_InternalImage->Clean();
-  TIFFSetErrorHandler(save);
   return false;
 }
 
@@ -55,23 +53,23 @@ void
 TIFFImageIO::ReadGenericImage(void * out, unsigned int width, unsigned int height)
 {
 
-  if (m_ComponentType == UCHAR)
+  if (m_ComponentType == IOComponentEnum::UCHAR)
   {
     this->ReadGenericImage<unsigned char>(out, width, height);
   }
-  else if (m_ComponentType == CHAR)
+  else if (m_ComponentType == IOComponentEnum::CHAR)
   {
     this->ReadGenericImage<char>(out, width, height);
   }
-  else if (m_ComponentType == USHORT)
+  else if (m_ComponentType == IOComponentEnum::USHORT)
   {
     this->ReadGenericImage<unsigned short>(out, width, height);
   }
-  else if (m_ComponentType == SHORT)
+  else if (m_ComponentType == IOComponentEnum::SHORT)
   {
     this->ReadGenericImage<short>(out, width, height);
   }
-  else if (m_ComponentType == FLOAT)
+  else if (m_ComponentType == IOComponentEnum::FLOAT)
   {
     this->ReadGenericImage<float>(out, width, height);
   }
@@ -121,7 +119,9 @@ TIFFImageIO::GetFormat()
         {
           for (uint64_t cc = 0; cc < m_TotalColors; ++cc)
           {
-            uint16_t red, green, blue;
+            uint16_t red = 0;
+            uint16_t green = 0;
+            uint16_t blue = 0;
             this->GetColor(cc, &red, &green, &blue);
             if (red != green || red != blue)
             {
@@ -132,11 +132,10 @@ TIFFImageIO::GetFormat()
           m_ImageFormat = TIFFImageIO::PALETTE_GRAYSCALE;
           return m_ImageFormat;
         }
-        else
-        { // if not expanding read grayscale palette as palette
-          m_ImageFormat = TIFFImageIO::PALETTE_RGB;
-          return m_ImageFormat;
-        }
+
+        // if not expanding read grayscale palette as palette
+        m_ImageFormat = TIFFImageIO::PALETTE_RGB;
+        return m_ImageFormat;
       }
   }
   m_ImageFormat = TIFFImageIO::OTHER;
@@ -151,11 +150,11 @@ TIFFImageIO::ReadVolume(void * buffer)
   const size_t width{ m_InternalImage->m_Width };
   const size_t height{ m_InternalImage->m_Height };
 
-  for (uint16 page = 0; page < m_InternalImage->m_NumberOfPages; page++)
+  for (uint16_t page = 0; page < m_InternalImage->m_NumberOfPages; ++page)
   {
     if (m_InternalImage->m_IgnoredSubFiles > 0)
     {
-      int32 subfiletype = 6;
+      int32_t subfiletype = 6;
       if (TIFFGetField(m_InternalImage->m_Image, TIFFTAG_SUBFILETYPE, &subfiletype))
       {
         if (subfiletype & FILETYPE_REDUCEDIMAGE || subfiletype & FILETYPE_MASK)
@@ -181,12 +180,13 @@ TIFFImageIO::Read(void * buffer)
 {
 
   // re-open the file if it was closed
-  if (!m_InternalImage->m_IsOpen)
+  if (!m_InternalImage->m_IsOpen || m_FileName != TIFFFileName(m_InternalImage->m_Image))
   {
     if (!this->CanReadFile(m_FileName.c_str()))
     {
-      itkExceptionMacro(<< "Cannot open file " << this->m_FileName << "!");
+      itkExceptionMacro("Cannot open file " << this->m_FileName << '!');
     }
+    m_InternalImage->Open(m_FileName.c_str());
   }
 
   // The IO region should be of dimensions 3 otherwise we read only the first
@@ -204,21 +204,17 @@ TIFFImageIO::Read(void * buffer)
 }
 
 TIFFImageIO::TIFFImageIO()
-  : m_ColorPalette(0)
+  : m_InternalImage(new TIFFReaderInternal)
+  , m_ColorPalette(0)
+
 
 {
   this->SetNumberOfDimensions(2);
   this->Self::SetJPEGQuality(75);
   this->Self::SetCompressor("");
 
-  m_ComponentType = UCHAR;
-  m_PixelType = SCALAR;
-
-  m_ColorRed = nullptr;
-  m_ColorGreen = nullptr;
-  m_ColorBlue = nullptr;
-
-  m_InternalImage = new TIFFReaderInternal;
+  m_ComponentType = IOComponentEnum::UCHAR;
+  m_PixelType = IOPixelEnum::SCALAR;
 
   m_Spacing[0] = 1.0;
   m_Spacing[1] = 1.0;
@@ -250,11 +246,10 @@ TIFFImageIO::PrintSelf(std::ostream & os, Indent indent) const
   os << indent << "JPEGQuality: " << this->GetJPEGQuality() << std::endl;
   if (!m_ColorPalette.empty())
   {
-    os << indent << "Image RGB palette:"
-       << "\n";
+    os << indent << "Image RGB palette:" << '\n';
     for (size_t i = 0; i < m_ColorPalette.size(); ++i)
     {
-      os << indent << "[" << i << "]" << itk::NumericTraits<PaletteType::value_type>::PrintType(m_ColorPalette[i])
+      os << indent << '[' << i << ']' << itk::NumericTraits<PaletteType::value_type>::PrintType(m_ColorPalette[i])
          << std::endl;
     }
   }
@@ -264,7 +259,7 @@ TIFFImageIO::PrintSelf(std::ostream & os, Indent indent) const
 void
 TIFFImageIO::InternalSetCompressor(const std::string & _compressor)
 {
-  if (_compressor == "" || _compressor == "PACKBITS")
+  if (_compressor.empty() || _compressor == "PACKBITS")
   {
     this->SetCompression(PackBits);
   }
@@ -279,6 +274,10 @@ TIFFImageIO::InternalSetCompressor(const std::string & _compressor)
   else if (_compressor == "DEFLATE")
   {
     this->SetCompression(Deflate);
+  }
+  else if (_compressor == "ADOBEDEFLATE")
+  {
+    this->SetCompression(AdobeDeflate);
   }
   else if (_compressor == "LZW")
   {
@@ -304,7 +303,9 @@ TIFFImageIO::InitializeColors()
     return;
   }
 
-  unsigned short *red_orig, *green_orig, *blue_orig;
+  unsigned short * red_orig = nullptr;
+  unsigned short * green_orig = nullptr;
+  unsigned short * blue_orig = nullptr;
   if (!TIFFGetField(m_InternalImage->m_Image, TIFFTAG_COLORMAP, &red_orig, &green_orig, &blue_orig))
   {
     return;
@@ -319,7 +320,7 @@ TIFFImageIO::InitializeColors()
     case 16:
       break;
     default:
-      itkExceptionMacro(<< "Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample << "-bit samples");
+      itkExceptionMacro("Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample << "-bit samples");
   }
 
   m_TotalColors = uint64_t{ 1 } << m_InternalImage->m_BitsPerSample;
@@ -333,14 +334,16 @@ TIFFImageIO::InitializeColors()
 void
 TIFFImageIO::ReadImageInformation()
 {
-  // If the internal image was not open we open it.
+
+  // If the internal image was not open or the filenames are the same we open it.
   // This is usually done when the user sets the ImageIO manually
-  if (!m_InternalImage->m_IsOpen)
+  if (!m_InternalImage->m_IsOpen || m_FileName != TIFFFileName(m_InternalImage->m_Image))
   {
     if (!this->CanReadFile(m_FileName.c_str()))
     {
-      itkExceptionMacro(<< "Cannot open file " << this->m_FileName << "!");
+      itkExceptionMacro("Cannot open file " << this->m_FileName << '!');
     }
+    m_InternalImage->Open(m_FileName.c_str());
   }
 
   ReadTIFFTags();
@@ -393,29 +396,37 @@ TIFFImageIO::ReadImageInformation()
   {
     if (m_InternalImage->m_SampleFormat == 2)
     {
-      m_ComponentType = CHAR;
+      m_ComponentType = IOComponentEnum::CHAR;
     }
     else
     {
-      m_ComponentType = UCHAR;
+      m_ComponentType = IOComponentEnum::UCHAR;
     }
   }
   else if (m_InternalImage->m_BitsPerSample == 32)
   {
-    if (m_InternalImage->m_SampleFormat == 3)
+    switch (m_InternalImage->m_SampleFormat)
     {
-      m_ComponentType = FLOAT;
+      case 1:
+        m_ComponentType = IOComponentEnum::UINT;
+        break;
+      case 2:
+        m_ComponentType = IOComponentEnum::INT;
+        break;
+      case 3:
+        m_ComponentType = IOComponentEnum::FLOAT;
+        break;
     }
   }
   else
   {
     if (m_InternalImage->m_SampleFormat == 2)
     {
-      m_ComponentType = SHORT;
+      m_ComponentType = IOComponentEnum::SHORT;
     }
     else
     {
-      m_ComponentType = USHORT;
+      m_ComponentType = IOComponentEnum::USHORT;
     }
   }
 
@@ -425,23 +436,23 @@ TIFFImageIO::ReadImageInformation()
     case TIFFImageIO::PALETTE_GRAYSCALE:
     case TIFFImageIO::GRAYSCALE:
       this->SetNumberOfComponents(1);
-      this->SetPixelType(SCALAR);
+      this->SetPixelType(IOPixelEnum::SCALAR);
       break;
     case TIFFImageIO::RGB_:
       this->SetNumberOfComponents(m_InternalImage->m_SamplesPerPixel);
-      this->SetPixelType(RGB);
+      this->SetPixelType(IOPixelEnum::RGB);
       break;
     case TIFFImageIO::PALETTE_RGB:
     {
       if (this->GetExpandRGBPalette())
       {
         this->SetNumberOfComponents(3);
-        this->SetPixelType(RGB);
+        this->SetPixelType(IOPixelEnum::RGB);
       }
       else
       {
         this->SetNumberOfComponents(1);
-        this->SetPixelType(SCALAR);
+        this->SetPixelType(IOPixelEnum::SCALAR);
         m_IsReadAsScalarPlusPalette = true;
       }
       break;
@@ -449,10 +460,10 @@ TIFFImageIO::ReadImageInformation()
     default:
       // CanRead should be false
       this->SetNumberOfComponents(4);
-      this->SetPixelType(RGBA);
+      this->SetPixelType(IOPixelEnum::RGBA);
   }
 
-  bool isPalette =
+  const bool isPalette =
     (this->GetFormat() == TIFFImageIO::PALETTE_GRAYSCALE || this->GetFormat() == TIFFImageIO::PALETTE_RGB) &&
     m_TotalColors > 0;
   bool isPaletteShortType = false;
@@ -461,7 +472,9 @@ TIFFImageIO::ReadImageInformation()
     // detect if palette appears to be 8-bit or 16-bit
     for (uint64_t cc = 0; cc < m_TotalColors; ++cc)
     {
-      uint16_t red, green, blue;
+      uint16_t red = 0;
+      uint16_t green = 0;
+      uint16_t blue = 0;
       this->GetColor(cc, &red, &green, &blue);
       if (red > 255 || green > 255 || blue > 255)
       {
@@ -474,7 +487,7 @@ TIFFImageIO::ReadImageInformation()
   if (isPalette && this->GetExpandRGBPalette())
   {
     // put the component type the same as the palette type
-    m_ComponentType = (isPaletteShortType) ? USHORT : UCHAR;
+    m_ComponentType = (isPaletteShortType) ? IOComponentEnum::USHORT : IOComponentEnum::UCHAR;
   }
 
 
@@ -498,20 +511,24 @@ TIFFImageIO::ReadImageInformation()
 
     if (!m_IsReadAsScalarPlusPalette)
     {
-      itkDebugMacro(<< "Using TIFFReadRGBAImage");
+      itkDebugMacro("Using TIFFReadRGBAImageOriented");
+      if (m_InternalImage->m_BitsPerSample > 8)
+      {
+        itkWarningMacro("Falling back to suboptimal 8-bit RGBA reader. Data loss will occur with reduced bit depth.");
+      }
       this->SetNumberOfComponents(4);
-      this->SetPixelType(RGBA);
-      m_ComponentType = UCHAR;
+      this->SetPixelType(IOPixelEnum::RGBA);
+      m_ComponentType = IOComponentEnum::UCHAR;
     }
     else
     {
-      itkDebugMacro(<< "Using TIFFReadRGBImage");
-      itkWarningMacro(<< "Could not read this palette image as scalar+Palette because of its TIFF format");
+      itkDebugMacro("Using TIFFReadRGBAImageOriented");
+      itkWarningMacro("Could not read this palette image as scalar+Palette because of its TIFF format");
       // can't read as scalar+palette so reset type to RGB
       m_IsReadAsScalarPlusPalette = false;
       this->SetNumberOfComponents(3);
-      this->SetPixelType(RGB); // RGBA is not valid for palette, so cannot be
-      m_ComponentType = (isPaletteShortType) ? USHORT : UCHAR;
+      this->SetPixelType(IOPixelEnum::RGB); // RGBA is not valid for palette, so cannot be
+      m_ComponentType = (isPaletteShortType) ? IOComponentEnum::USHORT : IOComponentEnum::UCHAR;
     }
   }
 
@@ -525,7 +542,7 @@ TIFFImageIO::ReadImageInformation()
 bool
 TIFFImageIO::CanWriteFile(const char * name)
 {
-  std::string filename = name;
+  const std::string filename = name;
 
   if (filename.empty())
   {
@@ -548,7 +565,7 @@ TIFFImageIO::Write(const void * buffer)
   }
   else
   {
-    itkExceptionMacro(<< "TIFF Writer can only write 2-d or 3-d images");
+    itkExceptionStringMacro("TIFF Writer can only write 2-d or 3-d images");
   }
 }
 
@@ -557,53 +574,53 @@ TIFFImageIO::InternalWrite(const void * buffer)
 {
   const auto * outPtr = static_cast<const char *>(buffer);
 
-  uint16 page, pages = 1;
+  uint16_t pages = 1;
 
   const SizeValueType width = m_Dimensions[0];
   const SizeValueType height = m_Dimensions[1];
   if (m_NumberOfDimensions == 3)
   {
-    pages = static_cast<uint16>(m_Dimensions[2]);
+    pages = static_cast<uint16_t>(m_Dimensions[2]);
   }
 
-  auto   scomponents = static_cast<uint16>(this->GetNumberOfComponents());
-  double resolution_x{ m_Spacing[0] != 0.0 ? 25.4 / m_Spacing[0] : 0.0 };
-  double resolution_y{ m_Spacing[1] != 0.0 ? 25.4 / m_Spacing[1] : 0.0 };
+  auto         scomponents = static_cast<uint16_t>(this->GetNumberOfComponents());
+  const double resolution_x{ m_Spacing[0] != 0.0 ? 25.4 / m_Spacing[0] : 0.0 };
+  const double resolution_y{ m_Spacing[1] != 0.0 ? 25.4 / m_Spacing[1] : 0.0 };
   // rowsperstrip is set to a default value but modified based on the tif scanlinesize before
   // passing it into the TIFFSetField (see below).
-  auto     rowsperstrip = uint32{ 0 };
-  uint16_t bps;
+  uint32_t rowsperstrip{ 0 };
+  uint16_t bps = 0;
 
   switch (this->GetComponentType())
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
       bps = 8;
       break;
-    case CHAR:
+    case IOComponentEnum::SCHAR:
       bps = 8;
       break;
-    case USHORT:
+    case IOComponentEnum::USHORT:
       bps = 16;
       break;
-    case SHORT:
+    case IOComponentEnum::SHORT:
       bps = 16;
       break;
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
       bps = 32;
       break;
     default:
-      itkExceptionMacro(<< "TIFF supports unsigned/signed char, unsigned/signed short, and float");
+      itkExceptionStringMacro("TIFF supports unsigned/signed char, unsigned/signed short, and float");
   }
 
-  uint16_t predictor;
+  uint16_t predictor = 0;
 
   const char * mode = "w";
 
   // If the size of the image is greater than 2 GiB then use big tiff
-  constexpr SizeType oneKibiByte = 1024;
-  const SizeType     oneMebiByte = 1024 * oneKibiByte;
-  const SizeType     oneGibiByte = 1024 * oneMebiByte;
-  const SizeType     twoGibiBytes = 2 * oneGibiByte;
+  constexpr SizeType oneKibiByte{ 1024 };
+  constexpr SizeType oneMebiByte{ 1024 * oneKibiByte };
+  constexpr SizeType oneGibiByte{ 1024 * oneMebiByte };
+  constexpr SizeType twoGibiBytes{ 2 * oneGibiByte };
 
   if (this->GetImageSizeInBytes() > twoGibiBytes)
   {
@@ -611,7 +628,7 @@ TIFFImageIO::InternalWrite(const void * buffer)
     // Adding the "8" option enables the use of big tiff
     mode = "w8";
 #else
-    itkExceptionMacro(<< "Size of image exceeds the limit of libtiff.");
+    itkExceptionStringMacro("Size of image exceeds the limit of libtiff.");
 #endif
   }
 
@@ -623,23 +640,23 @@ TIFFImageIO::InternalWrite(const void * buffer)
                                                                       << itksys::SystemTools::GetLastSystemError());
   }
 
-  if (this->GetComponentType() == SHORT || this->GetComponentType() == CHAR)
+  if (this->GetComponentType() == IOComponentEnum::SHORT || this->GetComponentType() == IOComponentEnum::CHAR)
   {
     TIFFSetField(tif, TIFFTAG_SAMPLEFORMAT, SAMPLEFORMAT_INT);
   }
-  else if (this->GetComponentType() == FLOAT)
+  else if (this->GetComponentType() == IOComponentEnum::FLOAT)
   {
     TIFFSetField(tif, TIFFTAG_SAMPLEFORMAT, SAMPLEFORMAT_IEEEFP);
   }
 
-  auto w = static_cast<uint32>(width);
-  auto h = static_cast<uint32>(height);
+  auto w = static_cast<uint32_t>(width);
+  auto h = static_cast<uint32_t>(height);
 
   if (m_NumberOfDimensions == 3)
   {
     TIFFCreateDirectory(tif);
   }
-  for (page = 0; page < pages; page++)
+  for (uint16_t page = 0; page < pages; ++page)
   {
     TIFFSetDirectory(tif, page);
     TIFFSetField(tif, TIFFTAG_IMAGEWIDTH, w);
@@ -648,11 +665,11 @@ TIFFImageIO::InternalWrite(const void * buffer)
     TIFFSetField(tif, TIFFTAG_SAMPLESPERPIXEL, scomponents);
     TIFFSetField(tif, TIFFTAG_BITSPERSAMPLE, bps); // Fix for stype
     TIFFSetField(tif, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
-    if (this->GetComponentType() == SHORT || this->GetComponentType() == CHAR)
+    if (this->GetComponentType() == IOComponentEnum::SHORT || this->GetComponentType() == IOComponentEnum::CHAR)
     {
       TIFFSetField(tif, TIFFTAG_SAMPLEFORMAT, SAMPLEFORMAT_INT);
     }
-    else if (this->GetComponentType() == FLOAT)
+    else if (this->GetComponentType() == IOComponentEnum::FLOAT)
     {
       TIFFSetField(tif, TIFFTAG_SAMPLEFORMAT, SAMPLEFORMAT_IEEEFP);
     }
@@ -662,27 +679,25 @@ TIFFImageIO::InternalWrite(const void * buffer)
     {
       // if number of scalar components is greater than 3, that means we assume
       // there is alpha.
-      uint16 extra_samples = scomponents - 3;
-      auto * sample_info = new uint16[scomponents - 3];
+      const uint16_t extra_samples = scomponents - 3;
+      const auto     sample_info = make_unique_for_overwrite<uint16_t[]>(scomponents - 3);
       sample_info[0] = EXTRASAMPLE_ASSOCALPHA;
-      for (uint16 cc = 1; cc < scomponents - 3; cc++)
+      for (uint16_t cc = 1; cc < scomponents - 3; ++cc)
       {
         sample_info[cc] = EXTRASAMPLE_UNSPECIFIED;
       }
-      TIFFSetField(tif, TIFFTAG_EXTRASAMPLES, extra_samples, sample_info);
-      delete[] sample_info;
+      TIFFSetField(tif, TIFFTAG_EXTRASAMPLES, extra_samples, sample_info.get());
     }
 
-    uint16 compression;
+    uint16_t compression = 0;
 
     if (m_UseCompression)
     {
       switch (m_Compression)
       {
         case TIFFImageIO::LZW:
-          itkWarningMacro(
-            << "LZW compression is patented outside US so it is disabled. packbits compression will be used instead");
-          ITK_FALLTHROUGH;
+          compression = COMPRESSION_LZW;
+          break;
         case TIFFImageIO::PackBits:
           compression = COMPRESSION_PACKBITS;
           break;
@@ -691,6 +706,9 @@ TIFFImageIO::InternalWrite(const void * buffer)
           break;
         case TIFFImageIO::Deflate:
           compression = COMPRESSION_DEFLATE;
+          break;
+        case TIFFImageIO::AdobeDeflate:
+          compression = COMPRESSION_ADOBE_DEFLATE;
           break;
         default:
           compression = COMPRESSION_NONE;
@@ -722,7 +740,7 @@ TIFFImageIO::InternalWrite(const void * buffer)
     {
       if (this->GetWritePalette())
       {
-        itkWarningMacro(<< "Could not write this image as palette because pixel is not scalar");
+        itkWarningMacro("Could not write this image as palette because pixel is not scalar");
       }
       TIFFSetField(tif, TIFFTAG_PHOTOMETRIC, PHOTOMETRIC_RGB);
     }
@@ -731,7 +749,7 @@ TIFFImageIO::InternalWrite(const void * buffer)
       TIFFSetField(tif, TIFFTAG_JPEGQUALITY, this->GetJPEGQuality());
       TIFFSetField(tif, TIFFTAG_JPEGCOLORMODE, JPEGCOLORMODE_RGB);
     }
-    else if (compression == COMPRESSION_DEFLATE)
+    else if (compression == COMPRESSION_DEFLATE || compression == COMPRESSION_ADOBE_DEFLATE)
     {
       predictor = PREDICTOR_NONE;
       TIFFSetField(tif, TIFFTAG_PREDICTOR, predictor);
@@ -749,19 +767,19 @@ TIFFImageIO::InternalWrite(const void * buffer)
     // achieved when the STRIP_SIZE_DEFAULT is increased to 1 MB.
     // This results in an increase in memory usage but no increase in writing time when writing
     // locally and significant writing time improvement when writing over sshfs.
-    // For example, writing a 2048x2048 uint16 image with 8 kB per strip leads to 2 rows per strip
+    // For example, writing a 2048x2048 uint16_t image with 8 kB per strip leads to 2 rows per strip
     // and takes about 120 seconds writing over sshfs.
     // Using 1 MB per strip leads to 256 rows per strip, which takes only 4 seconds to write over sshfs.
     // Rather than change that value in the third party libtiff library, we instead compute the
     // rowsperstrip here to lead to this same value.
 #ifdef TIFF_INT64_T // detect if libtiff4
-    uint64_t scanlinesize = TIFFScanlineSize64(tif);
+    uint64_t const scanlinesize = TIFFScanlineSize64(tif);
 #else
     tsize_t scanlinesize = TIFFScanlineSize(tif);
 #endif
     if (scanlinesize == 0)
     {
-      itkExceptionMacro("TIFFScanlineSize returned 0");
+      itkExceptionStringMacro("TIFFScanlineSize returned 0");
     }
     rowsperstrip = static_cast<uint32_t>(1024 * 1024 / scanlinesize);
     if (rowsperstrip < 1)
@@ -785,38 +803,38 @@ TIFFImageIO::InternalWrite(const void * buffer)
       // Set the page number
       TIFFSetField(tif, TIFFTAG_PAGENUMBER, page, pages);
     }
-    SizeValueType rowLength; // in bytes
+    SizeValueType rowLength = 0; // in bytes
 
     switch (this->GetComponentType())
     {
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
         rowLength = sizeof(unsigned char);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         rowLength = sizeof(unsigned short);
         break;
-      case CHAR:
+      case IOComponentEnum::SCHAR:
         rowLength = sizeof(char);
         break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         rowLength = sizeof(short);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         rowLength = sizeof(float);
         break;
       default:
-        itkExceptionMacro(<< "TIFF supports unsigned/signed char, unsigned/signed short, and float");
+        itkExceptionStringMacro("TIFF supports unsigned/signed char, unsigned/signed short, and float");
     }
 
     rowLength *= this->GetNumberOfComponents();
     rowLength *= width;
 
-    uint32 row = 0;
-    for (unsigned int idx2 = 0; idx2 < height; idx2++)
+    uint32_t row = 0;
+    for (unsigned int idx2 = 0; idx2 < height; ++idx2)
     {
       if (TIFFWriteScanline(tif, const_cast<char *>(outPtr), row, 0) < 0)
       {
-        itkExceptionMacro(<< "TIFFImageIO: error out of disk space");
+        itkExceptionStringMacro("TIFFImageIO: error out of disk space");
       }
       outPtr += rowLength;
       ++row;
@@ -837,54 +855,11 @@ TIFFImageIO::InternalWrite(const void * buffer)
 }
 
 
+// TIFF >= 4.0.3 is required for the following code.
 // With the TIFF 4.0 (aka bigtiff ) interface the tiff field structure
 // was renamed and became an opaque type requiring function to
-// access. The follow are some macros for portable access.
-#ifdef ITK_TIFF_HAS_TIFFFieldReadCount
-#  define itkTIFFFieldName(TIFFField) TIFFFieldName(TIFFField)
-#  define itkTIFFFieldReadCount(TIFFField) TIFFFieldReadCount(TIFFField)
-#  define itkTIFFFieldPassCount(TIFFField) TIFFFieldPassCount(TIFFField)
-#  define itkTIFFFieldDataType(TIFFField) TIFFFieldDataType(TIFFField)
-#  define itkTIFFField TIFFField
-#elif defined(ITK_TIFF_HAS_TIFFField)
-} // end namespace itk
-/// Tiff 4.0.0-4.0.2 had _TIFFField as a private structure, but missing the
-/// required access mehods added in 4.0.3, This is a copy of the
-/// structure from tiff_dir.h.
-typedef enum
-{
-  ITK_TIFF_MOC_1 = 0,
-  ITK_TIFF_MOC_2 = 51
-} ITK_TIFF_MOC_TIFFSetGetFieldType;
-struct _TIFFField
-{
-  uint32 field_tag;                                /* field's tag */
-  short field_readcount;                           /* read count/TIFF_VARIABLE/TIFF_SPP */
-  short field_writecount;                          /* write count/TIFF_VARIABLE */
-  TIFFDataType field_type;                         /* type of associated data */
-  uint32 reserved;                                 /* reserved for future extension */
-  ITK_TIFF_MOC_TIFFSetGetFieldType set_field_type; /* type to be passed to TIFFSetField */
-  ITK_TIFF_MOC_TIFFSetGetFieldType get_field_type; /* type to be passed to TIFFGetField */
-  unsigned short field_bit;                        /* bit in fieldsset bit vector */
-  unsigned char field_oktochange;                  /* if true, can change while writing */
-  unsigned char field_passcount;                   /* if true, pass dir count on set */
-  char * field_name;                               /* ASCII name */
-  TIFFFieldArray * field_subfields;                /* if field points to child ifds, child ifd field definition array */
-};
-namespace itk
-{
-#  define itkTIFFFieldName(TIFFField) ((TIFFField)->field_name)
-#  define itkTIFFFieldReadCount(TIFFField) ((TIFFField)->field_readcount)
-#  define itkTIFFFieldPassCount(TIFFField) ((TIFFField)->field_passcount)
-#  define itkTIFFFieldDataType(TIFFField) ((TIFFField)->field_type)
-#  define itkTIFFField TIFFField
-#else // libtiff version 3
-#  define itkTIFFFieldName(TIFFField) ((TIFFField)->field_name)
-#  define itkTIFFFieldReadCount(TIFFFieldInfo) ((TIFFFieldInfo)->field_readcount)
-#  define itkTIFFFieldPassCount(TIFFFieldInfo) ((TIFFFieldInfo)->field_passcount)
-#  define itkTIFFFieldDataType(TIFFFieldInfo) ((TIFFFieldInfo)->field_type)
-#  define itkTIFFField TIFFFieldInfo
-#endif
+// access.
+
 
 namespace
 {
@@ -928,12 +903,12 @@ TIFFImageIO::CanFindTIFFTag(unsigned int t)
   // m_InternalImage needs to be valid
   if (!m_InternalImage)
   {
-    itkExceptionMacro(<< "Need to call CanReadFile before");
+    itkExceptionStringMacro("Need to call CanReadFile before");
   }
 
-  ttag_t tag = t; // 32bits integer
+  const ttag_t tag = t; // 32bits integer
 
-  const itkTIFFField * fld = TIFFFieldWithTag(m_InternalImage->m_Image, tag);
+  const TIFFField * fld = TIFFFieldWithTag(m_InternalImage->m_Image, tag);
 
   if (fld == nullptr)
   {
@@ -948,46 +923,46 @@ TIFFImageIO::ReadRawByteFromTag(unsigned int t, unsigned int & value_count)
   // m_InternalImage needs to be valid
   if (!m_InternalImage)
   {
-    itkExceptionMacro(<< "Need to call CanReadFile before");
+    itkExceptionStringMacro("Need to call CanReadFile before");
   }
-  ttag_t tag = t;
-  void * raw_data = nullptr;
+  const ttag_t tag = t;
+  void *       raw_data = nullptr;
 
-  const itkTIFFField * fld = TIFFFieldWithTag(m_InternalImage->m_Image, tag);
+  const TIFFField * fld = TIFFFieldWithTag(m_InternalImage->m_Image, tag);
 
   if (fld == nullptr)
   {
-    itkExceptionMacro(<< "fld is nullptr");
+    itkExceptionStringMacro("fld is nullptr");
   }
 
-  if (!itkTIFFFieldPassCount(fld))
+  if (!TIFFFieldPassCount(fld))
   {
     return nullptr;
   }
 
   int ret = 0;
-  if (itkTIFFFieldReadCount(fld) == TIFF_VARIABLE2)
+  if (TIFFFieldReadCount(fld) == TIFF_VARIABLE2)
   {
-    uint32_t cnt;
+    uint32_t cnt = 0;
     ret = TIFFGetField(m_InternalImage->m_Image, tag, &cnt, &raw_data);
     value_count = cnt;
   }
-  else if (itkTIFFFieldReadCount(fld) == TIFF_VARIABLE)
+  else if (TIFFFieldReadCount(fld) == TIFF_VARIABLE)
   {
-    uint16 cnt;
+    uint16_t cnt = 0;
     ret = TIFFGetField(m_InternalImage->m_Image, tag, &cnt, &raw_data);
     value_count = cnt;
   }
 
   if (ret != 1)
   {
-    itkExceptionMacro(<< "Tag cannot be found");
+    itkExceptionStringMacro("Tag cannot be found");
   }
   else
   {
-    if (itkTIFFFieldDataType(fld) != TIFF_BYTE)
+    if (TIFFFieldDataType(fld) != TIFF_BYTE)
     {
-      itkExceptionMacro(<< "Tag is not of type TIFF_BYTE");
+      itkExceptionStringMacro("Tag is not of type TIFF_BYTE");
     }
   }
 
@@ -1003,7 +978,9 @@ TIFFImageIO::PopulateColorPalette()
     m_ColorPalette.resize(m_TotalColors);
     for (uint64_t cc = 0; cc < m_TotalColors; ++cc)
     {
-      uint16_t red, green, blue;
+      uint16_t red = 0;
+      uint16_t green = 0;
+      uint16_t blue = 0;
       this->GetColor(cc, &red, &green, &blue);
 
       RGBPixelType p;
@@ -1028,30 +1005,30 @@ TIFFImageIO::AllocateTiffPalette(uint16_t bps)
   m_ColorBlue = nullptr;
 
   // bpp is 16 at maximum for palette image
-  tmsize_t array_size = tmsize_t{ 1 } << bps * sizeof(uint16);
-  m_ColorRed = static_cast<uint16 *>(_TIFFmalloc(array_size));
+  const tmsize_t array_size = tmsize_t{ 1 } << bps * sizeof(uint16_t);
+  m_ColorRed = static_cast<uint16_t *>(_TIFFmalloc(array_size));
   if (!m_ColorRed)
   {
     _TIFFfree(m_ColorRed);
-    itkExceptionMacro("Can't allocate space for Red channel of component tables.");
+    itkExceptionStringMacro("Can't allocate space for Red channel of component tables.");
   }
-  m_ColorGreen = static_cast<uint16 *>(_TIFFmalloc(array_size));
+  m_ColorGreen = static_cast<uint16_t *>(_TIFFmalloc(array_size));
   if (!m_ColorGreen)
   {
     _TIFFfree(m_ColorRed);
     _TIFFfree(m_ColorGreen);
-    itkExceptionMacro("Can't allocate space for Green channel of component tables.");
+    itkExceptionStringMacro("Can't allocate space for Green channel of component tables.");
   }
-  m_ColorBlue = static_cast<uint16 *>(_TIFFmalloc(array_size));
+  m_ColorBlue = static_cast<uint16_t *>(_TIFFmalloc(array_size));
   if (!m_ColorBlue)
   {
     _TIFFfree(m_ColorRed);
     _TIFFfree(m_ColorGreen);
     _TIFFfree(m_ColorBlue);
-    itkExceptionMacro("Can't allocate space for Blue channel of component tables.");
+    itkExceptionStringMacro("Can't allocate space for Blue channel of component tables.");
   }
   // TIFF palette length is fixed for a given bpp
-  uint64 TIFFPaletteLength = uint64{ 1 } << bps;
+  const uint64_t TIFFPaletteLength = uint64_t{ 1 } << bps;
   for (size_t i = 0; i < TIFFPaletteLength; ++i)
   {
     if (i < m_ColorPalette.size())
@@ -1100,9 +1077,9 @@ TIFFImageIO::ReadTIFFTags()
     }
     raw_data = nullptr;
 
-    uint32 tag = TIFFGetTagListEntry(m_InternalImage->m_Image, i);
+    const uint32_t tag = TIFFGetTagListEntry(m_InternalImage->m_Image, i);
 
-    const itkTIFFField * field = TIFFFieldWithTag(m_InternalImage->m_Image, tag);
+    const TIFFField * field = TIFFFieldWithTag(m_InternalImage->m_Image, tag);
 
     if (field == nullptr)
     {
@@ -1110,18 +1087,18 @@ TIFFImageIO::ReadTIFFTags()
     }
 
 
-    const char * field_name = itkTIFFFieldName(field);
+    const char * field_name = TIFFFieldName(field);
     int          value_count = 0;
 
 
-    const int read_count = itkTIFFFieldReadCount(field);
+    const int read_count = TIFFFieldReadCount(field);
 
     // check if tag required count argument with GetField
-    if (itkTIFFFieldPassCount(field))
+    if (TIFFFieldPassCount(field))
     {
       if (read_count == TIFF_VARIABLE2)
       {
-        uint32_t cnt;
+        uint32_t cnt = 0;
         if (TIFFGetField(m_InternalImage->m_Image, tag, &cnt, &raw_data) != 1)
         {
           continue;
@@ -1130,7 +1107,7 @@ TIFFImageIO::ReadTIFFTags()
       }
       else if (read_count == TIFF_VARIABLE)
       {
-        uint16 cnt;
+        uint16_t cnt = 0;
         if (TIFFGetField(m_InternalImage->m_Image, tag, &cnt, &raw_data) != 1)
         {
           continue;
@@ -1153,7 +1130,7 @@ TIFFImageIO::ReadTIFFTags()
         value_count = read_count;
       }
 
-      if (itkTIFFFieldDataType(field) == TIFF_ASCII || read_count == TIFF_VARIABLE || read_count == TIFF_VARIABLE2 ||
+      if (TIFFFieldDataType(field) == TIFF_ASCII || read_count == TIFF_VARIABLE || read_count == TIFF_VARIABLE2 ||
           read_count == TIFF_SPP || value_count > 1)
       {
         if (TIFFGetField(m_InternalImage->m_Image, tag, &raw_data) != 1)
@@ -1163,7 +1140,7 @@ TIFFImageIO::ReadTIFFTags()
       }
       else
       {
-        const size_t dataSize = itkTIFFDataSize(itkTIFFFieldDataType(field));
+        const size_t dataSize = itkTIFFDataSize(TIFFFieldDataType(field));
         raw_data = _TIFFmalloc(static_cast<tmsize_t>(dataSize * static_cast<size_t>(value_count)));
         mem_alloc = true;
         if (TIFFGetField(m_InternalImage->m_Image, tag, raw_data) != 1)
@@ -1178,29 +1155,30 @@ TIFFImageIO::ReadTIFFTags()
       continue;
     }
 
-    itkDebugMacro(<< "TiffInfo tag " << field_name << "(" << tag << "): " << itkTIFFFieldDataType(field) << " "
-                  << value_count << " " << raw_data);
+    itkDebugMacro("TiffInfo tag " << field_name << '(' << tag << "): " << TIFFFieldDataType(field) << ' ' << value_count
+                                  << ' ' << raw_data);
 
 
-#define itkEncapsulate(T1, T2)                                                                                         \
-  if (value_count > 1)                                                                                                 \
-  {                                                                                                                    \
-    auto      v_c = static_cast<size_t>(value_count);                                                                  \
-    Array<T1> a(v_c);                                                                                                  \
-    for (unsigned int cnt = 0; cnt < v_c; ++cnt)                                                                       \
-    {                                                                                                                  \
-      a[cnt] = (static_cast<const T2 *>(raw_data))[cnt];                                                               \
-    }                                                                                                                  \
-    EncapsulateMetaData<itk::Array<T1>>(dict, field_name, a);                                                          \
-  }                                                                                                                    \
-  else                                                                                                                 \
-  {                                                                                                                    \
-    EncapsulateMetaData<T1>(dict, field_name, (static_cast<const T2 *>(raw_data))[0]);                                 \
-  }
+#define itkEncapsulate(T1, T2)                                                         \
+  if (value_count > 1)                                                                 \
+  {                                                                                    \
+    auto      v_c = static_cast<size_t>(value_count);                                  \
+    Array<T1> a(v_c);                                                                  \
+    for (unsigned int cnt = 0; cnt < v_c; ++cnt)                                       \
+    {                                                                                  \
+      a[cnt] = (static_cast<const T2 *>(raw_data))[cnt];                               \
+    }                                                                                  \
+    EncapsulateMetaData<itk::Array<T1>>(dict, field_name, a);                          \
+  }                                                                                    \
+  else                                                                                 \
+  {                                                                                    \
+    EncapsulateMetaData<T1>(dict, field_name, (static_cast<const T2 *>(raw_data))[0]); \
+  }                                                                                    \
+  ITK_MACROEND_NOOP_STATEMENT
 
     try
     {
-      switch (itkTIFFFieldDataType(field))
+      switch (TIFFFieldDataType(field))
       {
         case TIFF_ASCII:
           if (value_count > 1)
@@ -1218,19 +1196,19 @@ TIFFImageIO::ReadTIFFTags()
             dict, field_name, Array<char>(static_cast<const char *>(raw_data), static_cast<size_t>(value_count)));
           break;
         case TIFF_SHORT:
-          itkEncapsulate(unsigned short, uint16);
+          itkEncapsulate(unsigned short, uint16_t);
           break;
         case TIFF_LONG:
-          EncapsulateMetaData<unsigned int>(dict, field_name, (static_cast<const uint32 *>(raw_data))[0]);
+          EncapsulateMetaData<unsigned int>(dict, field_name, (static_cast<const uint32_t *>(raw_data))[0]);
           break;
         case TIFF_SBYTE:
-          EncapsulateMetaData<signed char>(dict, field_name, (static_cast<const int8 *>(raw_data))[0]);
+          EncapsulateMetaData<signed char>(dict, field_name, (static_cast<const int8_t *>(raw_data))[0]);
           break;
         case TIFF_SSHORT:
-          EncapsulateMetaData<short>(dict, field_name, (static_cast<const int16 *>(raw_data))[0]);
+          EncapsulateMetaData<short>(dict, field_name, (static_cast<const int16_t *>(raw_data))[0]);
           break;
         case TIFF_SLONG:
-          itkEncapsulate(int, int32);
+          itkEncapsulate(int, int32_t);
           break;
         case TIFF_FLOAT:
           itkEncapsulate(float, float);
@@ -1241,15 +1219,20 @@ TIFFImageIO::ReadTIFFTags()
         case TIFF_IFD:
 #ifdef TIFF_INT64_T // detect if libtiff4
         case TIFF_LONG8:
+          itkEncapsulate(uint64_t, uint64_t);
+          break;
         case TIFF_SLONG8:
         case TIFF_IFD8:
+          itkEncapsulate(int64_t, int64_t);
+          break;
 #endif
         case TIFF_RATIONAL:
         case TIFF_SRATIONAL:
         case TIFF_UNDEFINED:
         default:
-          itkWarningMacro(<< field_name << " has unsupported data type (" << itkTIFFFieldDataType(field)
-                          << ") for meta-data dictionary.") break;
+          itkWarningMacro(<< field_name << " has unsupported data type (" << TIFFFieldDataType(field)
+                          << ") for meta-data dictionary.");
+          break;
       }
     }
     catch (...)
@@ -1272,29 +1255,29 @@ TIFFImageIO::ReadTIFFTags()
 void
 TIFFImageIO::ReadCurrentPage(void * buffer, size_t pixelOffset)
 {
-  const uint32 width = m_InternalImage->m_Width;
-  const uint32 height = m_InternalImage->m_Height;
+  const uint32_t width = m_InternalImage->m_Width;
+  const uint32_t height = m_InternalImage->m_Height;
 
 
   if (!m_InternalImage->CanRead())
   {
-    uint32 * tempImage = nullptr;
+    uint32_t * tempImage = nullptr;
 
-    if (this->GetNumberOfComponents() == 4 && m_ComponentType == UCHAR)
+    if (this->GetNumberOfComponents() == 4 && m_ComponentType == IOComponentEnum::UCHAR)
     {
-      tempImage = static_cast<uint32 *>(buffer) + (pixelOffset / 4);
+      tempImage = static_cast<uint32_t *>(buffer) + (pixelOffset / 4);
     }
     else
     {
-      itkExceptionMacro("Logic Error: Unexpected buffer type!")
+      itkExceptionStringMacro("Logic Error: Unexpected buffer type!");
     }
 
     if (!TIFFReadRGBAImageOriented(m_InternalImage->m_Image, width, height, tempImage, ORIENTATION_TOPLEFT, 1))
     {
-      itkExceptionMacro(<< "Cannot read TIFF image as a TIFF RGBA image");
+      itkExceptionStringMacro("Cannot read TIFF image as a TIFF RGBA image");
     }
 
-    unsigned char * out = static_cast<unsigned char *>(buffer) + pixelOffset;
+    auto * out = static_cast<unsigned char *>(buffer) + pixelOffset;
     RGBAImageToBuffer<unsigned char>(out, tempImage);
   }
   else
@@ -1303,25 +1286,25 @@ TIFFImageIO::ReadCurrentPage(void * buffer, size_t pixelOffset)
     this->InitializeColors();
 
 
-    if (m_ComponentType == USHORT)
+    if (m_ComponentType == IOComponentEnum::USHORT)
     {
       auto * volume = static_cast<unsigned short *>(buffer);
       volume += pixelOffset;
       this->ReadGenericImage(volume, width, height);
     }
-    else if (m_ComponentType == SHORT)
+    else if (m_ComponentType == IOComponentEnum::SHORT)
     {
       auto * volume = static_cast<short *>(buffer);
       volume += pixelOffset;
       this->ReadGenericImage(volume, width, height);
     }
-    else if (m_ComponentType == CHAR)
+    else if (m_ComponentType == IOComponentEnum::CHAR)
     {
       auto * volume = static_cast<char *>(buffer);
       volume += pixelOffset;
       this->ReadGenericImage(volume, width, height);
     }
-    else if (m_ComponentType == FLOAT)
+    else if (m_ComponentType == IOComponentEnum::FLOAT)
     {
       auto * volume = static_cast<float *>(buffer);
       volume += pixelOffset;
@@ -1348,21 +1331,20 @@ TIFFImageIO::ReadGenericImage(void * _out, unsigned int width, unsigned int heig
   tsize_t isize = TIFFScanlineSize(m_InternalImage->m_Image);
 #endif
 
-  size_t  inc;
+  size_t  inc = 0;
   tdata_t buf = _TIFFmalloc(static_cast<tmsize_t>(isize));
   isize /= sizeof(ComponentType);
 
-  auto *          out = static_cast<ComponentType *>(_out);
-  ComponentType * image;
+  auto * out = static_cast<ComponentType *>(_out);
 
   if (m_InternalImage->m_PlanarConfig != PLANARCONFIG_CONTIG && m_InternalImage->m_SamplesPerPixel != 1)
   {
-    itkExceptionMacro(<< "This reader can only do PLANARCONFIG_CONTIG or single-component PLANARCONFIG_SEPARATE");
+    itkExceptionStringMacro("This reader can only do PLANARCONFIG_CONTIG or single-component PLANARCONFIG_SEPARATE");
   }
 
   if (m_InternalImage->m_Orientation != ORIENTATION_TOPLEFT && m_InternalImage->m_Orientation != ORIENTATION_BOTLEFT)
   {
-    itkExceptionMacro(<< "This reader can only do ORIENTATION_TOPLEFT and  ORIENTATION_BOTLEFT.");
+    itkExceptionStringMacro("This reader can only do ORIENTATION_TOPLEFT and  ORIENTATION_BOTLEFT.");
   }
 
 
@@ -1392,13 +1374,13 @@ TIFFImageIO::ReadGenericImage(void * _out, unsigned int width, unsigned int heig
       break;
   }
 
-  for (uint32 row = 0; row < height; ++row)
+  for (uint32_t row = 0; row < height; ++row)
   {
     if (TIFFReadScanline(m_InternalImage->m_Image, buf, row, 0) <= 0)
     {
-      itkExceptionMacro(<< "Problem reading the row: " << row);
+      itkExceptionMacro("Problem reading the row: " << row);
     }
-
+    ComponentType * image = nullptr;
     if (m_InternalImage->m_Orientation == ORIENTATION_TOPLEFT)
     {
       image = out + inc * row * width;
@@ -1429,8 +1411,8 @@ TIFFImageIO::ReadGenericImage(void * _out, unsigned int width, unsigned int heig
               image, static_cast<unsigned short *>(buf), width, 1, 0, 0);
             break;
           default:
-            itkExceptionMacro(<< "Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample
-                              << "-bit samples with palette.");
+            itkExceptionMacro("Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample
+                                                                  << "-bit samples with palette.");
         }
         break;
       case TIFFImageIO::PALETTE_RGB:
@@ -1445,8 +1427,8 @@ TIFFImageIO::ReadGenericImage(void * _out, unsigned int width, unsigned int heig
               PutPaletteRGB<ComponentType, unsigned short>(image, static_cast<unsigned short *>(buf), width, 1, 0, 0);
               break;
             default:
-              itkExceptionMacro(<< "Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample
-                                << "-bit samples with palette.");
+              itkExceptionMacro("Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample
+                                                                    << "-bit samples with palette.");
           }
         }
         else
@@ -1461,14 +1443,14 @@ TIFFImageIO::ReadGenericImage(void * _out, unsigned int width, unsigned int heig
                 image, static_cast<unsigned short *>(buf), width, 1, 0, 0);
               break;
             default:
-              itkExceptionMacro(<< "Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample
-                                << "-bit samples with palette.");
+              itkExceptionMacro("Sorry, can not handle image with " << m_InternalImage->m_BitsPerSample
+                                                                    << "-bit samples with palette.");
           }
         }
         break;
 
       default:
-        itkExceptionMacro("Logic Error: Unexpected format!");
+        itkExceptionStringMacro("Logic Error: Unexpected format!");
     }
   }
 
@@ -1533,7 +1515,7 @@ TIFFImageIO::PutPaletteRGB(TType *      to,
   {
     for (unsigned int x = xsize; x-- > 0;)
     {
-      const TFromType index = (*from) % m_TotalColors;
+      const TFromType index = *from % m_TotalColors;
 
       const auto red = static_cast<TType>(*(m_ColorRed + index));
       const auto green = static_cast<TType>(*(m_ColorGreen + index));

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,23 +26,23 @@
 #include "itkTestingMacros.h"
 
 // This program tests the ImageClassifierFilter. The test uses the
-// ExpectationMaximizationMixtureModelEstimator to estimaete membership
+// ExpectationMaximizationMixtureModelEstimator to estimate membership
 // function parameters.
 int
 itkImageClassifierFilterTest(int argc, char * argv[])
 {
   if (argc < 2)
   {
-    std::cerr << "Missing command line arguments: " << itkNameOfTestExecutableMacro(argv) << "\t"
+    std::cerr << "Missing command line arguments: " << itkNameOfTestExecutableMacro(argv) << '\t'
               << "ClassifiedOutputImage name" << std::endl;
     return EXIT_FAILURE;
   }
-  constexpr unsigned int MeasurementVectorSize = 1;
+  constexpr unsigned int MeasurementVectorSize{ 1 };
   using MeasurementComponentType = double;
-  constexpr unsigned int numberOfClasses = 2;
+  constexpr unsigned int numberOfClasses{ 2 };
   using InputPixelType = itk::FixedArray<MeasurementComponentType, MeasurementVectorSize>;
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
   using InputImageType = itk::Image<InputPixelType, ImageDimension>;
 
   using OutputPixelType = unsigned char;
@@ -52,10 +52,10 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   // Generate an image with pixel intensities generated from two normal
   // distributions
   using NormalGeneratorType = itk::Statistics::NormalVariateGenerator;
-  NormalGeneratorType::Pointer normalGenerator = NormalGeneratorType::New();
+  auto normalGenerator = NormalGeneratorType::New();
   normalGenerator->Initialize(101);
 
-  InputImageType::Pointer image = InputImageType::New();
+  auto image = InputImageType::New();
 
   InputImageType::IndexType start;
   InputImageType::SizeType  size;
@@ -63,44 +63,44 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   start.Fill(0);
   size.Fill(512);
 
-  InputImageType::RegionType region(start, size);
+  const InputImageType::RegionType region(start, size);
   image->SetRegions(region);
   image->Allocate();
 
   // Fill the first half of the input image with pixel intensities
-  // gnerated from a normal distribution defined by the following parameters
-  double mean = 10.5;
-  double standardDeviation = 5.0;
+  // generated from a normal distribution defined by the following parameters
+  constexpr double mean{ 10.5 };
+  constexpr double standardDeviation{ 5.0 };
 
   InputImageType::IndexType index;
-  unsigned int              halfSize = size[1] / 2;
+  const unsigned int        halfSize = size[1] / 2;
 
-  for (unsigned int y = 0; y < halfSize; y++)
+  for (unsigned int y = 0; y < halfSize; ++y)
   {
     index[1] = y;
-    for (unsigned int x = 0; x < size[0]; x++)
+    for (unsigned int x = 0; x < size[0]; ++x)
     {
       index[0] = x;
       InputPixelType value;
       value[0] = (normalGenerator->GetVariate() * standardDeviation) + mean;
-      // std::cout << "Index = \t" << index << "\t" << value << std::endl;
+      // std::cout << "Index = \t" << index << '\t' << value << std::endl;
       image->SetPixel(index, value);
     }
   }
 
   // Pixel intensities generated from the second normal distribution
-  double mean2 = 200.5;
-  double standardDeviation2 = 20.0;
+  constexpr double mean2{ 200.5 };
+  constexpr double standardDeviation2{ 20.0 };
 
-  for (unsigned int y = halfSize; y < size[1]; y++)
+  for (unsigned int y = halfSize; y < size[1]; ++y)
   {
     index[1] = y;
-    for (unsigned int x = 0; x < size[0]; x++)
+    for (unsigned int x = 0; x < size[0]; ++x)
     {
       index[0] = x;
       InputPixelType value;
       value[0] = (normalGenerator->GetVariate() * standardDeviation2) + mean2;
-      // std::cout << "Index = \t" << index << "\t" << value << std::endl;
+      // std::cout << "Index = \t" << index << '\t' << value << std::endl;
       image->SetPixel(index, value);
     }
   }
@@ -109,7 +109,7 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   // to EM estimator
   using ImageToListSampleAdaptorType = itk::Statistics::ImageToListSampleAdaptor<InputImageType>;
 
-  ImageToListSampleAdaptorType::Pointer sample = ImageToListSampleAdaptorType::New();
+  auto sample = ImageToListSampleAdaptorType::New();
   sample->SetImage(image);
 
   // Use EM estimator to estimate gaussian membership functions
@@ -130,7 +130,7 @@ itkImageClassifierFilterTest(int argc, char * argv[])
 
   using ComponentPointer = ComponentType::Pointer;
   std::vector<ComponentPointer> components;
-  for (unsigned int i = 0; i < numberOfClasses; i++)
+  for (unsigned int i = 0; i < numberOfClasses; ++i)
   {
     components.push_back(ComponentType::New());
     (components[i])->SetSample(sample);
@@ -138,10 +138,10 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   }
 
   /* Estimating */
-  EstimatorType::Pointer estimator = EstimatorType::New();
+  auto estimator = EstimatorType::New();
   estimator->SetSample(sample);
 
-  int maximumIteration = 200;
+  constexpr int maximumIteration{ 200 };
   estimator->SetMaximumIteration(maximumIteration);
 
   itk::Array<double> initialProportions(numberOfClasses);
@@ -150,16 +150,16 @@ itkImageClassifierFilterTest(int argc, char * argv[])
 
   estimator->SetInitialProportions(initialProportions);
 
-  for (unsigned int i = 0; i < numberOfClasses; i++)
+  for (unsigned int i = 0; i < numberOfClasses; ++i)
   {
     estimator->AddComponent((ComponentType::Superclass *)(components[i]).GetPointer());
   }
 
   estimator->Update();
 
-  for (unsigned int i = 0; i < numberOfClasses; i++)
+  for (unsigned int i = 0; i < numberOfClasses; ++i)
   {
-    std::cout << "Cluster[" << i << "]" << std::endl;
+    std::cout << "Cluster[" << i << ']' << std::endl;
     std::cout << "    Parameters:" << std::endl;
     std::cout << "         " << (components[i])->GetFullParameters() << std::endl;
     std::cout << "    Proportion: ";
@@ -169,28 +169,28 @@ itkImageClassifierFilterTest(int argc, char * argv[])
 
   using ImageClassifierFilterType =
     itk::Statistics::ImageClassifierFilter<ImageToListSampleAdaptorType, InputImageType, OutputImageType>;
-  ImageClassifierFilterType::Pointer filter = ImageClassifierFilterType::New();
+  auto filter = ImageClassifierFilterType::New();
 
   using ClassLabelVectorObjectType = ImageClassifierFilterType::ClassLabelVectorObjectType;
   using ClassLabelVectorType = ImageClassifierFilterType::ClassLabelVectorType;
 
-  ClassLabelVectorObjectType::Pointer classLabelsObject = ClassLabelVectorObjectType::New();
+  auto classLabelsObject = ClassLabelVectorObjectType::New();
 
   // Add class labels
   ClassLabelVectorType & classLabelVector = classLabelsObject->Get();
 
   using ClassLabelType = ImageClassifierFilterType::ClassLabelType;
 
-  ClassLabelType class1 = 0;
+  constexpr ClassLabelType class1{ 0 };
   classLabelVector.push_back(class1);
 
-  ClassLabelType class2 = 255;
+  constexpr ClassLabelType class2{ 255 };
   classLabelVector.push_back(class2);
 
   // Set a decision rule type
   using DecisionRuleType = itk::Statistics::MaximumDecisionRule;
 
-  DecisionRuleType::Pointer decisionRule = DecisionRuleType::New();
+  auto decisionRule = DecisionRuleType::New();
 
   const ImageClassifierFilterType::MembershipFunctionVectorObjectType * membershipFunctionsObject =
     estimator->GetOutput();
@@ -203,16 +203,14 @@ itkImageClassifierFilterTest(int argc, char * argv[])
 
   auto end = membershipFunctions.end();
 
-  ImageClassifierFilterType::MembershipFunctionVectorType::const_iterator functionIter;
-
-  functionIter = begin;
+  auto functionIter = begin;
 
   unsigned int counter = 1;
   std::cout << "Estimator membership function output " << std::endl;
   while (functionIter != end)
   {
-    ImageClassifierFilterType::MembershipFunctionPointer membershipFunction = *functionIter;
-    const auto *                                         gaussianMemberShpFunction =
+    const ImageClassifierFilterType::MembershipFunctionPointer membershipFunction = *functionIter;
+    const auto *                                               gaussianMemberShpFunction =
       dynamic_cast<const EstimatorType::GaussianMembershipFunctionType *>(membershipFunction.GetPointer());
     std::cout << "\tMembership function:\t " << counter << std::endl;
     std::cout << "\t\tMean=" << gaussianMemberShpFunction->GetMean() << std::endl;
@@ -227,9 +225,9 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   const ImageClassifierFilterType::MembershipFunctionsWeightsArrayType weightsArray = weightArrayObjects->Get();
 
   std::cout << "Estimator membership function Weight/proporation output: " << std::endl;
-  for (unsigned int i = 0; i < weightsArray.Size(); i++)
+  for (unsigned int i = 0; i < weightsArray.Size(); ++i)
   {
-    std::cout << "Membership function: \t" << i << "\t" << weightsArray[i] << std::endl;
+    std::cout << "Membership function: \t" << i << '\t' << weightsArray[i] << std::endl;
   }
 
   filter->SetImage(image);
@@ -251,11 +249,11 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   try
   {
     filter->Update();
-    std::cerr << "Attempting to run a classification without setting"
-              << "decision rule, should throw an exception" << std::endl;
+    std::cerr << "Attempting to run a classification without setting decision rule, should throw an exception"
+              << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
   }
@@ -274,7 +272,7 @@ itkImageClassifierFilterTest(int argc, char * argv[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;
@@ -282,7 +280,7 @@ itkImageClassifierFilterTest(int argc, char * argv[])
 
   // Write out the classified image
   using OutputImageWriterType = itk::ImageFileWriter<OutputImageType>;
-  OutputImageWriterType::Pointer outputImageWriter = OutputImageWriterType::New();
+  auto outputImageWriter = OutputImageWriterType::New();
   outputImageWriter->SetFileName(argv[1]);
   outputImageWriter->SetInput(filter->GetOutput());
   outputImageWriter->Update();

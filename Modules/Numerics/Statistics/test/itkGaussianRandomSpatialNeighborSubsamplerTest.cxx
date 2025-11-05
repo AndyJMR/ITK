@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -48,23 +48,18 @@ itkGaussianRandomSpatialNeighborSubsamplerTest(int argc, char * argv[])
   using SamplerType = itk::Statistics::GaussianRandomSpatialNeighborSubsampler<AdaptorType, RegionType>;
   using WriterType = itk::ImageFileWriter<FloatImage>;
 
-  FloatImage::Pointer inImage = FloatImage::New();
-  SizeType            sz;
-  sz.Fill(35);
-  IndexType idx;
-  idx.Fill(0);
-  RegionType region;
-  region.SetSize(sz);
-  region.SetIndex(idx);
+  auto                inImage = FloatImage::New();
+  auto                sz = SizeType::Filled(35);
+  constexpr IndexType idx{};
+  const RegionType    region{ idx, sz };
 
   inImage->SetRegions(region);
-  inImage->Allocate(true); // initialize buffer
-                           // to zero
+  inImage->AllocateInitialized();
 
-  AdaptorType::Pointer sample = AdaptorType::New();
+  auto sample = AdaptorType::New();
   sample->SetImage(inImage);
 
-  SamplerType::Pointer sampler_orig = SamplerType::New();
+  auto sampler_orig = SamplerType::New();
   sampler_orig->SetSample(sample);
   sampler_orig->SetSampleRegion(region);
   sampler_orig->SetRadius(20);
@@ -74,7 +69,7 @@ itkGaussianRandomSpatialNeighborSubsamplerTest(int argc, char * argv[])
   sampler_orig->CanSelectQueryOff();
 
   // test clone mechanism
-  SamplerType::Pointer sampler = sampler_orig->Clone().GetPointer();
+  const SamplerType::Pointer sampler = sampler_orig->Clone().GetPointer();
   if (sampler->GetSample() != sampler_orig->GetSample())
   {
     std::cerr << "Clone did not copy the sample correctly!" << std::endl;
@@ -123,14 +118,14 @@ itkGaussianRandomSpatialNeighborSubsamplerTest(int argc, char * argv[])
 
   if (!outFile.empty())
   {
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetFileName(outFile);
     writer->SetInput(inImage);
     try
     {
       writer->Update();
     }
-    catch (itk::ExceptionObject & excp)
+    catch (const itk::ExceptionObject & excp)
     {
       std::cerr << excp << std::endl;
     }

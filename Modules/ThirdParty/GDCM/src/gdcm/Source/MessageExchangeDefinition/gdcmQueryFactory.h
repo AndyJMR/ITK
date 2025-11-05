@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -45,7 +45,6 @@ namespace gdcm{
 
 /**
  * \brief QueryFactory.h
- * \note
  * \details contains: a class to produce a query based off of user-entered information
  *
  * Essentially, this class is used to construct a query based off of user input

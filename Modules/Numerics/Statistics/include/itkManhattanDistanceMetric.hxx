@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,31 +18,26 @@
 #ifndef itkManhattanDistanceMetric_hxx
 #define itkManhattanDistanceMetric_hxx
 
-#include "itkManhattanDistanceMetric.h"
-
-namespace itk
-{
-namespace Statistics
+namespace itk::Statistics
 {
 template <typename TVector>
 inline double
 ManhattanDistanceMetric<TVector>::Evaluate(const MeasurementVectorType & x) const
 {
-  MeasurementVectorSizeType measurementVectorSize = this->GetMeasurementVectorSize();
+  const MeasurementVectorSizeType measurementVectorSize = this->GetMeasurementVectorSize();
 
   if (measurementVectorSize == 0)
   {
-    itkExceptionMacro(<< "Please set the MeasurementVectorSize first");
+    itkExceptionStringMacro("Please set the MeasurementVectorSize first");
   }
   MeasurementVectorTraits::Assert(this->GetOrigin(),
                                   measurementVectorSize,
                                   "ManhattanDistanceMetric::Evaluate Origin and input vector have different lengths");
 
-  double temp, distance = NumericTraits<double>::ZeroValue();
-
-  for (unsigned int i = 0; i < measurementVectorSize; i++)
+  double distance = 0.0;
+  for (unsigned int i = 0; i < measurementVectorSize; ++i)
   {
-    temp = std::abs(this->GetOrigin()[i] - x[i]);
+    const double temp = itk::Math::abs(this->GetOrigin()[i] - x[i]);
     distance += temp;
   }
   return distance;
@@ -52,22 +47,21 @@ template <typename TVector>
 inline double
 ManhattanDistanceMetric<TVector>::Evaluate(const MeasurementVectorType & x1, const MeasurementVectorType & x2) const
 {
-  MeasurementVectorSizeType measurementVectorSize = NumericTraits<MeasurementVectorType>::GetLength(x1);
+  const MeasurementVectorSizeType measurementVectorSize = NumericTraits<MeasurementVectorType>::GetLength(x1);
 
   if (measurementVectorSize != NumericTraits<MeasurementVectorType>::GetLength(x2))
   {
-    itkExceptionMacro(<< "ManhattanDistanceMetric:: The two measurement vectors have unequal size");
+    itkExceptionStringMacro("ManhattanDistanceMetric:: The two measurement vectors have unequal size");
   }
 
-  double temp, distance = NumericTraits<double>::ZeroValue();
-  for (unsigned int i = 0; i < measurementVectorSize; i++)
+  double distance = 0.0;
+  for (unsigned int i = 0; i < measurementVectorSize; ++i)
   {
-    temp = std::abs(x1[i] - x2[i]);
+    const double temp = itk::Math::abs(x1[i] - x2[i]);
     distance += temp;
   }
   return distance;
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

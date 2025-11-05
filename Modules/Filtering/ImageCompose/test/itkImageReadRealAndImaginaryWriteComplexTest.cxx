@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -40,12 +40,13 @@ itkImageReadRealAndImaginaryWriteComplexTest(int argc, char * argv[])
 {
   if (argc != 4)
   {
+    std::cerr << "Missing parameters." << std::endl;
     std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " inputReal inputImaginary outputComplex"
               << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using InputPixelType = float;
   using OutputPixelType = float;
@@ -56,11 +57,11 @@ itkImageReadRealAndImaginaryWriteComplexTest(int argc, char * argv[])
 
   using RealAndImaginary2ComplexFilterType = itk::ComposeImageFilter<InputImageType, OutputImageType>;
 
-  ReaderType::Pointer readerReal = ReaderType::New();
-  ReaderType::Pointer readerImag = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto readerReal = ReaderType::New();
+  auto readerImag = ReaderType::New();
+  auto writer = WriterType::New();
 
-  RealAndImaginary2ComplexFilterType::Pointer RealAndImaginary2Complex = RealAndImaginary2ComplexFilterType::New();
+  auto realAndImaginary2Complex = RealAndImaginary2ComplexFilterType::New();
 
   readerReal->SetFileName(argv[1]);
   readerImag->SetFileName(argv[2]);
@@ -70,28 +71,22 @@ itkImageReadRealAndImaginaryWriteComplexTest(int argc, char * argv[])
   readerReal->Update();
   readerImag->Update();
 
-  RealAndImaginary2Complex->SetInput1(readerReal->GetOutput());
-  RealAndImaginary2Complex->SetInput2(readerImag->GetOutput());
+  realAndImaginary2Complex->SetInput1(readerReal->GetOutput());
+  realAndImaginary2Complex->SetInput2(readerImag->GetOutput());
 
-  writer->SetInput(RealAndImaginary2Complex->GetOutput());
+  ITK_TRY_EXPECT_NO_EXCEPTION(realAndImaginary2Complex->Update());
 
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Error writing the magnitude image: " << std::endl;
-    std::cerr << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+  writer->SetInput(realAndImaginary2Complex->GetOutput());
+  writer->Update();
 
   // check that the default template parameters work
   using DefaultParametersFilterType = itk::ComposeImageFilter<InputImageType>;
-  DefaultParametersFilterType::Pointer temp = DefaultParametersFilterType::New();
+  auto temp = DefaultParametersFilterType::New();
   if (temp.IsNull())
   {
     return EXIT_FAILURE;
   }
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

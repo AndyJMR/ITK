@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkRawImageIO_hxx
 #define itkRawImageIO_hxx
 
-#include "itkRawImageIO.h"
 #include "itkIntTypes.h"
 
 
@@ -27,19 +26,19 @@ namespace itk
 
 /** Utility function for writing RAW bytes */
 extern void
-WriteRawBytesAfterSwapping(ImageIOBase::IOComponentType componentType,
-                           const void *                 buffer,
-                           std::ofstream &              file,
-                           ImageIOBase::ByteOrder       byteOrder,
-                           SizeValueType                numberOfBytes,
-                           SizeValueType                numberOfComponents);
+WriteRawBytesAfterSwapping(IOComponentEnum componentType,
+                           const void *    buffer,
+                           std::ofstream & file,
+                           IOByteOrderEnum byteOrder,
+                           SizeValueType   numberOfBytes,
+                           SizeValueType   numberOfComponents);
 
 /** Utility function for reading RAW bytes */
 extern void
-ReadRawBytesAfterSwapping(ImageIOBase::IOComponentType componentType,
-                          void *                       buffer,
-                          ImageIOBase::ByteOrder       byteOrder,
-                          SizeValueType                numberOfComponents);
+ReadRawBytesAfterSwapping(IOComponentEnum componentType,
+                          void *          buffer,
+                          IOByteOrderEnum byteOrder,
+                          SizeValueType   numberOfComponents);
 
 
 template <typename TPixel, unsigned int VImageDimension>
@@ -61,9 +60,9 @@ RawImageIO<TPixel, VImageDimension>::RawImageIO()
 
   // Left over from short reader
   m_ImageMask = 0xffff;
-  m_ByteOrder = ImageIOBase::BigEndian;
+  m_ByteOrder = IOByteOrderEnum::BigEndian;
   m_FileDimensionality = 2;
-  m_FileType = Binary;
+  m_FileType = IOFileEnum::Binary;
 }
 
 template <typename TPixel, unsigned int VImageDimension>
@@ -84,12 +83,12 @@ RawImageIO<TPixel, VImageDimension>::GetHeaderSize()
 
   if (m_FileName.empty())
   {
-    itkExceptionMacro(<< "A FileName must be specified.");
+    itkExceptionStringMacro("A FileName must be specified.");
   }
 
   if (!m_ManualHeaderSize)
   {
-    if (m_FileType == ASCII)
+    if (m_FileType == IOFileEnum::ASCII)
     {
       return 0; // cannot determine it
     }
@@ -102,8 +101,8 @@ RawImageIO<TPixel, VImageDimension>::GetHeaderSize()
     file.seekg(0, std::ios::end);
 
     m_HeaderSize =
-      static_cast<SizeValueType>(static_cast<typename ::itk::intmax_t>(file.tellg()) -
-                                 static_cast<typename ::itk::intmax_t>(this->m_Strides[m_FileDimensionality + 1]));
+      static_cast<SizeValueType>(static_cast<typename itk::intmax_t>(file.tellg()) -
+                                 static_cast<typename itk::intmax_t>(this->m_Strides[m_FileDimensionality + 1]));
   }
 
   return m_HeaderSize;
@@ -132,24 +131,24 @@ RawImageIO<TPixel, VImageDimension>::Read(void * buffer)
   this->ComputeStrides();
 
   // Offset into file
-  SizeValueType streamStart = this->GetHeaderSize();
+  const SizeValueType streamStart = this->GetHeaderSize();
   file.seekg((OffsetValueType)streamStart, std::ios::beg);
   if (file.fail())
   {
-    itkExceptionMacro(<< "File seek failed");
+    itkExceptionStringMacro("File seek failed");
   }
 
   const auto numberOfBytesToBeRead = static_cast<SizeValueType>(this->GetImageSizeInBytes());
 
-  itkDebugMacro(<< "Reading " << numberOfBytesToBeRead << " bytes");
+  itkDebugMacro("Reading " << numberOfBytesToBeRead << " bytes");
 
   const auto componentType = this->GetComponentType();
-  if (m_FileType == Binary)
+  if (m_FileType == IOFileEnum::Binary)
   {
     if (!this->ReadBufferAsBinary(file, buffer, numberOfBytesToBeRead))
     {
-      itkExceptionMacro(<< "Read failed: Wanted " << numberOfBytesToBeRead << " bytes, but read " << file.gcount()
-                        << " bytes.");
+      itkExceptionMacro("Read failed: Wanted " << numberOfBytesToBeRead << " bytes, but read " << file.gcount()
+                                               << " bytes.");
     }
   }
   else
@@ -157,7 +156,7 @@ RawImageIO<TPixel, VImageDimension>::Read(void * buffer)
     this->ReadBufferAsASCII(file, buffer, this->GetComponentType(), this->GetImageSizeInComponents());
   }
 
-  itkDebugMacro(<< "Reading Done");
+  itkDebugMacro("Reading Done");
   const SizeValueType numberOfComponents = this->GetImageSizeInComponents();
   ReadRawBytesAfterSwapping(componentType, buffer, m_ByteOrder, numberOfComponents);
 }
@@ -166,7 +165,7 @@ template <typename TPixel, unsigned int VImageDimension>
 bool
 RawImageIO<TPixel, VImageDimension>::CanWriteFile(const char * fname)
 {
-  std::string filename(fname);
+  const std::string filename(fname);
 
   if (filename.empty())
   {
@@ -192,7 +191,7 @@ RawImageIO<TPixel, VImageDimension>::Write(const void * buffer)
   // Actually do the writing
   //
   const auto componentType = this->GetComponentType();
-  if (m_FileType == ASCII)
+  if (m_FileType == IOFileEnum::ASCII)
   {
     this->WriteBufferAsASCII(file, buffer, componentType, this->GetImageSizeInComponents());
   }

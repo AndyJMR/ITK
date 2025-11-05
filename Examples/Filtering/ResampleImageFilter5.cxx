@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,8 +20,8 @@
 //
 //  This example illustrates the use of the \doxygen{Similarity2DTransform}. A
 //  similarity transform involves rotation, translation and scaling. Since the
-//  parameterization of rotations is difficult to get in a generic $ND$ case, a
-//  particular implementation is available for $2D$.
+//  parameterization of rotations is difficult to get in a generic $ND$ case,
+//  a particular implementation is available for $2D$.
 //
 //
 //  Software Guide : EndLatex
@@ -52,7 +52,8 @@ main(int argc, char * argv[])
   if (argc < 5)
   {
     std::cerr << "Usage: " << std::endl;
-    std::cerr << argv[0] << "  inputImageFile  outputImageFile  degrees  scale"
+    std::cerr << argv[0]
+              << "  inputImageFile  outputImageFile  degrees  scale"
               << std::endl;
     return EXIT_FAILURE;
   }
@@ -67,8 +68,8 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<InputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
@@ -76,9 +77,10 @@ main(int argc, char * argv[])
   const double angleInDegrees = std::stod(argv[3]);
   const double scale = std::stod(argv[4]);
 
-  using FilterType = itk::ResampleImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::ResampleImageFilter<InputImageType, OutputImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
 
   //  Software Guide : BeginLatex
@@ -106,12 +108,13 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
   // Software Guide : EndCodeSnippet
 
 
-  using InterpolatorType = itk::LinearInterpolateImageFunction<InputImageType, double>;
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  using InterpolatorType =
+    itk::LinearInterpolateImageFunction<InputImageType, double>;
+  auto interpolator = InterpolatorType::New();
 
   filter->SetInterpolator(interpolator);
 
@@ -125,10 +128,12 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   reader->Update();
-  const InputImageType::SpacingType &   spacing = reader->GetOutput()->GetSpacing();
-  const InputImageType::PointType &     origin = reader->GetOutput()->GetOrigin();
-  const InputImageType::DirectionType & direction = reader->GetOutput()->GetDirection();
-  InputImageType::SizeType              size =
+  const InputImageType::SpacingType & spacing =
+    reader->GetOutput()->GetSpacing();
+  const InputImageType::PointType & origin = reader->GetOutput()->GetOrigin();
+  const InputImageType::DirectionType & direction =
+    reader->GetOutput()->GetDirection();
+  InputImageType::SizeType size =
     reader->GetOutput()->GetLargestPossibleRegion().GetSize();
 
   filter->SetOutputOrigin(origin);
@@ -224,9 +229,9 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
-    std::cerr << "Exception catched !" << std::endl;
+    std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;
   }
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -50,16 +50,15 @@ itkCyclicReferences(int, char *[])
 
   // Begin by creating a simple pipeline. Use a scalar as a pixel.
   //
-  // Create a type alias to make the code more digestable
+  // Create a type alias to make the code more digestible
   using FloatImage2DType = itk::Image<float, 2>;
 
   // Test the deletion of an image with native type.
   // (scope operators cause automatic smart pointer destruction)
   { // image
-    itk::Image<float, 2>::Pointer            if2 = itk::Image<float, 2>::New();
-    DeleteEvent                              deleteEvent;
-    itk::MemberCommand<DeleteEvent>::Pointer deleteCommand;
-    deleteCommand = itk::MemberCommand<DeleteEvent>::New();
+    const itk::Image<float, 2>::Pointer            if2 = itk::Image<float, 2>::New();
+    DeleteEvent                                    deleteEvent;
+    const itk::MemberCommand<DeleteEvent>::Pointer deleteCommand = itk::MemberCommand<DeleteEvent>::New();
     deleteCommand->SetCallbackFunction(&deleteEvent, &DeleteEvent::Delete);
     if2->AddObserver(itk::DeleteEvent(), deleteCommand);
 
@@ -74,13 +73,11 @@ itkCyclicReferences(int, char *[])
   // The source object is templated on the output type.
   //
   { // random
-    itk::RandomImageSource<FloatImage2DType>::Pointer random;
-    random = itk::RandomImageSource<FloatImage2DType>::New();
+    const itk::RandomImageSource<FloatImage2DType>::Pointer random = itk::RandomImageSource<FloatImage2DType>::New();
     random->SetMin(0.0);
     random->SetMax(1.0);
-    DeleteEvent                              deleteRandom;
-    itk::MemberCommand<DeleteEvent>::Pointer deleteRandomCommand;
-    deleteRandomCommand = itk::MemberCommand<DeleteEvent>::New();
+    DeleteEvent                                    deleteRandom;
+    const itk::MemberCommand<DeleteEvent>::Pointer deleteRandomCommand = itk::MemberCommand<DeleteEvent>::New();
     deleteRandomCommand->SetCallbackFunction(&deleteRandom, &DeleteEvent::Delete);
     random->AddObserver(itk::DeleteEvent(), deleteRandomCommand);
 
@@ -89,13 +86,12 @@ itkCyclicReferences(int, char *[])
     // methods. The filter is templated on the input and output data types.
     //
     { // shrink
-      itk::ShrinkImageFilter<FloatImage2DType, FloatImage2DType>::Pointer shrink;
-      shrink = itk::ShrinkImageFilter<FloatImage2DType, FloatImage2DType>::New();
+      const itk::ShrinkImageFilter<FloatImage2DType, FloatImage2DType>::Pointer shrink =
+        itk::ShrinkImageFilter<FloatImage2DType, FloatImage2DType>::New();
       shrink->SetInput(random->GetOutput());
       shrink->SetShrinkFactors(2);
-      DeleteEvent                              deleteShrink;
-      itk::MemberCommand<DeleteEvent>::Pointer deleteShrinkCommand;
-      deleteShrinkCommand = itk::MemberCommand<DeleteEvent>::New();
+      DeleteEvent                                    deleteShrink;
+      const itk::MemberCommand<DeleteEvent>::Pointer deleteShrinkCommand = itk::MemberCommand<DeleteEvent>::New();
       deleteShrinkCommand->SetCallbackFunction(&deleteShrink, &DeleteEvent::Delete);
       shrink->AddObserver(itk::DeleteEvent(), deleteShrinkCommand);
     } // shrink

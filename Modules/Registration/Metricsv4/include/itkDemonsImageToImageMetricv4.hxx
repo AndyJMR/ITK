@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkDemonsImageToImageMetricv4_hxx
 #define itkDemonsImageToImageMetricv4_hxx
 
-#include "itkDemonsImageToImageMetricv4.h"
 
 namespace itk
 {
@@ -30,6 +29,9 @@ template <typename TFixedImage,
           typename TMetricTraits>
 DemonsImageToImageMetricv4<TFixedImage, TMovingImage, TVirtualImage, TInternalComputationValueType, TMetricTraits>::
   DemonsImageToImageMetricv4()
+  : m_DenominatorThreshold(static_cast<TInternalComputationValueType>(1e-9))
+  , m_IntensityDifferenceThreshold(static_cast<TInternalComputationValueType>(0.001))
+  , m_Normalizer(NumericTraits<TInternalComputationValueType>::OneValue())
 {
   // We have our own GetValueAndDerivativeThreader's that we want
   // ImageToImageMetricv4 to use.
@@ -37,11 +39,7 @@ DemonsImageToImageMetricv4<TFixedImage, TMovingImage, TVirtualImage, TInternalCo
   this->m_SparseGetValueAndDerivativeThreader = DemonsSparseGetValueAndDerivativeThreaderType::New();
 
   // Unlike most other metrics, this defaults to using fixed image gradients
-  this->SetGradientSource(SourceTypeOfGradient::GRADIENT_SOURCE_FIXED);
-
-  this->m_Normalizer = NumericTraits<TInternalComputationValueType>::OneValue();
-  this->m_DenominatorThreshold = static_cast<TInternalComputationValueType>(1e-9);
-  this->m_IntensityDifferenceThreshold = static_cast<TInternalComputationValueType>(0.001);
+  this->SetGradientSource(ObjectToObjectMetricBaseTemplateEnums::GradientSource::GRADIENT_SOURCE_FIXED);
 }
 
 template <typename TFixedImage,
@@ -55,24 +53,23 @@ DemonsImageToImageMetricv4<TFixedImage, TMovingImage, TVirtualImage, TInternalCo
 {
   // Make sure user has not set to use both moving and fixed image
   // gradients
-  if (this->GetGradientSource() == SourceTypeOfGradient::GRADIENT_SOURCE_BOTH)
+  if (this->GetGradientSource() == ObjectToObjectMetricBaseTemplateEnums::GradientSource::GRADIENT_SOURCE_BOTH)
   {
-    itkExceptionMacro("GradientSource has been set to GRADIENT_SOURCE_BOTH. "
-                      "You must choose either GRADIENT_SOURCE_MOVING or "
-                      "GRADIENT_SOURCE_FIXED.");
+    itkExceptionStringMacro("GradientSource has been set to GRADIENT_SOURCE_BOTH. You must choose either "
+                            "GRADIENT_SOURCE_MOVING or GRADIENT_SOURCE_FIXED.");
   }
 
   // Verify that the transform has local support, and its number of local
   // parameters equals the dimensionality of the image gradient source.
-  if (this->m_MovingTransform->GetTransformCategory() != MovingTransformType::TransformCategoryType::DisplacementField)
+  if (this->m_MovingTransform->GetTransformCategory() != MovingTransformType::TransformCategoryEnum::DisplacementField)
   {
-    itkExceptionMacro("The moving transform must be a displacement field transform");
+    itkExceptionStringMacro("The moving transform must be a displacement field transform");
   }
 
   // compute the normalizer
   ImageDimensionType                dimension;
   typename TFixedImage::SpacingType imageSpacing;
-  if (this->GetGradientSource() == SourceTypeOfGradient::GRADIENT_SOURCE_FIXED)
+  if (this->GetGradientSource() == ObjectToObjectMetricBaseTemplateEnums::GradientSource::GRADIENT_SOURCE_FIXED)
   {
     imageSpacing = this->m_FixedImage->GetSpacing();
     dimension = FixedImageDimension;
@@ -83,8 +80,8 @@ DemonsImageToImageMetricv4<TFixedImage, TMovingImage, TVirtualImage, TInternalCo
     dimension = MovingImageDimension;
   }
 
-  this->m_Normalizer = NumericTraits<TInternalComputationValueType>::ZeroValue();
-  for (ImageDimensionType k = 0; k < dimension; k++)
+  this->m_Normalizer = TInternalComputationValueType{};
+  for (ImageDimensionType k = 0; k < dimension; ++k)
   {
     this->m_Normalizer += imageSpacing[k] * imageSpacing[k];
   }

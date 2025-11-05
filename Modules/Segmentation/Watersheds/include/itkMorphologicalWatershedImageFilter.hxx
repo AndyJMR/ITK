@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkMorphologicalWatershedImageFilter_hxx
 #define itkMorphologicalWatershedImageFilter_hxx
 
-#include "itkMorphologicalWatershedImageFilter.h"
 #include "itkRegionalMinimaImageFilter.h"
 #include "itkHMinimaImageFilter.h"
 #include "itkConnectedComponentImageFilter.h"
@@ -30,7 +29,7 @@ namespace itk
 
 template <typename TInputImage, typename TOutputImage>
 MorphologicalWatershedImageFilter<TInputImage, TOutputImage>::MorphologicalWatershedImageFilter()
-  : m_Level(NumericTraits<InputImagePixelType>::ZeroValue())
+  : m_Level(InputImagePixelType{})
 {}
 
 
@@ -65,7 +64,7 @@ void
 MorphologicalWatershedImageFilter<TInputImage, TOutputImage>::GenerateData()
 {
   // Create a process accumulator for tracking the progress of this minipipeline
-  ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
 
   progress->SetMiniPipelineFilter(this);
 
@@ -80,27 +79,27 @@ MorphologicalWatershedImageFilter<TInputImage, TOutputImage>::GenerateData()
 
   // Delegate to a R-Min filter to find the regional minima
   using RMinType = RegionalMinimaImageFilter<TInputImage, TOutputImage>;
-  typename RMinType::Pointer rmin = RMinType::New();
+  auto rmin = RMinType::New();
   rmin->SetInput(input);
   rmin->SetFullyConnected(m_FullyConnected);
-  rmin->SetBackgroundValue(NumericTraits<OutputImagePixelType>::ZeroValue());
+  rmin->SetBackgroundValue(OutputImagePixelType{});
   rmin->SetForegroundValue(NumericTraits<OutputImagePixelType>::max());
 
   // label the components
   using ConnectedCompType = ConnectedComponentImageFilter<TOutputImage, TOutputImage>;
-  typename ConnectedCompType::Pointer label = ConnectedCompType::New();
+  auto label = ConnectedCompType::New();
   label->SetFullyConnected(m_FullyConnected);
   label->SetInput(rmin->GetOutput());
 
   // the watershed
-  typedef MorphologicalWatershedFromMarkersImageFilter<TInputImage, TOutputImage> WatershedType;
-  typename WatershedType::Pointer                                                 wshed = WatershedType::New();
+  using WatershedType = MorphologicalWatershedFromMarkersImageFilter<TInputImage, TOutputImage>;
+  auto wshed = WatershedType::New();
   wshed->SetInput(input);
   wshed->SetMarkerImage(label->GetOutput());
   wshed->SetFullyConnected(m_FullyConnected);
   wshed->SetMarkWatershedLine(m_MarkWatershedLine);
 
-  if (m_Level != NumericTraits<InputImagePixelType>::ZeroValue())
+  if (m_Level != InputImagePixelType{})
   {
     // insert a h-minima filter to remove the smallest minima
     //
@@ -118,7 +117,7 @@ MorphologicalWatershedImageFilter<TInputImage, TOutputImage>::GenerateData()
   }
   else
   {
-    // don't insert the h-minima to save some ressources
+    // don't insert the h-minima to save some resources
     progress->RegisterInternalFilter(rmin, 0.167f);
     progress->RegisterInternalFilter(label, .333f);
     progress->RegisterInternalFilter(wshed, .5f);
@@ -144,7 +143,7 @@ MorphologicalWatershedImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ost
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "FullyConnected: " << m_FullyConnected << std::endl;
+  itkPrintSelfBooleanMacro(FullyConnected);
   os << indent << "MarkWatershedLine: " << m_MarkWatershedLine << std::endl;
   os << indent << "Level: " << static_cast<typename NumericTraits<InputImagePixelType>::PrintType>(m_Level)
      << std::endl;

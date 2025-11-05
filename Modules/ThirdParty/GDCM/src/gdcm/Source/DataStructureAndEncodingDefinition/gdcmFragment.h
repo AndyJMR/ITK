@@ -62,25 +62,22 @@ public:
   template <typename TSwap>
   std::istream &ReadPreValue(std::istream &is)
     {
-    const Tag itemStart(0xfffe, 0xe000);
-    const Tag seqDelItem(0xfffe,0xe0dd);
-
     TagField.Read<TSwap>(is);
     if( !is )
       {
       //  BogusItemStartItemEnd.dcm
       throw Exception( "Problem #1" );
-      return is;
       }
     if( !ValueLengthField.Read<TSwap>(is) )
       {
       // GENESIS_SIGNA-JPEG-CorruptFrag.dcm
-      // JPEG fragment is declared to have 61902, but infact really is only 61901
+      // JPEG fragment is declared to have 61902, but in fact really is only 61901
       // so we end up reading 0xddff,0x00e0, and VL = 0x0 (1 byte)
       throw Exception( "Problem #2" );
-      return is;
       }
 #ifdef GDCM_SUPPORT_BROKEN_IMPLEMENTATION
+    const Tag itemStart(0xfffe, 0xe000);
+    const Tag seqDelItem(0xfffe,0xe0dd);
     if( TagField != itemStart && TagField != seqDelItem )
       {
       throw Exception( "Problem #3" );
@@ -92,9 +89,6 @@ public:
   template <typename TSwap>
   std::istream &ReadValue(std::istream &is)
     {
-    // Superclass
-    const Tag itemStart(0xfffe, 0xe000);
-    const Tag seqDelItem(0xfffe,0xe0dd);
     // Self
     SmartPointer<ByteValue> bv = new ByteValue;
     bv->SetLength(ValueLengthField);
@@ -107,7 +101,6 @@ public:
       ParseException pe;
       pe.SetLastElement( *this );
       throw pe;
-      return is;
       }
     ValueField = bv;
     return is;
@@ -126,7 +119,7 @@ public:
     while( cont )
       {
       TagField.Read<TSwap>(is);
-      assert( is );
+      gdcm_assert( is );
       if( TagField != itemStart && TagField != seqDelItem )
         {
         ++offset;
@@ -136,7 +129,6 @@ public:
           {
           gdcmErrorMacro( "Giving up" );
           throw "Impossible to backtrack";
-          return is;
           }
         }
       else
@@ -144,7 +136,7 @@ public:
         cont = false;
         }
       }
-    assert( TagField == itemStart || TagField == seqDelItem );
+    gdcm_assert( TagField == itemStart || TagField == seqDelItem );
     if( !ValueLengthField.Read<TSwap>(is) )
       {
       return is;
@@ -162,7 +154,6 @@ public:
       ParseException pe;
       pe.SetLastElement( *this );
       throw pe;
-      return is;
       }
     ValueField = bv;
     return is;
@@ -175,10 +166,10 @@ public:
     const Tag seqDelItem(0xfffe,0xe0dd);
     if( !TagField.Write<TSwap>(os) )
       {
-      assert(0 && "Should not happen");
+      gdcm_assert(0 && "Should not happen");
       return os;
       }
-    assert( TagField == itemStart
+    gdcm_assert( TagField == itemStart
          || TagField == seqDelItem );
     const ByteValue *bv = GetByteValue();
     // VL
@@ -186,23 +177,23 @@ public:
     // CompressedLossy.dcm
     if( IsEmpty() )
       {
-      //assert( bv );
+      //gdcm_assert( bv );
       VL zero = 0;
       if( !zero.Write<TSwap>(os) )
         {
-        assert(0 && "Should not happen");
+        gdcm_assert(0 && "Should not happen");
         return os;
         }
       }
     else
       {
-      assert( ValueLengthField );
-      assert( !ValueLengthField.IsUndefined() );
+      gdcm_assert( ValueLengthField );
+      gdcm_assert( !ValueLengthField.IsUndefined() );
       const VL actuallen = bv->ComputeLength();
-      assert( actuallen == ValueLengthField || actuallen == ValueLengthField + 1 );
+      gdcm_assert( actuallen == ValueLengthField || actuallen == ValueLengthField + 1 );
       if( !actuallen.Write<TSwap>(os) )
         {
-        assert(0 && "Should not happen");
+        gdcm_assert(0 && "Should not happen");
         return os;
         }
       }
@@ -210,11 +201,11 @@ public:
     if( ValueLengthField && bv )
       {
       // Self
-      assert( bv );
-      assert( bv->GetLength() == ValueLengthField );
+      gdcm_assert( bv );
+      gdcm_assert( bv->GetLength() == ValueLengthField );
       if( !bv->Write<TSwap>(os) )
         {
-        assert(0 && "Should not happen");
+        gdcm_assert(0 && "Should not happen");
         return os;
         }
       }

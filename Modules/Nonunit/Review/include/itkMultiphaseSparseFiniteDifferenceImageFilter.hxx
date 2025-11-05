@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,8 @@
 #ifndef itkMultiphaseSparseFiniteDifferenceImageFilter_hxx
 #define itkMultiphaseSparseFiniteDifferenceImageFilter_hxx
 
-#include "itkMultiphaseSparseFiniteDifferenceImageFilter.h"
+#include "itkPrintHelper.h"
+
 
 namespace itk
 {
@@ -110,21 +111,18 @@ const typename MultiphaseSparseFiniteDifferenceImageFilter<TInputImage,
 template <typename TInputImage, typename TFeatureImage, typename TOutputImage, typename TFunction, typename TIdCell>
 MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputImage, TFunction, TIdCell>::
   MultiphaseSparseFiniteDifferenceImageFilter()
-{
-  this->m_CurrentFunctionIndex = 0;
-  this->m_IsoSurfaceValue = m_ValueZero;
-  this->m_BackgroundValue = NumericTraits<ValueType>::max();
-  this->m_NumberOfLayers = ImageDimension;
-  this->m_InterpolateSurfaceLocation = true;
-  this->m_BoundsCheckingActive = false;
-}
+  : m_NumberOfLayers(ImageDimension)
+  , m_IsoSurfaceValue(m_ValueZero)
+  , m_BackgroundValue(NumericTraits<ValueType>::max())
+  , m_InterpolateSurfaceLocation(true)
+{}
 
 template <typename TInputImage, typename TFeatureImage, typename TOutputImage, typename TFunction, typename TIdCell>
 void
 MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputImage, TFunction, TIdCell>::
   CopyInputToOutput()
 {
-  for (IdCellType i = 0; i < this->m_FunctionCount; i++)
+  for (IdCellType i = 0; i < this->m_FunctionCount; ++i)
   {
     InputImagePointer input = this->m_LevelSet[i];
 
@@ -219,8 +217,6 @@ typename MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage,
     // index.  Update values are stored in the update buffer.
     LayerConstIterator layerIt = sparsePtr->m_Layers[0]->Begin();
 
-    unsigned int j;
-
     while (layerIt != sparsePtr->m_Layers[0]->End())
     {
       outputIt.SetLocation(layerIt->m_Value);
@@ -239,7 +235,7 @@ typename MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage,
         // norm(grad(phi)) )
         gradientMagnitudeSqr = 0.0;
 
-        for (j = 0; j < ImageDimension; ++j)
+        for (unsigned int j = 0; j < ImageDimension; ++j)
         {
           forward = outputIt.GetNext(j);
           backward = outputIt.GetPrevious(j);
@@ -279,7 +275,7 @@ typename MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage,
         // "wiggling" at convergence.
         ValueType coeff = current * std::sqrt(ImageDimension + 0.5) / (gradientMagnitudeSqr + MIN_NORM);
 
-        for (j = 0; j < ImageDimension; ++j)
+        for (unsigned int j = 0; j < ImageDimension; ++j)
         {
           offset[j] *= coeff;
         }
@@ -316,22 +312,17 @@ void
 MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputImage, TFunction, TIdCell>::ApplyUpdate(
   TimeStepType dt)
 {
-  unsigned int j, k;
 
   for (IdCellType fId = 0; fId < this->m_FunctionCount; ++fId)
   {
     this->m_CurrentFunctionIndex = fId;
 
     SparseDataStruct * sparsePtr = this->m_SparseData[fId];
-    unsigned int       t;
-
-    StatusType up_to, up_search;
-    StatusType down_to, down_search;
 
     LayerPointerType UpList[2];
     LayerPointerType DownList[2];
 
-    for (j = 0; j < 2; ++j)
+    for (unsigned int j = 0; j < 2; ++j)
     {
       UpList[j] = LayerType::New();
       DownList[j] = LayerType::New();
@@ -354,11 +345,13 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     this->ProcessStatusList(UpList[0], UpList[1], 2, 1);
     this->ProcessStatusList(DownList[0], DownList[1], 1, 2);
 
-    down_to = up_to = 0;
-    up_search = 3;
-    down_search = 4;
-    j = 1;
-    k = 0;
+
+    StatusType   up_to = 0;
+    StatusType   down_to = 0;
+    StatusType   up_search = 3;
+    StatusType   down_search = 4;
+    unsigned int j = 1;
+    unsigned int k = 0;
     while (down_search < static_cast<StatusType>(sparsePtr->m_Layers.size()))
     {
       this->ProcessStatusList(UpList[j], UpList[k], up_to, up_search);
@@ -379,7 +372,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       down_search += 2;
 
       // Swap the lists so we can re-use the empty one.
-      t = j;
+      unsigned int t = j;
       j = k;
       k = t;
     }
@@ -408,14 +401,13 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   ProcessOutsideList(LayerType * OutsideList, StatusType ChangeToStatus)
 {
   SparseDataStruct * sparsePtr = this->m_SparseData[this->m_CurrentFunctionIndex];
-  LayerNodeType *    node;
 
   // Push each index in the input list into its appropriate status layer
   // (ChangeToStatus) and update the status image value at that index.
   while (!OutsideList->Empty())
   {
     sparsePtr->m_StatusImage->SetPixel(OutsideList->Front()->m_Value, ChangeToStatus);
-    node = OutsideList->Front();
+    auto node = OutsideList->Front();
     OutsideList->PopFront();
     sparsePtr->m_Layers[ChangeToStatus]->PushFront(node);
   }
@@ -431,10 +423,8 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
 {
   SparseDataStruct * sparsePtr = this->m_SparseData[this->m_CurrentFunctionIndex];
 
-  unsigned int    i;
-  bool            bounds_status;
-  LayerNodeType * node;
-  StatusType      neighbor_status;
+  bool       bounds_status = false;
+  StatusType neighbor_status = 0;
 
   NeighborhoodIterator<StatusImageType> statusIt(m_NeighborList.GetRadius(),
                                                  sparsePtr->m_StatusImage,
@@ -454,12 +444,12 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     statusIt.SetLocation(InputList->Front()->m_Value);
     statusIt.SetCenterPixel(ChangeToStatus);
 
-    node = InputList->Front(); // Must unlink from the input list
-    InputList->PopFront();     // before transferring to another list.
+    auto node = InputList->Front(); // Must unlink from the input list
+    InputList->PopFront();          // before transferring to another list.
     sparsePtr->m_Layers[ChangeToStatus]->PushFront(node);
 
     // Iterate through the neighbors of this status-changed node
-    for (i = 0; i < m_NeighborList.GetSize(); ++i)
+    for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
     {
       neighbor_status = statusIt.GetPixel(m_NeighborList.GetArrayIndex(i));
 
@@ -475,7 +465,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       {
         // mark this pixel so we don't add it twice.
         statusIt.SetPixel(m_NeighborList.GetArrayIndex(i), m_StatusChanging, bounds_status);
-        if (bounds_status == true)
+        if (bounds_status)
         {
           node = sparsePtr->m_LayerNodeStore->Borrow();
           node->m_Value = statusIt.GetIndex() + m_NeighborList.GetNeighborhoodOffset(i);
@@ -505,15 +495,6 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   const ValueType LOWER_ACTIVE_THRESHOLD = -(m_ConstantGradientValue / 2.0);
   const ValueType UPPER_ACTIVE_THRESHOLD = m_ConstantGradientValue / 2.0;
 
-  ValueType      new_value, temp_value;
-  LayerNodeType *node, *release_node;
-  StatusType     neighbor_status;
-  unsigned int   i, idx;
-  bool           bounds_status, flag;
-
-  LayerIterator             layerIt;
-  UpdateBufferConstIterator updateIt;
-
   NeighborhoodIterator<InputImageType> outputIt(m_NeighborList.GetRadius(),
                                                 this->m_LevelSet[this->m_CurrentFunctionIndex],
                                                 this->m_LevelSet[this->m_CurrentFunctionIndex]->GetRequestedRegion());
@@ -531,15 +512,16 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
 
   // Iterate over the update buffer and active layer
   // Both are the same size
-  layerIt = sparsePtr->m_Layers[0]->Begin();
-  updateIt = sparsePtr->m_UpdateBuffer.begin();
+  auto layerIt = sparsePtr->m_Layers[0]->Begin();
+  auto updateIt = sparsePtr->m_UpdateBuffer.begin();
 
   while (layerIt != sparsePtr->m_Layers[0]->End())
   {
+
     outputIt.SetLocation(layerIt->m_Value);
     statusIt.SetLocation(layerIt->m_Value);
 
-    new_value = this->CalculateUpdateValue(layerIt->m_Value, dt, outputIt.GetCenterPixel(), *updateIt);
+    auto new_value = this->CalculateUpdateValue(layerIt->m_Value, dt, outputIt.GetCenterPixel(), *updateIt);
 
     // If this index needs to be moved to another layer, then search its
     // neighborhood for indices that need to be pulled up/down into the
@@ -560,8 +542,8 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
 
       // First check for neighbors that belong to the active layer and moving
       // in the opposite direction.
-      flag = false;
-      for (i = 0; i < m_NeighborList.GetSize(); ++i)
+      bool flag = false;
+      for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
       {
         if (statusIt.GetPixel(m_NeighborList.GetArrayIndex(i)) == m_StatusActiveChangingDown)
         {
@@ -570,7 +552,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
         }
       }
 
-      if (flag == true)
+      if (flag)
       {
         ++layerIt;
         ++updateIt;
@@ -578,11 +560,11 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       }
 
       // Search the neighborhood for inside indices.
-      for (i = 0; i < m_NeighborList.GetSize(); ++i)
+      for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
       {
-        temp_value = new_value - m_ConstantGradientValue * m_PixelDistance[i];
-        idx = m_NeighborList.GetArrayIndex(i);
-        neighbor_status = statusIt.GetPixel(idx);
+        ValueType temp_value = new_value - m_ConstantGradientValue * m_PixelDistance[i];
+        auto      idx = m_NeighborList.GetArrayIndex(i);
+        auto      neighbor_status = statusIt.GetPixel(idx);
         // 1 is first negative layer that will come into the active layer
         if (neighbor_status == 1)
         {
@@ -591,18 +573,19 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
           if (outputIt.GetPixel(idx) < LOWER_ACTIVE_THRESHOLD ||
               itk::Math::abs(temp_value) < itk::Math::abs(outputIt.GetPixel(idx)))
           {
+            bool bounds_status = false;
             UpdatePixel(this->m_CurrentFunctionIndex, idx, outputIt, temp_value, bounds_status);
           }
         }
       }
       // Push current active layer pixel into the uplist
-      node = sparsePtr->m_LayerNodeStore->Borrow();
+      auto node = sparsePtr->m_LayerNodeStore->Borrow();
       node->m_Value = layerIt->m_Value;
       UpList->PushFront(node);
       statusIt.SetCenterPixel(m_StatusActiveChangingUp);
 
       // Now remove this pixel from the active list.
-      release_node = layerIt.GetPointer();
+      auto release_node = layerIt.GetPointer();
       sparsePtr->m_Layers[0]->Unlink(release_node);
       sparsePtr->m_LayerNodeStore->Return(release_node);
     }
@@ -614,8 +597,8 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
 
       // First check for active layer neighbors moving in the opposite
       // direction.
-      flag = false;
-      for (i = 0; i < m_NeighborList.GetSize(); ++i)
+      bool flag = false;
+      for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
       {
         if (statusIt.GetPixel(m_NeighborList.GetArrayIndex(i)) == m_StatusActiveChangingUp)
         {
@@ -624,7 +607,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
         }
       }
 
-      if (flag == true)
+      if (flag)
       {
         ++layerIt;
         ++updateIt;
@@ -632,11 +615,11 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       }
 
       // Search the neighborhood for outside indices.
-      for (i = 0; i < m_NeighborList.GetSize(); ++i)
+      for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
       {
-        temp_value = new_value + m_ConstantGradientValue * m_PixelDistance[i];
-        idx = m_NeighborList.GetArrayIndex(i);
-        neighbor_status = statusIt.GetPixel(idx);
+        ValueType temp_value = new_value + m_ConstantGradientValue * m_PixelDistance[i];
+        auto      idx = m_NeighborList.GetArrayIndex(i);
+        auto      neighbor_status = statusIt.GetPixel(idx);
         if (neighbor_status == 2)
         {
           // Keep the smallest magnitude value for this active set node.  This
@@ -644,23 +627,25 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
           if (outputIt.GetPixel(idx) >= UPPER_ACTIVE_THRESHOLD ||
               itk::Math::abs(temp_value) < itk::Math::abs(outputIt.GetPixel(idx)))
           {
+            bool bounds_status = false;
             UpdatePixel(this->m_CurrentFunctionIndex, idx, outputIt, temp_value, bounds_status);
           }
         }
       }
       // Push current active layer pixel into the downlist
-      node = sparsePtr->m_LayerNodeStore->Borrow();
+      auto node = sparsePtr->m_LayerNodeStore->Borrow();
       node->m_Value = layerIt->m_Value;
       DownList->PushFront(node);
       statusIt.SetCenterPixel(m_StatusActiveChangingDown);
 
       // Now remove this index from the active list.
-      release_node = layerIt.GetPointer();
+      auto release_node = layerIt.GetPointer();
       sparsePtr->m_Layers[0]->Unlink(release_node);
       sparsePtr->m_LayerNodeStore->Return(release_node);
     }
     else
     {
+      bool bounds_status = false;
       UpdatePixel(this->m_CurrentFunctionIndex, outputIt.Size() / 2, outputIt, new_value, bounds_status);
     }
 
@@ -681,9 +666,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   const ValueType  MIN_NORM = 1.0e-6;
   InputSpacingType spacing = this->m_LevelSet[0]->GetSpacing();
 
-  double temp;
-
-  for (IdCellType i = 0; i < this->m_FunctionCount; i++)
+  for (IdCellType i = 0; i < this->m_FunctionCount; ++i)
   {
     SparseDataStruct * sparsePtr = this->m_SparseData[i];
 
@@ -696,9 +679,9 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     sparsePtr->m_UpdateBuffer.clear();
     sparsePtr->m_UpdateBuffer.reserve(sparsePtr->m_Layers[0]->Size());
 
-    unsigned int center; // index to active layer pixel
-    center = outputIt.Size() / 2;
-    ValueType dx, gradientMagnitude, gradientMagnitudeSqr, distance, forward, current, backward;
+    // index to active layer pixel
+    unsigned int center = outputIt.Size() / 2;
+    ValueType    dx, gradientMagnitude, gradientMagnitudeSqr, distance, forward, current, backward;
 
     // For all indices in the active layer...
     activeIt = sparsePtr->m_Layers[0]->Begin();
@@ -721,7 +704,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
         {
           //  Neighbors are same sign OR at least one neighbor is zero.
           // Pick the larger magnitude derivative.
-          if (::itk::Math::abs(forward - center) > ::itk::Math::abs(center - backward))
+          if (itk::Math::abs(forward - center) > itk::Math::abs(center - backward))
           {
             dx = (forward - current) / spacing[j];
           }
@@ -750,7 +733,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       distance = outputIt.GetCenterPixel() / gradientMagnitude;
 
       // Insert in the update buffer
-      sparsePtr->m_UpdateBuffer.push_back(std::min(std::max(-MIN_NORM, distance), MIN_NORM));
+      sparsePtr->m_UpdateBuffer.push_back(std::clamp(distance, -MIN_NORM, MIN_NORM));
       ++activeIt;
     }
 
@@ -759,9 +742,9 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     while (activeIt != sparsePtr->m_Layers[0]->End())
     {
       // Update the accumulator value using the update buffer
-      temp = static_cast<double>(sparsePtr->m_UpdateBuffer.front() - levelset->GetPixel(activeIt->m_Value));
+      auto temp = static_cast<double>(sparsePtr->m_UpdateBuffer.front() - levelset->GetPixel(activeIt->m_Value));
       m_RMSSum += temp * temp;
-      m_RMSCounter++;
+      ++m_RMSCounter;
 
       levelset->SetPixel(activeIt->m_Value, sparsePtr->m_UpdateBuffer.front());
       ++activeIt;
@@ -774,7 +757,7 @@ void
 MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputImage, TFunction, TIdCell>::
   PropagateAllLayerValues()
 {
-  for (IdCellType i = 0; i < this->m_FunctionCount; i++)
+  for (IdCellType i = 0; i < this->m_FunctionCount; ++i)
   {
     // Calls the UpdatePixel(...) function inside
     PropagateFunctionLayerValues(i);
@@ -811,18 +794,13 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   // region
   // of the level-set function
 
-  unsigned int    i;
-  ValueType       value_temp, delta;
-  ValueType       value = NumericTraits<ValueType>::ZeroValue(); // warnings
-  bool            found_neighbor_flag;
-  LayerIterator   toIt;
-  LayerNodeType * node;
+  ValueType value{}; // warnings
 
   StatusType past_end = static_cast<StatusType>(sparsePtr->m_Layers.size()) - 1;
 
   // Are we propagating values inward (-1, more negative) or outward (1, more
   // positive)?
-  delta = (InOrOut == 1) ? -1 : 1;
+  ValueType delta = (InOrOut == 1) ? -1 : 1;
 
   NeighborhoodIterator<InputImageType>  outputIt(m_NeighborList.GetRadius(),
                                                 this->m_LevelSet[sparsePtr->m_Index],
@@ -837,7 +815,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   }
 
   // Iterate over the to-layer to fill the values in the output image
-  toIt = sparsePtr->m_Layers[to]->Begin();
+  auto toIt = sparsePtr->m_Layers[to]->Begin();
   while (toIt != sparsePtr->m_Layers[to]->End())
   {
     // Set the iterator location in the status image
@@ -849,7 +827,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     // from the current list then skip to the next iteration.
     if (statusIt.GetCenterPixel() != to)
     {
-      node = toIt.GetPointer();
+      auto node = toIt.GetPointer();
       ++toIt;
       sparsePtr->m_Layers[to]->Unlink(node);
       sparsePtr->m_LayerNodeStore->Return(node);
@@ -860,16 +838,15 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     outputIt.SetLocation(toIt->m_Value);
 
     // We explore all neighbors to identify the closest from-layer node
-    found_neighbor_flag = false;
-    unsigned int indexNeighbor;
-    for (i = 0; i < m_NeighborList.GetSize(); ++i)
+    bool found_neighbor_flag = false;
+    for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
     {
       // If this neighbor is in the "from" list, compare its absolute value
       // to any previous values found in the "from" list.  Keep the value
       // that will cause the to-layer to be closest to the zero level set.
-      indexNeighbor = m_NeighborList.GetArrayIndex(i); // Get index
-      if (statusIt.GetPixel(indexNeighbor) == from)    // if belongs to
-                                                       // from-layer
+      auto indexNeighbor = m_NeighborList.GetArrayIndex(i); // Get index
+      if (statusIt.GetPixel(indexNeighbor) == from)         // if belongs to
+                                                            // from-layer
       {
         // This value should be a distance in terms of spacing with neighbors
         // plus its current value
@@ -878,14 +855,14 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
         ValueType      dist = 0; // compute the distance between neighbors
         this->m_LevelSet[sparsePtr->m_Index]->TransformIndexToPhysicalPoint(statusIt.GetIndex(indexNeighbor), p1);
         this->m_LevelSet[sparsePtr->m_Index]->TransformIndexToPhysicalPoint(indexCurrent, p2);
-        for (unsigned int j = 0; j < ImageDimension; j++)
+        for (unsigned int j = 0; j < ImageDimension; ++j)
         {
           dist += (p1[j] - p2[j]) * (p1[j] - p2[j]);
         }
         dist = delta * std::sqrt(dist);
 
-        value_temp = dist + outputIt.GetPixel(indexNeighbor); // grab its
-                                                              // value
+        ValueType value_temp = dist + outputIt.GetPixel(indexNeighbor); // grab its
+                                                                        // value
 
         if (!found_neighbor_flag)
         {
@@ -922,14 +899,14 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     {
       // Set the new value using the smallest distance
       // found in our "from" neighbors.
-      bool         bounds_status;
+      bool         bounds_status = false;
       unsigned int center = outputIt.Size() / 2;
 
       UpdatePixel(sparsePtr->m_Index, center, outputIt, value, bounds_status);
 
       // Update the rms change
       m_RMSSum += (value - outputIt.GetCenterPixel()) * (value - outputIt.GetCenterPixel());
-      m_RMSCounter++;
+      ++m_RMSCounter;
 
       ++toIt;
     }
@@ -939,7 +916,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       // node.  A "promote" value past the end of my sparse field size
       // means delete the node instead.  Change the status value in the
       // status image accordingly.
-      node = toIt.GetPointer();
+      auto node = toIt.GetPointer();
       ++toIt;
       sparsePtr->m_Layers[to]->Unlink(node);
       if (promote > past_end)
@@ -994,15 +971,14 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   // This stores the distance between neighbors. Usually same as 1 except when
   // the image spacing is different.
   InputSpacingType spacing = this->m_LevelSet[0]->GetSpacing();
-  OffsetType       offset;
 
   this->m_PixelDistance.clear();
   this->m_PixelDistance.resize(m_NeighborList.GetSize());
   for (unsigned int i = 0; i < m_NeighborList.GetSize(); ++i)
   {
-    offset = m_NeighborList.GetNeighborhoodOffset(i);
+    OffsetType offset = m_NeighborList.GetNeighborhoodOffset(i);
     m_PixelDistance[i] = 0;
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       m_PixelDistance[i] += offset[j] * spacing[j] * offset[j] * spacing[j];
     }
@@ -1023,18 +999,17 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     // Initialize the boundary pixels in the status image to
     // m_StatusBoundaryPixel values.  Uses the face calculator to find all of
     // the region faces.
-    BFCType                        faceCalculator;
-    typename BFCType::FaceListType faceList;
 
     // Set the difference function radius here
-    typename BFCType::SizeType               sz = this->m_DifferenceFunctions[fId]->GetRadius();
-    typename BFCType::FaceListType::iterator fit;
+    typename BFCType::SizeType sz = this->m_DifferenceFunctions[fId]->GetRadius();
 
     // Compute the boundary pixel regions set in a container
-    faceList = faceCalculator(sparsePtr->m_StatusImage, sparsePtr->m_StatusImage->GetRequestedRegion(), sz);
+    BFCType                        faceCalculator;
+    typename BFCType::FaceListType faceList =
+      faceCalculator(sparsePtr->m_StatusImage, sparsePtr->m_StatusImage->GetRequestedRegion(), sz);
 
     // Iterate over the boundary region sets
-    fit = faceList.begin();
+    auto fit = faceList.begin();
     for (++fit; fit != faceList.end(); ++fit)
     {
       // For each region, set the pixel in m_StatusImage to
@@ -1071,8 +1046,8 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     // Throw an exception if we don't have enough layers.
     if (sparsePtr->m_Layers.size() < 3)
     {
-      itkExceptionMacro(<< "Not enough layers have been allocated for the"
-                           "sparse field.  Requires at least one layer.");
+      itkExceptionStringMacro(
+        "Not enough layers have been allocated for thesparse field.  Requires at least one layer.");
     }
   }
 
@@ -1122,7 +1097,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   float            maxSpacing = NumericTraits<float>::min();
   InputSpacingType spacing = this->m_LevelSet[0]->GetSpacing();
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     maxSpacing = std::max(maxSpacing, static_cast<float>(spacing[i]));
   }
@@ -1141,7 +1116,7 @@ void
 MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputImage, TFunction, TIdCell>::
   InitializeBackgroundPixels()
 {
-  for (IdCellType fId = 0; fId < this->m_FunctionCount; fId++)
+  for (IdCellType fId = 0; fId < this->m_FunctionCount; ++fId)
   {
     SparseDataStruct * sparsePtr = this->m_SparseData[fId];
 
@@ -1178,7 +1153,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   ConstructActiveLayer()
 {
   // We construct active layers for all level-set functions
-  for (IdCellType fId = 0; fId < this->m_FunctionCount; fId++)
+  for (IdCellType fId = 0; fId < this->m_FunctionCount; ++fId)
   {
     SparseDataStruct * sparsePtr = this->m_SparseData[fId];
 
@@ -1199,16 +1174,9 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     NeighborhoodIterator<StatusImageType> statusIt(
       m_NeighborList.GetRadius(), sparsePtr->m_StatusImage, this->m_LevelSet[fId]->GetRequestedRegion());
 
-    InputIndexType  center_index, offset_index;
-    LayerNodeType * node;
-    bool            bounds_status;
-    StatusType      layer_number;
-
     // Determine image bounds for checking if sparse layers touch boundaries
-    InputIndexType lowerBounds;
-    InputSizeType  upperBounds;
-    lowerBounds = this->m_LevelSet[fId]->GetRequestedRegion().GetIndex();
-    upperBounds = this->m_LevelSet[fId]->GetRequestedRegion().GetSize();
+    InputIndexType lowerBounds = this->m_LevelSet[fId]->GetRequestedRegion().GetIndex();
+    InputSizeType  upperBounds = this->m_LevelSet[fId]->GetRequestedRegion().GetSize();
 
     // Iterate over the output image
     outputIt.GoToBegin();
@@ -1219,13 +1187,13 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       if (outputIt.GetCenterPixel() == m_ValueZero)
       {
         // Grab the neighborhood in the status image.
-        center_index = outputIt.GetIndex();
+        InputIndexType center_index = outputIt.GetIndex();
 
         statusIt.SetLocation(center_index);
 
         // Check to see if any of the sparse field touches a boundary.  If so,
         // then activate bounds checking.
-        for (unsigned int i = 0; i < ImageDimension; i++)
+        for (unsigned int i = 0; i < ImageDimension; ++i)
         {
           if ((center_index[i] + static_cast<InputOffsetValueType>(this->m_NumberOfLayers) >=
                (static_cast<InputIndexValueType>(upperBounds[i]) - 1)) ||
@@ -1237,7 +1205,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
         }
 
         // Borrow a node from the store and set its value.
-        node = sparsePtr->m_LayerNodeStore->Borrow();
+        auto node = sparsePtr->m_LayerNodeStore->Borrow();
         node->m_Value = center_index;
 
         // Add the node to the active list and set the status in the status
@@ -1256,18 +1224,19 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
           {
             // Determine if the neighbor belongs to layer 1 (inside) or 2
             // (outside)
-            layer_number = (outputIt.GetPixel(neighborIndex) > 0) ? 2 : 1;
+            StatusType layer_number = (outputIt.GetPixel(neighborIndex) > 0) ? 2 : 1;
 
             // This check is to prevent the same pixel from being included more
             // than once
             // in the list
             if (statusIt.GetPixel(neighborIndex) == m_StatusNull)
             {
+              bool bounds_status = false;
               statusIt.SetPixel(neighborIndex, layer_number, bounds_status);
 
               if (bounds_status) // In bounds.
               {
-                offset_index = center_index + m_NeighborList.GetNeighborhoodOffset(i);
+                InputIndexType offset_index = center_index + m_NeighborList.GetNeighborhoodOffset(i);
                 node = sparsePtr->m_LayerNodeStore->Borrow();
                 node->m_Value = offset_index;
                 sparsePtr->m_Layers[layer_number]->PushFront(node);
@@ -1286,14 +1255,10 @@ void
 MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputImage, TFunction, TIdCell>::
   ConstructLayer(SparseDataStruct * sparsePtr, StatusType from, StatusType to)
 {
-  LayerNodeType * node;
-  bool            boundary_status;
-
   NeighborhoodIterator<StatusImageType> statusIt(
     m_NeighborList.GetRadius(), sparsePtr->m_StatusImage, this->m_LevelSet[sparsePtr->m_Index]->GetRequestedRegion());
 
-  typename LayerType::ConstIterator fromIt;
-  fromIt = sparsePtr->m_Layers[from]->Begin();
+  typename LayerType::ConstIterator fromIt = sparsePtr->m_Layers[from]->Begin();
 
   // For all indices in the "from" layer...
   while (fromIt != sparsePtr->m_Layers[from]->End())
@@ -1309,10 +1274,11 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
       unsigned int neighborIndex = m_NeighborList.GetArrayIndex(i);
       if (statusIt.GetPixel(neighborIndex) == m_StatusNull)
       {
+        bool boundary_status = false;
         statusIt.SetPixel(neighborIndex, to, boundary_status);
-        if (boundary_status == true) // in bounds
+        if (boundary_status) // in bounds
         {
-          node = sparsePtr->m_LayerNodeStore->Borrow();
+          auto node = sparsePtr->m_LayerNodeStore->Borrow();
           node->m_Value = statusIt.GetIndex() + m_NeighborList.GetNeighborhoodOffset(i);
           sparsePtr->m_Layers[to]->PushFront(node);
         }
@@ -1330,7 +1296,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   // Get the output pointer and clear its contents
   OutputImagePointer output = this->GetOutput();
 
-  output->FillBuffer(NumericTraits<OutputPixelType>::ZeroValue());
+  output->FillBuffer(OutputPixelType{});
 
   // Set the values in the levelset image for the active layer.
   this->InitializeActiveLayerValues();
@@ -1343,7 +1309,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   // filter.
   this->InitializeBackgroundPixels();
 
-  for (IdCellType fId = 0; fId < this->m_FunctionCount; fId++)
+  for (IdCellType fId = 0; fId < this->m_FunctionCount; ++fId)
   {
     InputImagePointer input = this->m_LevelSet[fId];
     InputPointType    origin = input->GetOrigin();
@@ -1352,8 +1318,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
     ImageRegionIterator<InputImageType> inIt(this->m_LevelSet[fId], this->m_LevelSet[fId]->GetRequestedRegion());
 
     // In the context of the global coordinates
-    OutputIndexType start;
-    output->TransformPhysicalPointToIndex(origin, start);
+    const OutputIndexType start = output->TransformPhysicalPointToIndex(origin);
 
     // Defining sub-region in the global coordinates
     OutputRegionType region;
@@ -1362,7 +1327,7 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
 
     if (!input || !output)
     {
-      itkExceptionMacro(<< "Either input and/or output is nullptr.");
+      itkExceptionStringMacro("Either input and/or output is nullptr.");
     }
 
     ImageRegionIterator<OutputImageType> outIt(output, region);
@@ -1390,30 +1355,68 @@ MultiphaseSparseFiniteDifferenceImageFilter<TInputImage, TFeatureImage, TOutputI
   std::ostream & os,
   Indent         indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "m_IsoSurfaceValue: " << this->m_IsoSurfaceValue << std::endl;
-  os << indent << "m_BoundsCheckingActive: " << m_BoundsCheckingActive;
+  os << indent << "ConstantGradientValue: " << m_ConstantGradientValue << std::endl;
+  os << indent << "ValueOne: " << static_cast<typename NumericTraits<ValueType>::PrintType>(m_ValueOne) << std::endl;
+  os << indent << "ValueZero: " << static_cast<typename NumericTraits<ValueType>::PrintType>(m_ValueZero) << std::endl;
+  os << indent << "StatusChanging: " << static_cast<typename NumericTraits<StatusType>::PrintType>(m_StatusChanging)
+     << std::endl;
+  os << indent << "StatusActiveChangingUp: "
+     << static_cast<typename NumericTraits<StatusType>::PrintType>(m_StatusActiveChangingUp) << std::endl;
+  os << indent << "StatusActiveChangingDown: "
+     << static_cast<typename NumericTraits<StatusType>::PrintType>(m_StatusActiveChangingDown) << std::endl;
+  os << indent
+     << "StatusBoundaryPixel: " << static_cast<typename NumericTraits<StatusType>::PrintType>(m_StatusBoundaryPixel)
+     << std::endl;
+  os << indent << "StatusNull: " << static_cast<typename NumericTraits<StatusType>::PrintType>(m_StatusNull)
+     << std::endl;
 
-  for (IdCellType i = 0; i < this->m_FunctionCount; i++)
+  os << indent << "SparseData: ";
+  for (IdCellType i = 0; i < this->m_FunctionCount; ++i)
   {
     SparseDataStruct * sparsePtr = this->m_SparseData[i];
-    os << indent << "m_LayerNodeStore: " << std::endl;
-    sparsePtr->m_LayerNodeStore->Print(os, indent.GetNextIndent());
-    for (i = 0; i < sparsePtr->m_Layers.size(); i++)
+
+    os << indent.GetNextIndent() << "Layers: " << sparsePtr->m_Layers << std::endl;
+
+    os << indent.GetNextIndent() << "StatusImage: ";
+    if (sparsePtr->m_StatusImage != nullptr)
     {
-      os << indent << "m_Layers[" << i << "]: size=" << sparsePtr->m_Layers[i]->Size() << std::endl;
-      os << indent << sparsePtr->m_Layers[i];
+      os << sparsePtr->m_StatusImage << std::endl;
+    }
+    else
+    {
+      os << "(null)" << std::endl;
     }
 
-    os << indent << "m_UpdateBuffer: size=" << static_cast<InputSizeValueType>(sparsePtr->m_UpdateBuffer.size())
-       << " capacity = " << static_cast<InputSizeValueType>(sparsePtr->m_UpdateBuffer.capacity()) << std::endl;
+    os << indent.GetNextIndent() << "LayerNodeStore: ";
+    if (sparsePtr->m_LayerNodeStore != nullptr)
+    {
+      os << sparsePtr->m_LayerNodeStore << std::endl;
+    }
+    else
+    {
+      os << "(null)" << std::endl;
+    }
+
+    os << indent.GetNextIndent() << "UpdateBuffer: " << sparsePtr->m_UpdateBuffer << std::endl;
+
+    os << indent.GetNextIndent()
+       << "Index: " << static_cast<typename NumericTraits<IdCellType>::PrintType>(sparsePtr->m_Index) << std::endl;
   }
 
-  os << indent << "Interpolate Surface Location " << m_InterpolateSurfaceLocation << std::endl;
-  os << indent << "Number of Layers " << m_NumberOfLayers << std::endl;
-  os << indent << "Value Zero " << static_cast<typename NumericTraits<ValueType>::PrintType>(m_ValueZero) << std::endl;
-  os << indent << "Value One  " << static_cast<typename NumericTraits<ValueType>::PrintType>(m_ValueOne) << std::endl;
+  os << indent << "NumberOfLayers: " << m_NumberOfLayers << std::endl;
+  os << indent << "IsoSurfaceValue: " << static_cast<typename NumericTraits<ValueType>::PrintType>(m_IsoSurfaceValue)
+     << std::endl;
+  os << indent << "BackgroundValue: " << static_cast<typename NumericTraits<ValueType>::PrintType>(m_BackgroundValue)
+     << std::endl;
+  os << indent << "InterpolateSurfaceLocation: " << m_InterpolateSurfaceLocation << std::endl;
+  os << indent << "CurrentFunctionIndex: " << m_CurrentFunctionIndex << std::endl;
+  os << indent << "RMSSum: " << m_RMSSum << std::endl;
+  os << indent << "RMSCounter: " << m_RMSCounter << std::endl;
+  os << indent << "BoundsCheckingActive: " << m_BoundsCheckingActive << std::endl;
 }
 } // end namespace itk
 

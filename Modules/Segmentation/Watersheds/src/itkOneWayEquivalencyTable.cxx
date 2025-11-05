@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,12 +25,11 @@ OneWayEquivalencyTable::Add(unsigned long a, unsigned long b)
   //
   // Unlike EquivalencyTable, the order of the equivalence is important.
   //
-  std::pair<Iterator, bool> result;
   if (a == b)
   {
     return false;
   }
-  result = m_HashMap.insert(ValueType(a, b));
+  const std::pair<Iterator, bool> result = m_HashMap.insert(ValueType(a, b));
 
   return result.second;
 }
@@ -40,20 +39,20 @@ OneWayEquivalencyTable::Add(unsigned long a, unsigned long b)
 //  ConstIterator it = this->Begin();
 //  while (it != this->End() )
 //    {
-//      std::cout << (*it).first << " = " << (*it).second << std::endl;
-//      it++;
+//      std::cout << it->first << " = " << it->second << std::endl;
+//      ++it;
 //    }
 //}
 
 void
 OneWayEquivalencyTable::Flatten()
 {
-  Iterator it = this->Begin();
+  auto it = this->Begin();
 
   while (it != this->End())
   {
-    (*it).second = this->RecursiveLookup((*it).first);
-    it++;
+    it->second = this->RecursiveLookup(it->first);
+    ++it;
   }
 }
 
@@ -64,11 +63,11 @@ OneWayEquivalencyTable::RecursiveLookup(const unsigned long a) const
   unsigned long last_ans = a;
 
   ConstIterator it;
-  ConstIterator hashEnd = m_HashMap.end();
+  auto          hashEnd = m_HashMap.end();
 
   while ((it = m_HashMap.find(ans)) != hashEnd)
   {
-    ans = (*it).second;
+    ans = it->second;
     if (ans == a)
     {
       return last_ans; // about to cycle again.
@@ -80,7 +79,7 @@ OneWayEquivalencyTable::RecursiveLookup(const unsigned long a) const
 }
 
 void
-OneWayEquivalencyTable ::PrintSelf(std::ostream & os, Indent indent) const
+OneWayEquivalencyTable::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 }

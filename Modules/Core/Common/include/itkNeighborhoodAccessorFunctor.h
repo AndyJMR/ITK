@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -61,14 +61,14 @@ public:
 
   /** Method to dereference a pixel pointer. This is used from the
    * ConstNeighborhoodIterator as the equivalent operation to (*it).
-   * This method should be preferred over the former (*it) notation.
+   * This method should be preferred over the former *it notation.
    * The reason is that dereferencing a pointer to a location of
    * VectorImage pixel involves a different operation that simply
    * dereferencing the pointer.  */
   inline PixelType
   Get(const InternalPixelType * pixelPointer) const
   {
-    return (*pixelPointer);
+    return *pixelPointer;
   }
 
   /** Method to set the pixel value at a certain pixel pointer */
@@ -88,7 +88,9 @@ public:
     return boundaryCondition->operator()(point_index, boundary_offset, data);
   }
 
-  void SetVectorLength(VectorLengthType) {}
+  void
+  SetVectorLength(VectorLengthType)
+  {}
   VectorLengthType
   SetVectorLength()
   {

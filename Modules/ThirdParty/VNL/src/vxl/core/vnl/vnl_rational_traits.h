@@ -6,8 +6,8 @@
 // \brief numeric traits for vnl_rational
 
 #include <iosfwd>
-#include <vnl/vnl_rational.h>
-#include <vnl/vnl_numeric_traits.h>
+#include "vnl_rational.h"
+#include "vnl_numeric_traits.h"
 #ifdef _MSC_VER
 #  include <vcl_msvc_warnings.h>
 #endif
@@ -16,7 +16,7 @@
 template <>
 class vnl_numeric_traits<vnl_rational>
 {
- public:
+public:
   //: Additive identity
   static VNL_EXPORT const vnl_rational zero; // = 0L
   //: Multiplicative identity
@@ -32,19 +32,23 @@ class vnl_numeric_traits<vnl_rational>
   //  This must be a built-in type: do not set this to vnl_rational, since
   //  that would require std::sqrt(vnl_rational) etc., which is not allowed.
   typedef double real_t;
+  //: Name of this type
+  using self = vnl_rational;
+  //: Name of type which results from using a unary operator-()
+  using signed_t = self;
 };
 
 template <>
-class vnl_numeric_traits<vnl_rational const> : public vnl_numeric_traits<vnl_rational>
-{
-};
+class vnl_numeric_traits<const vnl_rational> : public vnl_numeric_traits<vnl_rational>
+{};
 
-std::ostream& operator<<(std::ostream&, const std::complex<vnl_rational>&);
+std::ostream &
+operator<<(std::ostream &, const std::complex<vnl_rational> &);
 
 template <>
-class vnl_numeric_traits<std::complex<vnl_rational> >
+class vnl_numeric_traits<std::complex<vnl_rational>>
 {
- public:
+public:
   //: Additive identity
   static const std::complex<vnl_rational> zero; // = std::complex<vnl_rational>(0L,0L)
   //: Multiplicative identity
@@ -60,14 +64,15 @@ class vnl_numeric_traits<std::complex<vnl_rational> >
 };
 
 template <>
-class vnl_numeric_traits<std::complex<vnl_rational> const> : public vnl_numeric_traits<std::complex<vnl_rational> >
-{
-};
+class vnl_numeric_traits<const std::complex<vnl_rational>> : public vnl_numeric_traits<std::complex<vnl_rational>>
+{};
 
 namespace vnl_math
 {
-  vnl_rational squared_magnitude(std::complex<vnl_rational> const& );
-  vnl_rational abs(std::complex<vnl_rational> const& );
-}
+vnl_rational
+squared_magnitude(const std::complex<vnl_rational> &);
+vnl_rational
+abs(const std::complex<vnl_rational> &);
+} // namespace vnl_math
 
 #endif // vnl_rational_traits_h_

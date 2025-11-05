@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,7 +41,7 @@ itkDiffusionTensor3DTest(int, char *[])
   pixelArray[1] = pixelInit1;
 
   std::cout << "sizeof(pixel) = " << sizeof(pixel) << std::endl;
-  if (sizeof(pixel) != 6 * sizeof(Float3DTensorType::ComponentType))
+  if constexpr (sizeof(pixel) != 6 * sizeof(Float3DTensorType::ComponentType))
   {
     std::cerr << "ERROR: sizeof(pixel) == " << sizeof(pixel) << " but is should be "
               << 6 * sizeof(Float3DTensorType::ComponentType) << std::endl;
@@ -50,7 +50,7 @@ itkDiffusionTensor3DTest(int, char *[])
   std::cout << "pixel.GetNumberOfComponents = " << pixel.GetNumberOfComponents() << std::endl;
   std::cout << "pixel.GetNthComponent()" << std::endl;
   bool passed = true;
-  for (unsigned int i = 0; i < pixel.GetNumberOfComponents(); i++)
+  for (unsigned int i = 0; i < pixel.GetNumberOfComponents(); ++i)
   {
     if (itk::Math::NotExactlyEquals(pixel.GetNthComponent(i), val[i]))
     {
@@ -76,7 +76,7 @@ itkDiffusionTensor3DTest(int, char *[])
   pixel(2, 2) = 14.0;
 
   std::cout << "testing the pixel(i,j) API" << std::endl;
-  for (unsigned int i = 0; i < pixel.GetNumberOfComponents(); i++)
+  for (unsigned int i = 0; i < pixel.GetNumberOfComponents(); ++i)
   {
     std::cout << "\tpixel[" << i << "] = " << pixel.GetNthComponent(i) << std::endl;
   }
@@ -91,20 +91,20 @@ itkDiffusionTensor3DTest(int, char *[])
   pixel[4] = 555;
   pixel[5] = 666;
 
-  for (unsigned int i = 0; i < pixel.GetNumberOfComponents(); i++)
+  for (unsigned int i = 0; i < pixel.GetNumberOfComponents(); ++i)
   {
     std::cout << "\tpixel[" << i << "] = " << pixel.GetNthComponent(i) << std::endl;
   }
 
   std::cout << "std::cout << pixel << std::endl;" << std::endl;
-  std::cout << "\t" << pixel << std::endl;
+  std::cout << '\t' << pixel << std::endl;
 
-  for (unsigned int j = 0; j < 2; j++)
+  for (unsigned int j = 0; j < 2; ++j)
   {
     std::cout << "pixelArray[" << j << "].GetNumberOfComponents = " << pixelArray[j].GetNumberOfComponents()
               << std::endl;
     std::cout << "pixelArray[" << j << "].GetNthComponent()" << std::endl;
-    for (unsigned int i = 0; i < pixelArray[j].GetNumberOfComponents(); i++)
+    for (unsigned int i = 0; i < pixelArray[j].GetNumberOfComponents(); ++i)
     {
       std::cout << "\tpixelArray[" << j << "].GetNthComponent(" << i
                 << ") = " << static_cast<int>(pixelArray[j].GetNthComponent(i)) << std::endl;
@@ -150,35 +150,16 @@ itkDiffusionTensor3DTest(int, char *[])
   using PixelType = Float3DTensorType;
   using ImageType = itk::Image<PixelType, 3>;
 
-  ImageType::Pointer dti = ImageType::New();
+  auto dti = ImageType::New();
 
-  ImageType::SizeType   size;
-  ImageType::IndexType  start;
-  ImageType::RegionType region;
-
-  size[0] = 128;
-  size[1] = 128;
-  size[2] = 128;
-
-  start[0] = 0;
-  start[1] = 0;
-  start[2] = 0;
-
-  region.SetIndex(start);
-  region.SetSize(size);
+  constexpr ImageType::SizeType size{ 128, 128, 128 };
+  ImageType::RegionType         region = { size };
 
   dti->SetRegions(region);
   dti->Allocate();
 
-  ImageType::SpacingType spacing;
-  spacing[0] = 0.5;
-  spacing[1] = 0.5;
-  spacing[2] = 1.5;
-
-  ImageType::PointType origin;
-  origin[0] = 25.5;
-  origin[1] = 25.5;
-  origin[2] = 27.5;
+  ImageType::SpacingType spacing{ { 0.5, 0.5, 1.5 } };
+  ImageType::PointType   origin{ { 25.5, 25.5, 27.5 } };
 
   dti->SetOrigin(origin);
   dti->SetSpacing(spacing);
@@ -211,10 +192,7 @@ itkDiffusionTensor3DTest(int, char *[])
 
     Double3DTensorType tensor2;
 
-    double v[3];
-    v[0] = 19.0;
-    v[1] = 23.0;
-    v[2] = 29.0;
+    constexpr double v[3]{ 19.0, 23.0, 29.0 };
 
     tensor2(0, 0) = v[0];
     tensor2(0, 1) = 0.0;
@@ -240,7 +218,7 @@ itkDiffusionTensor3DTest(int, char *[])
     std::cout << "EigenVectors = " << std::endl;
     std::cout << eigenVectors << std::endl;
 
-    const double tolerance = 1e-4;
+    constexpr double tolerance{ 1e-4 };
 
     {
       Double3DTensorType::EigenValuesArrayType expectedValues;
@@ -248,9 +226,9 @@ itkDiffusionTensor3DTest(int, char *[])
       expectedValues[1] = v[1];
       expectedValues[2] = v[2];
 
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(expectedValues[i] - eigenValues[i]) > tolerance)
+        if (itk::Math::abs(expectedValues[i] - eigenValues[i]) > tolerance)
         {
           std::cerr << "Eigenvalue computation failed" << std::endl;
           std::cerr << "expectedValues = " << expectedValues << std::endl;
@@ -288,9 +266,9 @@ itkDiffusionTensor3DTest(int, char *[])
       expectedValues[1] = 4.0;
       expectedValues[2] = 10.0;
 
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(expectedValues[i] - eigenValues[i]) > tolerance)
+        if (itk::Math::abs(expectedValues[i] - eigenValues[i]) > tolerance)
         {
           std::cerr << "Eigenvalue computation failed" << std::endl;
           std::cerr << "expectedValues = " << expectedValues << std::endl;
@@ -328,9 +306,9 @@ itkDiffusionTensor3DTest(int, char *[])
       expectedValues[1] = 0.00000;
       expectedValues[2] = 13.61580;
 
-      for (unsigned int i = 0; i < 3; i++)
+      for (unsigned int i = 0; i < 3; ++i)
       {
-        if (std::fabs(expectedValues[i] - eigenValues[i]) > tolerance)
+        if (itk::Math::abs(expectedValues[i] - eigenValues[i]) > tolerance)
         {
           std::cerr << "Eigenvalue computation failed" << std::endl;
           std::cerr << "expectedValues = " << expectedValues << std::endl;
@@ -360,16 +338,16 @@ itkDiffusionTensor3DTest(int, char *[])
     tensor3(2, 1) = 0.0; // overrides (1,2)
     tensor3(2, 2) = 29.0;
 
-    AccumulateValueType expectedTrace = itk::NumericTraits<AccumulateValueType>::ZeroValue();
+    AccumulateValueType expectedTrace{};
 
     expectedTrace += tensor3(0, 0);
     expectedTrace += tensor3(1, 1);
     expectedTrace += tensor3(2, 2);
 
-    const double tolerance = 1e-4;
+    constexpr double tolerance{ 1e-4 };
 
-    AccumulateValueType computedTrace = tensor3.GetTrace();
-    if (std::fabs(computedTrace - expectedTrace) > tolerance)
+    const AccumulateValueType computedTrace = tensor3.GetTrace();
+    if (itk::Math::abs(computedTrace - expectedTrace) > tolerance)
     {
       std::cerr << "Error computing the Trace" << std::endl;
       std::cerr << "Expected trace = " << expectedTrace << std::endl;
@@ -378,10 +356,10 @@ itkDiffusionTensor3DTest(int, char *[])
     }
 
     // Test the value of internal scalar product
-    constexpr RealValueType expectedInternalScalarProduct = 1829;
+    constexpr RealValueType expectedInternalScalarProduct{ 1829 };
 
-    RealValueType computedInternalScalarProduct = tensor3.GetInnerScalarProduct();
-    if (std::fabs(computedInternalScalarProduct - expectedInternalScalarProduct) > tolerance)
+    const RealValueType computedInternalScalarProduct = tensor3.GetInnerScalarProduct();
+    if (itk::Math::abs(computedInternalScalarProduct - expectedInternalScalarProduct) > tolerance)
     {
       std::cerr << "Error computing Internal Scalar Product" << std::endl;
       std::cerr << "Expected = " << expectedInternalScalarProduct << std::endl;
@@ -391,10 +369,10 @@ itkDiffusionTensor3DTest(int, char *[])
 
 
     // Test the value of Fractional Anisotropy
-    constexpr RealValueType expectedFractionalAnisotropy = 0.349177;
+    constexpr RealValueType expectedFractionalAnisotropy{ 0.349177 };
 
-    RealValueType computedFractionalAnisotropy = tensor3.GetFractionalAnisotropy();
-    if (std::fabs(computedFractionalAnisotropy - expectedFractionalAnisotropy) > tolerance)
+    const RealValueType computedFractionalAnisotropy = tensor3.GetFractionalAnisotropy();
+    if (itk::Math::abs(computedFractionalAnisotropy - expectedFractionalAnisotropy) > tolerance)
     {
       std::cerr << "Error computing Fractional Anisotropy" << std::endl;
       std::cerr << "Expected = " << expectedFractionalAnisotropy << std::endl;
@@ -403,10 +381,10 @@ itkDiffusionTensor3DTest(int, char *[])
     }
 
     // Test the value of Relative Anisotropy
-    constexpr RealValueType expectedRelativeAnisotropy = 1.9044;
+    constexpr RealValueType expectedRelativeAnisotropy{ 1.9044 };
 
-    RealValueType computedRelativeAnisotropy = tensor3.GetRelativeAnisotropy();
-    if (std::fabs(computedRelativeAnisotropy - expectedRelativeAnisotropy) > tolerance)
+    const RealValueType computedRelativeAnisotropy = tensor3.GetRelativeAnisotropy();
+    if (itk::Math::abs(computedRelativeAnisotropy - expectedRelativeAnisotropy) > tolerance)
     {
       std::cerr << "Error computing Relative Anisotropy" << std::endl;
       std::cerr << "Expected = " << expectedRelativeAnisotropy << std::endl;
@@ -421,25 +399,25 @@ itkDiffusionTensor3DTest(int, char *[])
   {
     using TensorType = itk::DiffusionTensor3D<int>;
 
-    TensorType maxTensor = itk::NumericTraits<TensorType>::max();
+    const TensorType maxTensor = itk::NumericTraits<TensorType>::max();
     std::cout << maxTensor << std::endl;
 
-    TensorType minTensor = itk::NumericTraits<TensorType>::min();
+    const TensorType minTensor = itk::NumericTraits<TensorType>::min();
     std::cout << minTensor << std::endl;
 
-    TensorType nonpositiveMinTensor = itk::NumericTraits<TensorType>::NonpositiveMin();
+    const TensorType nonpositiveMinTensor = itk::NumericTraits<TensorType>::NonpositiveMin();
     std::cout << nonpositiveMinTensor << std::endl;
 
-    TensorType zeroValue = itk::NumericTraits<TensorType>::ZeroValue();
+    const TensorType zeroValue{};
     std::cout << zeroValue << std::endl;
 
-    TensorType oneValue = itk::NumericTraits<TensorType>::OneValue();
+    const TensorType oneValue = itk::NumericTraits<TensorType>::OneValue();
     std::cout << oneValue << std::endl;
 
-    TensorType zero = itk::NumericTraits<TensorType>::ZeroValue();
+    const TensorType zero{};
     std::cout << zero << std::endl;
 
-    TensorType one = itk::NumericTraits<TensorType>::OneValue();
+    const TensorType one = itk::NumericTraits<TensorType>::OneValue();
     std::cout << one << std::endl;
   }
 
@@ -462,10 +440,10 @@ itkDiffusionTensor3DTest(int, char *[])
     Float3DTensorType floatTensor2 = intTensor;
 
     // Test casting
-    Float3DTensorType floatTensor3 = static_cast<Float3DTensorType>(intTensor);
+    auto floatTensor3 = static_cast<Float3DTensorType>(intTensor);
 
     // Check that all floatTensors have are the same
-    float precision = 1e-6;
+    constexpr float precision{ 1e-6 };
     for (unsigned int i = 0; i < Float3DTensorType::InternalDimension; ++i)
     {
       auto intVal = static_cast<float>(intTensor[i]);
@@ -478,5 +456,5 @@ itkDiffusionTensor3DTest(int, char *[])
     }
   }
 
-  return (passed ? EXIT_SUCCESS : EXIT_FAILURE);
+  return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

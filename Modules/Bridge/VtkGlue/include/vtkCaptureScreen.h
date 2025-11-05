@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,8 +16,8 @@
  *
  *=========================================================================*/
 
-#ifndef __vtkCaptureScreen_h
-#define __vtkCaptureScreen_h
+#ifndef vtkCaptureScreen_h
+#define vtkCaptureScreen_h
 
 #include <string>
 #include "vtkSmartPointer.h"
@@ -28,17 +28,16 @@ template <typename TImageWriter>
 class vtkCaptureScreen
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(vtkCaptureScreen);
+
   using ImageWriterType = TImageWriter;
 
   vtkCaptureScreen(vtkRenderWindow * iRenderer)
     : m_Renderer(iRenderer)
   {}
 
-  vtkCaptureScreen()
-    : m_Renderer(nullptr)
-  {}
-
-  ~vtkCaptureScreen() {}
+  vtkCaptureScreen() = default;
+  ~vtkCaptureScreen() = default;
 
   void
   operator()(const std::string & iFileName) const
@@ -47,18 +46,14 @@ public:
   }
 
   void
-  operator()(vtkRenderWindow * iRenderer, const std::string & iFileName) const
+  operator()(vtkRenderWindow * iRenderer, const std::string & iFileName)
   {
     m_Renderer = iRenderer;
     Capture(m_Renderer, iFileName);
   }
 
 private:
-  vtkCaptureScreen(const vtkCaptureScreen &);
-  void
-  operator=(const vtkCaptureScreen &);
-
-  vtkRenderWindow * m_Renderer;
+  vtkRenderWindow * m_Renderer{ nullptr };
 
   void
   Capture(vtkRenderWindow * iRenderer, const std::string & iFileName) const

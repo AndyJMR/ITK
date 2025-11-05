@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,29 +37,29 @@ itkLandweberDeconvolutionImageFilterTest(int argc, char * argv[])
   }
 
   using PixelType = float;
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using ImageType = itk::Image<PixelType, Dimension>;
   using ReaderType = itk::ImageFileReader<ImageType>;
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  ReaderType::Pointer inputReader = ReaderType::New();
+  auto inputReader = ReaderType::New();
   inputReader->SetFileName(argv[1]);
   inputReader->Update();
 
-  ReaderType::Pointer kernelReader = ReaderType::New();
+  auto kernelReader = ReaderType::New();
   kernelReader->SetFileName(argv[2]);
   kernelReader->Update();
 
   // Generate a convolution of the input image with the kernel image
   using ConvolutionFilterType = itk::FFTConvolutionImageFilter<ImageType>;
-  ConvolutionFilterType::Pointer convolutionFilter = ConvolutionFilterType::New();
+  auto convolutionFilter = ConvolutionFilterType::New();
   convolutionFilter->SetInput(inputReader->GetOutput());
   convolutionFilter->NormalizeOn();
   convolutionFilter->SetKernelImage(kernelReader->GetOutput());
 
   // Test the deconvolution algorithm
   using DeconvolutionFilterType = itk::LandweberDeconvolutionImageFilter<ImageType>;
-  DeconvolutionFilterType::Pointer deconvolutionFilter = DeconvolutionFilterType::New();
+  auto deconvolutionFilter = DeconvolutionFilterType::New();
   deconvolutionFilter->SetInput(convolutionFilter->GetOutput());
   deconvolutionFilter->SetKernelImage(kernelReader->GetOutput());
   deconvolutionFilter->NormalizeOn();
@@ -75,20 +75,20 @@ itkLandweberDeconvolutionImageFilterTest(int argc, char * argv[])
 
   // Add an observer to report on filter iteration progress
   using IterationCommandType = itk::DeconvolutionIterationCommand<DeconvolutionFilterType>;
-  IterationCommandType::Pointer observer = IterationCommandType::New();
+  auto observer = IterationCommandType::New();
   deconvolutionFilter->AddObserver(itk::IterationEvent(), observer);
 
-  itk::SimpleFilterWatcher watcher(deconvolutionFilter);
+  const itk::SimpleFilterWatcher watcher(deconvolutionFilter);
 
   // Write the deconvolution result
   try
   {
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetFileName(argv[3]);
     writer->SetInput(deconvolutionFilter->GetOutput());
     writer->Update();
   }
-  catch (itk::ExceptionObject & e)
+  catch (const itk::ExceptionObject & e)
   {
     std::cerr << "Unexpected exception caught when writing deconvolution image: " << e << std::endl;
     return EXIT_FAILURE;
@@ -108,7 +108,7 @@ itkLandweberDeconvolutionImageFilterTest(int argc, char * argv[])
   using IntImageType = itk::Image<int, Dimension>;
 
   using FilterType = itk::LandweberDeconvolutionImageFilter<FloatImageType, DoubleImageType, IntImageType, float>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   filter->Print(std::cout);
 
   return EXIT_SUCCESS;

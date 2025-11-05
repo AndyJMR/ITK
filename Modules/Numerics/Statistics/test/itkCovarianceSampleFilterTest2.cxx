@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,25 +24,24 @@ itkCovarianceSampleFilterTest2(int, char *[])
 {
   std::cout << "CovarianceSampleFilter test \n \n";
 
-  constexpr unsigned int MeasurementVectorSize = 3;
-  constexpr unsigned int numberOfMeasurementVectors = 3;
-  unsigned int           counter;
+  constexpr unsigned int MeasurementVectorSize{ 3 };
+  constexpr unsigned int numberOfMeasurementVectors{ 3 };
 
   using MeasurementVectorType = itk::FixedArray<float, MeasurementVectorSize>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
 
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
 
   sample->SetMeasurementVectorSize(MeasurementVectorSize);
 
   MeasurementVectorType measure;
 
   // reset counter
-  counter = 0;
+  unsigned int counter = 0;
 
   while (counter < numberOfMeasurementVectors)
   {
-    for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
     {
       measure[i] = counter;
     }
@@ -54,7 +53,7 @@ itkCovarianceSampleFilterTest2(int, char *[])
 
   using CovarianceMatrixType = FilterType::MatrixType;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
   filter->SetInput(sample);
 
@@ -62,7 +61,7 @@ itkCovarianceSampleFilterTest2(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception caught: " << excp << std::endl;
   }
@@ -86,11 +85,11 @@ itkCovarianceSampleFilterTest2(int, char *[])
 
   meanExpected.Fill(1.0);
 
-  const double epsilon = 1e-4;
+  constexpr double epsilon{ 1e-4 };
 
-  for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+  for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
   {
-    if (std::fabs(meanExpected[i] - mean[i]) > epsilon)
+    if (itk::Math::abs(meanExpected[i] - mean[i]) > epsilon)
     {
       std::cerr << "The computed mean value is incorrect" << std::endl;
       return EXIT_FAILURE;
@@ -111,11 +110,11 @@ itkCovarianceSampleFilterTest2(int, char *[])
   matrixExpected[2][1] = 1.0;
   matrixExpected[2][2] = 1.0;
 
-  for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+  for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
   {
-    for (unsigned int j = 0; j < MeasurementVectorSize; j++)
+    for (unsigned int j = 0; j < MeasurementVectorSize; ++j)
     {
-      if (std::fabs(matrixExpected[i][j] - covarianceOutput[i][j]) > epsilon)
+      if (itk::Math::abs(matrixExpected[i][j] - covarianceOutput[i][j]) > epsilon)
       {
         std::cerr << "Computed covariance matrix value is incorrect" << std::endl;
         return EXIT_FAILURE;
@@ -124,8 +123,8 @@ itkCovarianceSampleFilterTest2(int, char *[])
   }
 
 
-  // use orthogonal meausrment vectors
-  SampleType::Pointer sample2 = SampleType::New();
+  // use orthogonal measurement vectors
+  auto sample2 = SampleType::New();
 
   sample2->SetMeasurementVectorSize(MeasurementVectorSize);
 
@@ -136,7 +135,7 @@ itkCovarianceSampleFilterTest2(int, char *[])
 
   while (counter < numberOfMeasurementVectors)
   {
-    for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+    for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
     {
       if (counter == i)
       {
@@ -157,7 +156,7 @@ itkCovarianceSampleFilterTest2(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception caught: " << excp << std::endl;
   }
@@ -175,9 +174,9 @@ itkCovarianceSampleFilterTest2(int, char *[])
 
   meanExpected2.Fill(0.333333);
 
-  for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+  for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
   {
-    if (std::fabs(meanExpected2[i] - mean[i]) > epsilon)
+    if (itk::Math::abs(meanExpected2[i] - mean[i]) > epsilon)
     {
       std::cerr << "The computed mean value is incorrect" << std::endl;
       return EXIT_FAILURE;
@@ -198,11 +197,11 @@ itkCovarianceSampleFilterTest2(int, char *[])
   matrixExpected2[2][1] = -0.16667;
   matrixExpected2[2][2] = 0.333333;
 
-  for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+  for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
   {
-    for (unsigned int j = 0; j < MeasurementVectorSize; j++)
+    for (unsigned int j = 0; j < MeasurementVectorSize; ++j)
     {
-      if (std::fabs(matrixExpected2[i][j] - matrix[i][j]) > epsilon)
+      if (itk::Math::abs(matrixExpected2[i][j] - matrix[i][j]) > epsilon)
       {
         std::cerr << "Computed covariance matrix value is incorrect" << std::endl;
         return EXIT_FAILURE;
@@ -211,7 +210,7 @@ itkCovarianceSampleFilterTest2(int, char *[])
   }
 
 
-  SampleType::Pointer sample3 = SampleType::New();
+  auto sample3 = SampleType::New();
 
   sample2->SetMeasurementVectorSize(MeasurementVectorSize);
 
@@ -249,7 +248,7 @@ itkCovarianceSampleFilterTest2(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception caught: " << excp << std::endl;
   }
@@ -270,9 +269,9 @@ itkCovarianceSampleFilterTest2(int, char *[])
   meanExpected3[1] = 2.08;
   meanExpected3[2] = 0.604;
 
-  for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+  for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
   {
-    if (std::fabs(meanExpected3[i] - mean[i]) > epsilon)
+    if (itk::Math::abs(meanExpected3[i] - mean[i]) > epsilon)
     {
       std::cerr << "The computed mean value is incorrect" << std::endl;
       return EXIT_FAILURE;
@@ -293,10 +292,10 @@ itkCovarianceSampleFilterTest2(int, char *[])
   matrixExpected3[2][1] = 0.00135;
   matrixExpected3[2][2] = 0.00043;
 
-  for (unsigned int i = 0; i < MeasurementVectorSize; i++)
+  for (unsigned int i = 0; i < MeasurementVectorSize; ++i)
   {
-    for (unsigned int j = 0; j < MeasurementVectorSize; j++)
-      if (std::fabs(matrixExpected3[i][j] - matrix[i][j]) > epsilon)
+    for (unsigned int j = 0; j < MeasurementVectorSize; ++j)
+      if (itk::Math::abs(matrixExpected3[i][j] - matrix[i][j]) > epsilon)
       {
         std::cerr << "Computed covariance matrix value is incorrect" << std::endl;
         return EXIT_FAILURE;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,34 +28,30 @@
 #include "itkImageRegionIterator.h"
 
 #include "itkImageMaskSpatialObject.h"
+#include "itkTestingMacros.h"
 
 
 int
 itkImageMaskSpatialObjectTest(int, char *[])
 {
-  constexpr unsigned int NDimensions = 3;
+  constexpr unsigned int VDimension{ 3 };
 
-  using ImageMaskSpatialObject = itk::ImageMaskSpatialObject<NDimensions>;
+  using ImageMaskSpatialObject = itk::ImageMaskSpatialObject<VDimension>;
   using PixelType = ImageMaskSpatialObject::PixelType;
   using ImageType = ImageMaskSpatialObject::ImageType;
   using Iterator = itk::ImageRegionIterator<ImageType>;
 
-  ImageType::Pointer    image = ImageType::New();
-  ImageType::SizeType   size = { { 50, 50, 50 } };
-  ImageType::IndexType  index = { { 0, 0, 0 } };
-  ImageType::RegionType region;
-
-  region.SetSize(size);
-  region.SetIndex(index);
+  auto                           image = ImageType::New();
+  constexpr ImageType::SizeType  size{ 50, 50, 50 };
+  constexpr ImageType::IndexType index{ 0, 0, 0 };
+  ImageType::RegionType          region{ index, size };
 
   image->SetRegions(region);
-  image->Allocate(true); // initialize buffer to zero
+  image->AllocateInitialized();
 
-  ImageType::RegionType insideRegion;
-  ImageType::SizeType   insideSize = { { 30, 30, 30 } };
-  ImageType::IndexType  insideIndex = { { 10, 10, 10 } };
-  insideRegion.SetSize(insideSize);
-  insideRegion.SetIndex(insideIndex);
+  constexpr ImageType::SizeType  insideSize{ 30, 30, 30 };
+  constexpr ImageType::IndexType insideIndex{ 10, 10, 10 };
+  ImageType::RegionType          insideRegion = { insideIndex, insideSize };
 
 
   Iterator it(image, insideRegion);
@@ -67,8 +63,10 @@ itkImageMaskSpatialObjectTest(int, char *[])
     ++it;
   }
 
-  ImageMaskSpatialObject::Pointer maskSO = ImageMaskSpatialObject::New();
-  maskSO->Print(std::cout);
+  auto maskSO = ImageMaskSpatialObject::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(maskSO, ImageMaskSpatialObject, ImageSpatialObject);
+
 
   maskSO->SetImage(image);
   maskSO->Update();
@@ -92,7 +90,7 @@ itkImageMaskSpatialObjectTest(int, char *[])
     ++itr;
   }
 
-  maskSO->Print(std::cout);
 
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

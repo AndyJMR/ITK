@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,12 +22,35 @@
 #include "itkIntTypes.h"
 #include "itkFastMarchingStoppingCriterionBase.h"
 #include "itkFastMarchingTraits.h"
+#include "ITKFastMarchingExport.h"
 
 #include <queue>
 #include <functional>
 
 namespace itk
 {
+/**
+ * \class FastMarchingTraitsEnums
+ * \ingroup ITKFastMarching
+ * */
+class FastMarchingTraitsEnums
+{
+public:
+  /**
+   * \class TopologyCheck
+   * \ingroup ITKFastMarching
+   * */
+  enum class TopologyCheck : uint8_t
+  {
+    Nothing = 0,
+    NoHandles,
+    Strict
+  };
+};
+// Define how to print enumeration
+extern ITKFastMarching_EXPORT std::ostream &
+                              operator<<(std::ostream & out, const FastMarchingTraitsEnums::TopologyCheck value);
+
 /**
  * \class FastMarchingBase
  * \brief Abstract class to solve an Eikonal based-equation using Fast Marching
@@ -75,12 +98,7 @@ namespace itk
  * \par Topology constraints:
  * Additional flexibility in this class includes the implementation of
  * topology constraints for image-based fast marching.  Further details
- * can be found in the paper
- *
- * NJ Tustison, BA Avants, MF Siqueira, JC Gee. "Topological Well-
- * Composedness and Glamorous Glue: A Digital Gluing Algorithm for
- * Topologically Constrained Front Propagation, IEEE Transactions on
- * Image Processing, 20(6):1756-1761, June 2011.
+ * can be found in \cite tustison2011a.
  *
  * Essentially, one can constrain the propagating front(s) such that
  * they either:
@@ -89,7 +107,7 @@ namespace itk
  *
  * Whereas the majority of related work uses the digital topological
  * concept of "simple points" to constrain the evolving front, this
- * filter uses the concept of "well-composedness".  Advantages of
+ * filter uses the concept of "well-composed-ness".  Advantages of
  * the latter over the former includes being able to use the standard
  * marching cubes algorithm to produce a mesh whose genus is identical
  * to that of the evolved front(s).
@@ -102,7 +120,7 @@ template <typename TInput, typename TOutput>
 class ITK_TEMPLATE_EXPORT FastMarchingBase : public FastMarchingTraits<TInput, TOutput>::SuperclassType
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(FastMarchingBase);
+  ITK_DISALLOW_COPY_AND_MOVE(FastMarchingBase);
 
   using Traits = FastMarchingTraits<TInput, TOutput>;
   using SuperclassType = typename Traits::SuperclassType;
@@ -112,8 +130,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(FastMarchingBase, FastMarchingTraits);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(FastMarchingBase);
 
   /** Input Domain related definitions */
   using InputDomainType = typename Traits::InputDomainType;
@@ -152,38 +170,41 @@ public:
   using PriorityQueuePointer = typename PriorityQueueType::Pointer;
   */
 
-  /** \enum TopologyCheckType */
-  enum TopologyCheckType
-  {
-    /** \c Nothing */
-    Nothing = 0,
-    /** \c NoHandles */
-    NoHandles,
-    /** \c Strict */
-    Strict
-  };
+  using TopologyCheckEnum = FastMarchingTraitsEnums::TopologyCheck;
+#if !defined(ITK_LEGACY_REMOVE)
+  using TopologyCheckType = FastMarchingTraitsEnums::TopologyCheck;
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr TopologyCheckEnum Nothing = TopologyCheckEnum::Nothing;
+  static constexpr TopologyCheckEnum NoHandles = TopologyCheckEnum::NoHandles;
+  static constexpr TopologyCheckEnum Strict = TopologyCheckEnum::Strict;
+#endif
 
   /** Set/Get the TopologyCheckType macro indicating whether the user
   wants to check topology (and which one). */
-  itkSetMacro(TopologyCheck, TopologyCheckType);
-  itkGetConstReferenceMacro(TopologyCheck, TopologyCheckType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(TopologyCheck, TopologyCheckEnum);
+  itkGetConstReferenceMacro(TopologyCheck, TopologyCheckEnum);
+  /** @ITKEndGrouping */
   /** Set/Get TrialPoints */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(TrialPoints, NodePairContainerType);
   itkGetModifiableObjectMacro(TrialPoints, NodePairContainerType);
-
+  /** @ITKEndGrouping */
   /** Set/Get AlivePoints */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(AlivePoints, NodePairContainerType);
   itkGetModifiableObjectMacro(AlivePoints, NodePairContainerType);
-
+  /** @ITKEndGrouping */
   /** Set/Get ProcessedPoints */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(ProcessedPoints, NodePairContainerType);
   itkGetModifiableObjectMacro(ProcessedPoints, NodePairContainerType);
-
+  /** @ITKEndGrouping */
   /** Set/Get ForbiddenPoints */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(ForbiddenPoints, NodePairContainerType);
   itkGetModifiableObjectMacro(ForbiddenPoints, NodePairContainerType);
-
+  /** @ITKEndGrouping */
   /** \brief Set/Get the Stopping Criterion */
   itkSetObjectMacro(StoppingCriterion, StoppingCriterionType);
   itkGetModifiableObjectMacro(StoppingCriterion, StoppingCriterionType);
@@ -206,9 +227,10 @@ public:
   itkSetMacro(CollectPoints, bool);
 
   /** Get the Collect Points flag. */
+  /** @ITKStartGrouping */
   itkGetConstReferenceMacro(CollectPoints, bool);
   itkBooleanMacro(CollectPoints);
-
+  /** @ITKEndGrouping */
 protected:
   /** \brief Constructor */
   FastMarchingBase();
@@ -216,22 +238,22 @@ protected:
   /** \brief Destructor */
   ~FastMarchingBase() override = default;
 
-  StoppingCriterionPointer m_StoppingCriterion;
+  StoppingCriterionPointer m_StoppingCriterion{};
 
-  double m_SpeedConstant;
-  double m_InverseSpeed;
-  double m_NormalizationFactor;
+  double m_SpeedConstant{};
+  double m_InverseSpeed{};
+  double m_NormalizationFactor{};
 
-  OutputPixelType m_TargetReachedValue;
-  OutputPixelType m_LargeValue;
-  OutputPixelType m_TopologyValue;
+  OutputPixelType m_TargetReachedValue{};
+  OutputPixelType m_LargeValue{};
+  OutputPixelType m_TopologyValue{};
 
-  NodePairContainerPointer m_TrialPoints;
-  NodePairContainerPointer m_AlivePoints;
-  NodePairContainerPointer m_ProcessedPoints;
-  NodePairContainerPointer m_ForbiddenPoints;
+  NodePairContainerPointer m_TrialPoints{};
+  NodePairContainerPointer m_AlivePoints{};
+  NodePairContainerPointer m_ProcessedPoints{};
+  NodePairContainerPointer m_ForbiddenPoints{};
 
-  bool m_CollectPoints;
+  bool m_CollectPoints{};
 
   // PriorityQueuePointer m_Heap;
   using HeapContainerType = std::vector<NodePairType>;
@@ -239,12 +261,12 @@ protected:
 
   using PriorityQueueType = std::priority_queue<NodePairType, HeapContainerType, NodeComparerType>;
 
-  PriorityQueueType m_Heap;
+  PriorityQueueType m_Heap{};
 
-  TopologyCheckType m_TopologyCheck;
+  TopologyCheckEnum m_TopologyCheck{};
 
   /** \brief Get the total number of nodes in the domain */
-  virtual IdentifierType
+  [[nodiscard]] virtual IdentifierType
   GetTotalNumberOfNodes() const = 0;
 
   /** \brief Get the output value (front value) for a given node */
@@ -255,7 +277,7 @@ protected:
   virtual void
   SetOutputValue(OutputDomainType * oDomain, const NodeType & iNode, const OutputPixelType & iValue) = 0;
 
-  /** \brief Get the LabelType Value for a given node
+  /** \brief Get the LabelEnum Value for a given node
     \param[in] iNode
     \return its label value  */
   virtual unsigned char

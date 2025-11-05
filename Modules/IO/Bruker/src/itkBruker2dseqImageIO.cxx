@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -64,7 +64,7 @@ Rescale(T *                         buffer,
   {
     for (SizeType v = 0; v < frameSize; ++v, ++i)
     {
-      double tmp = static_cast<double>(buffer[i]) * slopes[f] + offsets[f];
+      const double tmp = static_cast<double>(buffer[i]) * slopes[f] + offsets[f];
       buffer[i] = static_cast<T>(tmp);
     }
   }
@@ -96,8 +96,8 @@ SwapSlicesAndVolumes(T *            buffer,
         for (SizeType p = 0; p < szSlice; ++p)
         {
           *toPixel = *fromPixel;
-          toPixel++;
-          fromPixel++;
+          ++toPixel;
+          ++fromPixel;
         }
         fromSlice += sizeToSwap * szSlice;
       }
@@ -135,8 +135,8 @@ ReverseSliceOrder(T * buffer, const SizeType sizeX, const SizeType sizeY, const 
         temp = *toPixel;
         *toPixel = *fromPixel;
         *fromPixel = temp;
-        toPixel++;
-        fromPixel++;
+        ++toPixel;
+        ++fromPixel;
       }
       fromSlice += ss;
       toSlice -= ss;
@@ -151,7 +151,7 @@ void
 CastCopy(float * to, void * from, size_t pixelCount)
 {
   auto * tempFrom = static_cast<PixelType *>(from);
-  for (unsigned i = 0; i < pixelCount; ++i)
+  for (unsigned int i = 0; i < pixelCount; ++i)
   {
     to[i] = static_cast<float>(tempFrom[i]);
   }
@@ -185,7 +185,7 @@ ReadJCAMPDX(const std::string & filename, MetaDataDictionary & dict)
       // Comment line
       continue;
     }
-    else if (line.substr(0, 5) == "##END")
+    if (line.substr(0, 5) == "##END")
     {
       // There should be one comment line after this line in the file
       continue;
@@ -195,14 +195,14 @@ ReadJCAMPDX(const std::string & filename, MetaDataDictionary & dict)
       itkGenericExceptionMacro("Failed to parse Bruker JCAMPDX: " + line);
     }
 
-    std::string::size_type epos = line.find('=', 3);
+    const std::string::size_type epos = line.find('=', 3);
     if (epos == std::string::npos)
     {
       itkGenericExceptionMacro("Invalid Bruker JCAMPDX parameter line (Missing =): " << line);
     }
 
-    std::string parname = line.substr(3, epos - 3);
-    std::string par = line.substr(epos + 1);
+    const std::string parname = line.substr(3, epos - 3);
+    std::string       par = line.substr(epos + 1);
     if (par[0] == '(')
     {
       // Array value
@@ -227,7 +227,7 @@ ReadJCAMPDX(const std::string & filename, MetaDataDictionary & dict)
           std::vector<std::string> stringArray;
           while (left != std::string::npos)
           {
-            std::string::size_type right = lines.find('>', left + 1);
+            const std::string::size_type right = lines.find('>', left + 1);
             stringArray.push_back(lines.substr(left + 1, right - (left + 1)));
             left = lines.find('<', right + 1);
           }
@@ -237,7 +237,7 @@ ReadJCAMPDX(const std::string & filename, MetaDataDictionary & dict)
         {
           // An array of numbers
           std::stringstream   lineStream(lines);
-          double              doubleValue;
+          double              doubleValue = NAN;
           std::vector<double> doubleArray;
           while (lineStream >> doubleValue)
           {
@@ -289,7 +289,7 @@ ReadJCAMPDX(const std::string & filename, MetaDataDictionary & dict)
           {
             std::istringstream  arrayStream(lines.substr(leftBracket, rightBracket - leftBracket));
             std::vector<double> doubleArray;
-            double              doubleValue;
+            double              doubleValue = NAN;
             while (arrayStream >> doubleValue)
             {
               doubleArray.push_back(doubleValue);
@@ -311,7 +311,7 @@ ReadJCAMPDX(const std::string & filename, MetaDataDictionary & dict)
     {
       // A single value
       std::istringstream streamPar(par);
-      double             value;
+      double             value = NAN;
       streamPar >> value;
       if (streamPar.fail())
       {
@@ -332,21 +332,21 @@ Bruker2dseqImageIO::Bruker2dseqImageIO()
 {
   // By default, only have 3 dimensions
   this->SetNumberOfDimensions(3);
-  this->m_PixelType = SCALAR;
-  this->m_ComponentType = CHAR;
+  this->m_PixelType = IOPixelEnum::SCALAR;
+  this->m_ComponentType = IOComponentEnum::CHAR;
   this->SetNumberOfComponents(1);
 
-  // Set m_MachineByteOrder to the ByteOrder of the machine
+  // Set m_MachineByteOrder to the IOByteOrderEnum of the machine
   // Start out with file byte order == system byte order
   // this will be changed if we're reading a file to whatever
   // the file actually contains.
-  if (ByteSwapper<int>::SystemIsBigEndian())
+  if constexpr (ByteSwapper<int>::SystemIsBigEndian())
   {
-    this->m_MachineByteOrder = this->m_ByteOrder = BigEndian;
+    this->m_MachineByteOrder = this->m_ByteOrder = IOByteOrderEnum::BigEndian;
   }
   else
   {
-    this->m_MachineByteOrder = this->m_ByteOrder = LittleEndian;
+    this->m_MachineByteOrder = this->m_ByteOrder = IOByteOrderEnum::LittleEndian;
   }
 }
 
@@ -355,43 +355,41 @@ Bruker2dseqImageIO::~Bruker2dseqImageIO() = default;
 void
 Bruker2dseqImageIO::SwapBytesIfNecessary(void * buff, SizeValueType components)
 {
-  if (m_ByteOrder == LittleEndian)
+  if (m_ByteOrder == IOByteOrderEnum::LittleEndian)
   {
 #define BYTE_SWAP(T) ByteSwapper<T>::SwapRangeFromSystemToLittleEndian((T *)buff, components)
     switch (this->m_OnDiskComponentType)
     {
-      case CHAR:
-        BYTE_SWAP(char);
+      case IOComponentEnum::SCHAR:
+      case IOComponentEnum::UCHAR:
+        // For CHAR and UCHAR, it is not necessary to swap bytes.
         break;
-      case UCHAR:
-        BYTE_SWAP(unsigned char);
-        break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         BYTE_SWAP(short);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         BYTE_SWAP(unsigned short);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         BYTE_SWAP(int);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         BYTE_SWAP(unsigned int);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         BYTE_SWAP(long);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         BYTE_SWAP(unsigned long);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         BYTE_SWAP(float);
         break;
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
         BYTE_SWAP(double);
         break;
       default:
-        itkExceptionMacro("Component Type Unknown");
+        itkExceptionStringMacro("Component Type Unknown");
     }
 #undef BYTE_SWAP
   }
@@ -400,38 +398,36 @@ Bruker2dseqImageIO::SwapBytesIfNecessary(void * buff, SizeValueType components)
 #define BYTE_SWAP(T) ByteSwapper<T>::SwapRangeFromSystemToBigEndian((T *)buff, components)
     switch (this->m_OnDiskComponentType)
     {
-      case CHAR:
-        BYTE_SWAP(char);
+      case IOComponentEnum::SCHAR:
+      case IOComponentEnum::UCHAR:
+        // For CHAR and UCHAR, it is not necessary to swap bytes.
         break;
-      case UCHAR:
-        BYTE_SWAP(unsigned char);
-        break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         BYTE_SWAP(short);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         BYTE_SWAP(unsigned short);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         BYTE_SWAP(int);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         BYTE_SWAP(unsigned int);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         BYTE_SWAP(long);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         BYTE_SWAP(unsigned long);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         BYTE_SWAP(float);
         break;
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
         BYTE_SWAP(double);
         break;
       default:
-        itkExceptionMacro("Component Type Unknown");
+        itkExceptionStringMacro("Component Type Unknown");
     }
 #undef BYTE_SWAP
   }
@@ -452,37 +448,37 @@ Bruker2dseqImageIO::Read(void * buffer)
     SizeType numberOfBytesOnDisk = numberOfComponents;
     switch (m_OnDiskComponentType)
     {
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
         numberOfBytesOnDisk *= sizeof(unsigned char);
         break;
-      case CHAR:
+      case IOComponentEnum::SCHAR:
         numberOfBytesOnDisk *= sizeof(char);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         numberOfBytesOnDisk *= sizeof(unsigned short);
         break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         numberOfBytesOnDisk *= sizeof(short);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         numberOfBytesOnDisk *= sizeof(unsigned int);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         numberOfBytesOnDisk *= sizeof(int);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         numberOfBytesOnDisk *= sizeof(unsigned long);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         numberOfBytesOnDisk *= sizeof(long);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         numberOfBytesOnDisk *= sizeof(float);
         break;
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
         numberOfBytesOnDisk *= sizeof(double);
         break;
-      case UNKNOWNCOMPONENTTYPE:
+      case IOComponentEnum::UNKNOWNCOMPONENTTYPE:
       default:
         itkExceptionMacro("Unknown component type: " << m_ComponentType);
     }
@@ -500,37 +496,37 @@ Bruker2dseqImageIO::Read(void * buffer)
     auto * floatBuffer = static_cast<float *>(buffer);
     switch (m_OnDiskComponentType)
     {
-      case CHAR:
+      case IOComponentEnum::SCHAR:
         CastCopy<char>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
         CastCopy<unsigned char>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         CastCopy<short>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         CastCopy<unsigned short>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         CastCopy<int>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         CastCopy<unsigned int>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         CastCopy<long>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         CastCopy<unsigned long>(floatBuffer, dataFromDiskBuffer, numberOfComponents);
         break;
-      case FLOAT:
-        itkExceptionMacro("FLOAT pixels do not need Casting to float");
-      case DOUBLE:
-        itkExceptionMacro("DOUBLE pixels do not need Casting to float");
-      case UNKNOWNCOMPONENTTYPE:
+      case IOComponentEnum::FLOAT:
+        itkExceptionStringMacro("FLOAT pixels do not need Casting to float");
+      case IOComponentEnum::DOUBLE:
+        itkExceptionStringMacro("DOUBLE pixels do not need Casting to float");
+      case IOComponentEnum::UNKNOWNCOMPONENTTYPE:
       default:
-        itkExceptionMacro("Bad OnDiskComponentType UNKNOWNCOMPONENTTYPE");
+        itkExceptionStringMacro("Bad OnDiskComponentType UNKNOWNCOMPONENTTYPE");
     }
   }
   else
@@ -545,12 +541,12 @@ Bruker2dseqImageIO::Read(void * buffer)
     this->SwapBytesIfNecessary(charBuffer, numberOfComponents);
   }
 
-  MetaDataDictionary &      dict = this->GetMetaDataDictionary();
-  const std::vector<double> slopes = GetParameter<std::vector<double>>(dict, "VisuCoreDataSlope");
-  const std::vector<double> offsets = GetParameter<std::vector<double>>(dict, "VisuCoreDataOffs");
-  const SizeType            frameCount = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreFrameCount"));
-  const SizeType            frameDim = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreDim"));
-  SizeType                  frameSize = this->GetDimensions(0) * this->GetDimensions(1);
+  const MetaDataDictionary & dict = this->GetMetaDataDictionary();
+  const auto                 slopes = GetParameter<std::vector<double>>(dict, "VisuCoreDataSlope");
+  const auto                 offsets = GetParameter<std::vector<double>>(dict, "VisuCoreDataOffs");
+  const SizeType             frameCount = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreFrameCount"));
+  const SizeType             frameDim = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreDim"));
+  SizeType                   frameSize = this->GetDimensions(0) * this->GetDimensions(1);
 
   if (frameDim == 3)
   {
@@ -559,30 +555,30 @@ Bruker2dseqImageIO::Read(void * buffer)
 
   switch (this->m_ComponentType)
   {
-    case CHAR:
-      ITK_FALLTHROUGH;
-    case UCHAR:
-      ITK_FALLTHROUGH;
-    case SHORT:
-      ITK_FALLTHROUGH;
-    case USHORT:
-      ITK_FALLTHROUGH;
-    case INT:
-      ITK_FALLTHROUGH;
-    case UINT:
-      ITK_FALLTHROUGH;
-    case LONG:
-      ITK_FALLTHROUGH;
-    case ULONG:
-      itkExceptionMacro("Must have float pixels to rescale");
-    case FLOAT:
+    case IOComponentEnum::SCHAR:
+      [[fallthrough]];
+    case IOComponentEnum::UCHAR:
+      [[fallthrough]];
+    case IOComponentEnum::SHORT:
+      [[fallthrough]];
+    case IOComponentEnum::USHORT:
+      [[fallthrough]];
+    case IOComponentEnum::INT:
+      [[fallthrough]];
+    case IOComponentEnum::UINT:
+      [[fallthrough]];
+    case IOComponentEnum::LONG:
+      [[fallthrough]];
+    case IOComponentEnum::ULONG:
+      itkExceptionStringMacro("Must have float pixels to rescale");
+    case IOComponentEnum::FLOAT:
       Rescale(static_cast<float *>(buffer), slopes, offsets, frameSize, frameCount);
       break;
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
       Rescale(static_cast<double *>(buffer), slopes, offsets, frameSize, frameCount);
       break;
     default:
-      itkExceptionMacro("Datatype not supported: " << this->GetComponentTypeAsString(this->m_ComponentType));
+      itkExceptionMacro("Datatype not supported: " << ImageIOBase::GetComponentTypeAsString(this->m_ComponentType));
   }
 
   //
@@ -599,10 +595,8 @@ Bruker2dseqImageIO::Read(void * buffer)
       {
         break;
       }
-      else
-      {
-        sizeToSwap *= std::stoi(i[0].c_str());
-      }
+
+      sizeToSwap *= std::stoi(i[0].c_str());
     }
     if (sizeToSwap > 1)
     {
@@ -612,38 +606,38 @@ Bruker2dseqImageIO::Read(void * buffer)
       const SizeValueType noswap = this->GetDimensions(3) / sizeToSwap;
       switch (this->m_ComponentType)
       {
-        case CHAR:
+        case IOComponentEnum::SCHAR:
           SwapSlicesAndVolumes(static_cast<char *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case UCHAR:
+        case IOComponentEnum::UCHAR:
           SwapSlicesAndVolumes(static_cast<unsigned char *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case SHORT:
+        case IOComponentEnum::SHORT:
           SwapSlicesAndVolumes(static_cast<short *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case USHORT:
+        case IOComponentEnum::USHORT:
           SwapSlicesAndVolumes(static_cast<unsigned short *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case INT:
+        case IOComponentEnum::INT:
           SwapSlicesAndVolumes(static_cast<int *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case UINT:
+        case IOComponentEnum::UINT:
           SwapSlicesAndVolumes(static_cast<unsigned int *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case LONG:
+        case IOComponentEnum::LONG:
           SwapSlicesAndVolumes(static_cast<long *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case ULONG:
+        case IOComponentEnum::ULONG:
           SwapSlicesAndVolumes(static_cast<unsigned long *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case FLOAT:
+        case IOComponentEnum::FLOAT:
           SwapSlicesAndVolumes(static_cast<float *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
-        case DOUBLE:
+        case IOComponentEnum::DOUBLE:
           SwapSlicesAndVolumes(static_cast<double *>(buffer), x, y, z, sizeToSwap, noswap);
           break;
         default:
-          itkExceptionMacro("Datatype not supported: " << this->GetComponentTypeAsString(this->m_ComponentType));
+          itkExceptionMacro("Datatype not supported: " << ImageIOBase::GetComponentTypeAsString(this->m_ComponentType));
       }
     }
   }
@@ -657,38 +651,38 @@ Bruker2dseqImageIO::Read(void * buffer)
     const SizeValueType v = (this->GetNumberOfDimensions() > 3) ? this->GetDimensions(3) : 1;
     switch (this->m_ComponentType)
     {
-      case CHAR:
+      case IOComponentEnum::SCHAR:
         ReverseSliceOrder(static_cast<char *>(buffer), x, y, z, v);
         break;
-      case UCHAR:
+      case IOComponentEnum::UCHAR:
         ReverseSliceOrder(static_cast<unsigned char *>(buffer), x, y, z, v);
         break;
-      case SHORT:
+      case IOComponentEnum::SHORT:
         ReverseSliceOrder(static_cast<short *>(buffer), x, y, z, v);
         break;
-      case USHORT:
+      case IOComponentEnum::USHORT:
         ReverseSliceOrder(static_cast<unsigned short *>(buffer), x, y, z, v);
         break;
-      case INT:
+      case IOComponentEnum::INT:
         ReverseSliceOrder(static_cast<int *>(buffer), x, y, z, v);
         break;
-      case UINT:
+      case IOComponentEnum::UINT:
         ReverseSliceOrder(static_cast<unsigned int *>(buffer), x, y, z, v);
         break;
-      case LONG:
+      case IOComponentEnum::LONG:
         ReverseSliceOrder(static_cast<long *>(buffer), x, y, z, v);
         break;
-      case ULONG:
+      case IOComponentEnum::ULONG:
         ReverseSliceOrder(static_cast<unsigned long *>(buffer), x, y, z, v);
         break;
-      case FLOAT:
+      case IOComponentEnum::FLOAT:
         ReverseSliceOrder(static_cast<float *>(buffer), x, y, z, v);
         break;
-      case DOUBLE:
+      case IOComponentEnum::DOUBLE:
         ReverseSliceOrder(static_cast<double *>(buffer), x, y, z, v);
         break;
       default:
-        itkExceptionMacro("Datatype not supported: " << this->GetComponentTypeAsString(this->m_ComponentType));
+        itkExceptionMacro("Datatype not supported: " << ImageIOBase::GetComponentTypeAsString(this->m_ComponentType));
     }
   }
 }
@@ -698,7 +692,7 @@ Bruker2dseqImageIO::CanReadFile(const char * FileNameToRead)
 {
   std::string file2Dseq = itksys::SystemTools::CollapseFullPath(FileNameToRead);
   itksys::SystemTools::ConvertToUnixSlashes(file2Dseq);
-  std::string fileVisu = itksys::SystemTools::GetFilenamePath(file2Dseq) + "/visu_pars";
+  const std::string fileVisu = itksys::SystemTools::GetFilenamePath(file2Dseq) + "/visu_pars";
 
   if (!itksys::SystemTools::FileExists(file2Dseq))
   {
@@ -720,42 +714,42 @@ Bruker2dseqImageIO::ReadImageInformation()
 
   std::string path2Dseq = itksys::SystemTools::CollapseFullPath(this->m_FileName);
   itksys::SystemTools::ConvertToUnixSlashes(path2Dseq);
-  std::string pathVisu = itksys::SystemTools::GetFilenamePath(path2Dseq) + "/visu_pars";
+  const std::string pathVisu = itksys::SystemTools::GetFilenamePath(path2Dseq) + "/visu_pars";
   ReadJCAMPDX(pathVisu, dict);
 
   // If the method file exists, read it in case user wants the meta-data
   // However, visu_pars contains everything needed to read so make this optional
-  std::string methodFilename = itksys::SystemTools::GetFilenamePath(path2Dseq) + "/../../method";
+  const std::string methodFilename = itksys::SystemTools::GetFilenamePath(path2Dseq) + "/../../method";
   if (itksys::SystemTools::FileExists(methodFilename))
   {
     ReadJCAMPDX(methodFilename, dict);
   }
 
-  const std::string wordType = GetParameter<std::string>(dict, "VisuCoreWordType");
+  const auto wordType = GetParameter<std::string>(dict, "VisuCoreWordType");
   if (wordType == BRUKER_SIGNED_CHAR)
   {
-    this->m_ComponentType = CHAR;
-    this->m_PixelType = SCALAR;
+    this->m_ComponentType = IOComponentEnum::CHAR;
+    this->m_PixelType = IOPixelEnum::SCALAR;
   }
   else if (wordType == BRUKER_UNSIGNED_CHAR)
   {
-    this->m_ComponentType = UCHAR;
-    this->m_PixelType = SCALAR;
+    this->m_ComponentType = IOComponentEnum::UCHAR;
+    this->m_PixelType = IOPixelEnum::SCALAR;
   }
   else if (wordType == BRUKER_SIGNED_SHORT)
   {
-    this->m_ComponentType = SHORT;
-    this->m_PixelType = SCALAR;
+    this->m_ComponentType = IOComponentEnum::SHORT;
+    this->m_PixelType = IOPixelEnum::SCALAR;
   }
   else if (wordType == BRUKER_SIGNED_INT)
   {
-    this->m_ComponentType = INT;
-    this->m_PixelType = SCALAR;
+    this->m_ComponentType = IOComponentEnum::INT;
+    this->m_PixelType = IOPixelEnum::SCALAR;
   }
   else if (wordType == BRUKER_FLOAT)
   {
-    this->m_ComponentType = FLOAT;
-    this->m_PixelType = SCALAR;
+    this->m_ComponentType = IOComponentEnum::FLOAT;
+    this->m_PixelType = IOPixelEnum::SCALAR;
   }
   else
   {
@@ -764,31 +758,32 @@ Bruker2dseqImageIO::ReadImageInformation()
 
   // Similar to NIFTI - promote to at least float for rescaling
   this->m_OnDiskComponentType = this->m_ComponentType;
-  if (this->m_ComponentType == CHAR || this->m_ComponentType == UCHAR || this->m_ComponentType == SHORT ||
-      this->m_ComponentType == USHORT || this->m_ComponentType == INT || this->m_ComponentType == UINT ||
-      this->m_ComponentType == LONG || this->m_ComponentType == ULONG)
+  if (this->m_ComponentType == IOComponentEnum::CHAR || this->m_ComponentType == IOComponentEnum::UCHAR ||
+      this->m_ComponentType == IOComponentEnum::SHORT || this->m_ComponentType == IOComponentEnum::USHORT ||
+      this->m_ComponentType == IOComponentEnum::INT || this->m_ComponentType == IOComponentEnum::UINT ||
+      this->m_ComponentType == IOComponentEnum::LONG || this->m_ComponentType == IOComponentEnum::ULONG)
   {
-    this->m_ComponentType = FLOAT;
+    this->m_ComponentType = IOComponentEnum::FLOAT;
   }
 
-  const std::string byteOrder = GetParameter<std::string>(dict, "VisuCoreByteOrder");
+  const auto byteOrder = GetParameter<std::string>(dict, "VisuCoreByteOrder");
   if (byteOrder == BRUKER_LITTLE_ENDIAN)
   {
-    this->m_ByteOrder = LittleEndian;
+    this->m_ByteOrder = IOByteOrderEnum::LittleEndian;
   }
   else if (byteOrder == BRUKER_BIG_ENDIAN)
   {
-    this->m_ByteOrder = BigEndian;
+    this->m_ByteOrder = IOByteOrderEnum::BigEndian;
   }
   else
   {
     itkExceptionMacro("VisuCoreByteOrder parameter is invalid: " << byteOrder);
   }
 
-  const SizeType            brukerDim = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreDim"));
-  const SizeType            frames = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreFrameCount"));
-  const std::vector<double> size = GetParameter<std::vector<double>>(dict, "VisuCoreSize");
-  const std::vector<double> FoV = GetParameter<std::vector<double>>(dict, "VisuCoreExtent");
+  const SizeType brukerDim = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreDim"));
+  const SizeType frames = static_cast<SizeType>(GetParameter<double>(dict, "VisuCoreFrameCount"));
+  const auto     size = GetParameter<std::vector<double>>(dict, "VisuCoreSize");
+  const auto     FoV = GetParameter<std::vector<double>>(dict, "VisuCoreExtent");
 
   if (brukerDim == 1)
   {
@@ -802,7 +797,7 @@ Bruker2dseqImageIO::ReadImageInformation()
   }
   else
   {
-    const std::vector<double> position = GetParameter<std::vector<double>>(dict, "VisuCorePosition");
+    const auto position = GetParameter<std::vector<double>>(dict, "VisuCorePosition");
     // Bruker 'origin' is corner of slice/volume. Needs shifting by half-voxel to be ITK origin
     // But for 2D images, the slice position is correct (center of slice)
     vnl_vector<double> halfStep(3);
@@ -827,9 +822,9 @@ Bruker2dseqImageIO::ReadImageInformation()
         // You would think that we could use the SliceDist field for multi-slice, but ParaVision
         // has a bug that sometimes sets SliceDist to 0
         // So - calculate this manually from the SlicePosition field
-        vnl_vector<double> slice1(&position[0], 3);
-        vnl_vector<double> slice2(&position[3], 3);
-        vnl_vector<double> diff = slice2 - slice1;
+        const vnl_vector<double> slice1(&position[0], 3);
+        const vnl_vector<double> slice2(&position[3], 3);
+        const vnl_vector<double> diff = slice2 - slice1;
         spacingZ = diff.magnitude();
       }
       if (dict.HasKey("VisuFGOrderDesc"))
@@ -858,9 +853,9 @@ Bruker2dseqImageIO::ReadImageInformation()
         // The acquisition orientation is not stored in visu_pars so work out if
         // this is coronal by checking if the Y component of the slice positions is
         // changing.
-        vnl_vector<double> corner1(&position[0], 3);
-        vnl_vector<double> corner2(&position[3], 3);
-        vnl_vector<double> diff = corner2 - corner1;
+        const vnl_vector<double> corner1(&position[0], 3);
+        const vnl_vector<double> corner2(&position[3], 3);
+        vnl_vector<double>       diff = corner2 - corner1;
         if (diff[1] != 0)
         {
           reverseZ = -1;
@@ -895,22 +890,22 @@ Bruker2dseqImageIO::ReadImageInformation()
     // It is possible for every slice to have a different orientation,
     // but ITK doesn't support this so concatenate all slices as if they
     // had the same orientation
-    const std::vector<double> orient = GetParameter<std::vector<double>>(dict, "VisuCoreOrientation");
+    const auto orient = GetParameter<std::vector<double>>(dict, "VisuCoreOrientation");
 
     // The Bruker orient field is scanner-to-image. ITK is image-to-scanner.
     // However, ITK stores column-wise, Bruker row-wise. So the below is
     // equivalent to a matrix transpose, which because these are direction
     // matrices with determinant +/-1, is equivalent to an inverse. So this
     // gives the correct orientations.
-    vnl_matrix<double> dirMatrix(&orient[0], 3, 3);
+    const vnl_matrix<double> dirMatrix(&orient[0], 3, 3);
     this->SetDirection(0, dirMatrix.get_row(0));
     this->SetDirection(1, dirMatrix.get_row(1));
     // See note above for apparent bug in 2D coronal acquisitions
     this->SetDirection(2, reverseZ * dirMatrix.get_row(2));
 
     // Now work out the correct ITK origin including the half-voxel offset
-    vnl_vector<double> corner(&position[0], 3);
-    vnl_vector<double> origin = corner + dirMatrix * halfStep;
+    const vnl_vector<double> corner(&position[0], 3);
+    vnl_vector<double>       origin = corner + dirMatrix * halfStep;
 
     this->SetOrigin(0, origin[0]);
     this->SetOrigin(1, origin[1]);
@@ -932,9 +927,9 @@ Bruker2dseqImageIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "OnDiskComponentType"
-     << static_cast<NumericTraits<ImageIOBase::IOComponentType>::PrintType>(m_OnDiskComponentType) << std::endl;
-  os << indent << "MachineByteOrder"
-     << static_cast<NumericTraits<ImageIOBase::ByteOrder>::PrintType>(m_MachineByteOrder) << std::endl;
+  os << indent << "OnDiskComponentType" << static_cast<NumericTraits<IOComponentEnum>::PrintType>(m_OnDiskComponentType)
+     << std::endl;
+  os << indent << "MachineByteOrder" << static_cast<NumericTraits<IOByteOrderEnum>::PrintType>(m_MachineByteOrder)
+     << std::endl;
 }
 } // end namespace itk

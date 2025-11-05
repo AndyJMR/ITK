@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,21 +27,18 @@
 int
 itkClosingByReconstructionImageFilterTest(int argc, char * argv[])
 {
-  if (argc < 5)
+  if (argc < 6)
   {
-    std::cerr << "Missing arguments" << std::endl;
+    std::cerr << "Missing Parameters " << std::endl;
     std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv)
-              << " Inputimage OutputImage Radius PreserveIntensities(0,1) [Diffmage]" << std::endl;
+              << " Inputimage OutputImage Radius PreserveIntensities(0,1) fullyConnected [DiffImage]" << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr int Dimension = 2;
+  constexpr int Dimension{ 2 };
   using PixelType = unsigned char;
   using InputImageType = itk::Image<PixelType, Dimension>;
   using OutputImageType = itk::Image<PixelType, Dimension>;
-
-  using ReaderType = itk::ImageFileReader<InputImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
 
   // Declare the type of the Structuring element to be used
   using StructuringElementType = itk::BinaryBallStructuringElement<PixelType, Dimension>;
@@ -50,65 +47,63 @@ itkClosingByReconstructionImageFilterTest(int argc, char * argv[])
   using MorphologicalFilterType =
     itk::ClosingByReconstructionImageFilter<InputImageType, OutputImageType, StructuringElementType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  using ReaderType = itk::ImageFileReader<InputImageType>;
+  auto reader = ReaderType::New();
 
-  // Create the reader and writer
   reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(reader->Update());
+
 
   // Create the filter
-  MorphologicalFilterType::Pointer filter = MorphologicalFilterType::New();
+  auto filter = MorphologicalFilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, ClosingByReconstructionImageFilter, ImageToImageFilter);
+
 
   StructuringElementType structuringElement;
   structuringElement.SetRadius(std::stoi(argv[3]));
   structuringElement.CreateStructuringElement();
 
   filter->SetKernel(structuringElement);
-  if (std::stoi(argv[4]) == 0)
-  {
-    filter->PreserveIntensitiesOff();
-  }
-  else
-  {
-    filter->PreserveIntensitiesOn();
-  }
+  ITK_TEST_SET_GET_VALUE(structuringElement, filter->GetKernel());
 
-  // Connect the pipelines
+  const bool preserveIntensities = static_cast<bool>(std::stoi(argv[4]));
+  ITK_TEST_SET_GET_BOOLEAN(filter, PreserveIntensities, preserveIntensities);
+
+  const bool fullyConnected = static_cast<bool>(std::stoi(argv[5]));
+  ITK_TEST_SET_GET_BOOLEAN(filter, FullyConnected, fullyConnected);
+
   filter->SetInput(reader->GetOutput());
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
+
+
+  // Write the output
+  using WriterType = itk::ImageFileWriter<OutputImageType>;
+  auto writer = WriterType::New();
+
+  writer->SetFileName(argv[2]);
   writer->SetInput(filter->GetOutput());
 
-  // Execute print
-  filter->Print(std::cout);
+  ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
 
-  // Execute the filter
-  try
-  {
-    writer->Update();
-  }
-  catch (itk::ExceptionObject & excp)
-  {
-    std::cerr << "Exception caught:" << excp << std::endl;
-    return EXIT_FAILURE;
-  }
+
   // Create a difference image if one is requested
-  if (argc == 6)
+  if (argc == 7)
   {
-    itk::SubtractImageFilter<InputImageType, OutputImageType, OutputImageType>::Pointer subtract =
+    const itk::SubtractImageFilter<InputImageType, OutputImageType, OutputImageType>::Pointer subtract =
       itk::SubtractImageFilter<InputImageType, OutputImageType, OutputImageType>::New();
     subtract->SetInput(1, reader->GetOutput());
     subtract->SetInput(0, filter->GetOutput());
-    try
-    {
-      writer->SetFileName(argv[5]);
-      writer->SetInput(subtract->GetOutput());
-      writer->Update();
-    }
-    catch (itk::ExceptionObject & excp)
-    {
-      std::cerr << "Exception caught writing diff image:" << excp << std::endl;
-      return EXIT_FAILURE;
-    }
+
+    writer->SetFileName(argv[6]);
+    writer->SetInput(subtract->GetOutput());
+
+    ITK_TRY_EXPECT_NO_EXCEPTION(writer->Update());
   }
+
+
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

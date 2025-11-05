@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkEuclideanDistancePointSetToPointSetMetricv4_hxx
 #define itkEuclideanDistancePointSetToPointSetMetricv4_hxx
 
-#include "itkEuclideanDistancePointSetToPointSetMetricv4.h"
 
 namespace itk
 {
@@ -29,14 +28,18 @@ typename EuclideanDistancePointSetToPointSetMetricv4<TFixedPointSet, TMovingPoin
   EuclideanDistancePointSetToPointSetMetricv4<TFixedPointSet, TMovingPointSet, TInternalComputationValueType>::
     GetLocalNeighborhoodValue(const PointType & point, const PixelType & itkNotUsed(pixel)) const
 {
-  PointType closestPoint;
-  closestPoint.Fill(0.0);
+  PointType closestPoint{};
 
-  PointIdentifier pointId = this->m_MovingTransformedPointsLocator->FindClosestPoint(point);
+  const PointIdentifier pointId = this->m_MovingTransformedPointsLocator->FindClosestPoint(point);
   closestPoint = this->m_MovingTransformedPointSet->GetPoint(pointId);
 
   const MeasureType distance = point.EuclideanDistanceTo(closestPoint);
-  return distance;
+  if (this->m_DistanceThreshold <= 0 || distance < this->m_DistanceThreshold)
+  {
+    return distance;
+  }
+
+  return 0;
 }
 
 template <typename TFixedPointSet, typename TMovingPointSet, class TInternalComputationValueType>
@@ -47,17 +50,27 @@ EuclideanDistancePointSetToPointSetMetricv4<TFixedPointSet, TMovingPointSet, TIn
                                          LocalDerivativeType & localDerivative,
                                          const PixelType &     itkNotUsed(pixel)) const
 {
-  PointType closestPoint;
-  closestPoint.Fill(0.0);
+  PointType closestPoint{};
 
-  PointIdentifier pointId = this->m_MovingTransformedPointsLocator->FindClosestPoint(point);
+  const PointIdentifier pointId = this->m_MovingTransformedPointsLocator->FindClosestPoint(point);
   closestPoint = this->m_MovingTransformedPointSet->GetPoint(pointId);
 
-  measure = point.EuclideanDistanceTo(closestPoint);
-  localDerivative = closestPoint - point;
+  auto distance = point.EuclideanDistanceTo(closestPoint);
+
+  if (this->m_DistanceThreshold <= 0 || distance < this->m_DistanceThreshold)
+  {
+    measure = distance;
+    localDerivative = closestPoint - point;
+  }
+  else
+  {
+    // Skip the points that are beyond the threshold by making value and derivative as 0.
+    measure = 0;
+    closestPoint.Fill(0.0);
+    localDerivative = closestPoint;
+  }
 }
 
-/** PrintSelf method */
 template <typename TFixedPointSet, typename TMovingPointSet, class TInternalComputationValueType>
 void
 EuclideanDistancePointSetToPointSetMetricv4<TFixedPointSet, TMovingPointSet, TInternalComputationValueType>::PrintSelf(

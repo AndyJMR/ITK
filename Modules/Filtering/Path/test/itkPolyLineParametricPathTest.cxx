@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@
 int
 itkPolyLineParametricPathTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using PathType = itk::PolyLineParametricPath<Dimension>;
   using InputType = PathType::InputType;
@@ -32,15 +32,11 @@ itkPolyLineParametricPathTest(int, char *[])
 
   bool passed = true;
 
-  InputType  input;
-  OffsetType offset;
-  VertexType v;
-
-  PathType::Pointer path = PathType::New();
+  auto path = PathType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(path, PolyLineParametricPath, ParametricPath);
 
-  v.Fill(1);
+  auto v = itk::MakeFilled<VertexType>(1);
   path->AddVertex(v);
   v[0] = 2;
   v[1] = 3;
@@ -67,15 +63,15 @@ itkPolyLineParametricPathTest(int, char *[])
 
   std::cout << "Evaluating the derivative at 0, 0.5, and 1.0: " << path->EvaluateDerivative(0) << ", "
             << path->EvaluateDerivative(0.5) << ", " << path->EvaluateDerivative(1.0) << std::endl;
-  if (int(0.5 + 1000 * (path->EvaluateDerivative(0.5))[0]) != 1000 ||
-      int(0.5 + 1000 * (path->EvaluateDerivative(0.5))[1]) != 2000)
+  if (static_cast<int>(0.5 + 1000 * (path->EvaluateDerivative(0.5))[0]) != 1000 ||
+      static_cast<int>(0.5 + 1000 * (path->EvaluateDerivative(0.5))[1]) != 2000)
   {
     std::cout << "EvaluateDerivative() Failed" << std::endl;
     passed = false;
   }
 
-  input = 0;
-  offset = path->IncrementInput(input);
+  InputType  input = 0;
+  OffsetType offset = path->IncrementInput(input);
   std::cout << "Incrementing the input from 0 to " << input << ": " << offset << std::endl;
 
   input = 0.5;
@@ -84,7 +80,7 @@ itkPolyLineParametricPathTest(int, char *[])
 
   // Test a degenerate path
   std::cout << "Generating degenerate path" << std::endl;
-  PathType::Pointer path2 = PathType::New();
+  auto path2 = PathType::New();
 
   // Add a bunch of points closely spaced together
   for (double k = 0; k < 10; k += 0.1)
@@ -98,8 +94,7 @@ itkPolyLineParametricPathTest(int, char *[])
   path2->AddVertex(v);
   PathType::InputType path2Input = path2->StartOfInput();
 
-  PathType::OffsetType zeroOffset;
-  zeroOffset.Fill(0);
+  constexpr PathType::OffsetType zeroOffset{};
 
   std::cout << "Starting degenerate path test" << std::endl;
   while (true)
@@ -116,9 +111,7 @@ itkPolyLineParametricPathTest(int, char *[])
     std::cout << "Test passed" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Test failed" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Test failed" << std::endl;
+  return EXIT_FAILURE;
 }

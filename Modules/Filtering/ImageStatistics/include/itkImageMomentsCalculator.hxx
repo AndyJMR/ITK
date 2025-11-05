@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,7 +17,6 @@
  *=========================================================================*/
 #ifndef itkImageMomentsCalculator_hxx
 #define itkImageMomentsCalculator_hxx
-#include "itkImageMomentsCalculator.h"
 
 #include "vnl/algo/vnl_real_eigensystem.h"
 #include "vnl/algo/vnl_symmetric_eigensystem.h"
@@ -25,45 +24,21 @@
 
 namespace itk
 {
-class InvalidImageMomentsError : public ExceptionObject
-{
-public:
-  /**
-   * Constructor. Needed to ensure the exception object can be copied.
-   */
-  InvalidImageMomentsError(const char * file, unsigned int lineNumber)
-    : ExceptionObject(file, lineNumber)
-  {
-    this->SetDescription("No valid image moments are available.");
-  }
-
-  /**
-   * Constructor. Needed to ensure the exception object can be copied.
-   */
-  InvalidImageMomentsError(const std::string & file, unsigned int lineNumber)
-    : ExceptionObject(file, lineNumber)
-  {
-    this->SetDescription("No valid image moments are available.");
-  }
-
-  itkTypeMacro(InvalidImageMomentsError, ExceptionObject);
-};
 
 //----------------------------------------------------------------------
 // Construct without computing moments
 template <typename TImage>
 ImageMomentsCalculator<TImage>::ImageMomentsCalculator()
+  : m_M0(ScalarType{})
+  , m_Image(nullptr)
+  , m_SpatialObjectMask(nullptr)
 {
-  m_Valid = false;
-  m_Image = nullptr;
-  m_SpatialObjectMask = nullptr;
-  m_M0 = NumericTraits<ScalarType>::ZeroValue();
-  m_M1.Fill(NumericTraits<typename VectorType::ValueType>::ZeroValue());
-  m_M2.Fill(NumericTraits<typename MatrixType::ValueType>::ZeroValue());
-  m_Cg.Fill(NumericTraits<typename VectorType::ValueType>::ZeroValue());
-  m_Cm.Fill(NumericTraits<typename MatrixType::ValueType>::ZeroValue());
-  m_Pm.Fill(NumericTraits<typename VectorType::ValueType>::ZeroValue());
-  m_Pa.Fill(NumericTraits<typename MatrixType::ValueType>::ZeroValue());
+  m_M1.Fill(typename VectorType::ValueType{});
+  m_M2.Fill(typename MatrixType::ValueType{});
+  m_Cg.Fill(typename VectorType::ValueType{});
+  m_Cm.Fill(typename MatrixType::ValueType{});
+  m_Pm.Fill(typename VectorType::ValueType{});
+  m_Pa.Fill(typename MatrixType::ValueType{});
 }
 
 //----------------------------------------------------------------------
@@ -89,11 +64,11 @@ template <typename TImage>
 void
 ImageMomentsCalculator<TImage>::Compute()
 {
-  m_M0 = NumericTraits<ScalarType>::ZeroValue();
-  m_M1.Fill(NumericTraits<typename VectorType::ValueType>::ZeroValue());
-  m_M2.Fill(NumericTraits<typename MatrixType::ValueType>::ZeroValue());
-  m_Cg.Fill(NumericTraits<typename VectorType::ValueType>::ZeroValue());
-  m_Cm.Fill(NumericTraits<typename MatrixType::ValueType>::ZeroValue());
+  m_M0 = ScalarType{};
+  m_M1.Fill(typename VectorType::ValueType{});
+  m_M2.Fill(typename MatrixType::ValueType{});
+  m_Cg.Fill(typename VectorType::ValueType{});
+  m_Cm.Fill(typename MatrixType::ValueType{});
 
   using IndexType = typename ImageType::IndexType;
 
@@ -106,7 +81,7 @@ ImageMomentsCalculator<TImage>::Compute()
 
   while (!it.IsAtEnd())
   {
-    double value = it.Value();
+    const double value = it.Value();
 
     IndexType indexPosition = it.GetIndex();
 
@@ -117,22 +92,22 @@ ImageMomentsCalculator<TImage>::Compute()
     {
       m_M0 += value;
 
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         m_M1[i] += static_cast<double>(indexPosition[i]) * value;
-        for (unsigned int j = 0; j < ImageDimension; j++)
+        for (unsigned int j = 0; j < ImageDimension; ++j)
         {
-          double weight = value * static_cast<double>(indexPosition[i]) * static_cast<double>(indexPosition[j]);
+          const double weight = value * static_cast<double>(indexPosition[i]) * static_cast<double>(indexPosition[j]);
           m_M2[i][j] += weight;
         }
       }
 
-      for (unsigned int i = 0; i < ImageDimension; i++)
+      for (unsigned int i = 0; i < ImageDimension; ++i)
       {
         m_Cg[i] += physicalPosition[i] * value;
-        for (unsigned int j = 0; j < ImageDimension; j++)
+        for (unsigned int j = 0; j < ImageDimension; ++j)
         {
-          double weight = value * physicalPosition[i] * physicalPosition[j];
+          const double weight = value * physicalPosition[i] * physicalPosition[j];
           m_Cm[i][j] += weight;
         }
       }
@@ -149,11 +124,11 @@ ImageMomentsCalculator<TImage>::Compute()
   }
 
   // Normalize using the total mass
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     m_Cg[i] /= m_M0;
     m_M1[i] /= m_M0;
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       m_M2[i][j] /= m_M0;
       m_Cm[i][j] /= m_M0;
@@ -161,9 +136,9 @@ ImageMomentsCalculator<TImage>::Compute()
   }
 
   // Center the second order moments
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       m_M2[i][j] -= m_M1[i] * m_M1[j];
       m_Cm[i][j] -= m_Cg[i] * m_Cg[j];
@@ -171,9 +146,9 @@ ImageMomentsCalculator<TImage>::Compute()
   }
 
   // Compute principal moments and axes
-  vnl_symmetric_eigensystem<double> eigen(m_Cm.GetVnlMatrix());
-  vnl_diag_matrix<double>           pm = eigen.D;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  const vnl_symmetric_eigensystem<double> eigen{ m_Cm.GetVnlMatrix().as_matrix() };
+  vnl_diag_matrix<double>                 pm{ eigen.D };
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     m_Pm[i] = pm(i) * m_M0;
   }
@@ -181,33 +156,33 @@ ImageMomentsCalculator<TImage>::Compute()
 
   // Add a final reflection if needed for a proper rotation,
   // by multiplying the last row by the determinant
-  vnl_real_eigensystem                  eigenrot(m_Pa.GetVnlMatrix());
-  vnl_diag_matrix<std::complex<double>> eigenval = eigenrot.D;
+  const vnl_real_eigensystem            eigenrot{ m_Pa.GetVnlMatrix().as_matrix() };
+  vnl_diag_matrix<std::complex<double>> eigenval{ eigenrot.D };
   std::complex<double>                  det(1.0, 0.0);
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     det *= eigenval(i);
   }
 
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     m_Pa[ImageDimension - 1][i] *= std::real(det);
   }
 
   /* Remember that the moments are valid */
-  m_Valid = 1;
+  m_Valid = true;
 }
 
 //---------------------------------------------------------------------
 // Get sum of intensities
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::ScalarType
-ImageMomentsCalculator<TImage>::GetTotalMass() const
+auto
+ImageMomentsCalculator<TImage>::GetTotalMass() const -> ScalarType
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetTotalMass() invoked, but the moments have not been computed. Call Compute() first.");
+    itkExceptionStringMacro("GetTotalMass() invoked, but the moments have not been computed. Call Compute() first.");
   }
   return m_M0;
 }
@@ -215,12 +190,12 @@ ImageMomentsCalculator<TImage>::GetTotalMass() const
 //--------------------------------------------------------------------
 // Get first moments about origin, in index coordinates
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::VectorType
-ImageMomentsCalculator<TImage>::GetFirstMoments() const
+auto
+ImageMomentsCalculator<TImage>::GetFirstMoments() const -> VectorType
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetFirstMoments() invoked, but the moments have not been computed. Call Compute() first.");
+    itkExceptionStringMacro("GetFirstMoments() invoked, but the moments have not been computed. Call Compute() first.");
   }
   return m_M1;
 }
@@ -228,12 +203,13 @@ ImageMomentsCalculator<TImage>::GetFirstMoments() const
 //--------------------------------------------------------------------
 // Get second moments about origin, in index coordinates
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::MatrixType
-ImageMomentsCalculator<TImage>::GetSecondMoments() const
+auto
+ImageMomentsCalculator<TImage>::GetSecondMoments() const -> MatrixType
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetSecondMoments() invoked, but the moments have not been computed. Call Compute() first.");
+    itkExceptionStringMacro(
+      "GetSecondMoments() invoked, but the moments have not been computed. Call Compute() first.");
   }
   return m_M2;
 }
@@ -241,12 +217,13 @@ ImageMomentsCalculator<TImage>::GetSecondMoments() const
 //--------------------------------------------------------------------
 // Get center of gravity, in physical coordinates
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::VectorType
-ImageMomentsCalculator<TImage>::GetCenterOfGravity() const
+auto
+ImageMomentsCalculator<TImage>::GetCenterOfGravity() const -> VectorType
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetCenterOfGravity() invoked, but the moments have not been computed. Call Compute() first.");
+    itkExceptionStringMacro(
+      "GetCenterOfGravity() invoked, but the moments have not been computed. Call Compute() first.");
   }
   return m_Cg;
 }
@@ -254,12 +231,13 @@ ImageMomentsCalculator<TImage>::GetCenterOfGravity() const
 //--------------------------------------------------------------------
 // Get second central moments, in physical coordinates
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::MatrixType
-ImageMomentsCalculator<TImage>::GetCentralMoments() const
+auto
+ImageMomentsCalculator<TImage>::GetCentralMoments() const -> MatrixType
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetCentralMoments() invoked, but the moments have not been computed. Call Compute() first.");
+    itkExceptionStringMacro(
+      "GetCentralMoments() invoked, but the moments have not been computed. Call Compute() first.");
   }
   return m_Cm;
 }
@@ -267,8 +245,8 @@ ImageMomentsCalculator<TImage>::GetCentralMoments() const
 //--------------------------------------------------------------------
 // Get principal moments, in physical coordinates
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::VectorType
-ImageMomentsCalculator<TImage>::GetPrincipalMoments() const
+auto
+ImageMomentsCalculator<TImage>::GetPrincipalMoments() const -> VectorType
 {
   if (!m_Valid)
   {
@@ -281,12 +259,13 @@ ImageMomentsCalculator<TImage>::GetPrincipalMoments() const
 //--------------------------------------------------------------------
 // Get principal axes, in physical coordinates
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::MatrixType
-ImageMomentsCalculator<TImage>::GetPrincipalAxes() const
+auto
+ImageMomentsCalculator<TImage>::GetPrincipalAxes() const -> MatrixType
 {
   if (!m_Valid)
   {
-    itkExceptionMacro(<< "GetPrincipalAxes() invoked, but the moments have not been computed. Call Compute() first.");
+    itkExceptionStringMacro(
+      "GetPrincipalAxes() invoked, but the moments have not been computed. Call Compute() first.");
   }
   return m_Pa;
 }
@@ -294,15 +273,15 @@ ImageMomentsCalculator<TImage>::GetPrincipalAxes() const
 //--------------------------------------------------------------------
 // Get principal axes to physical axes transform
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::AffineTransformPointer
-ImageMomentsCalculator<TImage>::GetPrincipalAxesToPhysicalAxesTransform() const
+auto
+ImageMomentsCalculator<TImage>::GetPrincipalAxesToPhysicalAxesTransform() const -> AffineTransformPointer
 {
   typename AffineTransformType::MatrixType matrix;
   typename AffineTransformType::OffsetType offset;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     offset[i] = m_Cg[i];
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       matrix[j][i] = m_Pa[i][j]; // Note the transposition
     }
@@ -320,21 +299,21 @@ ImageMomentsCalculator<TImage>::GetPrincipalAxesToPhysicalAxesTransform() const
 // Get physical axes to principal axes transform
 
 template <typename TImage>
-typename ImageMomentsCalculator<TImage>::AffineTransformPointer
-ImageMomentsCalculator<TImage>::GetPhysicalAxesToPrincipalAxesTransform() const
+auto
+ImageMomentsCalculator<TImage>::GetPhysicalAxesToPrincipalAxesTransform() const -> AffineTransformPointer
 {
   typename AffineTransformType::MatrixType matrix;
   typename AffineTransformType::OffsetType offset;
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     offset[i] = m_Cg[i];
-    for (unsigned int j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       matrix[j][i] = m_Pa[i][j]; // Note the transposition
     }
   }
 
-  AffineTransformPointer result = AffineTransformType::New();
+  const AffineTransformPointer result = AffineTransformType::New();
   result->SetMatrix(matrix);
   result->SetOffset(offset);
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,7 +21,7 @@
  *  Accessors
  *
  *  The example shows how an Adaptor can be used to
- *  get acces only to thered component of an RGBPixel image
+ *  get access only to the red component of an RGBPixel image
  *  giving the appearance of being just a 'float' image
  *
  *  That will allow to pass the red component of this
@@ -65,23 +65,19 @@ itkImageAdaptorTest(int, char *[])
   index[0] = 0;
   index[1] = 0;
 
-  myImageType::RegionType region;
-  region.SetIndex(index);
-  region.SetSize(size);
+  const myImageType::RegionType region{ index, size };
 
-  myImageType::Pointer myImage = myImageType::New();
+  auto myImage = myImageType::New();
 
 
-  myImage->SetLargestPossibleRegion(region);
-  myImage->SetBufferedRegion(region);
-  myImage->SetRequestedRegion(region);
+  myImage->SetRegions(region);
   myImage->Allocate();
 
   myIteratorType it1(myImage, myImage->GetRequestedRegion());
 
   // Value to initialize the pixels
   myImageType::PixelType::ComponentType colorInit[3] = { 1.0f, 0.5f, 0.5f };
-  myImageType::PixelType                color = colorInit;
+  const myImageType::PixelType          color = colorInit;
 
   // Initializing all the pixel in the image
   it1.GoToBegin();
@@ -103,7 +99,7 @@ itkImageAdaptorTest(int, char *[])
     ++it1;
   }
 
-  myRedAdaptorType::Pointer myAdaptor = myRedAdaptorType::New();
+  auto myAdaptor = myRedAdaptorType::New();
   myAdaptor->SetImage(myImage);
 
 
@@ -159,8 +155,7 @@ itkImageAdaptorTest(int, char *[])
   }
 
 
-  myImageType::PointType imageOrigin;
-  imageOrigin.Fill(10.0);
+  auto imageOrigin = itk::MakeFilled<myImageType::PointType>(10.0);
   myImage->SetOrigin(imageOrigin);
   if (myImage->GetOrigin() != myAdaptor->GetOrigin())
   {
@@ -188,8 +183,7 @@ itkImageAdaptorTest(int, char *[])
   }
 
 
-  myImageType::SpacingType imageSpacing;
-  imageSpacing.Fill(10.0);
+  auto imageSpacing = itk::MakeFilled<myImageType::SpacingType>(10.0);
 
   myImage->SetSpacing(imageSpacing);
   if (myImage->GetSpacing() != myAdaptor->GetSpacing())

@@ -12,11 +12,11 @@
 
 =========================================================================*/
 #include "gdcmRescaler.h"
-#include <limits>
 #include <algorithm> // std::max
-#include <stdlib.h> // abort
-#include <string.h> // memcpy
-#include <math.h> // floor
+#include <cmath> // std::lround
+#include <cstdlib> // abort
+#include <cstring> // memcpy
+#include <limits>
 
 namespace gdcm
 {
@@ -32,13 +32,13 @@ void RescaleFunction(TOut *out, const TIn *in, double intercept, double slope, s
     // The rescale function does not add the usual +0.5 to do the proper integer type
     // cast, since TOut is expected to be floating point type whenever it would occur
     out[i] = (TOut)(slope * in[i] + intercept);
-    //assert( out[i] == (TOut)(slope * in[i] + intercept) ); // will really slow down stuff...
-    //assert( in[i] == (TIn)(((double)out[i] - intercept) / slope + 0.5) );
+    //gdcm_assert( out[i] == (TOut)(slope * in[i] + intercept) ); // will really slow down stuff...
+    //gdcm_assert( in[i] == (TIn)(((double)out[i] - intercept) / slope + 0.5) );
 
     // For image such as: gdcmData/MR16BitsAllocated_8BitsStored.dcm, the following line will not work:
     // Indeed the pixel declares itself as 16/8/7 with pixel representation of 1. In this case
     // anything outside the range [-127,128] is required to be discarded !
-    //assert( (TIn)out[i] == in[i] );
+    //gdcm_assert( (TIn)out[i] == in[i] );
     }
 }
 
@@ -63,8 +63,8 @@ struct FImpl
     {
     // If you read the code down below you'll see a specialized function for float, thus
     // if we reach here it pretty much means slope/intercept were integer type
-    assert( intercept == (int)intercept );
-    assert( slope == (int)slope );
+    gdcm_assert( intercept == (int)intercept );
+    gdcm_assert( slope == (int)slope );
     size /= sizeof(TIn);
     for(size_t i = 0; i != size; ++i)
       {
@@ -79,12 +79,8 @@ struct FImpl
 template < typename T >
 static inline T round_impl(const double d)
 {
-#ifdef GDCM_HAVE_LROUND
   // round() is C99, std::round() is C++11
-  return (T)lround(d);
-#else
-  return (T)((d > 0.0) ? floor(d + 0.5) : ceil(d - 0.5));
-#endif
+  return (T)std::lround(d);
 }
 
 template<typename TOut>
@@ -101,7 +97,7 @@ struct FImpl<TOut, float>
       // closest integer that will represent the transformation
       // TOut in this case is integer type, while input is floating point type
       out[i] = round_impl<TOut>(((double)in[i] - intercept) / slope);
-      //assert( out[i] == (TOut)(((double)in[i] - intercept) / slope ) );
+      //gdcm_assert( out[i] == (TOut)(((double)in[i] - intercept) / slope ) );
       }
     }
 };
@@ -119,7 +115,7 @@ struct FImpl<TOut, double>
       // closest integer that will represent the transformation
       // TOut in this case is integer type, while input is floating point type
       out[i] = round_impl<TOut>(((double)in[i] - intercept) / slope);
-      //assert( out[i] == (TOut)(((double)in[i] - intercept) / slope ) );
+      //gdcm_assert( out[i] == (TOut)(((double)in[i] - intercept) / slope ) );
       }
     }
 };
@@ -127,12 +123,15 @@ struct FImpl<TOut, double>
 static inline PixelFormat::ScalarType ComputeBestFit(const PixelFormat &pf, double intercept, double slope)
 {
   PixelFormat::ScalarType st = PixelFormat::UNKNOWN;
-  assert( slope == (int)slope && intercept == (int)intercept);
+  gdcm_assert( slope == (int)slope && intercept == (int)intercept);
 
-  const double min = slope * (double)pf.GetMin() + intercept;
-  const double max = slope * (double)pf.GetMax() + intercept;
-  assert( min <= max );
-  assert( min == (int64_t)min && max == (int64_t)max );
+  gdcm_assert( pf.GetMin() <= pf.GetMax() );
+  const double pfmin = slope >= 0. ? (double)pf.GetMin() : (double)pf.GetMax();
+  const double pfmax = slope >= 0. ? (double)pf.GetMax() : (double)pf.GetMin();
+  const double min = slope * pfmin + intercept;
+  const double max = slope * pfmax + intercept;
+  gdcm_assert( min <= max );
+  gdcm_assert( min == (int64_t)min && max == (int64_t)max );
   if( min >= 0 ) // unsigned
     {
     if( max <= std::numeric_limits<uint8_t>::max() )
@@ -146,6 +145,11 @@ static inline PixelFormat::ScalarType ComputeBestFit(const PixelFormat &pf, doub
     else if( max <= std::numeric_limits<uint32_t>::max() )
       {
       st = PixelFormat::UINT32;
+      }
+    else if( max <= static_cast<double>(std::numeric_limits<uint64_t>::max()) )
+      {
+      // very large value in Rescale Slope ?
+      return PixelFormat::FLOAT64;
       }
     else
       {
@@ -170,6 +174,12 @@ static inline PixelFormat::ScalarType ComputeBestFit(const PixelFormat &pf, doub
       {
       st = PixelFormat::INT32;
       }
+    else if( max <= static_cast<double>(std::numeric_limits<int64_t>::max())
+      && min >= static_cast<double>(std::numeric_limits<int64_t>::min() ) )
+      {
+      // very large value in Rescale Slope ?
+      return PixelFormat::FLOAT64;
+      }
     else
       {
       gdcmErrorMacro( "Unhandled Pixel Format" );
@@ -177,21 +187,26 @@ static inline PixelFormat::ScalarType ComputeBestFit(const PixelFormat &pf, doub
       }
     }
   // postcondition:
-  assert( min >= PixelFormat(st).GetMin() );
-  assert( max <= PixelFormat(st).GetMax() );
-  assert( st != PixelFormat::UNKNOWN );
+  gdcm_assert( min >= PixelFormat(st).GetMin() );
+  gdcm_assert( max <= PixelFormat(st).GetMax() );
+  gdcm_assert( st != PixelFormat::UNKNOWN );
   return st;
 }
 
 PixelFormat::ScalarType Rescaler::ComputeInterceptSlopePixelType()
 {
-  assert( PF != PixelFormat::UNKNOWN );
+  gdcm_assert( PF != PixelFormat::UNKNOWN );
+  if( PF.GetSamplesPerPixel() != 1 )
+    {
+    gdcmErrorMacro( "Sample Per Pixel is required to be 1" );
+    return PF;
+    }
   PixelFormat::ScalarType output = PixelFormat::UNKNOWN;
   if( PF == PixelFormat::SINGLEBIT ) return PixelFormat::SINGLEBIT;
   if( Slope != (int)Slope || Intercept != (int)Intercept)
     {
-    //assert( PF != PixelFormat::INT8 && PF != PixelFormat::UINT8 ); // Is there any Object that have Rescale on char ?
-    assert( PF != PixelFormat::SINGLEBIT );
+    //gdcm_assert( PF != PixelFormat::INT8 && PF != PixelFormat::UINT8 ); // Is there any Object that have Rescale on char ?
+    gdcm_assert( PF != PixelFormat::SINGLEBIT );
     return PixelFormat::FLOAT64;
     }
   //if( PF.IsValid() )
@@ -204,11 +219,12 @@ PixelFormat::ScalarType Rescaler::ComputeInterceptSlopePixelType()
 }
 
 template <typename TIn>
-void Rescaler::RescaleFunctionIntoBestFit(char *out, const TIn *in, size_t n)
+void Rescaler::RescaleFunctionIntoBestFit(char *out8, const TIn *in, size_t n)
 {
   double intercept = Intercept;
   double slope = Slope;
   PixelFormat::ScalarType output = ComputeInterceptSlopePixelType();
+  void *out = out8;
   if( UseTargetPixelType )
     {
     output = TargetScalarType;
@@ -216,7 +232,7 @@ void Rescaler::RescaleFunctionIntoBestFit(char *out, const TIn *in, size_t n)
   switch(output)
     {
   case PixelFormat::SINGLEBIT:
-    assert(0);
+    gdcm_assert(0);
     break;
   case PixelFormat::UINT8:
     RescaleFunction<uint8_t,TIn>((uint8_t*)out,in,intercept,slope,n);
@@ -243,21 +259,22 @@ void Rescaler::RescaleFunctionIntoBestFit(char *out, const TIn *in, size_t n)
     RescaleFunction<double,TIn>((double*)out,in,intercept,slope,n);
     break;
   default:
-    assert(0);
+    gdcm_assert(0);
     break;
     }
  }
 
 template <typename TIn>
-void Rescaler::InverseRescaleFunctionIntoBestFit(char *out, const TIn *in, size_t n)
+void Rescaler::InverseRescaleFunctionIntoBestFit(char *out8, const TIn *in, size_t n)
 {
   const double intercept = Intercept;
   const double slope = Slope;
   PixelFormat output = ComputePixelTypeFromMinMax();
+  void *out = out8;
   switch(output)
     {
   case PixelFormat::SINGLEBIT:
-    assert(0);
+    gdcm_assert(0);
     break;
   case PixelFormat::UINT8:
     InverseRescaleFunction<uint8_t,TIn>((uint8_t*)out,in,intercept,slope,n);
@@ -278,15 +295,16 @@ void Rescaler::InverseRescaleFunctionIntoBestFit(char *out, const TIn *in, size_
     InverseRescaleFunction<int32_t,TIn>((int32_t*)out,in,intercept,slope,n);
     break;
   default:
-    assert(0);
+    gdcm_assert(0);
     break;
     }
  }
 
 
-bool Rescaler::InverseRescale(char *out, const char *in, size_t n)
+bool Rescaler::InverseRescale(char *out, const char *in8, size_t n)
 {
   bool fastpath = true;
+  const void* in = in8;
   switch(PF)
     {
   case PixelFormat::FLOAT32:
@@ -307,11 +325,17 @@ bool Rescaler::InverseRescale(char *out, const char *in, size_t n)
   if( Slope != (int)Slope || Intercept != (int)Intercept)
     {
     // need to rescale as double (64bits) as slope/intercept are 64bits
-    //assert(0);
+    //gdcm_assert(0);
     }
   // else integral type
   switch(PF)
     {
+  case PixelFormat::UINT8:
+    InverseRescaleFunctionIntoBestFit<uint8_t>(out,(const uint8_t*)in,n);
+    break;
+  case PixelFormat::INT8:
+    InverseRescaleFunctionIntoBestFit<int8_t>(out,(const int8_t*)in,n);
+    break;
   case PixelFormat::UINT16:
     InverseRescaleFunctionIntoBestFit<uint16_t>(out,(const uint16_t*)in,n);
     break;
@@ -325,23 +349,24 @@ bool Rescaler::InverseRescale(char *out, const char *in, size_t n)
     InverseRescaleFunctionIntoBestFit<int32_t>(out,(const int32_t*)in,n);
     break;
   case PixelFormat::FLOAT32:
-    assert( sizeof(float) == 32 / 8 );
+    gdcm_assert( sizeof(float) == 32 / 8 );
     InverseRescaleFunctionIntoBestFit<float>(out,(const float*)in,n);
     break;
   case PixelFormat::FLOAT64:
-    assert( sizeof(double) == 64 / 8 );
+    gdcm_assert( sizeof(double) == 64 / 8 );
     InverseRescaleFunctionIntoBestFit<double>(out,(const double*)in,n);
     break;
   default:
-    assert(0);
+    gdcm_assert(0);
     break;
     }
 
   return true;
 }
 
-bool Rescaler::Rescale(char *out, const char *in, size_t n)
+bool Rescaler::Rescale(char *out, const char *in8, size_t n)
 {
+  const void *in = in8;
   if( UseTargetPixelType == false )
     {
     // fast path:
@@ -384,7 +409,7 @@ bool Rescaler::Rescale(char *out, const char *in, size_t n)
     break;
   default:
     gdcmErrorMacro( "Unhandled: " << PF );
-    assert(0);
+    gdcm_assert(0);
     break;
     }
 
@@ -394,13 +419,19 @@ bool Rescaler::Rescale(char *out, const char *in, size_t n)
 static PixelFormat ComputeInverseBestFitFromMinMax(/*const PixelFormat &pf,*/ double intercept, double slope, double _min, double _max)
 {
   PixelFormat st = PixelFormat::UNKNOWN;
-  //assert( slope == (int)slope && intercept == (int)intercept);
+  //gdcm_assert( slope == (int)slope && intercept == (int)intercept);
 
+  gdcm_assert( _min <= _max );
   double dmin = (_min - intercept ) / slope;
   double dmax = (_max - intercept ) / slope;
-  assert( dmin <= dmax );
-  assert( dmax <= std::numeric_limits<int64_t>::max() );
-  assert( dmin >= std::numeric_limits<int64_t>::min() );
+  if( slope < 0 )
+    {
+    dmin = (_max - intercept ) / slope;
+    dmax = (_min - intercept ) / slope;
+    }
+  gdcm_assert( dmin <= dmax );
+  gdcm_assert( dmax <= static_cast<double>(std::numeric_limits<int64_t>::max() ) );
+  gdcm_assert( dmin >= static_cast<double>(std::numeric_limits<int64_t>::min() ) );
   /*
    * Tricky: what happen in the case where floating point approximate dmax as: 65535.000244081035
    * Take for instance: _max = 64527, intercept = -1024, slope = 1.000244140625
@@ -456,7 +487,7 @@ static PixelFormat ComputeInverseBestFitFromMinMax(/*const PixelFormat &pf,*/ do
       {
       gdcmAssertAlwaysMacro(0);
       }
-    assert( min < 0 );
+    gdcm_assert( min < 0 );
 #if 0
     int log2min = 0;
     int64_t min2 = -min; // make a copy
@@ -469,25 +500,40 @@ static PixelFormat ComputeInverseBestFitFromMinMax(/*const PixelFormat &pf,*/ do
     while (max2 >>= 1) ++log2max;
     const int64_t bs = log2max + 1;
 #endif
-    assert( bs <= st.GetBitsAllocated() );
+    gdcm_assert( bs <= st.GetBitsAllocated() );
     st.SetBitsStored( (unsigned short)bs );
     }
   // postcondition:
-  assert( min >= PixelFormat(st).GetMin() );
-  assert( max <= PixelFormat(st).GetMax() );
-  assert( st != PixelFormat::UNKNOWN );
-  assert( st != PixelFormat::FLOAT32 && st != PixelFormat::FLOAT16 && st != PixelFormat::FLOAT64 );
+  gdcm_assert( min >= PixelFormat(st).GetMin() );
+  gdcm_assert( max <= PixelFormat(st).GetMax() );
+  gdcm_assert( st != PixelFormat::UNKNOWN );
+  gdcm_assert( st != PixelFormat::FLOAT32 && st != PixelFormat::FLOAT16 && st != PixelFormat::FLOAT64 );
   return st;
+}
+
+void Rescaler::SetMinMaxForPixelType(double min, double max)
+{
+  if( min < max )
+  {
+    ScalarRangeMin = min;
+    ScalarRangeMax = max;
+  }
+  else
+  {
+    gdcmWarningMacro( "Min > Max. Correcting" );
+    ScalarRangeMin = max;
+    ScalarRangeMax = min;
+  }
 }
 
 PixelFormat Rescaler::ComputePixelTypeFromMinMax()
 {
-  assert( PF != PixelFormat::UNKNOWN );
+  gdcm_assert( PF != PixelFormat::UNKNOWN );
   const double intercept = Intercept;
   const double slope = Slope;
   const PixelFormat output =
     ComputeInverseBestFitFromMinMax (/*PF,*/intercept,slope,ScalarRangeMin,ScalarRangeMax);
-  assert( output != PixelFormat::UNKNOWN && output >= PixelFormat::UINT8 && output <= PixelFormat::INT32 );
+  gdcm_assert( output != PixelFormat::UNKNOWN && output >= PixelFormat::UINT8 && output <= PixelFormat::INT32 );
   return output;
 }
 

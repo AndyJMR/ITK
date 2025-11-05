@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,8 @@
 
 namespace itk
 {
-/** \class ShapeOpeningLabelMapFilter
+/**
+ * \class ShapeOpeningLabelMapFilter
  * \brief Remove objects according to the value of their shape attribute.
  *
  * ShapeOpeningLabelMapFilter removes objects in a label collection image
@@ -32,8 +33,7 @@ namespace itk
  * The attributes are those of the ShapeLabelObject.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
@@ -49,7 +49,7 @@ template <typename TImage>
 class ITK_TEMPLATE_EXPORT ShapeOpeningLabelMapFilter : public InPlaceLabelMapFilter<TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ShapeOpeningLabelMapFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ShapeOpeningLabelMapFilter);
 
   /** Standard class type aliases. */
   using Self = ShapeOpeningLabelMapFilter;
@@ -73,40 +73,39 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(ShapeOpeningLabelMapFilter, InPlaceLabelMapFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ShapeOpeningLabelMapFilter);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
-/*  itkConceptMacro(InputEqualityComparableCheck,
+  /*itkConceptMacro(InputEqualityComparableCheck,
     (Concept::EqualityComparable<InputImagePixelType>));
   itkConceptMacro(IntConvertibleToInputCheck,
     (Concept::Convertible<int, InputImagePixelType>));
   itkConceptMacro(InputOStreamWritableCheck,
     (Concept::OStreamWritable<InputImagePixelType>));*/
-// End concept checking
-#endif
 
   /**
    * Set/Get the threshold used to keep or remove the objects.
    */
+  /** @ITKStartGrouping */
   itkGetConstMacro(Lambda, double);
   itkSetMacro(Lambda, double);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get the ordering of the objects. By default, objects with
    * an attribute value smaller than Lamba are removed. Turning ReverseOrdering
    * to true makes this filter remove objects with an attribute value greater
    * than Lambda instead.
    */
+  /** @ITKStartGrouping */
   itkGetConstMacro(ReverseOrdering, bool);
   itkSetMacro(ReverseOrdering, bool);
   itkBooleanMacro(ReverseOrdering);
-
+  /** @ITKEndGrouping */
   /**
    * Set/Get the attribute to use to select the object to remove.
    * The default is "Size".
    */
+  /** @ITKStartGrouping */
   itkGetConstMacro(Attribute, AttributeType);
   itkSetMacro(Attribute, AttributeType);
   void
@@ -114,7 +113,7 @@ public:
   {
     this->SetAttribute(LabelObjectType::GetAttributeFromName(s));
   }
-
+  /** @ITKEndGrouping */
 protected:
   ShapeOpeningLabelMapFilter();
   ~ShapeOpeningLabelMapFilter() override = default;
@@ -143,8 +142,8 @@ protected:
     typename ImageType::Iterator it(output);
     while (!it.IsAtEnd())
     {
-      typename LabelObjectType::LabelType label = it.GetLabel();
-      LabelObjectType *                   labelObject = it.GetLabelObject();
+      const typename LabelObjectType::LabelType label = it.GetLabel();
+      LabelObjectType *                         labelObject = it.GetLabelObject();
 
       if ((!m_ReverseOrdering && accessor(labelObject) < m_Lambda) ||
           (m_ReverseOrdering && accessor(labelObject) > m_Lambda))
@@ -167,11 +166,11 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
-  double m_Lambda;
+  double m_Lambda{};
 
-  bool m_ReverseOrdering;
+  bool m_ReverseOrdering{};
 
-  AttributeType m_Attribute;
+  AttributeType m_Attribute{};
 }; // end of class
 } // end namespace itk
 

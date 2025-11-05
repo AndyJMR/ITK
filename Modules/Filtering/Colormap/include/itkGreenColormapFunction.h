@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,9 +20,7 @@
 
 #include "itkColormapFunction.h"
 
-namespace itk
-{
-namespace Function
+namespace itk::Function
 {
 /**
  * \class GreenColormapFunction
@@ -35,8 +33,7 @@ namespace Function
  * This code was contributed in the Insight Journal paper:
  *
  * "Meeting Andy Warhol Somewhere Over the Rainbow: RGB Colormapping and ITK"
- * http://www.insight-journal.org/browse/publication/285
- * https://hdl.handle.net/1926/1452
+ * https://doi.org/10.54294/tmojbk
  *
  * \ingroup ITKColormap
  */
@@ -44,7 +41,7 @@ template <typename TScalar, typename TRGBPixel>
 class ITK_TEMPLATE_EXPORT GreenColormapFunction : public ColormapFunction<TScalar, TRGBPixel>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GreenColormapFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(GreenColormapFunction);
 
   using Self = GreenColormapFunction;
   using Superclass = ColormapFunction<TScalar, TRGBPixel>;
@@ -54,9 +51,9 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  using RGBPixelType = typename Superclass::RGBPixelType;
-  using ScalarType = typename Superclass::ScalarType;
-  using RealType = typename Superclass::RealType;
+  using typename Superclass::RGBPixelType;
+  using typename Superclass::ScalarType;
+  using typename Superclass::RealType;
 
   RGBPixelType
   operator()(const TScalar &) const override;
@@ -65,8 +62,7 @@ protected:
   GreenColormapFunction() = default;
   ~GreenColormapFunction() override = default;
 };
-} // end namespace Function
-} // end namespace itk
+} // namespace itk::Function
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkGreenColormapFunction.hxx"

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -47,8 +47,8 @@ main(int argc, char * argv[])
   }
 
 
-  std::string inputImageFile = argv[1];
-  std::string outputImageFile = argv[2];
+  const std::string inputImageFile = argv[1];
+  const std::string outputImageFile = argv[2];
 
   using RGBPixelType = itk::RGBPixel<unsigned char>;
   using RGB2DImageType = itk::Image<RGBPixelType, 2>;
@@ -56,7 +56,7 @@ main(int argc, char * argv[])
   //  we begin by creating a reader for the file just written that is
   //  capable of streaming
   using ImageReaderType = itk::ImageFileReader<RGB2DImageType>;
-  ImageReaderType::Pointer reader = ImageReaderType::New();
+  auto reader = ImageReaderType::New();
   reader->SetFileName(inputImageFile);
 
   // The pipeline is continued through a gradient magnitude filter,
@@ -65,17 +65,17 @@ main(int argc, char * argv[])
   // and blue channels.
   using GradientMagnitudeImageFilter =
     itk::VectorGradientMagnitudeImageFilter<RGB2DImageType>;
-  GradientMagnitudeImageFilter::Pointer grad = GradientMagnitudeImageFilter::New();
+  auto grad = GradientMagnitudeImageFilter::New();
   grad->SetInput(reader->GetOutput());
 
-  grad->SetUseImageSpacingOn();
+  grad->UseImageSpacingOn();
 
   using GradientMagnitudeOutputImageType =
     GradientMagnitudeImageFilter::OutputImageType;
 
   using ComposeRGBFilterType =
     itk::ComposeImageFilter<GradientMagnitudeOutputImageType, RGB2DImageType>;
-  ComposeRGBFilterType::Pointer composeRGB = ComposeRGBFilterType::New();
+  auto composeRGB = ComposeRGBFilterType::New();
   composeRGB->SetInput1(grad->GetOutput());
   composeRGB->SetInput2(grad->GetOutput());
   composeRGB->SetInput3(grad->GetOutput());
@@ -87,13 +87,17 @@ main(int argc, char * argv[])
   // except that it is not templated over the image dimension, because
   // of the runtime nature of IO.
   composeRGB->UpdateOutputInformation();
-  RGB2DImageType::RegionType largest =
+  const RGB2DImageType::RegionType largest =
     composeRGB->GetOutput()->GetLargestPossibleRegion();
   itk::ImageIORegion halfIO(2);
-  halfIO.SetIndex(0, largest.GetIndex(0) + (unsigned long)(0.25 * largest.GetSize(0)));
-  halfIO.SetIndex(1, largest.GetIndex(1) + (unsigned long)(0.25 * largest.GetSize(1)));
-  halfIO.SetSize(0, (unsigned long)(0.5 * largest.GetSize(0)));
-  halfIO.SetSize(1, (unsigned long)(0.5 * largest.GetSize(1)));
+  halfIO.SetIndex(0,
+                  largest.GetIndex(0) +
+                    static_cast<unsigned long>(0.25 * largest.GetSize(0)));
+  halfIO.SetIndex(1,
+                  largest.GetIndex(1) +
+                    static_cast<unsigned long>(0.25 * largest.GetSize(1)));
+  halfIO.SetSize(0, static_cast<unsigned long>(0.5 * largest.GetSize(0)));
+  halfIO.SetSize(1, static_cast<unsigned long>(0.5 * largest.GetSize(1)));
 
 
   // After using an adaptor to convert the color image into a vector
@@ -102,27 +106,28 @@ main(int argc, char * argv[])
   // enable pasting, a call to SetIORegion is made with a valid
   // region. Finally, the pipeline is updated, causing the streaming of
   // regions
-  using ToVectorImageAdaptorType = itk::RGBToVectorImageAdaptor<RGB2DImageType>;
-  ToVectorImageAdaptorType::Pointer adaptor = ToVectorImageAdaptorType::New();
+  using ToVectorImageAdaptorType =
+    itk::RGBToVectorImageAdaptor<RGB2DImageType>;
+  auto adaptor = ToVectorImageAdaptorType::New();
   adaptor->SetImage(composeRGB->GetOutput());
 
   using ImageWriterType = itk::ImageFileWriter<ToVectorImageAdaptorType>;
-  ImageWriterType::Pointer writer = ImageWriterType::New();
+  auto writer = ImageWriterType::New();
   writer->SetFileName(outputImageFile);
   writer->SetNumberOfStreamDivisions(10);
   writer->SetIORegion(halfIO);
   writer->SetInput(adaptor);
 
-  itk::SimpleFilterWatcher watcher1(writer, "stream pasting writing");
+  const itk::SimpleFilterWatcher watcher1(writer, "stream pasting writing");
 
-  itk::SimpleFilterWatcher watcher(grad, "stream gradient magnitude");
+  const itk::SimpleFilterWatcher watcher(grad, "stream gradient magnitude");
 
 
   try
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << "ExceptionObject caught !" << std::endl;
     std::cerr << err << std::endl;

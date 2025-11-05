@@ -10,8 +10,8 @@
   See the License for more information.
 ============================================================================*/
 #if defined(_MSC_VER)
-#pragma warning ( disable : 4786 )
-#pragma warning ( disable : 4702 )
+#  pragma warning(disable : 4786)
+#  pragma warning(disable : 4702)
 #endif
 
 #include "metaUtils.h"
@@ -29,344 +29,312 @@
 #include "metaLine.h"
 #include "metaGroup.h"
 #include "metaSurface.h"
-#include "metaLandmark.h"
 #include "metaMesh.h"
 #include "metaArrow.h"
 #include "metaTransform.h"
 #include "metaTubeGraph.h"
 #include "metaFEMObject.h"
 
-#include <cctype>
-#include <cstdio>
-#include <string>
-
 #if (METAIO_USE_NAMESPACE)
-namespace METAIO_NAMESPACE {
+namespace METAIO_NAMESPACE
+{
 #endif
 
-//
 // MetaScene Constructors
-//
-MetaScene::
-MetaScene()
-:MetaObject()
+MetaScene::MetaScene()
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene()" << std::endl;
-    }
-  Clear();
+  META_DEBUG_PRINT( "MetaScene()" );
+  MetaScene::Clear();
 }
 
 
-//
-MetaScene::
-  MetaScene(const MetaScene *_scene)
-:MetaObject()
+MetaScene::MetaScene(const MetaScene * _scene)
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene()" << std::endl;
-    }
-  Clear();
-  CopyInfo(_scene);
+  META_DEBUG_PRINT( "MetaScene()" );
+  MetaScene::Clear();
+  MetaScene::CopyInfo(_scene);
 }
 
-//
-MetaScene::
-  MetaScene(unsigned int dim)
-:MetaObject(dim)
+MetaScene::MetaScene(unsigned int dim)
+  : MetaObject(dim)
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene()" << std::endl;
-    }
-  Clear();
+  META_DEBUG_PRINT( "MetaScene()" );
+  MetaScene::Clear();
 }
 
 
 /** Destructor */
-MetaScene::
-~MetaScene()
+MetaScene::~MetaScene()
 {
-  Clear();
-  M_Destroy();
+  MetaScene::Clear();
+  MetaObject::M_Destroy();
 }
 
-//
-void MetaScene::
-PrintInfo() const
+void
+MetaScene::PrintInfo() const
 {
   MetaObject::PrintInfo();
-  std::cout << "Number of Objects = " << m_NObjects << std::endl;
+  std::cout << "Number of Objects = " << m_NObjects << '\n';
 }
 
-void MetaScene::
-CopyInfo(const MetaObject * _object)
+void
+MetaScene::CopyInfo(const MetaObject * _object)
 {
   MetaObject::CopyInfo(_object);
 }
 
 
-void MetaScene::
-NObjects(int nobjects)
+void
+MetaScene::NObjects(int nobjects)
 {
   m_NObjects = nobjects;
 }
 
-int MetaScene::
-NObjects() const
+int
+MetaScene::NObjects() const
 {
   return m_NObjects;
 }
 
-void MetaScene::
-AddObject(MetaObject* object)
+void
+MetaScene::AddObject(MetaObject * object)
 {
   m_ObjectList.push_back(object);
 }
 
-bool MetaScene::
-Read(const char *_headerName)
+bool
+MetaScene::Read(const char * _headerName)
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene: Read" << std::endl;
-    }
+  META_DEBUG_PRINT( "MetaScene: Read" );
 
-  int i = 0;
-  char suf[80];
+  int  i = 0;
+  char suf[METAIO_MAX_WORD_SIZE];
   suf[0] = '\0';
-  if(MET_GetFileSuffixPtr(_headerName, &i))
-    {
+  if (MET_GetFileSuffixPtr(_headerName, &i))
+  {
     strcpy(suf, &_headerName[i]);
-    }
+  }
 
-  M_Destroy();
+  MetaObject::M_Destroy();
 
   Clear();
 
   M_SetupReadFields();
 
-  if(_headerName != nullptr)
-    {
+  if (_headerName != nullptr)
+  {
     m_FileName = _headerName;
-    }
+  }
 
-  if(META_DEBUG) std::cout << "MetaScene: Read: Opening stream" << std::endl;
+  META_DEBUG_PRINT( "MetaScene: Read: Opening stream" );
 
   M_PrepareNewReadStream();
 
-#ifdef __sgi
-  m_ReadStream->open(m_FileName, std::ios::in);
-#else
-  m_ReadStream->open(m_FileName, std::ios::binary
-                                 | std::ios::in);
-#endif
+  m_ReadStream->open(m_FileName.c_str(), std::ios::binary | std::ios::in);
 
-  if(!m_ReadStream->rdbuf()->is_open())
-    {
-    std::cout << "MetaScene: Read: Cannot open file" << std::endl;
+  if (!m_ReadStream->rdbuf()->is_open())
+  {
+    std::cout << "MetaScene: Read: Cannot open file" << '\n';
     return false;
-    }
+  }
 
-  if(!M_Read())
-    {
-    std::cout << "MetaScene: Read: Cannot parse file" << std::endl;
+  if (!M_Read())
+  {
+    std::cout << "MetaScene: Read: Cannot parse file" << '\n';
     m_ReadStream->close();
     return false;
-    }
+  }
 
-  if(_headerName != nullptr)
-    {
+  if (_headerName != nullptr)
+  {
     m_FileName = _headerName;
-    }
+  }
 
-  if(m_Event)
-    {
-    m_Event->StartReading(m_NObjects);
-    }
+  if (m_Event)
+  {
+    m_Event->StartReading(static_cast<unsigned int>(m_NObjects));
+  }
 
   /** Objects should be added here */
-  for(i=0;i<m_NObjects;i++)
-    {
-    if(META_DEBUG)
-      {
-      std::cout << MET_ReadType(*m_ReadStream).c_str()
-        << std::endl;
-      }
+  for (i = 0; i < m_NObjects; i++)
+  {
+    META_DEBUG_PRINT( MET_ReadType(*m_ReadStream).c_str() );
 
-    if(m_Event)
-      {
-      m_Event->SetCurrentIteration(i+1);
-      }
+    if (m_Event)
+    {
+      m_Event->SetCurrentIteration(static_cast<unsigned int>(i + 1));
+    }
 
     const std::string objectType = MET_ReadType(*m_ReadStream);
-    if(!strncmp(objectType.c_str(),"Tube",4) ||
-      ((objectType.size()==0) && !strcmp(suf, "tre")))
+    if (objectType.find("Tube") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "tre")))
+    {
+    const std::string subtype = MET_ReadSubType(*m_ReadStream);
+      if (subtype.find("Vessel") != std::string::npos)
       {
-      char* subtype = MET_ReadSubType(*m_ReadStream);
-      if(!strncmp(subtype,"Vessel",6))
-        {
-        MetaVesselTube* vesseltube = new MetaVesselTube();
+        auto * vesseltube = new MetaVesselTube();
+        vesseltube->APIVersion(m_APIVersion);
         vesseltube->SetEvent(m_Event);
-        vesseltube->ReadStream(m_NDims,m_ReadStream);
+        vesseltube->ReadStream(m_NDims, m_ReadStream);
         m_ObjectList.push_back(vesseltube);
-        }
-      else if(!strncmp(subtype,"DTI",3))
-        {
-        MetaDTITube* dtitube = new MetaDTITube();
+      }
+      else if (subtype.find("DTI") != std::string::npos)
+      {
+        auto * dtitube = new MetaDTITube();
+        dtitube->APIVersion(m_APIVersion);
         dtitube->SetEvent(m_Event);
-        dtitube->ReadStream(m_NDims,m_ReadStream);
+        dtitube->ReadStream(m_NDims, m_ReadStream);
         m_ObjectList.push_back(dtitube);
-        }
+      }
       else
-        {
-        MetaTube* tube = new MetaTube();
+      {
+        auto * tube = new MetaTube();
+        tube->APIVersion(m_APIVersion);
         tube->SetEvent(m_Event);
-        tube->ReadStream(m_NDims,m_ReadStream);
+        tube->ReadStream(m_NDims, m_ReadStream);
         m_ObjectList.push_back(tube);
-        }
-      delete []subtype;
       }
+    }
 
-    else if(!strncmp(objectType.c_str(),"Transform",9))
-      {
-      MetaTransform* transform = new MetaTransform();
+    else if (objectType.find("Transform") != std::string::npos)
+    {
+      auto * transform = new MetaTransform();
+      transform->APIVersion(m_APIVersion);
       transform->SetEvent(m_Event);
-      transform->ReadStream(m_NDims,m_ReadStream);
+      transform->ReadStream(m_NDims, m_ReadStream);
       m_ObjectList.push_back(transform);
-      }
+    }
 
-    else if(!strncmp(objectType.c_str(),"TubeGraph",9))
-      {
-      MetaTubeGraph* tubeGraph = new MetaTubeGraph();
+    else if (objectType.find("TubeGraph") != std::string::npos)
+    {
+      auto * tubeGraph = new MetaTubeGraph();
+      tubeGraph->APIVersion(m_APIVersion);
       tubeGraph->SetEvent(m_Event);
-      tubeGraph->ReadStream(m_NDims,m_ReadStream);
+      tubeGraph->ReadStream(m_NDims, m_ReadStream);
       m_ObjectList.push_back(tubeGraph);
-      }
+    }
 
-    else if(!strncmp(objectType.c_str(),"Ellipse",7) ||
-      ((objectType.size()==0) && !strcmp(suf, "elp")))
-      {
-      MetaEllipse* ellipse = new MetaEllipse();
+    else if (objectType.find("Ellipse") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "elp")))
+    {
+      auto * ellipse = new MetaEllipse();
+      ellipse->APIVersion(m_APIVersion);
       ellipse->SetEvent(m_Event);
-      ellipse->ReadStream(m_NDims,m_ReadStream);
+      ellipse->ReadStream(m_NDims, m_ReadStream);
       m_ObjectList.push_back(ellipse);
-      }
+    }
 
-    else if(!strncmp(objectType.c_str(),"Contour",7) ||
-      ((objectType.size()==0) && !strcmp(suf, "ctr")))
-      {
-      MetaContour* contour = new MetaContour();
+    else if (objectType.find("Contour") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "ctr")))
+    {
+      auto * contour = new MetaContour();
+      contour->APIVersion(m_APIVersion);
       contour->SetEvent(m_Event);
-      contour->ReadStream(m_NDims,m_ReadStream);
+      contour->ReadStream(m_NDims, m_ReadStream);
       m_ObjectList.push_back(contour);
-      }
+    }
 
-    else if(!strncmp(objectType.c_str(),"Arrow",5))
-      {
-      MetaArrow* arrow = new MetaArrow();
+    else if (objectType.find("Arrow") != std::string::npos)
+    {
+      auto * arrow = new MetaArrow();
+      arrow->APIVersion(m_APIVersion);
       arrow->SetEvent(m_Event);
-      arrow->ReadStream(m_NDims,m_ReadStream);
+      arrow->ReadStream(m_NDims, m_ReadStream);
       m_ObjectList.push_back(arrow);
-      }
+    }
 
-    else if(!strncmp(objectType.c_str(),"Gaussian",8) ||
-      ((objectType.size()==0) && !strcmp(suf, "gau")))
-      {
-      MetaGaussian* gaussian = new MetaGaussian();
+    else if (objectType.find("Gaussian") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "gau")))
+    {
+      auto * gaussian = new MetaGaussian();
+      gaussian->APIVersion(m_APIVersion);
       gaussian->SetEvent(m_Event);
-      gaussian->ReadStream(m_NDims,m_ReadStream);
+      gaussian->ReadStream(m_NDims, m_ReadStream);
       m_ObjectList.push_back(gaussian);
-      }
+    }
 
-    else if(!strncmp(objectType.c_str(),"Image",5) ||
-      ((objectType.size()==0) &&
-       (!strcmp(suf, "mhd") || !strcmp(suf, "mha"))))
-      {
-      MetaImage* image = new MetaImage();
+    else if (objectType.find("Image") != std::string::npos ||
+             ((objectType.empty()) && (!strcmp(suf, "mhd") || !strcmp(suf, "mha"))))
+    {
+      auto * image = new MetaImage();
+      image->APIVersion(m_APIVersion);
       image->SetEvent(m_Event);
-      image->ReadStream(m_NDims,m_ReadStream);
+      image->ReadStream(m_NDims, m_ReadStream);
       image->ElementByteOrderFix();
       m_ObjectList.push_back(image);
-      }
-
-    else if(!strncmp(objectType.c_str(),"Blob",4) ||
-      ((objectType.size()==0) && !strcmp(suf, "blb")))
-      {
-      MetaBlob* blob = new MetaBlob();
-      blob->SetEvent(m_Event);
-      blob->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(blob);
-      }
-
-    else if(!strncmp(objectType.c_str(),"Landmark",8) ||
-      ((objectType.size()==0) && !strcmp(suf, "ldm")))
-      {
-      MetaLandmark* landmark = new MetaLandmark();
-      landmark->SetEvent(m_Event);
-      landmark->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(landmark);
-      }
-
-    else if(!strncmp(objectType.c_str(),"Surface",5) ||
-      ((objectType.size()==0) && !strcmp(suf, "suf")))
-      {
-      MetaSurface* surface = new MetaSurface();
-      surface->SetEvent(m_Event);
-      surface->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(surface);
-      }
-
-    else if(!strncmp(objectType.c_str(),"Line",5) ||
-      ((objectType.size()==0) && !strcmp(suf, "lin")))
-      {
-      MetaLine* line = new MetaLine();
-      line->SetEvent(m_Event);
-      line->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(line);
-      }
-
-    else if(!strncmp(objectType.c_str(),"Group",5) ||
-      ((objectType.size()==0) && !strcmp(suf, "grp")))
-      {
-      MetaGroup* group = new MetaGroup();
-      group->SetEvent(m_Event);
-      group->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(group);
-      }
-
-    else if(!strncmp(objectType.c_str(),"AffineTransform",15) ||
-      ((objectType.size()==0) && !strcmp(suf, "trn")))
-      {
-      MetaGroup* group = new MetaGroup();
-      group->SetEvent(m_Event);
-      group->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(group);
-      }
-    else if(!strncmp(objectType.c_str(),"Mesh",4) ||
-      ((objectType.size()==0) && !strcmp(suf, "msh")))
-      {
-      MetaMesh* mesh = new MetaMesh();
-      mesh->SetEvent(m_Event);
-      mesh->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(mesh);
-      }
-    else if(!strncmp(objectType.c_str(),"FEMObject",9) ||
-            ((objectType.size()==0) && !strcmp(suf, "fem")))
-      {
-      MetaFEMObject* femobject = new MetaFEMObject();
-      femobject->SetEvent(m_Event);
-      femobject->ReadStream(m_NDims,m_ReadStream);
-      m_ObjectList.push_back(femobject);
-      }
     }
 
-  if(m_Event)
+    else if (objectType.find("Blob") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "blb")))
     {
-    m_Event->StopReading();
+      auto * blob = new MetaBlob();
+      blob->APIVersion(m_APIVersion);
+      blob->SetEvent(m_Event);
+      blob->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(blob);
     }
+
+    else if (objectType.find("Landmark") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "ldm")))
+    {
+      auto * landmark = new MetaLandmark();
+      landmark->APIVersion(m_APIVersion);
+      landmark->SetEvent(m_Event);
+      landmark->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(landmark);
+    }
+
+    else if (objectType.find("Surface") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "suf")))
+    {
+      auto * surface = new MetaSurface();
+      surface->APIVersion(m_APIVersion);
+      surface->SetEvent(m_Event);
+      surface->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(surface);
+    }
+
+    else if (objectType.find("Line") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "lin")))
+    {
+      auto * line = new MetaLine();
+      line->APIVersion(m_APIVersion);
+      line->SetEvent(m_Event);
+      line->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(line);
+    }
+
+    else if (objectType.find("Group") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "grp")))
+    {
+      auto * group = new MetaGroup();
+      group->APIVersion(m_APIVersion);
+      group->SetEvent(m_Event);
+      group->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(group);
+    }
+
+    else if (objectType.find("AffineTransform") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "trn")))
+    {
+      auto * group = new MetaGroup();
+      group->APIVersion(m_APIVersion);
+      group->SetEvent(m_Event);
+      group->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(group);
+    }
+    else if (objectType.find("Mesh") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "msh")))
+    {
+      auto * mesh = new MetaMesh();
+      mesh->APIVersion(m_APIVersion);
+      mesh->SetEvent(m_Event);
+      mesh->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(mesh);
+    }
+    else if (objectType.find("FEMObject") != std::string::npos || ((objectType.empty()) && !strcmp(suf, "fem")))
+    {
+      auto * femobject = new MetaFEMObject();
+      femobject->APIVersion(m_APIVersion);
+      femobject->SetEvent(m_Event);
+      femobject->ReadStream(m_NDims, m_ReadStream);
+      m_ObjectList.push_back(femobject);
+    }
+  }
+
+  if (m_Event)
+  {
+    m_Event->StopReading();
+  }
 
   m_ReadStream->close();
 
@@ -374,48 +342,35 @@ Read(const char *_headerName)
 }
 
 
-bool MetaScene::
-Write(const char *_headName)
+bool
+MetaScene::Write(const char * _headName)
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene: Write" << std::endl;
-    }
+  META_DEBUG_PRINT( "MetaScene: Write" );
 
-  if(_headName != nullptr)
-    {
+  if (_headName != nullptr)
+  {
     FileName(_headName);
-    }
+  }
 
   // Set the number of objects based on the net list
-  //ObjectListType::const_iterator itNet = m_ObjectList.begin();
+  // ObjectListType::const_iterator itNet = m_ObjectList.begin();
   m_NObjects = static_cast<int>(m_ObjectList.size());
 
   M_SetupWriteFields();
 
-  if(!m_WriteStream)
-    {
-    m_WriteStream = new std::ofstream;
-    }
+  if (!m_WriteStream)
+  {
+    m_WriteStream = new METAIO_STREAM::ofstream;
+  }
 
-#ifdef __sgi
-  // Create the file. This is required on some older sgi's
-    {
-    std::ofstream tFile(m_FileName, std::ios::out);
-    tFile.close();
-    }
-  m_WriteStream->open(m_FileName, std::ios::out);
-#else
-  m_WriteStream->open(m_FileName, std::ios::binary
-    | std::ios::out);
-#endif
+  m_WriteStream->open(m_FileName.c_str(), std::ios::binary | std::ios::out);
 
-  if(!m_WriteStream->rdbuf()->is_open())
-    {
+  if (!m_WriteStream->rdbuf()->is_open())
+  {
     delete m_WriteStream;
     m_WriteStream = nullptr;
     return false;
-    }
+  }
 
   M_Write();
 
@@ -424,62 +379,50 @@ Write(const char *_headName)
   m_WriteStream = nullptr;
 
   /** Then we write all the objects in the scene */
-  ObjectListType::iterator it = m_ObjectList.begin();
-  while(it != m_ObjectList.end())
-    {
+  auto it = m_ObjectList.begin();
+  while (it != m_ObjectList.end())
+  {
     (*it)->BinaryData(this->BinaryData());
     (*it)->Append(_headName);
     ++it;
-    }
+  }
 
   return true;
 }
 
 /** Clear tube information */
-void MetaScene::
-Clear()
+void
+MetaScene::Clear()
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene: Clear" << std::endl;
-    }
+  META_DEBUG_PRINT( "MetaScene: Clear" );
+
   MetaObject::Clear();
+
+  strcpy(m_ObjectTypeName, "Scene");
   // Delete the list of pointers to objects in the scene.
-  ObjectListType::iterator it = m_ObjectList.begin();
-  while(it != m_ObjectList.end())
-    {
-    MetaObject* object = *it;
+  auto it = m_ObjectList.begin();
+  while (it != m_ObjectList.end())
+  {
+    MetaObject * object = *it;
     ++it;
     delete object;
-    }
+  }
 
   m_ObjectList.clear();
-
-}
-
-/** Destroy tube information */
-void MetaScene::
-M_Destroy()
-{
-  MetaObject::M_Destroy();
 }
 
 /** Set Read fields */
-void MetaScene::
-M_SetupReadFields()
+void
+MetaScene::M_SetupReadFields()
 {
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene: M_SetupReadFields" << std::endl;
-    }
+  META_DEBUG_PRINT( "MetaScene: M_SetupReadFields" );
 
   MetaObject::M_SetupReadFields();
 
   MET_FieldRecordType * mF;
 
   mF = new MET_FieldRecordType;
-  MET_InitReadField(mF, "NObjects", MET_INT, false);
-  mF->required = true;
+  MET_InitReadField(mF, "NObjects", MET_INT, true);
   mF->terminateRead = true;
   m_Fields.push_back(mF);
 
@@ -487,25 +430,30 @@ M_SetupReadFields()
   mF->required = false;
 }
 
-void MetaScene::
-M_SetupWriteFields()
+void
+MetaScene::M_SetupWriteFields()
 {
   this->ClearFields();
 
   MET_FieldRecordType * mF;
 
-  if(strlen(m_Comment)>0)
-    {
+  mF = new MET_FieldRecordType;
+  MET_InitWriteField(mF, "ObjectType", MET_STRING, strlen(m_ObjectTypeName), m_ObjectTypeName);
+  m_Fields.push_back(mF);
+
+  if (m_FileFormatVersion > 0)
+  {
+    mF = new MET_FieldRecordType;
+    MET_InitWriteField(mF, "FileFormatVersion", MET_UINT, m_FileFormatVersion);
+    m_Fields.push_back(mF);
+  }
+
+  if (strlen(m_Comment) > 0)
+  {
     mF = new MET_FieldRecordType;
     MET_InitWriteField(mF, "Comment", MET_STRING, strlen(m_Comment), m_Comment);
     m_Fields.push_back(mF);
-    }
-
-  strcpy(m_ObjectTypeName,"Scene");
-  mF = new MET_FieldRecordType;
-  MET_InitWriteField(mF, "ObjectType", MET_STRING, strlen(m_ObjectTypeName),
-    m_ObjectTypeName);
-  m_Fields.push_back(mF);
+  }
 
   mF = new MET_FieldRecordType;
   MET_InitWriteField(mF, "NDims", MET_INT, m_NDims);
@@ -517,51 +465,44 @@ M_SetupWriteFields()
 }
 
 
-
-bool MetaScene::
-M_Read()
+bool
+MetaScene::M_Read()
 {
-  if(META_DEBUG)
-    {
-    std::cout<<"MetaScene: M_Read: Loading Header"<<std::endl;
-    }
+  META_DEBUG_PRINT( "MetaScene: M_Read: Loading Header" );
 
-  if(strncmp(MET_ReadType(*m_ReadStream).c_str(),"Scene",5))
-    {
+  if (strncmp(MET_ReadType(*m_ReadStream).c_str(), "Scene", 5) != 0)
+  {
     m_NObjects = 1;
     return true;
-    }
+  }
 
-  if(!MetaObject::M_Read())
-    {
-    std::cout << "MetaScene: M_Read: Error parsing file" << std::endl;
+  if (!MetaObject::M_Read())
+  {
+    std::cout << "MetaScene: M_Read: Error parsing file" << '\n';
     return false;
-    }
+  }
 
-  if(META_DEBUG)
-    {
-    std::cout << "MetaScene: M_Read: Parsing Header" << std::endl;
-    }
+  META_DEBUG_PRINT( "MetaScene: M_Read: Parsing Header" );
 
   MET_FieldRecordType * mF;
 
   mF = MET_GetFieldRecord("NObjects", &m_Fields);
-  if(mF->defined)
-    {
-    m_NObjects= (int)mF->value[0];
-    }
+  if (mF && mF->defined)
+  {
+    m_NObjects = static_cast<int>(mF->value[0]);
+  }
 
   return true;
 }
 
-bool MetaScene::
-M_Write()
+bool
+MetaScene::M_Write()
 {
-  if(!MetaObject::M_Write())
-    {
-    std::cout << "MetaScene: M_Write: Error parsing file" << std::endl;
+  if (!MetaObject::M_Write())
+  {
+    std::cout << "MetaScene: M_Write: Error parsing file" << '\n';
     return false;
-    }
+  }
 
   return true;
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,7 +43,7 @@ template <typename TSpatialFunction, typename TInputImage, typename TOutputImage
 class ITK_TEMPLATE_EXPORT SpatialFunctionImageEvaluatorFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SpatialFunctionImageEvaluatorFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(SpatialFunctionImageEvaluatorFilter);
 
   /** Standard class type aliases. */
   using Self = SpatialFunctionImageEvaluatorFilter;
@@ -54,8 +54,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(SpatialFunctionImageEvaluatorFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SpatialFunctionImageEvaluatorFilter);
 
   /** Number of dimensions. */
   static constexpr unsigned int NDimensions = TInputImage::ImageDimension;
@@ -96,9 +96,12 @@ protected:
   void
   GenerateData() override;
 
+  void
+  PrintSelf(std::ostream & os, Indent indent) const override;
+
 private:
   /** The function that will be evaluated over the image */
-  FunctionType * m_PixelFunction;
+  FunctionType * m_PixelFunction{};
 };
 } // end namespace itk
 

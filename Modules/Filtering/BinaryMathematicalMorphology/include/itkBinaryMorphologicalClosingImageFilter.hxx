@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkBinaryMorphologicalClosingImageFilter_hxx
 #define itkBinaryMorphologicalClosingImageFilter_hxx
 
-#include "itkBinaryMorphologicalClosingImageFilter.h"
 #include "itkBinaryErodeImageFilter.h"
 #include "itkBinaryDilateImageFilter.h"
 #include "itkProgressAccumulator.h"
@@ -31,8 +30,7 @@
  * This code was contributed in the Insight Journal paper:
  * "Binary morphological closing and opening image filters"
  * by Lehmann G.
- * https://hdl.handle.net/1926/141
- * http://www.insight-journal.org/browse/publication/58
+ * https://doi.org/10.54294/bcwtvq
  *
  */
 
@@ -40,10 +38,9 @@ namespace itk
 {
 template <typename TInputImage, typename TOutputImage, typename TKernel>
 BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::BinaryMorphologicalClosingImageFilter()
-{
-  m_ForegroundValue = NumericTraits<InputPixelType>::max();
-  m_SafeBorder = true;
-}
+  : m_ForegroundValue(NumericTraits<InputPixelType>::max())
+  , m_SafeBorder(true)
+{}
 
 template <typename TInputImage, typename TOutputImage, typename TKernel>
 void
@@ -55,7 +52,7 @@ BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::Gener
   // let choose a background value. Background value should not be given by user
   // because closing is extensive so no background pixels will be added
   // it is just needed for internal erosion filter and constant padder
-  InputPixelType backgroundValue = NumericTraits<InputPixelType>::ZeroValue();
+  InputPixelType backgroundValue{};
   if (m_ForegroundValue == backgroundValue)
   {
     // current background value is already used for foreground value
@@ -64,21 +61,19 @@ BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::Gener
   }
 
   /** set up erosion and dilation methods */
-  typename BinaryDilateImageFilter<TInputImage, TInputImage, TKernel>::Pointer dilate =
-    BinaryDilateImageFilter<TInputImage, TInputImage, TKernel>::New();
+  auto dilate = BinaryDilateImageFilter<TInputImage, TInputImage, TKernel>::New();
 
-  typename BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::Pointer erode =
-    BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::New();
+  auto erode = BinaryErodeImageFilter<TInputImage, TOutputImage, TKernel>::New();
 
   // create the pipeline without input and output image
   dilate->ReleaseDataFlagOn();
   dilate->SetKernel(this->GetKernel());
-  dilate->SetDilateValue(m_ForegroundValue);
+  dilate->SetForegroundValue(m_ForegroundValue); // Intensity value to dilate
 
   erode->SetKernel(this->GetKernel());
   erode->ReleaseDataFlagOn();
-  erode->SetErodeValue(m_ForegroundValue);
-  erode->SetBackgroundValue(backgroundValue);
+  erode->SetForegroundValue(m_ForegroundValue); // Intensity value to erode
+  erode->SetBackgroundValue(backgroundValue);   // Replacement value for eroded voxel
   erode->SetInput(dilate->GetOutput());
 
   // now we have 2 cases:
@@ -88,7 +83,7 @@ BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::Gener
   if (m_SafeBorder)
   {
     using PadType = ConstantPadImageFilter<InputImageType, InputImageType>;
-    typename PadType::Pointer pad = PadType::New();
+    auto pad = PadType::New();
     pad->SetPadLowerBound(this->GetKernel().GetRadius());
     pad->SetPadUpperBound(this->GetKernel().GetRadius());
     pad->SetConstant(backgroundValue);
@@ -97,12 +92,12 @@ BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::Gener
     dilate->SetInput(pad->GetOutput());
 
     using CropType = CropImageFilter<TOutputImage, TOutputImage>;
-    typename CropType::Pointer crop = CropType::New();
+    auto crop = CropType::New();
     crop->SetInput(erode->GetOutput());
     crop->SetUpperBoundaryCropSize(this->GetKernel().GetRadius());
     crop->SetLowerBoundaryCropSize(this->GetKernel().GetRadius());
 
-    ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+    auto progress = ProgressAccumulator::New();
     progress->SetMiniPipelineFilter(this);
     progress->RegisterInternalFilter(pad, .1f);
     progress->RegisterInternalFilter(erode, .35f);
@@ -119,7 +114,7 @@ BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::Gener
   else
   {
     /** set up the minipipeline */
-    ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+    auto progress = ProgressAccumulator::New();
     progress->SetMiniPipelineFilter(this);
     progress->RegisterInternalFilter(erode, .45f);
     progress->RegisterInternalFilter(dilate, .45f);
@@ -137,13 +132,9 @@ BinaryMorphologicalClosingImageFilter<TInputImage, TOutputImage, TKernel>::Gener
   // finally copy background which should have been eroded
   //
   // iterator on input image
-  ImageRegionConstIterator<InputImageType> inIt =
-    ImageRegionConstIterator<InputImageType>(this->GetInput(), this->GetOutput()->GetRequestedRegion());
+  ImageRegionConstIterator<InputImageType> inIt(this->GetInput(), this->GetOutput()->GetRequestedRegion());
   // iterator on output image
-  ImageRegionIterator<OutputImageType> outIt =
-    ImageRegionIterator<OutputImageType>(this->GetOutput(), this->GetOutput()->GetRequestedRegion());
-  outIt.GoToBegin();
-  inIt.GoToBegin();
+  ImageRegionIterator<OutputImageType> outIt(this->GetOutput(), this->GetOutput()->GetRequestedRegion());
 
   ProgressReporter progress2(this, 0, this->GetOutput()->GetRequestedRegion().GetNumberOfPixels(), 20, 0.9, 0.1);
   while (!outIt.IsAtEnd())

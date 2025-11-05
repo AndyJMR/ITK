@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,11 +22,10 @@
 #include "itkNumericTraits.h"
 #include "ITKStatisticsExport.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-/** \class TDistribution
+/**
+ * \class TDistribution
  * \brief TDistribution class defines the interface for a univariate
  * Student-t distribution (pdfs, cdfs, etc.).
  *
@@ -58,7 +57,7 @@ namespace Statistics
 class ITKStatistics_EXPORT TDistribution : public ProbabilityDistribution
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TDistribution);
+  ITK_DISALLOW_COPY_AND_MOVE(TDistribution);
 
   /** Standard class type aliases */
   using Self = TDistribution;
@@ -66,8 +65,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Strandard macros */
-  itkTypeMacro(TDistribution, ProbabilityDistribution);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TDistribution);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -232,7 +231,6 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 }; // end of class
-} // end of namespace Statistics
-} // end namespace itk
+} // namespace itk::Statistics
 
 #endif

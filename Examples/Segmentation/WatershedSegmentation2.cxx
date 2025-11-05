@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,9 +18,9 @@
 
 // Software Guide : BeginLatex
 //
-// The following example illustrates how to preprocess and segment images using
-// the \doxygen{WatershedImageFilter} for the particular case of grayscale
-// scalar image.
+// The following example illustrates how to preprocess and segment images
+// using the \doxygen{WatershedImageFilter} for the particular case of
+// grayscale scalar image.
 //
 // Software Guide : EndLatex
 
@@ -55,17 +55,7 @@ main(int argc, char * argv[])
   using RGBImageType = itk::Image<RGBPixelType, Dimension>;
 
 
-  //
-  // We instantiate reader and writer types
-  //
-  using ReaderType = itk::ImageFileReader<InternalImageType>;
-  using WriterType = itk::ImageFileWriter<RGBImageType>;
-
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
+  const auto input = itk::ReadImage<InternalImageType>(argv[1]);
 
 
   //
@@ -75,10 +65,9 @@ main(int argc, char * argv[])
     itk::GradientMagnitudeRecursiveGaussianImageFilter<InternalImageType,
                                                        InternalImageType>;
 
-  GradientMagnitudeFilterType::Pointer gradienMagnitudeFilter =
-    GradientMagnitudeFilterType::New();
+  auto gradienMagnitudeFilter = GradientMagnitudeFilterType::New();
 
-  gradienMagnitudeFilter->SetInput(reader->GetOutput());
+  gradienMagnitudeFilter->SetInput(input);
   gradienMagnitudeFilter->SetSigma(1.0);
 
 
@@ -88,7 +77,7 @@ main(int argc, char * argv[])
 
   using WatershedFilterType = itk::WatershedImageFilter<InternalImageType>;
 
-  WatershedFilterType::Pointer watershedFilter = WatershedFilterType::New();
+  auto watershedFilter = WatershedFilterType::New();
 
   watershedFilter->SetInput(gradienMagnitudeFilter->GetOutput());
 
@@ -101,24 +90,25 @@ main(int argc, char * argv[])
   //  into a color image (random color attribution).
   //
 
-  using ColormapFunctorType = itk::Functor::ScalarToRGBPixelFunctor<unsigned long>;
+  using ColormapFunctorType =
+    itk::Functor::ScalarToRGBPixelFunctor<unsigned long>;
 
   using LabeledImageType = WatershedFilterType::OutputImageType;
 
   using ColormapFilterType =
-    itk::UnaryFunctorImageFilter<LabeledImageType, RGBImageType, ColormapFunctorType>;
+    itk::UnaryFunctorImageFilter<LabeledImageType,
+                                 RGBImageType,
+                                 ColormapFunctorType>;
 
-  ColormapFilterType::Pointer colorMapFilter = ColormapFilterType::New();
+  auto colorMapFilter = ColormapFilterType::New();
 
   colorMapFilter->SetInput(watershedFilter->GetOutput());
 
-  writer->SetInput(colorMapFilter->GetOutput());
-
   try
   {
-    writer->Update();
+    itk::WriteImage(colorMapFilter->GetOutput(), argv[2]);
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;

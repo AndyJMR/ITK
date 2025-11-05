@@ -15,7 +15,7 @@
 //
 //-----------------------------------------------------------------------------
 
-#include <vnl/vnl_matrix.h>
+#include "vnl_matrix.h"
 #include "vnl/vnl_export.h"
 
 //: vnl_matrix reference to user-supplied storage
@@ -37,27 +37,26 @@ class VNL_EXPORT vnl_matrix_ref : public vnl_matrix<T>
 {
   typedef vnl_matrix<T> Base;
 
- public:
+public:
   // Constructors/Destructors--------------------------------------------------
-  vnl_matrix_ref(unsigned int m, unsigned int n, T *datablck) {
-    Base::data = vnl_c_vector<T>::allocate_Tptr(m);
-    for (unsigned int i = 0; i < m; ++i)
-      Base::data[i] = datablck + i * n;
-    Base::num_rows = m;
-    Base::num_cols = n;
-  }
+  vnl_matrix_ref(unsigned int row, unsigned int col, const T * datablck)
+    : vnl_matrix<T>(row, col, const_cast<T *>(datablck), false)
+  {}
 
-  vnl_matrix_ref(vnl_matrix_ref<T> const & other) : vnl_matrix<T>() {
-    Base::data = vnl_c_vector<T>::allocate_Tptr(other.rows());
-    for (unsigned int i = 0; i < other.rows(); ++i)
-      Base::data[i] = const_cast<T*>(other.data_block()) + i * other.cols();
-    Base::num_rows = other.rows();
-    Base::num_cols = other.cols();
-  }
+  vnl_matrix_ref(const vnl_matrix_ref<T> & other)
+    : vnl_matrix<T>(other.rows(), other.cols(), const_cast<T *>(other.data_block()), false)
+  {}
 
-  ~vnl_matrix_ref() {
-    Base::data[0] = nullptr; // Prevent base dtor from releasing our memory
-  }
+  ~vnl_matrix_ref() override = default;
+
+  //: Copy and move constructor from vnl_matrix_ref<T> is disallowed by default
+  // due to other constructor definitions.
+  //: assignment and move-assignment is disallowed
+  //  because it does not define external memory to be managed.
+  vnl_matrix_ref &
+  operator=(const vnl_matrix_ref<T> &) = delete;
+  vnl_matrix_ref &
+  operator=(vnl_matrix_ref<T> &&) = delete;
 
   //: Reference to self to make non-const temporaries.
   // This is intended for passing vnl_matrix_fixed objects to
@@ -73,19 +72,31 @@ class VNL_EXPORT vnl_matrix_ref : public vnl_matrix<T>
   // \attention Use this only to pass the reference to a
   // function. Otherwise, the underlying object will be destructed and
   // you'll be left with undefined behaviour.
-  vnl_matrix_ref& non_const() { return *this; }
+  vnl_matrix_ref &
+  non_const()
+  {
+    return *this;
+  }
 
- private:
+private:
   //: Resizing is disallowed
-  bool resize (unsigned int, unsigned int) { return false; }
+  bool
+  resize(unsigned int, unsigned int)
+  {
+    return false;
+  }
   //: Resizing is disallowed
-  bool make_size (unsigned int, unsigned int) { return false; }
+  bool
+  make_size(unsigned int, unsigned int)
+  {
+    return false;
+  }
   //: Resizing is disallowed
-  bool set_size (unsigned int, unsigned int) { return false; }
-
-  //: Copy constructor from vnl_matrix<T> is disallowed
-  // (because it would create a non-const alias to the matrix)
-  vnl_matrix_ref(vnl_matrix<T> const &) {}
+  bool
+  set_size(unsigned int, unsigned int)
+  {
+    return false;
+  }
 };
 
 #endif // vnl_matrix_ref_h_

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,11 @@
 #ifndef itkMultiLabelSTAPLEImageFilter_hxx
 #define itkMultiLabelSTAPLEImageFilter_hxx
 
-#include "itkMultiLabelSTAPLEImageFilter.h"
 
 #include "itkLabelVotingImageFilter.h"
 
 #include "itkMath.h"
+#include "itkMakeUniqueForOverwrite.h"
 
 namespace itk
 {
@@ -32,16 +32,16 @@ void
 MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "HasLabelForUndecidedPixels = " << this->m_HasLabelForUndecidedPixels << std::endl;
+  os << indent << "HasLabelForUndecidedPixels: " << this->m_HasLabelForUndecidedPixels << std::endl;
   using OutputPixelPrintType = typename NumericTraits<OutputPixelType>::PrintType;
-  os << indent << "LabelForUndecidedPixels = " << static_cast<OutputPixelPrintType>(this->m_LabelForUndecidedPixels)
+  os << indent << "LabelForUndecidedPixels: " << static_cast<OutputPixelPrintType>(this->m_LabelForUndecidedPixels)
      << std::endl;
-  os << indent << "HasPriorProbabilities = " << this->m_PriorProbabilities << std::endl;
-  os << indent << "PriorProbabilities = " << this->m_PriorProbabilities << std::endl;
-  os << indent << "HasMaximumNumberOfIterations = " << this->m_HasMaximumNumberOfIterations << std::endl;
-  os << indent << "MaximumNumberOfIterations = " << this->m_MaximumNumberOfIterations << std::endl;
-  os << indent << "m_ElapsedNumberOfIterations = " << m_ElapsedNumberOfIterations << std::endl;
-  os << indent << "TerminationUpdateThreshold = " << this->m_TerminationUpdateThreshold << std::endl;
+  os << indent << "HasPriorProbabilities: " << this->m_PriorProbabilities << std::endl;
+  os << indent << "PriorProbabilities: " << this->m_PriorProbabilities << std::endl;
+  os << indent << "HasMaximumNumberOfIterations: " << this->m_HasMaximumNumberOfIterations << std::endl;
+  os << indent << "MaximumNumberOfIterations: " << this->m_MaximumNumberOfIterations << std::endl;
+  os << indent << "ElapsedNumberOfIterations: " << m_ElapsedNumberOfIterations << std::endl;
+  os << indent << "TerminationUpdateThreshold: " << this->m_TerminationUpdateThreshold << std::endl;
 }
 
 template <typename TInputImage, typename TOutputImage, typename TWeights>
@@ -52,7 +52,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateInputR
 
   for (unsigned int k = 0; k < this->GetNumberOfInputs(); ++k)
   {
-    InputImagePointer input = const_cast<InputImageType *>(this->GetInput(k));
+    const InputImagePointer input = const_cast<InputImageType *>(this->GetInput(k));
     input->SetRequestedRegionToLargestPossibleRegion();
   }
 }
@@ -102,7 +102,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::AllocateConfus
   for (unsigned int k = 0; k < numberOfInputs; ++k)
   {
     // the confusion matrix has as many rows as there are input labels, and
-    // one more column to accomodate "reject" classifications by the combined
+    // one more column to accommodate "reject" classifications by the combined
     // classifier.
     this->m_ConfusionMatrixArray.push_back(ConfusionMatrixType(static_cast<unsigned int>(this->m_TotalLabelCount) + 1,
                                                                static_cast<unsigned int>(this->m_TotalLabelCount)));
@@ -123,7 +123,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::InitializeConf
   typename OutputImageType::Pointer votingOutput;
 
   { // begin scope for local filter allocation
-    LabelVotingFilterPointer votingFilter = LabelVotingFilterType::New();
+    const LabelVotingFilterPointer votingFilter = LabelVotingFilterType::New();
 
     for (unsigned int k = 0; k < numberOfInputs; ++k)
     {
@@ -133,13 +133,13 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::InitializeConf
     votingOutput = votingFilter->GetOutput();
   } // begin scope for local filter allocation; de-allocate filter
 
-  OutputIteratorType out = OutputIteratorType(votingOutput, votingOutput->GetRequestedRegion());
+  OutputIteratorType out(votingOutput, votingOutput->GetRequestedRegion());
 
   for (unsigned int k = 0; k < numberOfInputs; ++k)
   {
     this->m_ConfusionMatrixArray[k].Fill(0.0);
 
-    InputConstIteratorType in = InputConstIteratorType(this->GetInput(k), votingOutput->GetRequestedRegion());
+    InputConstIteratorType in(this->GetInput(k), votingOutput->GetRequestedRegion());
 
     for (out.GoToBegin(); !out.IsAtEnd(); ++out, ++in)
     {
@@ -193,7 +193,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::InitializePrio
     const size_t numberOfInputs = this->GetNumberOfInputs();
     for (size_t k = 0; k < numberOfInputs; ++k)
     {
-      InputConstIteratorType in = InputConstIteratorType(this->GetInput(k), this->GetOutput()->GetRequestedRegion());
+      InputConstIteratorType in(this->GetInput(k), this->GetOutput()->GetRequestedRegion());
       for (in.GoToBegin(); !in.IsAtEnd(); ++in)
       {
         ++(this->m_PriorProbabilities[in.Get()]);
@@ -202,9 +202,13 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::InitializePrio
 
     WeightsType totalProbMass = 0.0;
     for (InputPixelType l = 0; l < this->m_TotalLabelCount; ++l)
+    {
       totalProbMass += this->m_PriorProbabilities[l];
+    }
     for (InputPixelType l = 0; l < this->m_TotalLabelCount; ++l)
+    {
       this->m_PriorProbabilities[l] /= totalProbMass;
+    }
   }
 }
 
@@ -229,7 +233,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateData()
   this->InitializePriorProbabilities();
 
   // Allocate the output image.
-  typename TOutputImage::Pointer output = this->GetOutput();
+  const typename TOutputImage::Pointer output = this->GetOutput();
   output->SetBufferedRegion(output->GetRequestedRegion());
   output->Allocate();
 
@@ -237,14 +241,14 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateData()
   const size_t numberOfInputs = this->GetNumberOfInputs();
 
   // create and initialize all input image iterators
-  auto * it = new InputConstIteratorType[numberOfInputs];
+  const auto it = make_unique_for_overwrite<InputConstIteratorType[]>(numberOfInputs);
   for (size_t k = 0; k < numberOfInputs; ++k)
   {
     it[k] = InputConstIteratorType(this->GetInput(k), output->GetRequestedRegion());
   }
 
   // allocate array for pixel class weights
-  auto * W = new WeightsType[this->m_TotalLabelCount];
+  const auto W = make_unique_for_overwrite<WeightsType[]>(this->m_TotalLabelCount);
 
   unsigned int iteration = 0;
   for (; (!this->m_HasMaximumNumberOfIterations) || (iteration < this->m_MaximumNumberOfIterations); ++iteration)
@@ -374,9 +378,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateData()
     it[k].GoToBegin();
   }
 
-  // reset output iterator to start
-  OutputIteratorType out = OutputIteratorType(output, output->GetRequestedRegion());
-  for (out.GoToBegin(); !out.IsAtEnd(); ++out)
+  for (OutputIteratorType out(output, output->GetRequestedRegion()); !out.IsAtEnd(); ++out)
   {
     // basically, we'll repeat the E step from above
     for (OutputPixelType ci = 0; ci < this->m_TotalLabelCount; ++ci)
@@ -395,7 +397,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateData()
     }
 
     // now determine the label with the maximum W
-    auto        winningLabel = static_cast<OutputPixelType>(this->m_TotalLabelCount);
+    auto        winningLabel = this->m_LabelForUndecidedPixels;
     WeightsType winningLabelW = 0;
     for (OutputPixelType ci = 0; ci < this->m_TotalLabelCount; ++ci)
     {
@@ -406,7 +408,7 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateData()
       }
       else if (!(W[ci] < winningLabelW))
       {
-        winningLabel = static_cast<OutputPixelType>(this->m_TotalLabelCount);
+        winningLabel = this->m_LabelForUndecidedPixels;
       }
     }
 
@@ -414,9 +416,6 @@ MultiLabelSTAPLEImageFilter<TInputImage, TOutputImage, TWeights>::GenerateData()
   }
 
   m_ElapsedNumberOfIterations = iteration;
-
-  delete[] W;
-  delete[] it;
 }
 
 } // end namespace itk

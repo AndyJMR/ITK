@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,6 +24,31 @@
 
 namespace itk
 {
+/** \class RegularStepGradientDescentBaseOptimizerEnums
+ *\brief Contains all enum classes for RegularStepGradientDescentBaseOptimizer class.
+ * \ingroup ITKOptimizers
+ */
+class RegularStepGradientDescentBaseOptimizerEnums
+{
+public:
+  /** \class StopCondition
+   *
+   * \ingroup ITKOptimizers
+   * Codes of stopping conditions. */
+  enum class StopCondition : uint8_t
+  {
+    GradientMagnitudeTolerance = 1,
+    StepTooSmall = 2,
+    ImageNotAvailable = 3,
+    CostFunctionError = 4,
+    MaximumNumberOfIterations = 5,
+    Unknown = 6
+  };
+};
+// Define how to print enumeration
+extern ITKOptimizers_EXPORT std::ostream &
+operator<<(std::ostream & out, const RegularStepGradientDescentBaseOptimizerEnums::StopCondition value);
+
 /** \class RegularStepGradientDescentBaseOptimizer
  * \brief Implement a gradient descent optimizer
  *
@@ -33,7 +58,7 @@ namespace itk
 class ITKOptimizers_EXPORT RegularStepGradientDescentBaseOptimizer : public SingleValuedNonLinearOptimizer
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(RegularStepGradientDescentBaseOptimizer);
+  ITK_DISALLOW_COPY_AND_MOVE(RegularStepGradientDescentBaseOptimizer);
 
   /** Standard "Self" type alias. */
   using Self = RegularStepGradientDescentBaseOptimizer;
@@ -44,33 +69,22 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(RegularStepGradientDescentBaseOptimizer, SingleValuedNonLinearOptimizer);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RegularStepGradientDescentBaseOptimizer);
 
-  /** \class StopConditionType
-   *
-   * \ingroup ITKOptimizers
-   * Codes of stopping conditions. */
-  enum class StopConditionType : uint8_t
-  {
-    GradientMagnitudeTolerance = 1,
-    StepTooSmall = 2,
-    ImageNotAvailable = 3,
-    CostFunctionError = 4,
-    MaximumNumberOfIterations = 5,
-    Unknown = 6
-  };
+  using StopConditionEnum = RegularStepGradientDescentBaseOptimizerEnums::StopCondition;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr StopConditionType GradientMagnitudeTolerance = StopConditionType::GradientMagnitudeTolerance;
-  static constexpr StopConditionType StepTooSmall = StopConditionType::StepTooSmall;
-  static constexpr StopConditionType ImageNotAvailable = StopConditionType::ImageNotAvailable;
-  static constexpr StopConditionType CostFunctionError = StopConditionType::CostFunctionError;
-  static constexpr StopConditionType MaximumNumberOfIterations = StopConditionType::MaximumNumberOfIterations;
-  static constexpr StopConditionType Unknown = StopConditionType::Unknown;
+  static constexpr StopConditionEnum GradientMagnitudeTolerance = StopConditionEnum::GradientMagnitudeTolerance;
+  static constexpr StopConditionEnum StepTooSmall = StopConditionEnum::StepTooSmall;
+  static constexpr StopConditionEnum ImageNotAvailable = StopConditionEnum::ImageNotAvailable;
+  static constexpr StopConditionEnum CostFunctionError = StopConditionEnum::CostFunctionError;
+  static constexpr StopConditionEnum MaximumNumberOfIterations = StopConditionEnum::MaximumNumberOfIterations;
+  static constexpr StopConditionEnum Unknown = StopConditionEnum::Unknown;
 #endif
   /** Specify whether to minimize or maximize the cost function. */
+  /** @ITKStartGrouping */
   itkSetMacro(Maximize, bool);
   itkGetConstReferenceMacro(Maximize, bool);
   itkBooleanMacro(Maximize);
@@ -94,7 +108,7 @@ public:
   {
     SetMaximize(true);
   }
-
+  /** @ITKEndGrouping */
   /** Start optimization. */
   void
   StartOptimization() override;
@@ -110,6 +124,7 @@ public:
   StopOptimization();
 
   /** Set/Get parameters to control the optimization process. */
+  /** @ITKStartGrouping */
   itkSetMacro(MaximumStepLength, double);
   itkSetMacro(MinimumStepLength, double);
   itkSetMacro(RelaxationFactor, double);
@@ -122,12 +137,12 @@ public:
   itkGetConstReferenceMacro(NumberOfIterations, SizeValueType);
   itkGetConstReferenceMacro(GradientMagnitudeTolerance, double);
   itkGetConstMacro(CurrentIteration, unsigned int);
-  itkGetConstReferenceMacro(StopCondition, StopConditionType);
+  itkGetConstReferenceMacro(StopCondition, StopConditionEnum);
   itkGetConstReferenceMacro(Value, MeasureType);
   itkGetConstReferenceMacro(Gradient, DerivativeType);
-
+  /** @ITKEndGrouping */
   /** Get the reason for termination */
-  const std::string
+  std::string
   GetStopConditionDescription() const override;
 
 protected:
@@ -159,27 +174,22 @@ protected:
 
 private:
 protected:
-  DerivativeType m_Gradient;
-  DerivativeType m_PreviousGradient;
+  DerivativeType m_Gradient{};
+  DerivativeType m_PreviousGradient{};
 
   bool               m_Stop{ false };
-  bool               m_Maximize;
-  MeasureType        m_Value;
-  double             m_GradientMagnitudeTolerance;
-  double             m_MaximumStepLength;
-  double             m_MinimumStepLength;
-  double             m_CurrentStepLength;
-  double             m_RelaxationFactor;
-  StopConditionType  m_StopCondition;
-  SizeValueType      m_NumberOfIterations;
-  SizeValueType      m_CurrentIteration;
-  std::ostringstream m_StopConditionDescription;
+  bool               m_Maximize{};
+  MeasureType        m_Value{};
+  double             m_GradientMagnitudeTolerance{};
+  double             m_MaximumStepLength{};
+  double             m_MinimumStepLength{};
+  double             m_CurrentStepLength{};
+  double             m_RelaxationFactor{};
+  StopConditionEnum  m_StopCondition{};
+  SizeValueType      m_NumberOfIterations{};
+  SizeValueType      m_CurrentIteration{};
+  std::ostringstream m_StopConditionDescription{};
 };
-
-// Define how to print enumeration
-extern ITKOptimizers_EXPORT std::ostream &
-                            operator<<(std::ostream & out, const RegularStepGradientDescentBaseOptimizer::StopConditionType value);
-
 } // end namespace itk
 
 #endif

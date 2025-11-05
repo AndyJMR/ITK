@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@
  *         permission of the authors, Milan Sonka, Joseph Reinhardt,
  *         Ryan Long, Hans Johnson, Gary Christensen, and others.
  *         The specification for this file format is taken from the
- *         web site http://analyzedirect.com/support/10.0Documents/Analyze_Resource_01.pdf
+ *         web site https://analyzedirect.com/support/10.0Documents/Analyze_Resource_01.pdf
  * \author Kent Williams
  *         The University of Iowa 2003
  * \brief This file was written as a modification to the itkMetaImageIO
@@ -39,7 +39,8 @@
 
 namespace itk
 {
-/** \class SiemensVisionImageIO
+/**
+ * \class SiemensVisionImageIO
  *
  * \author Hans J. Johnson
  * \brief Class that defines how to read SiemensVision file format.
@@ -50,7 +51,7 @@ namespace itk
 class ITKIOSiemens_EXPORT SiemensVisionImageIO : public IPLCommonImageIO
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SiemensVisionImageIO);
+  ITK_DISALLOW_COPY_AND_MOVE(SiemensVisionImageIO);
 
   /** Standard class type aliases. */
   using Self = SiemensVisionImageIO;
@@ -60,8 +61,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(SiemensVisionImageIO, Superclass);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SiemensVisionImageIO);
 
   /*-------- This part of the interfaces deals with reading data. ----- */
 
@@ -121,7 +122,7 @@ protected:
   ReadHeader(const char * FileNameToRead) override;
 
 private:
-  typedef enum
+  enum SiemensVisionHeaderInfo
   {
     HDR_STUDY_YEAR = 0, // Study date year, u_int
     HDR_STUDY_YEAR_LEN = 4,
@@ -255,11 +256,11 @@ private:
     HDR_CENTER_Y_LEN = 8,
     HDR_CENTER_Z = 3784, // Z Center Point, double
     HDR_CENTER_Z_LEN = 8,
-    HDR_NORMV_X = 3792, // Nornal Vector X, double
+    HDR_NORMV_X = 3792, // Normal Vector X, double
     HDR_NORMV_X_LEN = 8,
-    HDR_NORMV_Y = 3800, // Nornal Vector Y, double
+    HDR_NORMV_Y = 3800, // Normal Vector Y, double
     HDR_NORMV_Y_LEN = 8,
-    HDR_NORMV_Z = 3808, // Nornal Vector Z, double
+    HDR_NORMV_Z = 3808, // Normal Vector Z, double
     HDR_NORMV_Z_LEN = 8,
     HDR_DIST_ISO = 3816, // Distance from Isocenter, double
     HDR_DIST_ISO_LEN = 8,
@@ -416,7 +417,7 @@ private:
     TEXT_START_SEC = 6091, // Scan start time - second, char
     TEXT_START_SEC_LEN = 2,
     HDR_TOTAL_LENGTH = 6144 // Total length of Siemens Header
-  } SiemensVisionHeaderInfo;
+  };
 };
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,16 +22,16 @@
 //  a 3D image using the \doxygen{RecursiveGaussianImageFilter}.
 //
 //  It's good to be able to compute the raw derivative without any smoothing,
-//  but this can be problematic in a medical imaging scenario, when images will
-//  often have a certain amount of noise. It's almost always more desirable to
-//  include a smoothing step first, where an image is convolved with a Gaussian
-//  kernel in whichever directions the user desires a derivative. The nature of
-//  the Gaussian kernel makes it easy to combine these two steps into one,
-//  using an infinite impulse response (IIR) filter. In this example, all the
-//  second derivatives are computed independently in the same way, as if they
-//  were intended to be used for building the Hessian matrix of the image (a
-//  square matrix of second-order derivatives of an image, which is useful in
-//  many image processing techniques).
+//  but this can be problematic in a medical imaging scenario, when images
+//  will often have a certain amount of noise. It's almost always more
+//  desirable to include a smoothing step first, where an image is convolved
+//  with a Gaussian kernel in whichever directions the user desires a
+//  derivative. The nature of the Gaussian kernel makes it easy to combine
+//  these two steps into one, using an infinite impulse response (IIR) filter.
+//  In this example, all the second derivatives are computed independently in
+//  the same way, as if they were intended to be used for building the Hessian
+//  matrix of the image (a square matrix of second-order derivatives of an
+//  image, which is useful in many image processing techniques).
 //
 //  Software Guide : EndLatex
 
@@ -78,10 +78,10 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Using these definitions, define the image types, reader and writer types,
-  //  and duplicator types, which are templated over the pixel types and
-  //  dimension.  Then, instantiate the reader, writer, and duplicator with
-  //  the \code{New()} method.
+  //  Using these definitions, define the image types, reader and writer
+  //  types, and duplicator types, which are templated over the pixel types
+  //  and dimension.  Then, instantiate the reader, writer, and duplicator
+  //  with the \code{New()} method.
   //
   // Software Guide : EndLatex
 
@@ -96,22 +96,22 @@ main(int argc, char * argv[])
 
   using FilterType = itk::RecursiveGaussianImageFilter<ImageType, ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
-  DuplicatorType::Pointer duplicator = DuplicatorType::New();
+  auto duplicator = DuplicatorType::New();
   // Software Guide : EndCodeSnippet
 
   reader->SetFileName(argv[1]);
 
-  std::string outputPrefix = argv[2];
-  std::string outputFileName;
+  const std::string outputPrefix = argv[2];
+  std::string       outputFileName;
 
   try
   {
     reader->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Problem reading the input file" << std::endl;
     std::cerr << excp << std::endl;
@@ -121,18 +121,18 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  Here we create three new filters. For each derivative we take, we will
-  //  want to smooth in that direction first. So after the filters are created,
-  //  each is given a dimension, and set to (in this example) the same sigma.
-  //  Note that here, $\sigma$ represents the standard deviation, whereas the
-  //  \doxygen{DiscreteGaussianImageFilter} exposes the \code{SetVariance}
-  //  method.
+  //  want to smooth in that direction first. So after the filters are
+  //  created, each is given a dimension, and set to (in this example) the
+  //  same sigma. Note that here, $\sigma$ represents the standard deviation,
+  //  whereas the \doxygen{DiscreteGaussianImageFilter} exposes the
+  //  \code{SetVariance} method.
   //
   //  Software Guide : EndLatex
 
   //  Software Guide : BeginCodeSnippet
-  FilterType::Pointer ga = FilterType::New();
-  FilterType::Pointer gb = FilterType::New();
-  FilterType::Pointer gc = FilterType::New();
+  auto ga = FilterType::New();
+  auto gb = FilterType::New();
+  auto gc = FilterType::New();
 
   ga->SetDirection(0);
   gb->SetDirection(1);
@@ -162,7 +162,7 @@ main(int argc, char * argv[])
   gb->SetZeroOrder();
   gc->SetSecondOrder();
 
-  ImageType::Pointer inputImage = reader->GetOutput();
+  const ImageType::Pointer inputImage = reader->GetOutput();
 
   ga->SetInput(inputImage);
   gb->SetInput(ga->GetOutput());
@@ -173,7 +173,7 @@ main(int argc, char * argv[])
   gc->Update();
   duplicator->Update();
 
-  ImageType::Pointer Izz = duplicator->GetOutput();
+  const ImageType::Pointer Izz = duplicator->GetOutput();
   //  Software Guide: EndCodeSnippet
 
   writer->SetInput(Izz);
@@ -187,9 +187,9 @@ main(int argc, char * argv[])
   //  derivative. We can now take advantage of the pipeline architecture and,
   //  without much hassle, switch the direction of \code{gc} and \code{gb},
   //  so that \code{gc} now takes the derivatives in the $y$-direction. Now we
-  //  only need to call \code{Update()} on \code{gc} to re-run the entire pipeline
-  //  from \code{ga} to \code{gc}, obtaining the second-order derivative in the
-  //  $y$-direction, which is commonly notated $I_{yy}$.
+  //  only need to call \code{Update()} on \code{gc} to re-run the entire
+  //  pipeline from \code{ga} to \code{gc}, obtaining the second-order
+  //  derivative in the $y$-direction, which is commonly notated $I_{yy}$.
   //
   // Software Guide : EndLatex
 
@@ -200,7 +200,7 @@ main(int argc, char * argv[])
   gc->Update();
   duplicator->Update();
 
-  ImageType::Pointer Iyy = duplicator->GetOutput();
+  const ImageType::Pointer Iyy = duplicator->GetOutput();
   //  Software Guide : EndCodeSnippet
 
   writer->SetInput(Iyy);
@@ -210,8 +210,9 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Now we switch the directions of \code{gc} with that of \code{ga} in order
-  //  to take the derivatives in the $x$-direction. This will give us $I_{xx}$.
+  //  Now we switch the directions of \code{gc} with that of \code{ga} in
+  //  order to take the derivatives in the $x$-direction. This will give us
+  //  $I_{xx}$.
   //
   //  Software Guide : EndLatex
 
@@ -222,7 +223,7 @@ main(int argc, char * argv[])
   gc->Update();
   duplicator->Update();
 
-  ImageType::Pointer Ixx = duplicator->GetOutput();
+  const ImageType::Pointer Ixx = duplicator->GetOutput();
   //  Software Guide : EndCodeSnippet
 
   writer->SetInput(Ixx);
@@ -251,7 +252,7 @@ main(int argc, char * argv[])
   gc->Update();
   duplicator->Update();
 
-  ImageType::Pointer Iyz = duplicator->GetOutput();
+  const ImageType::Pointer Iyz = duplicator->GetOutput();
   //  Software Guide : EndCodeSnippet
 
   writer->SetInput(Iyz);
@@ -277,7 +278,7 @@ main(int argc, char * argv[])
   gc->Update();
   duplicator->Update();
 
-  ImageType::Pointer Ixz = duplicator->GetOutput();
+  const ImageType::Pointer Ixz = duplicator->GetOutput();
   //  Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -304,7 +305,7 @@ main(int argc, char * argv[])
   gc->Update();
   duplicator->Update();
 
-  ImageType::Pointer Ixy = duplicator->GetOutput();
+  const ImageType::Pointer Ixy = duplicator->GetOutput();
 
   writer->SetInput(Ixy);
   outputFileName = outputPrefix + "-Ixy.mhd";

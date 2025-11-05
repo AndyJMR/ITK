@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,6 +33,17 @@
 #include "itkSize.h"
 #include "itkContinuousIndex.h"
 #include "itkMath.h"
+#include <type_traits> // For conditional and integral_constant.
+#include <utility>     // For tuple_element and tuple_size.
+
+// Macro added to each `ImageRegion` member function that overrides a virtual member function of `Region`, when legacy
+// support is enabled. Without legacy support, `ImageRegion` will no longer inherit from `Region`, so then those
+// `ImageRegion` member functions will no longer override.
+#ifdef ITK_LEGACY_REMOVE
+#  define itkRegionOverrideMacro // nothing
+#else
+#  define itkRegionOverrideMacro override
+#endif
 
 namespace itk
 {
@@ -62,19 +73,30 @@ class ITK_TEMPLATE_EXPORT ImageBase;
  * \sphinxexample{Core/Common/CreateAnImageRegion,An object which holds the index (start) and size of a region of an
  * image} \sphinxexample{Core/Common/ImageRegionIntersection,Determine image region intersection}
  * \sphinxexample{Core/Common/IsPixelInsideRegion,Determine if a pixel is inside of a region}
- * \sphinxexample{Core/Common/RegionOverlap,Determine the overlap of two regions}
+ * \sphinxexample{Core/Common/ImageRegionOverlap,Determine the overlap of two regions}
  * \endsphinx
  */
 template <unsigned int VImageDimension>
-class ITK_TEMPLATE_EXPORT ImageRegion final : public Region
+class ITK_TEMPLATE_EXPORT ImageRegion final
+#ifndef ITK_LEGACY_REMOVE
+  // This inheritance is only there when legacy support is enabled.
+  : public Region
+#endif
 {
 public:
   /** Standard class type aliases. */
   using Self = ImageRegion;
+
+#ifndef ITK_LEGACY_REMOVE
   using Superclass = Region;
+#endif
 
   /** Standard part of all itk objects. */
-  itkTypeMacro(ImageRegion, Region);
+  [[nodiscard]] const char *
+  GetNameOfClass() const itkRegionOverrideMacro
+  {
+    return "ImageRegion";
+  }
 
   /** Dimension of the image available at compile time. */
   static constexpr unsigned int ImageDimension = VImageDimension;
@@ -83,15 +105,15 @@ public:
       in which case the SliceDimension is also one dimensional. */
   static constexpr unsigned int SliceDimension = ImageDimension - (ImageDimension > 1);
 
-  /** Dimension of the image available at run time. */
-  static unsigned int
+  /** Dimension of the image available at compile-time and at run time. */
+  static constexpr unsigned int
   GetImageDimension()
   {
     return ImageDimension;
   }
 
   /** Index type alias support An index is used to access pixel values. */
-  using IndexType = Index<Self::ImageDimension>;
+  using IndexType = Index<VImageDimension>;
   using IndexValueType = typename IndexType::IndexValueType;
   using OffsetType = typename IndexType::OffsetType;
   using OffsetValueType = typename OffsetType::OffsetValueType;
@@ -99,46 +121,52 @@ public:
   using OffsetTableType = OffsetValueType[ImageDimension + 1];
 
   /** Size type alias support A size is used to define region bounds. */
-  using SizeType = Size<Self::ImageDimension>;
+  using SizeType = Size<VImageDimension>;
   using SizeValueType = typename SizeType::SizeValueType;
 
   /** Slice region type alias. SliceRegion is one dimension less than Self. */
   using SliceRegion = ImageRegion<Self::SliceDimension>;
 
   /** Return the region type. Images are described with structured regions. */
-  typename Superclass::RegionType
-  GetRegionType() const override
+  [[nodiscard]] Region::RegionEnum
+  GetRegionType() const itkRegionOverrideMacro
   {
-    return Superclass::ITK_STRUCTURED_REGION;
+    return Region::RegionEnum::ITK_STRUCTURED_REGION;
   }
+
+  /** Print the region. */
+  void
+  Print(std::ostream & os, Indent indent = 0) const itkRegionOverrideMacro;
 
   /** Constructor. ImageRegion is a lightweight object that is not reference
    * counted, so the constructor is public. Its two data members are filled
    * with zeros (using C++11 default member initializers). */
-  ImageRegion() ITK_NOEXCEPT = default;
+  ImageRegion() noexcept = default;
 
   /** Destructor. ImageRegion is a lightweight object that is not reference
    * counted, so the destructor is public. */
-  ~ImageRegion() override = default;
+  ~ImageRegion() itkRegionOverrideMacro = default;
 
   /** Copy constructor. ImageRegion is a lightweight object that is not
    * reference counted, so the copy constructor is public. */
-  ImageRegion(const Self &) ITK_NOEXCEPT = default;
+  ImageRegion(const Self &) noexcept = default;
 
   /** Constructor that takes an index and size. ImageRegion is a lightweight
-   * object that is not reference counted, so this constructor is public. */
-  ImageRegion(const IndexType & index, const SizeType & size) ITK_NOEXCEPT
-    :
-    // Note: Use parentheses instead of curly braces to initialize data members,
-    // to avoid AppleClang 6.0.0.6000056 compile errors, "no viable conversion..."
+   * object that is not reference counted, so this constructor is public.
+   * \note This constructor supports class template argument deduction (CTAD). */
+  ImageRegion(const IndexType & index, const SizeType & size) noexcept
+    : // Note: Use parentheses instead of curly braces to initialize data members,
+      // to avoid AppleClang 6.0.0.6000056 compile errors, "no viable conversion..."
     m_Index(index)
     , m_Size(size)
   {}
 
   /** Constructor that takes a size and assumes an index of zeros. ImageRegion
    * is lightweight object that is not reference counted so this constructor
-   * is public. */
-  ImageRegion(const SizeType & size) ITK_NOEXCEPT : m_Size(size)
+   * is public.
+   * \note This constructor supports class template argument deduction (CTAD). */
+  ImageRegion(const SizeType & size) noexcept
+    : m_Size(size)
   {
     // Note: m_Index is initialized by its C++11 default member initializer.
   }
@@ -146,7 +174,7 @@ public:
   /** operator=. ImageRegion is a lightweight object that is not reference
    * counted, so operator= is public. */
   Self &
-  operator=(const Self &) ITK_NOEXCEPT = default;
+  operator=(const Self &) noexcept = default;
 
   /** Set the index defining the corner of the region. */
   void
@@ -156,7 +184,8 @@ public:
   }
 
   /** Get index defining the corner of the region. */
-  const IndexType &
+  /** @ITKStartGrouping */
+  [[nodiscard]] const IndexType &
   GetIndex() const
   {
     return m_Index;
@@ -166,7 +195,7 @@ public:
   {
     return m_Index;
   }
-
+  /** @ITKEndGrouping */
   /** Set the size of the region. This plus the index determines the
    * rectangular shape, or extent, of the region. */
   void
@@ -176,7 +205,8 @@ public:
   }
 
   /** Get the size of the region. */
-  const SizeType &
+  /** @ITKStartGrouping */
+  [[nodiscard]] const SizeType &
   GetSize() const
   {
     return m_Size;
@@ -186,35 +216,37 @@ public:
   {
     return m_Size;
   }
-
+  /** @ITKEndGrouping */
   /** Convenience methods to get and set the size of the particular dimension i.
    */
+  /** @ITKStartGrouping */
   void
   SetSize(unsigned int i, SizeValueType sze)
   {
     m_Size[i] = sze;
   }
-  SizeValueType
+  [[nodiscard]] SizeValueType
   GetSize(unsigned int i) const
   {
     return m_Size[i];
   }
-
+  /** @ITKEndGrouping */
   /** Convenience methods to get and set the index of the particular dimension
     i. */
+  /** @ITKStartGrouping */
   void
   SetIndex(unsigned int i, IndexValueType sze)
   {
     m_Index[i] = sze;
   }
-  IndexValueType
+  [[nodiscard]] IndexValueType
   GetIndex(unsigned int i) const
   {
     return m_Index[i];
   }
-
+  /** @ITKEndGrouping */
   /** Get index defining the upper corner of the region. */
-  IndexType
+  [[nodiscard]] IndexType
   GetUpperIndex() const;
 
   /** Modify the Size of the ImageRegion so that the provided index will be the upper corner index. */
@@ -227,29 +259,20 @@ public:
 
   /** Compare two regions. */
   bool
-  operator==(const Self & region) const ITK_NOEXCEPT
+  operator==(const Self & region) const noexcept
   {
     return (m_Index == region.m_Index) && (m_Size == region.m_Size);
   }
 
-  /** Compare two regions. */
-  bool
-  operator!=(const Self & region) const ITK_NOEXCEPT
-  {
-    return !(*this == region);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(Self);
 
   /** Test if an index is inside */
-  bool
+  [[nodiscard]] bool
   IsInside(const IndexType & index) const
   {
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
-      if (index[i] < m_Index[i])
-      {
-        return false;
-      }
-      if (index[i] >= (m_Index[i] + static_cast<IndexValueType>(m_Size[i])))
+      if (index[i] < m_Index[i] || index[i] >= m_Index[i] + static_cast<IndexValueType>(m_Size[i]))
       {
         return false;
       }
@@ -260,27 +283,16 @@ public:
   /** Test if a continuous index is inside the region.
    * We take into account the fact that each voxel has its
    * center at the integer coordinate and extends half way
-   * to the next integer coordinate. */
-  template <typename TCoordRepType>
-  bool
-  IsInside(const ContinuousIndex<TCoordRepType, VImageDimension> & index) const
+   * to the next integer coordinate, inclusive on all sides. */
+  template <typename TCoordinate>
+  [[nodiscard]] bool
+  IsInside(const ContinuousIndex<TCoordinate, VImageDimension> & index) const
   {
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    constexpr TCoordinate half{ 0.5 };
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
-      if (Math::RoundHalfIntegerUp<IndexValueType>(index[i]) < static_cast<IndexValueType>(m_Index[i]))
-      {
-        return false;
-      }
-      // bound is the last valid pixel location
-      const auto bound = static_cast<TCoordRepType>(m_Index[i] + m_Size[i] - 0.5);
-
-      /* Note for NaN: test using negation of a positive test in order
-       * to always evaluate to true (and thus return false) when index[i]
-       * is NaN. The cast above to integer via RoundHalfIntegerUp will cast
-       * NaN into a platform-dependent value (large negative, -1 or large
-       * positive, empirically). Thus this test here is relied on
-       * to 'catch' NaN's. */
-      if (!(index[i] <= bound))
+      // Use negation of tests so that index[i]==NaN leads to returning false.
+      if (!(index[i] >= m_Index[i] - half && index[i] <= (m_Index[i] + static_cast<IndexValueType>(m_Size[i])) - half))
       {
         return false;
       }
@@ -292,31 +304,27 @@ public:
    * the region that is passed as argument to this method, has a size of value
    * zero, then it will not be considered to be inside of the current region,
    * even its starting index is inside. */
-  bool
-  IsInside(const Self & region) const
+  [[nodiscard]] bool
+  IsInside(const Self & otherRegion) const
   {
-    IndexType beginCorner = region.GetIndex();
+    const auto & otherIndex = otherRegion.m_Index;
+    const auto & otherSize = otherRegion.m_Size;
 
-    if (!this->IsInside(beginCorner))
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
-      return false;
-    }
-    IndexType        endCorner;
-    const SizeType & size = region.GetSize();
-    for (unsigned int i = 0; i < ImageDimension; i++)
-    {
-      endCorner[i] = beginCorner[i] + static_cast<OffsetValueType>(size[i]) - 1;
-    }
-    if (!this->IsInside(endCorner))
-    {
-      return false;
+      if (otherIndex[i] < m_Index[i] || otherSize[i] == 0 ||
+          otherIndex[i] + static_cast<IndexValueType>(otherSize[i]) >
+            m_Index[i] + static_cast<IndexValueType>(m_Size[i]))
+      {
+        return false;
+      }
     }
     return true;
   }
 
   /** Get the number of pixels contained in this region. This just
    * multiplies the size components. */
-  SizeValueType
+  [[nodiscard]] SizeValueType
   GetNumberOfPixels() const;
 
   /** Pad an image region by the specified radius. Region can be padded
@@ -354,8 +362,41 @@ public:
   /** Slice a region, producing a region that is one dimension lower
    * than the current region. Parameter "dim" specifies which dimension
    * to remove. */
-  SliceRegion
+  [[nodiscard]] SliceRegion
   Slice(const unsigned int dim) const;
+
+  /** Supports tuple-like access: `get<0>()` returns a reference to the index and `get<1>()` returns a reference to the
+   * size of the region. */
+  template <size_t VTupleIndex>
+  [[nodiscard]] auto &
+  get()
+  {
+    if constexpr (VTupleIndex == 0)
+    {
+      return m_Index;
+    }
+    else
+    {
+      static_assert(VTupleIndex == 1);
+      return m_Size;
+    }
+  }
+
+  /** Supports tuple-like access. Const overload. */
+  template <size_t VTupleIndex>
+  [[nodiscard]] const auto &
+  get() const
+  {
+    if constexpr (VTupleIndex == 0)
+    {
+      return m_Index;
+    }
+    else
+    {
+      static_assert(VTupleIndex == 1);
+      return m_Size;
+    }
+  }
 
 protected:
   /** Methods invoked by Print() to print information about the object
@@ -363,7 +404,7 @@ protected:
    * instead) but used in the hierarchical print process to combine the
    * output of several classes.  */
   void
-  PrintSelf(std::ostream & os, Indent indent) const override;
+  PrintSelf(std::ostream & os, Indent indent) const itkRegionOverrideMacro;
 
 private:
   IndexType m_Index = { { 0 } };
@@ -373,10 +414,48 @@ private:
   friend class ImageBase<VImageDimension>;
 };
 
+
+// Deduction guide to avoid compiler warnings (-wctad-maybe-unsupported) when using class template argument deduction.
+template <unsigned int VImageDimension>
+ImageRegion(const Index<VImageDimension> &, const Size<VImageDimension> &) -> ImageRegion<VImageDimension>;
+
+
 template <unsigned int VImageDimension>
 std::ostream &
 operator<<(std::ostream & os, const ImageRegion<VImageDimension> & region);
 } // end namespace itk
+
+
+namespace std
+{
+// NOLINTBEGIN(cert-dcl58-cpp)
+// Locally suppressed the following warning from Clang-Tidy (LLVM 17.0.1), as it appears undeserved.
+// > warning: modification of 'std' namespace can result in undefined behavior [cert-dcl58-cpp]
+
+/** `std::tuple_size` specialization, needed for ImageRegion to support C++ structured binding.
+ *
+ * Example, using structured binding to retrieve the index and size of a region:
+   \code
+    auto [index, size] = image.GetRequestedRegion();
+   \endcode
+ */
+template <unsigned int VImageDimension>
+struct tuple_size<itk::ImageRegion<VImageDimension>> : integral_constant<size_t, 2>
+{};
+
+/** `std::tuple_element` specialization, needed for ImageRegion to support C++ structured binding. */
+template <size_t VTupleIndex, unsigned int VImageDimension>
+struct tuple_element<VTupleIndex, itk::ImageRegion<VImageDimension>>
+  : conditional<VTupleIndex == 0, itk::Index<VImageDimension>, itk::Size<VImageDimension>>
+{
+  static_assert(VTupleIndex < tuple_size_v<itk::ImageRegion<VImageDimension>>);
+};
+
+// NOLINTEND(cert-dcl58-cpp)
+
+} // namespace std
+
+#undef itkRegionOverrideMacro
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkImageRegion.hxx"

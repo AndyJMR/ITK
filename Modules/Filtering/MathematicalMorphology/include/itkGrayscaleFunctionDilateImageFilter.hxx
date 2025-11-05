@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkGrayscaleFunctionDilateImageFilter_hxx
 #define itkGrayscaleFunctionDilateImageFilter_hxx
 
-#include "itkGrayscaleFunctionDilateImageFilter.h"
 
 namespace itk
 {
@@ -30,28 +29,25 @@ GrayscaleFunctionDilateImageFilter<TInputImage, TOutputImage, TKernel>::Grayscal
 }
 
 template <typename TInputImage, typename TOutputImage, typename TKernel>
-typename GrayscaleFunctionDilateImageFilter<TInputImage, TOutputImage, TKernel>::PixelType
+auto
 GrayscaleFunctionDilateImageFilter<TInputImage, TOutputImage, TKernel>::Evaluate(const NeighborhoodIteratorType & nit,
                                                                                  const KernelIteratorType kernelBegin,
                                                                                  const KernelIteratorType kernelEnd)
+  -> PixelType
 {
-  unsigned int i;
-  PixelType    max = NumericTraits<PixelType>::NonpositiveMin();
-  PixelType    temp;
+  PixelType max = NumericTraits<PixelType>::NonpositiveMin();
 
-  KernelIteratorType kernel_it;
-
-  for (i = 0, kernel_it = kernelBegin; kernel_it < kernelEnd; ++kernel_it, ++i)
+  KernelIteratorType kernel_it = kernelBegin;
+  for (unsigned int i = 0; kernel_it < kernelEnd; ++kernel_it, ++i)
   {
     // if structuring element is positive, use the pixel under that element
     // in the image plus the structuring element value
-    if (*kernel_it > NumericTraits<KernelPixelType>::ZeroValue())
+    if (*kernel_it > KernelPixelType{})
     {
       // add the structuring element value to the pixel value, note we use
       // GetPixel() on SmartNeighborhoodIterator to respect boundary
       // conditions
-      temp = nit.GetPixel(i) + (PixelType)*kernel_it;
-
+      const PixelType temp = nit.GetPixel(i) + (PixelType)*kernel_it;
       if (temp > max)
       {
         max = temp;

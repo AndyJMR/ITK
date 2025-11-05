@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -65,7 +65,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT InverseDisplacementFieldImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(InverseDisplacementFieldImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(InverseDisplacementFieldImageFilter);
 
   /** Standard class type aliases. */
   using Self = InverseDisplacementFieldImageFilter;
@@ -83,8 +83,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(InverseDisplacementFieldImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(InverseDisplacementFieldImageFilter);
 
   /** Number of dimensions. */
   static constexpr unsigned int ImageDimension = TOutputImage::ImageDimension;
@@ -116,9 +116,10 @@ public:
   /** Get/Set the coordinate transformation.
    * Set the KernelBase spline used for resampling the displacement grid.
    * */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(KernelTransform, KernelTransformType);
   itkGetModifiableObjectMacro(KernelTransform, KernelTransformType);
-
+  /** @ITKEndGrouping */
   /** Set the size of the output image. */
   itkSetMacro(Size, SizeType);
 
@@ -126,18 +127,20 @@ public:
   itkGetConstReferenceMacro(Size, SizeType);
 
   /** Set the output image spacing. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputSpacing, SpacingType);
   virtual void
-  SetOutputSpacing(const double * values);
-
+  SetOutputSpacing(const double * spacing);
+  /** @ITKEndGrouping */
   /** Get the output image spacing. */
   itkGetConstReferenceMacro(OutputSpacing, SpacingType);
 
   /** Set the output image origin. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputOrigin, OriginPointType);
   virtual void
-  SetOutputOrigin(const double * values);
-
+  SetOutputOrigin(const double * origin);
+  /** @ITKEndGrouping */
   /** Get the output image origin. */
   itkGetConstReferenceMacro(OutputOrigin, OriginPointType);
 
@@ -146,9 +149,10 @@ public:
    * field but with low precision. A small value of this factor will produce a
    * precise computation of the inverse field at the price of large memory
    * consumption and long computational time. */
+  /** @ITKStartGrouping */
   itkSetMacro(SubsamplingFactor, unsigned int);
   itkGetConstMacro(SubsamplingFactor, unsigned int);
-
+  /** @ITKEndGrouping */
   /** InverseDisplacementFieldImageFilter produces an image which is a different size
    * than its input.  As such, it needs to provide an implementation
    * for GenerateOutputInformation() in order to inform the pipeline
@@ -166,14 +170,10 @@ public:
   GenerateInputRequestedRegion() override;
 
   /** Method Compute the Modified Time based on changed to the components. */
-  ModifiedTimeType
+  [[nodiscard]] ModifiedTimeType
   GetMTime() const override;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(OutputHasNumericTraitsCheck, (Concept::HasNumericTraits<OutputPixelComponentType>));
-  // End concept checking
-#endif
 
 protected:
   InverseDisplacementFieldImageFilter();
@@ -195,14 +195,14 @@ protected:
   PrepareKernelBaseSpline();
 
 private:
-  SizeType                   m_Size;            // Size of the output image
-  KernelTransformPointerType m_KernelTransform; // Coordinate transform to
-                                                // use
-  SpacingType     m_OutputSpacing;              // output image spacing
-  OriginPointType m_OutputOrigin;               // output image origin
+  SizeType                   m_Size{};            // Size of the output image
+  KernelTransformPointerType m_KernelTransform{}; // Coordinate transform to
+                                                  // use
+  SpacingType     m_OutputSpacing{};              // output image spacing
+  OriginPointType m_OutputOrigin{};               // output image origin
 
-  unsigned int m_SubsamplingFactor; // factor to subsample the
-                                    // input field.
+  unsigned int m_SubsamplingFactor{}; // factor to subsample the
+                                      // input field.
 };
 } // end namespace itk
 

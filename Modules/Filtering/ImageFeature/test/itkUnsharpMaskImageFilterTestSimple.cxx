@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,7 +24,7 @@ int
 itkUnsharpMaskImageFilterTestSimple(int, char *[])
 {
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   // Define the pixel types of the images
   using PixelType = float;
@@ -42,24 +42,15 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
   using RegionType = itk::ImageRegion<Dimension>;
 
   // Create the input image
-  InputImageType::Pointer inputImage = InputImageType::New();
+  auto inputImage = InputImageType::New();
 
   // Define its size, and start index
-  SizeType size;
-  size[0] = 20;
-  size[1] = 4;
-
-  IndexType start;
-  start.Fill(0);
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  constexpr SizeType size{ 20, 4 };
+  IndexType          start{};
+  RegionType         region{ start, size };
 
   // Initialize the input image
-  inputImage->SetLargestPossibleRegion(region);
-  inputImage->SetBufferedRegion(region);
-  inputImage->SetRequestedRegion(region);
+  inputImage->SetRegions(region);
   inputImage->Allocate();
 
   // Declare an Iterator type for the input image
@@ -71,7 +62,7 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
   // Initialize the contents of the input image
   while (!it.IsAtEnd())
   {
-    if (it.GetIndex()[0] > itk::IndexValueType(size[0] / 2))
+    if (it.GetIndex()[0] > static_cast<itk::IndexValueType>(size[0] / 2))
     {
       it.Set(1.0);
     }
@@ -89,11 +80,11 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
   using GradientImageType = UnsharpMaskImageFilterFilterType::OutputImageType;
 
   // Create the filter
-  UnsharpMaskImageFilterFilterType::Pointer filter = UnsharpMaskImageFilterFilterType::New();
+  auto filter = UnsharpMaskImageFilterFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, UnsharpMaskImageFilter, ImageToImageFilter);
 
-  itk::SimpleFilterWatcher watchit(filter);
+  const itk::SimpleFilterWatcher watchit(filter);
 
   // Connect the input images
   filter->SetInput(inputImage);
@@ -106,15 +97,15 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
 
 
   // Set the filter properties
-  UnsharpMaskImageFilterFilterType::SigmaArrayType::ValueType sigma = 2.5;
+  constexpr UnsharpMaskImageFilterFilterType::SigmaArrayType::ValueType sigma{ 2.5 };
   filter->SetSigma(sigma);
 
   UnsharpMaskImageFilterFilterType::SigmaArrayType sigmas = filter->GetSigmas();
 
-  double tolerance = 10e-6;
+  constexpr double tolerance{ 10e-6 };
   for (unsigned int i = 0; i < sigmas.Size(); ++i)
   {
-    UnsharpMaskImageFilterFilterType::SigmaArrayType::ValueType sigma2 = sigmas[i];
+    const UnsharpMaskImageFilterFilterType::SigmaArrayType::ValueType sigma2 = sigmas[i];
     if (!itk::Math::FloatAlmostEqual(sigma, sigma2, 10, tolerance))
     {
       std::cerr.precision(static_cast<int>(itk::Math::abs(std::log10(tolerance))));
@@ -126,7 +117,7 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
     }
   }
 
-  UnsharpMaskImageFilterFilterType::InternalPrecisionType amount = 0.8;
+  constexpr UnsharpMaskImageFilterFilterType::InternalPrecisionType amount{ 0.8 };
   filter->SetAmount(amount);
   ITK_TEST_SET_GET_VALUE(amount, filter->GetAmount());
 
@@ -134,7 +125,7 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
   filter->SetThreshold(threshold);
   ITK_TEST_SET_GET_VALUE(threshold, filter->GetThreshold());
 
-  bool clamp = itk::NumericTraits<UnsharpMaskImageFilterFilterType::OutputPixelType>::IsInteger;
+  constexpr bool clamp{ std::is_integral_v<UnsharpMaskImageFilterFilterType::OutputPixelType> };
   filter->SetClamp(clamp);
   ITK_TEST_SET_GET_VALUE(clamp, filter->GetClamp());
 
@@ -156,13 +147,13 @@ itkUnsharpMaskImageFilterTestSimple(int, char *[])
   // It is important to do it AFTER the filter is Updated
   // Because the object connected to the output may be changed
   // by another during GenerateData() call
-  GradientImageType::Pointer outputImage = filter->GetOutput();
+  const GradientImageType::Pointer outputImage = filter->GetOutput();
 
   // check that output is correct near the step
   start[0] = 9;
-  float mins[4] = { -0.21f, -0.33f, 1.32f, 1.20f };
-  float maxs[4] = { -0.20f, -0.32f, 1.33f, 1.21f };
-  for (unsigned int i = 0; i < 4; i++)
+  constexpr float mins[4]{ -0.21f, -0.33f, 1.32f, 1.20f };
+  constexpr float maxs[4]{ -0.20f, -0.32f, 1.33f, 1.21f };
+  for (unsigned int i = 0; i < 4; ++i)
   {
     if (outputImage->GetPixel(start) < mins[i] || outputImage->GetPixel(start) > maxs[i])
     {

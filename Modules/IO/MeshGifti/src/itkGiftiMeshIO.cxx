@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,7 @@
 #include "itkGiftiMeshIO.h"
 #include "itkMetaDataObject.h"
 
-#include <itksys/SystemTools.hxx>
+#include "itksys/SystemTools.hxx"
 #include "gifti_io.h"
 
 namespace itk
@@ -37,26 +37,30 @@ public:
 
   operator gifti_image *() { return m_ptr; }
 
-  gifti_image * operator->() { return m_ptr; }
+  gifti_image *
+  operator->()
+  {
+    return m_ptr;
+  }
 };
 
 
-GiftiMeshIO ::GiftiMeshIO()
+GiftiMeshIO::GiftiMeshIO()
   : m_GiftiImageHolder(new GiftiImageProxy(nullptr))
   , m_GiftiImage(*m_GiftiImageHolder.get())
+  , m_ReadPointData(true)
 {
   this->AddSupportedWriteExtension(".gii");
-  m_ReadPointData = true;
   m_Direction.SetIdentity();
-  this->m_FileType = BINARY;
-  this->m_ByteOrder = BigEndian;
+  this->m_FileType = IOFileEnum::BINARY;
+  this->m_ByteOrder = IOByteOrderEnum::BigEndian;
   this->m_UseCompression = true;
 }
 
-GiftiMeshIO ::~GiftiMeshIO() = default;
+GiftiMeshIO::~GiftiMeshIO() = default;
 
 bool
-GiftiMeshIO ::CanReadFile(const char * fileName)
+GiftiMeshIO::CanReadFile(const char * fileName)
 {
   if (!itksys::SystemTools::FileExists(fileName, true))
   {
@@ -72,7 +76,7 @@ GiftiMeshIO ::CanReadFile(const char * fileName)
 }
 
 bool
-GiftiMeshIO ::CanWriteFile(const char * fileName)
+GiftiMeshIO::CanWriteFile(const char * fileName)
 {
   if (itksys::SystemTools::GetFilenameLastExtension(fileName) != ".gii")
   {
@@ -83,11 +87,11 @@ GiftiMeshIO ::CanWriteFile(const char * fileName)
 }
 
 void
-GiftiMeshIO ::SetDirection(const DirectionType & direction)
+GiftiMeshIO::SetDirection(const DirectionType & direction)
 {
-  for (unsigned int rr = 0; rr < 4; rr++)
+  for (unsigned int rr = 0; rr < 4; ++rr)
   {
-    for (unsigned int cc = 0; cc < 4; cc++)
+    for (unsigned int cc = 0; cc < 4; ++cc)
     {
       m_Direction[rr][cc] = direction[rr][cc];
     }
@@ -97,35 +101,31 @@ GiftiMeshIO ::SetDirection(const DirectionType & direction)
 }
 
 GiftiMeshIO::LabelColorContainerPointer
-GiftiMeshIO ::GetLabelColorTable()
+GiftiMeshIO::GetLabelColorTable()
 {
   LabelColorContainerPointer colorMap;
   if (ExposeMetaData<LabelColorContainerPointer>(this->GetMetaDataDictionary(), "colorContainer", colorMap))
   {
     return colorMap;
   }
-  else
-  {
-    return nullptr;
-  }
+
+  return nullptr;
 }
 
 GiftiMeshIO::LabelNameContainerPointer
-GiftiMeshIO ::GetLabelNameTable()
+GiftiMeshIO::GetLabelNameTable()
 {
   LabelNameContainerPointer labelMap;
   if (ExposeMetaData<LabelNameContainerPointer>(this->GetMetaDataDictionary(), "labelContainer", labelMap))
   {
     return labelMap;
   }
-  else
-  {
-    return nullptr;
-  }
+
+  return nullptr;
 }
 
 void
-GiftiMeshIO ::SetLabelColorTable(const LabelColorContainer * colorMap)
+GiftiMeshIO::SetLabelColorTable(const LabelColorContainer * colorMap)
 {
   EncapsulateMetaData<LabelColorContainerPointer>(
     this->GetMetaDataDictionary(), "colorContainer", const_cast<LabelColorContainer *>(colorMap));
@@ -133,15 +133,19 @@ GiftiMeshIO ::SetLabelColorTable(const LabelColorContainer * colorMap)
 }
 
 void
-GiftiMeshIO ::SetLabelNameTable(const LabelNameContainer * labelMap)
+GiftiMeshIO::SetLabelNameTable(const LabelNameContainer * labelMap)
 {
   EncapsulateMetaData<LabelNameContainerPointer>(
     this->GetMetaDataDictionary(), "labelContainer", const_cast<LabelNameContainer *>(labelMap));
   this->Modified();
 }
 
+// TODO:  Need to be able to read/write RGB images into ITK.
+//    case DT_RGB:
+// DEBUG -- Assuming this is a triple, not quad
+// image.setDataType( uiig::DATA_RGBQUAD );
 void
-GiftiMeshIO ::ReadMeshInformation()
+GiftiMeshIO::ReadMeshInformation()
 {
   // Get gifti image pointer
   m_GiftiImage = gifti_read_image(this->GetFileName(), false);
@@ -149,12 +153,19 @@ GiftiMeshIO ::ReadMeshInformation()
   // Whether reading is successful
   if (m_GiftiImage == nullptr)
   {
-    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIFTI file");
+    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIfTI file");
   }
 
   // Number of data array
   for (int ii = 0; ii < m_GiftiImage->numDA; ++ii)
   {
+    // check datatype so we can rely on a valid datatype
+    if (!nifti_is_valid_datatype(m_GiftiImage->darray[ii]->datatype))
+    {
+      gifti_free_image(m_GiftiImage);
+      itkExceptionMacro("Invalid datatype in data array " << ii << " detected.");
+    }
+
     if (m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_POINTSET)
     {
       if (m_GiftiImage->darray[ii]->num_dim > 0)
@@ -168,51 +179,17 @@ GiftiMeshIO ::ReadMeshInformation()
       }
       this->m_UpdatePoints = true;
 
-      switch (m_GiftiImage->darray[ii]->datatype)
+      this->m_PointComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+      if (GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype) > 1)
       {
-        case NIFTI_TYPE_INT8:
-          this->m_PointComponentType = CHAR;
-          break;
-        case NIFTI_TYPE_UINT8:
-          this->m_PointComponentType = UCHAR;
-          break;
-        case NIFTI_TYPE_INT16:
-          this->m_PointComponentType = SHORT;
-          break;
-        case NIFTI_TYPE_UINT16:
-          this->m_PointComponentType = USHORT;
-          break;
-        case NIFTI_TYPE_INT32:
-          this->m_PointComponentType = INT;
-          break;
-        case NIFTI_TYPE_UINT32:
-          this->m_PointComponentType = UINT;
-          break;
-        case NIFTI_TYPE_INT64:
-          this->m_PointComponentType = LONGLONG;
-          break;
-        case NIFTI_TYPE_UINT64:
-          this->m_PointComponentType = ULONGLONG;
-          break;
-        case NIFTI_TYPE_FLOAT32:
-          this->m_PointComponentType = FLOAT;
-          break;
-        case NIFTI_TYPE_FLOAT64:
-          this->m_PointComponentType = DOUBLE;
-          break;
-        case NIFTI_TYPE_FLOAT128:
-          this->m_PointComponentType = LDOUBLE;
-          break;
-        default:
-          itkExceptionMacro(<< "Unknown point component type");
+        itkExceptionMacro("Data array " << ii << " with intent NIFTI_INTENT_POINTSET requires scalar datatype.");
       }
-
       // get coord system
       if (m_GiftiImage->darray[ii]->numCS)
       {
-        for (unsigned int rr = 0; rr < 4; rr++)
+        for (unsigned int rr = 0; rr < 4; ++rr)
         {
-          for (unsigned int cc = 0; cc < 4; cc++)
+          for (unsigned int cc = 0; cc < 4; ++cc)
           {
             m_Direction[rr][cc] = m_GiftiImage->darray[ii]->coordsys[0]->xform[rr][cc];
           }
@@ -231,53 +208,19 @@ GiftiMeshIO ::ReadMeshInformation()
         if (m_GiftiImage->darray[ii]->dims[1] != 3)
         {
           gifti_free_image(m_GiftiImage);
-          itkExceptionMacro(<< "Input mesh is not triangle mesh");
+          itkExceptionStringMacro("Input mesh is not triangle mesh");
         }
       }
       this->m_CellBufferSize = static_cast<SizeValueType>(m_GiftiImage->darray[ii]->nvals + 2 * this->m_NumberOfCells);
       this->m_UpdateCells = true;
-
-      switch (m_GiftiImage->darray[ii]->datatype)
+      this->m_CellComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+      if (GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype) > 1)
       {
-        case NIFTI_TYPE_INT8:
-          this->m_CellComponentType = CHAR;
-          break;
-        case NIFTI_TYPE_UINT8:
-          this->m_CellComponentType = UCHAR;
-          break;
-        case NIFTI_TYPE_INT16:
-          this->m_CellComponentType = SHORT;
-          break;
-        case NIFTI_TYPE_UINT16:
-          this->m_CellComponentType = USHORT;
-          break;
-        case NIFTI_TYPE_INT32:
-          this->m_CellComponentType = INT;
-          break;
-        case NIFTI_TYPE_UINT32:
-          this->m_CellComponentType = UINT;
-          break;
-        case NIFTI_TYPE_INT64:
-          this->m_CellComponentType = LONGLONG;
-          break;
-        case NIFTI_TYPE_UINT64:
-          this->m_CellComponentType = ULONGLONG;
-          break;
-        case NIFTI_TYPE_FLOAT32:
-          this->m_CellComponentType = FLOAT;
-          break;
-        case NIFTI_TYPE_FLOAT64:
-          this->m_CellComponentType = DOUBLE;
-          break;
-        case NIFTI_TYPE_FLOAT128:
-          this->m_CellComponentType = LDOUBLE;
-          break;
-        default:
-          gifti_free_image(m_GiftiImage);
-          itkExceptionMacro(<< "Unknown cell component type");
+        itkExceptionMacro("Data array " << ii << " with intent NIFTI_INTENT_TRIANGLE requires scalar datatype.");
       }
     }
-    else if (m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_SHAPE)
+    else if (m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_SHAPE ||
+             m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_NONE)
     {
       if (m_GiftiImage->darray[ii]->num_dim > 0)
       {
@@ -296,8 +239,8 @@ GiftiMeshIO ::ReadMeshInformation()
           else
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Could not read input gifti image because inconsistency of number of point data or "
-                                 "number of cell data "
+            itkExceptionMacro("Could not read input GIfTI image because the number of point data or number of cell "
+                              "data in the image are not consistent with the current values in "
                               << this->m_FileName);
           }
         }
@@ -313,143 +256,17 @@ GiftiMeshIO ::ReadMeshInformation()
         if (static_cast<SizeValueType>(m_GiftiImage->darray[ii]->dims[0]) == this->m_NumberOfPointPixels)
         {
           this->m_UpdatePointData = true;
-          this->m_NumberOfPointPixelComponents = 1;
-          switch (m_GiftiImage->darray[ii]->datatype)
-          {
-            case NIFTI_TYPE_INT8:
-              this->m_PointPixelComponentType = CHAR;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT8:
-              this->m_PointPixelComponentType = UCHAR;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT16:
-              this->m_PointPixelComponentType = SHORT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT16:
-              this->m_PointPixelComponentType = USHORT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT32:
-              this->m_PointPixelComponentType = INT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT32:
-              this->m_PointPixelComponentType = UINT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT64:
-              this->m_PointPixelComponentType = LONGLONG;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT64:
-              this->m_PointPixelComponentType = ULONGLONG;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT32:
-              this->m_PointPixelComponentType = FLOAT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT64:
-              this->m_PointPixelComponentType = DOUBLE;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_COMPLEX64:
-              this->m_PointPixelComponentType = FLOAT;
-              this->m_PointPixelType = COMPLEX;
-              this->SetNumberOfPointPixelComponents(2);
-              break;
-            case NIFTI_TYPE_COMPLEX128:
-              this->m_PointPixelComponentType = DOUBLE;
-              this->m_PointPixelType = COMPLEX;
-              this->SetNumberOfPointPixelComponents(2);
-              break;
-            case NIFTI_TYPE_RGB24:
-              this->m_PointPixelComponentType = UCHAR;
-              this->m_PointPixelType = RGB;
-              this->SetNumberOfPointPixelComponents(3);
-              // TODO:  Need to be able to read/write RGB images into ITK.
-              //    case DT_RGB:
-              // DEBUG -- Assuming this is a triple, not quad
-              // image.setDataType( uiig::DATA_RGBQUAD );
-              break;
-            case NIFTI_TYPE_RGBA32:
-              this->m_PointPixelComponentType = UCHAR;
-              this->m_PointPixelType = RGBA;
-              this->SetNumberOfPointPixelComponents(4);
-              break;
-            default:
-              gifti_free_image(m_GiftiImage);
-              itkExceptionMacro(<< "Unknown data attribute component type");
-          }
+          this->m_PointPixelComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_PointPixelType = GetPixelTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_NumberOfPointPixelComponents =
+            GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype);
         }
         else if (this->m_NumberOfCellPixels == static_cast<SizeValueType>(m_GiftiImage->darray[ii]->dims[0]))
         {
           this->m_UpdateCellData = true;
-          this->m_NumberOfCellPixelComponents = 1;
-          switch (m_GiftiImage->darray[ii]->datatype)
-          {
-            case NIFTI_TYPE_INT8:
-              this->m_CellPixelComponentType = CHAR;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT8:
-              this->m_CellPixelComponentType = UCHAR;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT16:
-              this->m_CellPixelComponentType = SHORT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT16:
-              this->m_CellPixelComponentType = USHORT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT32:
-              this->m_CellPixelComponentType = INT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT32:
-              this->m_CellPixelComponentType = UINT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT32:
-              this->m_CellPixelComponentType = FLOAT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT64:
-              this->m_CellPixelComponentType = DOUBLE;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_COMPLEX64:
-              this->m_CellPixelComponentType = FLOAT;
-              this->m_CellPixelType = COMPLEX;
-              this->SetNumberOfCellPixelComponents(2);
-              break;
-            case NIFTI_TYPE_COMPLEX128:
-              this->m_CellPixelComponentType = DOUBLE;
-              this->m_CellPixelType = COMPLEX;
-              this->SetNumberOfCellPixelComponents(2);
-              break;
-            case NIFTI_TYPE_RGB24:
-              this->m_CellPixelComponentType = UCHAR;
-              this->m_CellPixelType = RGB;
-              this->SetNumberOfCellPixelComponents(3);
-              // TODO:  Need to be able to read/write RGB images into ITK.
-              //    case DT_RGB:
-              // DEBUG -- Assuming this is a triple, not quad
-              // image.setDataType( uiig::DATA_RGBQUAD );
-              break;
-            case NIFTI_TYPE_RGBA32:
-              this->m_CellPixelComponentType = UCHAR;
-              this->m_CellPixelType = RGBA;
-              this->SetNumberOfCellPixelComponents(4);
-              break;
-            default:
-              break;
-          }
+          this->m_CellPixelComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_CellPixelType = GetPixelTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_NumberOfCellPixelComponents = GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype);
         }
       }
     }
@@ -471,8 +288,8 @@ GiftiMeshIO ::ReadMeshInformation()
           else
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Could not read input gifti image because inconsistency of number of point data or "
-                                 "number of cell data "
+            itkExceptionMacro("Could not read input GIfTI image because the number of point data or number of cell "
+                              "data in the image are not consistent with the current values in "
                               << this->m_FileName);
           }
         }
@@ -491,76 +308,20 @@ GiftiMeshIO ::ReadMeshInformation()
           if (m_GiftiImage->darray[ii]->num_dim > 1)
           {
             this->m_NumberOfPointPixelComponents = m_GiftiImage->darray[ii]->dims[1];
-
+            this->m_PointPixelComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+            this->m_PointPixelType = IOPixelEnum::VECTOR;
             switch (m_GiftiImage->darray[ii]->datatype)
             {
-              case NIFTI_TYPE_INT8:
-                this->m_PointPixelComponentType = CHAR;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT8:
-                this->m_PointPixelComponentType = UCHAR;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_INT16:
-                this->m_PointPixelComponentType = SHORT;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT16:
-                this->m_PointPixelComponentType = USHORT;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_INT32:
-                this->m_PointPixelComponentType = INT;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT32:
-                this->m_PointPixelComponentType = UINT;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_INT64:
-                this->m_PointPixelComponentType = LONGLONG;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT64:
-                this->m_PointPixelComponentType = ULONGLONG;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_FLOAT32:
-                this->m_PointPixelComponentType = FLOAT;
-                this->m_PointPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_FLOAT64:
-                this->m_PointPixelComponentType = DOUBLE;
-                this->m_PointPixelType = VECTOR;
-                break;
               case NIFTI_TYPE_COMPLEX64:
-                this->m_PointPixelComponentType = FLOAT;
-                this->m_PointPixelType = COMPLEX;
-                this->SetNumberOfPointPixelComponents(2);
-                break;
               case NIFTI_TYPE_COMPLEX128:
-                this->m_PointPixelComponentType = DOUBLE;
-                this->m_PointPixelType = COMPLEX;
-                this->SetNumberOfPointPixelComponents(2);
-                break;
               case NIFTI_TYPE_RGB24:
-                this->m_PointPixelComponentType = UCHAR;
-                this->m_PointPixelType = RGB;
-                this->SetNumberOfPointPixelComponents(3);
-                // TODO:  Need to be able to read/write RGB images into ITK.
-                //    case DT_RGB:
-                // DEBUG -- Assuming this is a triple, not quad
-                // image.setDataType( uiig::DATA_RGBQUAD );
-                break;
               case NIFTI_TYPE_RGBA32:
-                this->m_PointPixelComponentType = UCHAR;
-                this->m_PointPixelType = RGBA;
-                this->SetNumberOfPointPixelComponents(4);
+                this->m_PointPixelType = GetPixelTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+                this->m_NumberOfPointPixelComponents =
+                  GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype);
                 break;
               default:
-                gifti_free_image(m_GiftiImage);
-                itkExceptionMacro(<< "Unknown data attribute component type");
+                break;
             }
           }
         }
@@ -570,64 +331,17 @@ GiftiMeshIO ::ReadMeshInformation()
           if (m_GiftiImage->darray[ii]->num_dim > 1)
           {
             this->m_NumberOfCellPixelComponents = m_GiftiImage->darray[ii]->dims[1];
-
+            this->m_CellPixelType = IOPixelEnum::VECTOR;
+            this->m_CellPixelComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
             switch (m_GiftiImage->darray[ii]->datatype)
             {
-              case NIFTI_TYPE_INT8:
-                this->m_CellPixelComponentType = CHAR;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT8:
-                this->m_CellPixelComponentType = UCHAR;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_INT16:
-                this->m_CellPixelComponentType = SHORT;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT16:
-                this->m_CellPixelComponentType = USHORT;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_INT32:
-                this->m_CellPixelComponentType = INT;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_UINT32:
-                this->m_CellPixelComponentType = UINT;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_FLOAT32:
-                this->m_CellPixelComponentType = FLOAT;
-                this->m_CellPixelType = VECTOR;
-                break;
-              case NIFTI_TYPE_FLOAT64:
-                this->m_CellPixelComponentType = DOUBLE;
-                this->m_CellPixelType = VECTOR;
-                break;
               case NIFTI_TYPE_COMPLEX64:
-                this->m_CellPixelComponentType = FLOAT;
-                this->m_CellPixelType = COMPLEX;
-                this->SetNumberOfCellPixelComponents(2);
-                break;
               case NIFTI_TYPE_COMPLEX128:
-                this->m_CellPixelComponentType = DOUBLE;
-                this->m_CellPixelType = COMPLEX;
-                this->SetNumberOfCellPixelComponents(2);
-                break;
               case NIFTI_TYPE_RGB24:
-                this->m_CellPixelComponentType = UCHAR;
-                this->m_CellPixelType = RGB;
-                this->SetNumberOfCellPixelComponents(3);
-                // TODO:  Need to be able to read/write RGB images into ITK.
-                //    case DT_RGB:
-                // DEBUG -- Assuming this is a triple, not quad
-                // image.setDataType( uiig::DATA_RGBQUAD );
-                break;
               case NIFTI_TYPE_RGBA32:
-                this->m_CellPixelComponentType = UCHAR;
-                this->m_CellPixelType = RGBA;
-                this->SetNumberOfCellPixelComponents(4);
+                this->m_CellPixelType = GetPixelTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+                this->m_NumberOfCellPixelComponents =
+                  GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype);
                 break;
               default:
                 break;
@@ -641,7 +355,7 @@ GiftiMeshIO ::ReadMeshInformation()
       MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
       if (m_GiftiImage->labeltable.rgba)
       {
-        LabelColorContainerPointer colorMap = LabelColorContainer::New();
+        const LabelColorContainerPointer colorMap = LabelColorContainer::New();
         for (int mm = 0; mm < m_GiftiImage->labeltable.length; ++mm)
         {
           RGBAPixelType pp;
@@ -657,7 +371,7 @@ GiftiMeshIO ::ReadMeshInformation()
 
       if (m_GiftiImage->labeltable.label)
       {
-        LabelNameContainerPointer labelMap = LabelNameContainer::New();
+        const LabelNameContainerPointer labelMap = LabelNameContainer::New();
         for (int mm = 0; mm < m_GiftiImage->labeltable.length; ++mm)
         {
           if (m_GiftiImage->labeltable.label[mm])
@@ -689,8 +403,8 @@ GiftiMeshIO ::ReadMeshInformation()
           else
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Could not read input gifti image because inconsistency of number of point data or "
-                                 "number of cell data "
+            itkExceptionMacro("Could not read input GIfTI image because the number of point data or number of cell "
+                              "data in the image are not consistent with the current values in "
                               << this->m_FileName);
           }
         }
@@ -706,143 +420,17 @@ GiftiMeshIO ::ReadMeshInformation()
         if (static_cast<SizeValueType>(m_GiftiImage->darray[ii]->dims[0]) == this->m_NumberOfPointPixels)
         {
           this->m_UpdatePointData = true;
-          this->m_NumberOfPointPixelComponents = 1;
-          switch (m_GiftiImage->darray[ii]->datatype)
-          {
-            case NIFTI_TYPE_INT8:
-              this->m_PointPixelComponentType = CHAR;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT8:
-              this->m_PointPixelComponentType = UCHAR;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT16:
-              this->m_PointPixelComponentType = SHORT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT16:
-              this->m_PointPixelComponentType = USHORT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT32:
-              this->m_PointPixelComponentType = INT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT32:
-              this->m_PointPixelComponentType = UINT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT64:
-              this->m_PointPixelComponentType = LONGLONG;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT64:
-              this->m_PointPixelComponentType = ULONGLONG;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT32:
-              this->m_PointPixelComponentType = FLOAT;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT64:
-              this->m_PointPixelComponentType = DOUBLE;
-              this->m_PointPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_COMPLEX64:
-              this->m_PointPixelComponentType = FLOAT;
-              this->m_PointPixelType = COMPLEX;
-              this->SetNumberOfPointPixelComponents(2);
-              break;
-            case NIFTI_TYPE_COMPLEX128:
-              this->m_PointPixelComponentType = DOUBLE;
-              this->m_PointPixelType = COMPLEX;
-              this->SetNumberOfPointPixelComponents(2);
-              break;
-            case NIFTI_TYPE_RGB24:
-              this->m_PointPixelComponentType = UCHAR;
-              this->m_PointPixelType = RGB;
-              this->SetNumberOfPointPixelComponents(3);
-              // TODO:  Need to be able to read/write RGB images into ITK.
-              //    case DT_RGB:
-              // DEBUG -- Assuming this is a triple, not quad
-              // image.setDataType( uiig::DATA_RGBQUAD );
-              break;
-            case NIFTI_TYPE_RGBA32:
-              this->m_PointPixelComponentType = UCHAR;
-              this->m_PointPixelType = RGBA;
-              this->SetNumberOfPointPixelComponents(4);
-              break;
-            default:
-              gifti_free_image(m_GiftiImage);
-              itkExceptionMacro(<< "Unknown data attribute component type");
-          }
+          this->m_PointPixelComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_PointPixelType = GetPixelTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_NumberOfPointPixelComponents =
+            GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype);
         }
         else if (this->m_NumberOfCellPixels == static_cast<SizeValueType>(m_GiftiImage->darray[ii]->dims[0]))
         {
           this->m_UpdateCellData = true;
-          this->m_NumberOfCellPixelComponents = 1;
-          switch (m_GiftiImage->darray[ii]->datatype)
-          {
-            case NIFTI_TYPE_INT8:
-              this->m_CellPixelComponentType = CHAR;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT8:
-              this->m_CellPixelComponentType = UCHAR;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT16:
-              this->m_CellPixelComponentType = SHORT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT16:
-              this->m_CellPixelComponentType = USHORT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_INT32:
-              this->m_CellPixelComponentType = INT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_UINT32:
-              this->m_CellPixelComponentType = UINT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT32:
-              this->m_CellPixelComponentType = FLOAT;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_FLOAT64:
-              this->m_CellPixelComponentType = DOUBLE;
-              this->m_CellPixelType = SCALAR;
-              break;
-            case NIFTI_TYPE_COMPLEX64:
-              this->m_CellPixelComponentType = FLOAT;
-              this->m_CellPixelType = COMPLEX;
-              this->SetNumberOfCellPixelComponents(2);
-              break;
-            case NIFTI_TYPE_COMPLEX128:
-              this->m_CellPixelComponentType = DOUBLE;
-              this->m_CellPixelType = COMPLEX;
-              this->SetNumberOfCellPixelComponents(2);
-              break;
-            case NIFTI_TYPE_RGB24:
-              this->m_CellPixelComponentType = UCHAR;
-              this->m_CellPixelType = RGB;
-              this->SetNumberOfCellPixelComponents(3);
-              // TODO:  Need to be able to read/write RGB images into ITK.
-              //    case DT_RGB:
-              // DEBUG -- Assuming this is a triple, not quad
-              // image.setDataType( uiig::DATA_RGBQUAD );
-              break;
-            case NIFTI_TYPE_RGBA32:
-              this->m_CellPixelComponentType = UCHAR;
-              this->m_CellPixelType = RGBA;
-              this->SetNumberOfCellPixelComponents(4);
-              break;
-            default:
-              break;
-          }
+          this->m_CellPixelComponentType = GetComponentTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_CellPixelType = GetPixelTypeFromGifti(m_GiftiImage->darray[ii]->datatype);
+          this->m_NumberOfCellPixelComponents = GetNumberOfPixelComponentsFromGifti(m_GiftiImage->darray[ii]->datatype);
         }
       }
     }
@@ -851,15 +439,15 @@ GiftiMeshIO ::ReadMeshInformation()
 }
 
 void
-GiftiMeshIO ::ReadPoints(void * buffer)
+GiftiMeshIO::ReadPoints(void * buffer)
 {
   // Get gifti image pointer
   m_GiftiImage = gifti_read_image(this->GetFileName(), true);
 
-  // Whter reading is successful
+  // Whether reading is successful
   if (m_GiftiImage == nullptr)
   {
-    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIFTI file");
+    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIfTI file");
   }
 
   // Number of data array
@@ -877,15 +465,15 @@ GiftiMeshIO ::ReadPoints(void * buffer)
 }
 
 void
-GiftiMeshIO ::ReadCells(void * buffer)
+GiftiMeshIO::ReadCells(void * buffer)
 {
   // Get gifti image pointer
   m_GiftiImage = gifti_read_image(this->GetFileName(), true);
 
-  // Whter reading is successful
+  // Whether reading is successful
   if (m_GiftiImage == nullptr)
   {
-    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIFTI file");
+    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIfTI file");
   }
 
   // Number of data array
@@ -895,119 +483,119 @@ GiftiMeshIO ::ReadCells(void * buffer)
     {
       switch (this->m_CellComponentType)
       {
-        case CHAR:
+        case IOComponentEnum::SCHAR:
         {
           this->WriteCellsBuffer(static_cast<char *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<char *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case UCHAR:
+        case IOComponentEnum::UCHAR:
         {
           this->WriteCellsBuffer(static_cast<unsigned char *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<unsigned char *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case USHORT:
+        case IOComponentEnum::USHORT:
         {
           this->WriteCellsBuffer(static_cast<unsigned short *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<unsigned short *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case SHORT:
+        case IOComponentEnum::SHORT:
         {
           this->WriteCellsBuffer(static_cast<short *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<short *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case UINT:
+        case IOComponentEnum::UINT:
         {
           this->WriteCellsBuffer(static_cast<unsigned int *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<unsigned int *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case INT:
+        case IOComponentEnum::INT:
         {
           this->WriteCellsBuffer(static_cast<int *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<int *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case ULONG:
+        case IOComponentEnum::ULONG:
         {
           this->WriteCellsBuffer(static_cast<unsigned long *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<unsigned long *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case LONG:
+        case IOComponentEnum::LONG:
         {
           this->WriteCellsBuffer(static_cast<long *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<long *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case LONGLONG:
+        case IOComponentEnum::LONGLONG:
         {
           this->WriteCellsBuffer(static_cast<long long *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<long long *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case ULONGLONG:
+        case IOComponentEnum::ULONGLONG:
         {
           this->WriteCellsBuffer(static_cast<unsigned long long *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<unsigned long long *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case FLOAT:
+        case IOComponentEnum::FLOAT:
         {
           this->WriteCellsBuffer(static_cast<float *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<float *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case DOUBLE:
+        case IOComponentEnum::DOUBLE:
         {
           this->WriteCellsBuffer(static_cast<double *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<double *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
         }
-        case LDOUBLE:
+        case IOComponentEnum::LDOUBLE:
         {
           this->WriteCellsBuffer(static_cast<long double *>(m_GiftiImage->darray[ii]->data),
                                  static_cast<long double *>(buffer),
-                                 TRIANGLE_CELL,
+                                 CellGeometryEnum::TRIANGLE_CELL,
                                  3,
                                  this->m_NumberOfCells);
           break;
@@ -1015,7 +603,7 @@ GiftiMeshIO ::ReadCells(void * buffer)
         default:
         {
           gifti_free_image(m_GiftiImage);
-          itkExceptionMacro(<< "Unknown cell data pixel component type" << std::endl);
+          itkExceptionStringMacro("Unknown cell data pixel component type");
         }
       }
     }
@@ -1025,23 +613,22 @@ GiftiMeshIO ::ReadCells(void * buffer)
 }
 
 void
-GiftiMeshIO ::ReadPointData(void * buffer)
+GiftiMeshIO::ReadPointData(void * buffer)
 {
   // Get gifti image pointer
   m_GiftiImage = gifti_read_image(this->GetFileName(), true);
 
-  // Whter reading is successful
+  // Whether reading is successful
   if (m_GiftiImage == nullptr)
   {
-    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIFTI file");
+    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIfTI file");
   }
-
-  // Read point or cell Data
+  // Read point data
   for (int ii = 0; ii < m_GiftiImage->numDA; ++ii)
   {
     if (m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_SHAPE ||
         m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_VECTOR ||
-        m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_LABEL)
+        m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_LABEL || m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_NONE)
     {
       if (static_cast<SizeValueType>(m_GiftiImage->darray[ii]->dims[0]) == this->m_NumberOfPointPixels)
       {
@@ -1055,23 +642,23 @@ GiftiMeshIO ::ReadPointData(void * buffer)
 }
 
 void
-GiftiMeshIO ::ReadCellData(void * buffer)
+GiftiMeshIO::ReadCellData(void * buffer)
 {
   // Get gifti image pointer
   m_GiftiImage = gifti_read_image(this->GetFileName(), true);
 
-  // Whter reading is successful
+  // Whether reading is successful
   if (m_GiftiImage == nullptr)
   {
-    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIFTI file");
+    itkExceptionMacro(<< this->GetFileName() << " is not recognized as a GIfTI file");
   }
 
-  // Read point or cell Data
+  // Read cell data
   for (int ii = 0; ii < m_GiftiImage->numDA; ++ii)
   {
     if (m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_SHAPE ||
         m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_VECTOR ||
-        m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_LABEL)
+        m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_LABEL || m_GiftiImage->darray[ii]->intent == NIFTI_INTENT_NONE)
     {
       if (static_cast<SizeValueType>(m_GiftiImage->darray[ii]->dims[0]) == this->m_NumberOfCellPixels)
       {
@@ -1085,72 +672,78 @@ GiftiMeshIO ::ReadCellData(void * buffer)
 }
 
 void
-GiftiMeshIO ::WriteMeshInformation()
+GiftiMeshIO::WriteMeshInformation()
 {
   // Define number of data arrays
   int nda = 0;
 
   if (this->m_UpdatePoints)
   {
-    nda++;
+    ++nda;
   }
 
   if (this->m_UpdateCells)
   {
-    nda++;
+    ++nda;
   }
 
   if (this->m_UpdatePointData)
   {
-    nda++;
+    ++nda;
   }
 
   if (this->m_UpdateCellData)
   {
-    nda++;
+    ++nda;
   }
 
   // Create a new gifti image
   int dims[6] = { 0 };
   m_GiftiImage = gifti_create_image(nda, NIFTI_INTENT_POINTSET, NIFTI_TYPE_UINT32, 0, dims, 0);
 
-  // Whter reading is successful
+  // Whether reading is successful
   if (m_GiftiImage == nullptr)
   {
-    itkExceptionMacro(<< "Could not create a new gifti image");
+    itkExceptionStringMacro("Could not create a new GIfTI image");
   }
 
   // write labelTable using labelMap and colorMap
-  MetaDataDictionary &      metaDic = this->GetMetaDataDictionary();
-  LabelNameContainerPointer labelMap;
+  const MetaDataDictionary & metaDic = this->GetMetaDataDictionary();
+  LabelNameContainerPointer  labelMap;
   if (ExposeMetaData<LabelNameContainerPointer>(metaDic, "labelContainer", labelMap))
   {
-    gifti_clear_LabelTable(&m_GiftiImage->labeltable);
-    m_GiftiImage->labeltable.length = labelMap->Size();
-
-    m_GiftiImage->labeltable.key = (int *)malloc(labelMap->Size() * sizeof(int));
-    m_GiftiImage->labeltable.label = (char **)malloc(labelMap->Size() * sizeof(char *));
-
-    unsigned int mm = 0;
-    for (LabelNameContainer::ConstIterator lt = labelMap->Begin(); lt != labelMap->End(); ++lt)
+    if (labelMap)
     {
-      m_GiftiImage->labeltable.key[mm] = lt->Index();
-      m_GiftiImage->labeltable.label[mm] = gifti_strdup(lt->Value().c_str());
-      mm++;
+      gifti_clear_LabelTable(&m_GiftiImage->labeltable);
+      m_GiftiImage->labeltable.length = labelMap->Size();
+
+      m_GiftiImage->labeltable.key = static_cast<int *>(malloc(labelMap->Size() * sizeof(int)));
+      m_GiftiImage->labeltable.label = static_cast<char **>(malloc(labelMap->Size() * sizeof(char *)));
+
+      unsigned int mm = 0;
+      for (LabelNameContainer::ConstIterator lt = labelMap->Begin(); lt != labelMap->End(); ++lt)
+      {
+        m_GiftiImage->labeltable.key[mm] = lt->Index();
+        m_GiftiImage->labeltable.label[mm] = gifti_strdup(lt->Value().c_str());
+        ++mm;
+      }
     }
 
     LabelColorContainerPointer colorMap;
     if (ExposeMetaData<LabelColorContainerPointer>(metaDic, "colorContainer", colorMap))
     {
-      m_GiftiImage->labeltable.rgba = (float *)malloc(colorMap->Size() * 4 * sizeof(float));
-      unsigned int kk = 0;
-      for (LabelColorContainer::ConstIterator lt = colorMap->Begin(); lt != colorMap->End(); ++lt)
+      if (colorMap)
       {
-        for (int nn = 0; nn < 4; ++nn)
+        m_GiftiImage->labeltable.rgba = static_cast<float *>(malloc(colorMap->Size() * 4 * sizeof(float)));
+        unsigned int kk = 0;
+        for (LabelColorContainer::ConstIterator lt = colorMap->Begin(); lt != colorMap->End(); ++lt)
         {
-          m_GiftiImage->labeltable.rgba[kk * 4 + nn] = lt->Value().GetNthComponent(nn);
+          for (int nn = 0; nn < 4; ++nn)
+          {
+            m_GiftiImage->labeltable.rgba[kk * 4 + nn] = lt->Value().GetNthComponent(nn);
+          }
+          ++kk;
         }
-        kk++;
       }
     }
   }
@@ -1158,7 +751,7 @@ GiftiMeshIO ::WriteMeshInformation()
   nda = 0;
   int dalist[1];
 
-  // Update points dataarray information
+  // Update points data array information
   if (this->m_UpdatePoints)
   {
     // used data array list for points
@@ -1171,14 +764,14 @@ GiftiMeshIO ::WriteMeshInformation()
     m_GiftiImage->darray[dalist[0]]->num_dim = 2;
 
     long long nvals = 1;
-    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ii++)
+    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ++ii)
     {
       m_GiftiImage->darray[dalist[0]]->dims[ii] = dimensions[ii];
       nvals *= dimensions[ii];
     }
 
     m_GiftiImage->darray[dalist[0]]->nvals = nvals;
-    int dtype = NIFTI_TYPE_FLOAT32;
+    constexpr int dtype{ NIFTI_TYPE_FLOAT32 };
 
     // Set intent of data array
     gifti_set_atr_in_DAs(m_GiftiImage, "Intent", gifti_intent_to_string(NIFTI_INTENT_POINTSET), dalist, 1);
@@ -1187,11 +780,11 @@ GiftiMeshIO ::WriteMeshInformation()
     gifti_set_atr_in_DAs(m_GiftiImage, "DataType", gifti_datatype2str(dtype), dalist, 1);
 
     // Set data encoding type
-    if (this->m_FileType == ASCII)
+    if (this->m_FileType == IOFileEnum::ASCII)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "ASCII", dalist, 1);
     }
-    else if (this->m_FileType == BINARY && !this->m_UseCompression)
+    else if (this->m_FileType == IOFileEnum::BINARY && !this->m_UseCompression)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "Base64Binary", dalist, 1);
     }
@@ -1201,11 +794,11 @@ GiftiMeshIO ::WriteMeshInformation()
     }
 
     // set endian type
-    if (this->m_ByteOrder == LittleEndian)
+    if (this->m_ByteOrder == IOByteOrderEnum::LittleEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "LittleEndian", dalist, 1);
     }
-    else if (this->m_ByteOrder == BigEndian)
+    else if (this->m_ByteOrder == IOByteOrderEnum::BigEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "BigEndian", dalist, 1);
     }
@@ -1215,9 +808,9 @@ GiftiMeshIO ::WriteMeshInformation()
     gifti_add_empty_CS(m_GiftiImage->darray[dalist[0]]);
     if (m_GiftiImage->darray[dalist[0]]->numCS)
     {
-      for (unsigned int rr = 0; rr < 4; rr++)
+      for (unsigned int rr = 0; rr < 4; ++rr)
       {
-        for (unsigned int cc = 0; cc < 4; cc++)
+        for (unsigned int cc = 0; cc < 4; ++cc)
         {
           m_GiftiImage->darray[dalist[0]]->coordsys[0]->xform[rr][cc] = m_Direction[rr][cc];
         }
@@ -1243,14 +836,14 @@ GiftiMeshIO ::WriteMeshInformation()
     m_GiftiImage->darray[dalist[0]]->num_dim = 2;
 
     long long nvals = 1;
-    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ii++)
+    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ++ii)
     {
       m_GiftiImage->darray[dalist[0]]->dims[ii] = dimensions[ii];
       nvals *= dimensions[ii];
     }
 
     m_GiftiImage->darray[dalist[0]]->nvals = nvals;
-    int dtype = NIFTI_TYPE_INT32;
+    constexpr int dtype{ NIFTI_TYPE_INT32 };
 
     // Set intent of data array
     gifti_set_atr_in_DAs(m_GiftiImage, "Intent", gifti_intent_to_string(NIFTI_INTENT_TRIANGLE), dalist, 1);
@@ -1259,11 +852,11 @@ GiftiMeshIO ::WriteMeshInformation()
     gifti_set_atr_in_DAs(m_GiftiImage, "DataType", gifti_datatype2str(dtype), dalist, 1);
 
     // Set data encoding type
-    if (this->m_FileType == ASCII)
+    if (this->m_FileType == IOFileEnum::ASCII)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "ASCII", dalist, 1);
     }
-    else if (this->m_FileType == BINARY && !this->m_UseCompression)
+    else if (this->m_FileType == IOFileEnum::BINARY && !this->m_UseCompression)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "Base64Binary", dalist, 1);
     }
@@ -1273,11 +866,11 @@ GiftiMeshIO ::WriteMeshInformation()
     }
 
     // set endian type
-    if (this->m_ByteOrder == LittleEndian)
+    if (this->m_ByteOrder == IOByteOrderEnum::LittleEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "LittleEndian", dalist, 1);
     }
-    else if (this->m_ByteOrder == BigEndian)
+    else if (this->m_ByteOrder == IOByteOrderEnum::BigEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "BigEndian", dalist, 1);
     }
@@ -1308,7 +901,7 @@ GiftiMeshIO ::WriteMeshInformation()
     }
 
     long long nvals = 1;
-    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ii++)
+    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ++ii)
     {
       m_GiftiImage->darray[dalist[0]]->dims[ii] = dimensions[ii];
       nvals *= dimensions[ii];
@@ -1345,11 +938,11 @@ GiftiMeshIO ::WriteMeshInformation()
     gifti_set_atr_in_DAs(m_GiftiImage, "DataType", gifti_datatype2str(dtype), dalist, 1);
 
     // Set data encoding type
-    if (this->m_FileType == ASCII)
+    if (this->m_FileType == IOFileEnum::ASCII)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "ASCII", dalist, 1);
     }
-    else if (this->m_FileType == BINARY && !this->m_UseCompression)
+    else if (this->m_FileType == IOFileEnum::BINARY && !this->m_UseCompression)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "Base64Binary", dalist, 1);
     }
@@ -1359,11 +952,11 @@ GiftiMeshIO ::WriteMeshInformation()
     }
 
     // set endian type
-    if (this->m_ByteOrder == LittleEndian)
+    if (this->m_ByteOrder == IOByteOrderEnum::LittleEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "LittleEndian", dalist, 1);
     }
-    else if (this->m_ByteOrder == BigEndian)
+    else if (this->m_ByteOrder == IOByteOrderEnum::BigEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "BigEndian", dalist, 1);
     }
@@ -1394,7 +987,7 @@ GiftiMeshIO ::WriteMeshInformation()
     }
 
     long long nvals = 1;
-    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ii++)
+    for (int ii = 0; ii < m_GiftiImage->darray[dalist[0]]->num_dim; ++ii)
     {
       m_GiftiImage->darray[dalist[0]]->dims[ii] = dimensions[ii];
       nvals *= dimensions[ii];
@@ -1431,11 +1024,11 @@ GiftiMeshIO ::WriteMeshInformation()
     gifti_set_atr_in_DAs(m_GiftiImage, "DataType", gifti_datatype2str(dtype), dalist, 1);
 
     // Set data encoding type
-    if (this->m_FileType == ASCII)
+    if (this->m_FileType == IOFileEnum::ASCII)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "ASCII", dalist, 1);
     }
-    else if (this->m_FileType == BINARY && !this->m_UseCompression)
+    else if (this->m_FileType == IOFileEnum::BINARY && !this->m_UseCompression)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Encoding", "Base64Binary", dalist, 1);
     }
@@ -1445,11 +1038,11 @@ GiftiMeshIO ::WriteMeshInformation()
     }
 
     // set endian type
-    if (this->m_ByteOrder == LittleEndian)
+    if (this->m_ByteOrder == IOByteOrderEnum::LittleEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "LittleEndian", dalist, 1);
     }
-    else if (this->m_ByteOrder == BigEndian)
+    else if (this->m_ByteOrder == IOByteOrderEnum::BigEndian)
     {
       gifti_set_atr_in_DAs(m_GiftiImage, "Endian", "BigEndian", dalist, 1);
     }
@@ -1462,7 +1055,7 @@ GiftiMeshIO ::WriteMeshInformation()
 }
 
 void
-GiftiMeshIO ::WritePoints(void * buffer)
+GiftiMeshIO::WritePoints(void * buffer)
 {
   const SizeValueType pointsBufferSize = this->m_NumberOfPoints * this->m_PointDimension;
 
@@ -1472,84 +1065,84 @@ GiftiMeshIO ::WritePoints(void * buffer)
     {
       switch (this->m_PointComponentType)
       {
-        case UCHAR:
+        case IOComponentEnum::UCHAR:
         {
           ConvertBuffer(static_cast<unsigned char *>(buffer),
                         static_cast<float *>(m_GiftiImage->darray[ii]->data),
                         pointsBufferSize);
           break;
         }
-        case CHAR:
+        case IOComponentEnum::SCHAR:
         {
           ConvertBuffer(
             static_cast<char *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case USHORT:
+        case IOComponentEnum::USHORT:
         {
           ConvertBuffer(static_cast<unsigned short *>(buffer),
                         static_cast<float *>(m_GiftiImage->darray[ii]->data),
                         pointsBufferSize);
           break;
         }
-        case SHORT:
+        case IOComponentEnum::SHORT:
         {
           ConvertBuffer(
             static_cast<short *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case UINT:
+        case IOComponentEnum::UINT:
         {
           ConvertBuffer(static_cast<unsigned int *>(buffer),
                         static_cast<float *>(m_GiftiImage->darray[ii]->data),
                         pointsBufferSize);
           break;
         }
-        case INT:
+        case IOComponentEnum::INT:
         {
           ConvertBuffer(
             static_cast<int *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case ULONG:
+        case IOComponentEnum::ULONG:
         {
           ConvertBuffer(static_cast<unsigned long *>(buffer),
                         static_cast<float *>(m_GiftiImage->darray[ii]->data),
                         pointsBufferSize);
           break;
         }
-        case LONG:
+        case IOComponentEnum::LONG:
         {
           ConvertBuffer(
             static_cast<long *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case ULONGLONG:
+        case IOComponentEnum::ULONGLONG:
         {
           ConvertBuffer(static_cast<unsigned long long *>(buffer),
                         static_cast<float *>(m_GiftiImage->darray[ii]->data),
                         pointsBufferSize);
           break;
         }
-        case LONGLONG:
+        case IOComponentEnum::LONGLONG:
         {
           ConvertBuffer(
             static_cast<long long *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case FLOAT:
+        case IOComponentEnum::FLOAT:
         {
           ConvertBuffer(
             static_cast<float *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case DOUBLE:
+        case IOComponentEnum::DOUBLE:
         {
           ConvertBuffer(
             static_cast<double *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
           break;
         }
-        case LDOUBLE:
+        case IOComponentEnum::LDOUBLE:
         {
           ConvertBuffer(
             static_cast<long double *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointsBufferSize);
@@ -1558,7 +1151,7 @@ GiftiMeshIO ::WritePoints(void * buffer)
         default:
         {
           gifti_free_image(m_GiftiImage);
-          itkExceptionMacro(<< "Unknown point component type" << std::endl);
+          itkExceptionStringMacro("Unknown point component type");
         }
       }
     }
@@ -1566,7 +1159,7 @@ GiftiMeshIO ::WritePoints(void * buffer)
 }
 
 void
-GiftiMeshIO ::WriteCells(void * buffer)
+GiftiMeshIO::WriteCells(void * buffer)
 {
   // Get data array contain intent of NIFTI_INTENT_TRIANGLE
   for (int ii = 0; ii < m_GiftiImage->numDA; ++ii)
@@ -1575,73 +1168,73 @@ GiftiMeshIO ::WriteCells(void * buffer)
     {
       switch (this->m_CellComponentType)
       {
-        case UCHAR:
+        case IOComponentEnum::UCHAR:
         {
           this->ReadCellsBuffer(static_cast<unsigned char *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case CHAR:
+        case IOComponentEnum::SCHAR:
         {
           this->ReadCellsBuffer(static_cast<char *>(buffer), static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case USHORT:
+        case IOComponentEnum::USHORT:
         {
           this->ReadCellsBuffer(static_cast<unsigned short *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case SHORT:
+        case IOComponentEnum::SHORT:
         {
           this->ReadCellsBuffer(static_cast<short *>(buffer), static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case UINT:
+        case IOComponentEnum::UINT:
         {
           this->ReadCellsBuffer(static_cast<unsigned int *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case INT:
+        case IOComponentEnum::INT:
         {
           this->ReadCellsBuffer(static_cast<int *>(buffer), static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case ULONG:
+        case IOComponentEnum::ULONG:
         {
           this->ReadCellsBuffer(static_cast<unsigned long *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case LONG:
+        case IOComponentEnum::LONG:
         {
           this->ReadCellsBuffer(static_cast<long *>(buffer), static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case ULONGLONG:
+        case IOComponentEnum::ULONGLONG:
         {
           this->ReadCellsBuffer(static_cast<unsigned long long *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case LONGLONG:
+        case IOComponentEnum::LONGLONG:
         {
           this->ReadCellsBuffer(static_cast<long long *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case FLOAT:
+        case IOComponentEnum::FLOAT:
         {
           this->ReadCellsBuffer(static_cast<float *>(buffer), static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case DOUBLE:
+        case IOComponentEnum::DOUBLE:
         {
           this->ReadCellsBuffer(static_cast<double *>(buffer), static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
           break;
         }
-        case LDOUBLE:
+        case IOComponentEnum::LDOUBLE:
         {
           this->ReadCellsBuffer(static_cast<long double *>(buffer),
                                 static_cast<int32_t *>(m_GiftiImage->darray[ii]->data));
@@ -1650,7 +1243,7 @@ GiftiMeshIO ::WriteCells(void * buffer)
         default:
         {
           gifti_free_image(m_GiftiImage);
-          itkExceptionMacro(<< "Unknown cell component type" << std::endl);
+          itkExceptionStringMacro("Unknown cell component type");
         }
       }
     }
@@ -1658,7 +1251,7 @@ GiftiMeshIO ::WriteCells(void * buffer)
 }
 
 void
-GiftiMeshIO ::WritePointData(void * buffer)
+GiftiMeshIO::WritePointData(void * buffer)
 {
   // Get data array contain intent of NIFTI_INTENT_SHAPE
   for (int ii = 0; ii < m_GiftiImage->numDA; ++ii)
@@ -1671,85 +1264,85 @@ GiftiMeshIO ::WritePointData(void * buffer)
         const SizeValueType pointDataBufferSize = this->m_NumberOfPointPixels * this->m_NumberOfPointPixelComponents;
         switch (this->m_PointPixelComponentType)
         {
-          case UCHAR:
+          case IOComponentEnum::UCHAR:
           {
             ConvertBuffer(static_cast<unsigned char *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case CHAR:
+          case IOComponentEnum::SCHAR:
           {
             ConvertBuffer(
               static_cast<char *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case USHORT:
+          case IOComponentEnum::USHORT:
           {
             ConvertBuffer(static_cast<unsigned short *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case SHORT:
+          case IOComponentEnum::SHORT:
           {
             ConvertBuffer(
               static_cast<short *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case UINT:
+          case IOComponentEnum::UINT:
           {
             ConvertBuffer(static_cast<unsigned int *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case INT:
+          case IOComponentEnum::INT:
           {
             ConvertBuffer(
               static_cast<int *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case ULONG:
+          case IOComponentEnum::ULONG:
           {
             ConvertBuffer(static_cast<unsigned long *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case LONG:
+          case IOComponentEnum::LONG:
           {
             ConvertBuffer(
               static_cast<long *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case ULONGLONG:
+          case IOComponentEnum::ULONGLONG:
           {
             ConvertBuffer(static_cast<unsigned long long *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case LONGLONG:
+          case IOComponentEnum::LONGLONG:
           {
             ConvertBuffer(static_cast<long long *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case FLOAT:
+          case IOComponentEnum::FLOAT:
           {
             ConvertBuffer(
               static_cast<float *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case DOUBLE:
+          case IOComponentEnum::DOUBLE:
           {
             ConvertBuffer(
               static_cast<double *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case LDOUBLE:
+          case IOComponentEnum::LDOUBLE:
           {
             ConvertBuffer(static_cast<long double *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
@@ -1759,7 +1352,7 @@ GiftiMeshIO ::WritePointData(void * buffer)
           default:
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Unknown point data pixel component type" << std::endl);
+            itkExceptionStringMacro("Unknown point data pixel component type");
           }
         }
       }
@@ -1772,85 +1365,85 @@ GiftiMeshIO ::WritePointData(void * buffer)
 
         switch (this->m_PointPixelComponentType)
         {
-          case UCHAR:
+          case IOComponentEnum::UCHAR:
           {
             ConvertBuffer(static_cast<unsigned char *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case CHAR:
+          case IOComponentEnum::SCHAR:
           {
             ConvertBuffer(
               static_cast<char *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case USHORT:
+          case IOComponentEnum::USHORT:
           {
             ConvertBuffer(static_cast<unsigned short *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case SHORT:
+          case IOComponentEnum::SHORT:
           {
             ConvertBuffer(
               static_cast<short *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case UINT:
+          case IOComponentEnum::UINT:
           {
             ConvertBuffer(static_cast<unsigned int *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case INT:
+          case IOComponentEnum::INT:
           {
             ConvertBuffer(
               static_cast<int *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case ULONG:
+          case IOComponentEnum::ULONG:
           {
             ConvertBuffer(static_cast<unsigned long *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case LONG:
+          case IOComponentEnum::LONG:
           {
             ConvertBuffer(
               static_cast<long *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case ULONGLONG:
+          case IOComponentEnum::ULONGLONG:
           {
             ConvertBuffer(static_cast<unsigned long long *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case LONGLONG:
+          case IOComponentEnum::LONGLONG:
           {
             ConvertBuffer(static_cast<long long *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           pointDataBufferSize);
             break;
           }
-          case FLOAT:
+          case IOComponentEnum::FLOAT:
           {
             ConvertBuffer(
               static_cast<float *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case DOUBLE:
+          case IOComponentEnum::DOUBLE:
           {
             ConvertBuffer(
               static_cast<double *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), pointDataBufferSize);
             break;
           }
-          case LDOUBLE:
+          case IOComponentEnum::LDOUBLE:
           {
             ConvertBuffer(static_cast<long double *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
@@ -1860,7 +1453,7 @@ GiftiMeshIO ::WritePointData(void * buffer)
           default:
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Unknown point data pixel component type" << std::endl);
+            itkExceptionStringMacro("Unknown point data pixel component type");
           }
         }
       }
@@ -1869,7 +1462,7 @@ GiftiMeshIO ::WritePointData(void * buffer)
 }
 
 void
-GiftiMeshIO ::WriteCellData(void * buffer)
+GiftiMeshIO::WriteCellData(void * buffer)
 {
   // Get data array contain intent of NIFTI_INTENT_SHAPE
   for (int ii = 0; ii < m_GiftiImage->numDA; ++ii)
@@ -1882,85 +1475,85 @@ GiftiMeshIO ::WriteCellData(void * buffer)
         const SizeValueType cellDataBufferSize = this->m_NumberOfCellPixels * this->m_NumberOfCellPixelComponents;
         switch (this->m_CellPixelComponentType)
         {
-          case UCHAR:
+          case IOComponentEnum::UCHAR:
           {
             ConvertBuffer(static_cast<unsigned char *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case CHAR:
+          case IOComponentEnum::SCHAR:
           {
             ConvertBuffer(
               static_cast<char *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case USHORT:
+          case IOComponentEnum::USHORT:
           {
             ConvertBuffer(static_cast<unsigned short *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case SHORT:
+          case IOComponentEnum::SHORT:
           {
             ConvertBuffer(
               static_cast<short *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case UINT:
+          case IOComponentEnum::UINT:
           {
             ConvertBuffer(static_cast<unsigned int *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case INT:
+          case IOComponentEnum::INT:
           {
             ConvertBuffer(
               static_cast<int *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case ULONG:
+          case IOComponentEnum::ULONG:
           {
             ConvertBuffer(static_cast<unsigned long *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case LONG:
+          case IOComponentEnum::LONG:
           {
             ConvertBuffer(
               static_cast<long *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case ULONGLONG:
+          case IOComponentEnum::ULONGLONG:
           {
             ConvertBuffer(static_cast<unsigned long long *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case LONGLONG:
+          case IOComponentEnum::LONGLONG:
           {
             ConvertBuffer(static_cast<long long *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case FLOAT:
+          case IOComponentEnum::FLOAT:
           {
             ConvertBuffer(
               static_cast<float *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case DOUBLE:
+          case IOComponentEnum::DOUBLE:
           {
             ConvertBuffer(
               static_cast<double *>(buffer), static_cast<float *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case LDOUBLE:
+          case IOComponentEnum::LDOUBLE:
           {
             ConvertBuffer(static_cast<long double *>(buffer),
                           static_cast<float *>(m_GiftiImage->darray[ii]->data),
@@ -1970,7 +1563,7 @@ GiftiMeshIO ::WriteCellData(void * buffer)
           default:
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Unknown cell data pixel component type" << std::endl);
+            itkExceptionStringMacro("Unknown cell data pixel component type");
           }
         }
       }
@@ -1983,84 +1576,84 @@ GiftiMeshIO ::WriteCellData(void * buffer)
 
         switch (this->m_CellPixelComponentType)
         {
-          case UCHAR:
+          case IOComponentEnum::UCHAR:
           {
             ConvertBuffer(static_cast<unsigned char *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case CHAR:
+          case IOComponentEnum::SCHAR:
           {
             ConvertBuffer(
               static_cast<char *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case USHORT:
+          case IOComponentEnum::USHORT:
           {
             ConvertBuffer(static_cast<unsigned short *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case SHORT:
+          case IOComponentEnum::SHORT:
           {
             ConvertBuffer(
               static_cast<short *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case UINT:
+          case IOComponentEnum::UINT:
           {
             ConvertBuffer(static_cast<unsigned int *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case INT:
+          case IOComponentEnum::INT:
           {
             ConvertBuffer(
               static_cast<int *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case ULONG:
+          case IOComponentEnum::ULONG:
           {
             ConvertBuffer(static_cast<unsigned long *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case LONG:
+          case IOComponentEnum::LONG:
           {
             ConvertBuffer(
               static_cast<long *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case ULONGLONG:
+          case IOComponentEnum::ULONGLONG:
           {
             ConvertBuffer(static_cast<unsigned long long *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
                           cellDataBufferSize);
             break;
           }
-          case LONGLONG:
+          case IOComponentEnum::LONGLONG:
           {
             ConvertBuffer(
               static_cast<long long *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case FLOAT:
+          case IOComponentEnum::FLOAT:
           {
             ConvertBuffer(
               static_cast<float *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case DOUBLE:
+          case IOComponentEnum::DOUBLE:
           {
             ConvertBuffer(
               static_cast<double *>(buffer), static_cast<int *>(m_GiftiImage->darray[ii]->data), cellDataBufferSize);
             break;
           }
-          case LDOUBLE:
+          case IOComponentEnum::LDOUBLE:
           {
             ConvertBuffer(static_cast<long double *>(buffer),
                           static_cast<int *>(m_GiftiImage->darray[ii]->data),
@@ -2070,7 +1663,7 @@ GiftiMeshIO ::WriteCellData(void * buffer)
           default:
           {
             gifti_free_image(m_GiftiImage);
-            itkExceptionMacro(<< "Unknown cell data pixel component type" << std::endl);
+            itkExceptionStringMacro("Unknown cell data pixel component type");
           }
         }
       }
@@ -2079,19 +1672,133 @@ GiftiMeshIO ::WriteCellData(void * buffer)
 }
 
 void
-GiftiMeshIO ::Write()
+GiftiMeshIO::Write()
 {
   gifti_write_image(m_GiftiImage, this->m_FileName.c_str(), 1);
   gifti_free_image(m_GiftiImage);
 }
 
 void
-GiftiMeshIO ::PrintSelf(std::ostream & os, Indent indent) const
+GiftiMeshIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "gii version : " << std::endl;
   os << indent << gifticlib_version() << std::endl;
   os << indent << "Direction : " << std::endl;
   os << indent << m_Direction << std::endl;
+}
+
+IOComponentEnum
+GiftiMeshIO::GetComponentTypeFromGifti(int datatype)
+{
+  IOComponentEnum compType;
+
+  switch (datatype)
+  {
+    case NIFTI_TYPE_INT8:
+      compType = IOComponentEnum::CHAR;
+      break;
+    case NIFTI_TYPE_UINT8:
+      compType = IOComponentEnum::UCHAR;
+      break;
+    case NIFTI_TYPE_INT16:
+      compType = IOComponentEnum::SHORT;
+      break;
+    case NIFTI_TYPE_UINT16:
+      compType = IOComponentEnum::USHORT;
+      break;
+    case NIFTI_TYPE_INT32:
+      compType = IOComponentEnum::INT;
+      break;
+    case NIFTI_TYPE_UINT32:
+      compType = IOComponentEnum::UINT;
+      break;
+    case NIFTI_TYPE_INT64:
+      compType = IOComponentEnum::LONGLONG;
+      break;
+    case NIFTI_TYPE_UINT64:
+      compType = IOComponentEnum::ULONGLONG;
+      break;
+    case NIFTI_TYPE_FLOAT32:
+      compType = IOComponentEnum::FLOAT;
+      break;
+    case NIFTI_TYPE_FLOAT64:
+      compType = IOComponentEnum::DOUBLE;
+      break;
+    case NIFTI_TYPE_FLOAT128:
+      compType = IOComponentEnum::LDOUBLE;
+      break;
+    case NIFTI_TYPE_COMPLEX64:
+      compType = IOComponentEnum::FLOAT;
+      break;
+    case NIFTI_TYPE_COMPLEX128:
+      compType = IOComponentEnum::DOUBLE;
+      break;
+    case NIFTI_TYPE_RGB24:
+      compType = IOComponentEnum::UCHAR;
+      break;
+    case NIFTI_TYPE_RGBA32:
+      compType = IOComponentEnum::UCHAR;
+      break;
+    default:
+      compType = IOComponentEnum::UNKNOWNCOMPONENTTYPE;
+      itkExceptionStringMacro("Unknown component type");
+  }
+  return compType;
+}
+
+IOPixelEnum
+GiftiMeshIO::GetPixelTypeFromGifti(int datatype)
+{
+  IOPixelEnum pixelType;
+
+  switch (datatype)
+  {
+    case NIFTI_TYPE_INT8:
+    case NIFTI_TYPE_UINT8:
+    case NIFTI_TYPE_INT16:
+    case NIFTI_TYPE_UINT16:
+    case NIFTI_TYPE_INT32:
+    case NIFTI_TYPE_UINT32:
+    case NIFTI_TYPE_INT64:
+    case NIFTI_TYPE_UINT64:
+    case NIFTI_TYPE_FLOAT32:
+    case NIFTI_TYPE_FLOAT64:
+      pixelType = IOPixelEnum::SCALAR;
+      break;
+    case NIFTI_TYPE_COMPLEX64:
+    case NIFTI_TYPE_COMPLEX128:
+      pixelType = IOPixelEnum::COMPLEX;
+      break;
+    case NIFTI_TYPE_RGB24:
+      pixelType = IOPixelEnum::RGB;
+      break;
+    case NIFTI_TYPE_RGBA32:
+      pixelType = IOPixelEnum::RGBA;
+      break;
+    default:
+      pixelType = IOPixelEnum::UNKNOWNPIXELTYPE;
+      itkExceptionStringMacro("Unknown pixel type");
+  }
+  return pixelType;
+}
+
+int
+GiftiMeshIO::GetNumberOfPixelComponentsFromGifti(int datatype)
+{
+  int numComponents = 0;
+
+  int BytePerVoxel = 0;
+  int SwapSize = 0;
+  nifti_datatype_sizes(datatype, &BytePerVoxel, &SwapSize);
+
+  if (SwapSize == 0 && BytePerVoxel > 0)
+  {
+    numComponents = BytePerVoxel;
+  }
+  else if (SwapSize > 0 && BytePerVoxel > 0)
+    numComponents = BytePerVoxel / SwapSize;
+
+  return numComponents;
 }
 } // namespace itk

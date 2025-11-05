@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License" << std::endl;
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,17 +29,12 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestGetTestImage(int d1, int d2, int d3
   sizeND[2] = d3;
   sizeND[3] = d4;
 
-  itk::Index<4> origND;
-  origND.Fill(0);
+  constexpr itk::Index<4> origND{};
 
-  itk::ImageRegion<4> RegionND;
-  RegionND.SetSize(sizeND);
-  RegionND.SetIndex(origND);
+  const itk::ImageRegion<4> RegionND{ origND, sizeND };
 
-  typename TImage::Pointer imageND = TImage::New();
-  imageND->SetLargestPossibleRegion(RegionND);
-  imageND->SetBufferedRegion(RegionND);
-  imageND->SetRequestedRegion(RegionND);
+  auto imageND = TImage::New();
+  imageND->SetRegions(RegionND);
 
   return imageND;
 }
@@ -48,31 +43,18 @@ template <typename TImage>
 int
 itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
 {
-  typename TImage::Pointer img = itkConstNeighborhoodIteratorWithOnlyIndexTestGetTestImage<TImage>(10, 10, 5, 3);
+  const typename TImage::Pointer img = itkConstNeighborhoodIteratorWithOnlyIndexTestGetTestImage<TImage>(10, 10, 5, 3);
 
   using ImageType = TImage;
   using ConstNeighborhoodIteratorType = itk::ConstNeighborhoodIteratorWithOnlyIndex<ImageType>;
   using IndexType = typename ConstNeighborhoodIteratorType::IndexType;
 
-  IndexType loc;
-  loc[0] = 4;
-  loc[1] = 4;
-  loc[2] = 2;
-  loc[3] = 1;
+  IndexType loc{ 4, 4, 2, 1 };
 
-  typename ConstNeighborhoodIteratorType::RadiusType radius;
-  radius[0] = radius[1] = radius[2] = radius[3] = 1;
-
-  typename ConstNeighborhoodIteratorType::RegionType reg;
-  typename ConstNeighborhoodIteratorType::SizeType   sz;
-  IndexType                                          idx;
-  idx[0] = idx[1] = idx[2] = 0;
-  idx[3] = 1;
-  sz[0] = sz[1] = 10;
-  sz[2] = 5;
-  sz[3] = 1;
-  reg.SetIndex(idx);
-  reg.SetSize(sz);
+  typename ConstNeighborhoodIteratorType::RadiusType         radius{ 1, 1, 1, 1 };
+  constexpr typename ConstNeighborhoodIteratorType::SizeType sz{ 10, 10, 5, 1 };
+  constexpr IndexType                                        idx{ 0, 0, 0, 1 };
+  typename ConstNeighborhoodIteratorType::RegionType         reg = { idx, sz };
 
   std::cout << "Creating ConstNeighborhoodIterator" << std::endl;
   ConstNeighborhoodIteratorType it(radius, img, reg);
@@ -94,7 +76,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
     return EXIT_FAILURE;
   }
   IndexType truthIndex;
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     truthIndex[i] = loc[i] - radius[i];
   }
@@ -149,7 +131,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   // fwd iterate by a line
   it.GoToBegin();
   index = it.GetIndex();
-  for (unsigned int i = 0; i < sz[0]; i++)
+  for (unsigned int i = 0; i < sz[0]; ++i)
   {
     ++it;
   }
@@ -161,7 +143,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
 
   // fwd iterate by a slice
   index = it.GetIndex();
-  for (unsigned int i = 0; i < sz[0] * sz[1]; i++)
+  for (unsigned int i = 0; i < sz[0] * sz[1]; ++i)
   {
     ++it;
   }
@@ -182,7 +164,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   }
 
   index = it.GetIndex();
-  for (unsigned int i = 0; i < sz[0]; i++)
+  for (unsigned int i = 0; i < sz[0]; ++i)
   {
     --it;
   }
@@ -193,7 +175,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   }
 
   index = it.GetIndex();
-  for (unsigned int i = 0; i < sz[0] * sz[1]; i++)
+  for (unsigned int i = 0; i < sz[0] * sz[1]; ++i)
   {
     --it;
   }
@@ -217,7 +199,8 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
 
   std::cout << "Testing random access iteration" << std::endl;
 
-  typename ImageType::Pointer ra_img = itkConstNeighborhoodIteratorWithOnlyIndexTestGetTestImage<TImage>(10, 10, 5, 3);
+  const typename ImageType::Pointer ra_img =
+    itkConstNeighborhoodIteratorWithOnlyIndexTestGetTestImage<TImage>(10, 10, 5, 3);
   loc[0] = 4;
   loc[1] = 4;
   loc[2] = 2;
@@ -246,10 +229,9 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   ra_it.SetLocation(loc);
 
   std::cout << "Adding [1, 1, 1, 1]" << std::endl;
-  OffsetType a_off;
-  a_off.Fill(1);
+  auto a_off = itk::MakeFilled<OffsetType>(1);
   ra_it += a_off;
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     IndexType ind = ra_it.GetIndex();
     if (ind[i] != loc[i] + 1)
@@ -273,7 +255,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
 
   std::cout << "Subtracting [1, 1, 1, 1]" << std::endl;
   ra_it -= a_off;
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     IndexType ind = ra_it.GetIndex();
     if (ind[i] != loc[i])
@@ -291,7 +273,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   ra_it += a_off;
   IndexType truth = loc;
   truth += a_off;
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     IndexType ind = ra_it.GetIndex();
     if (ind[i] != truth[i])
@@ -314,7 +296,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   a_off[1] = 8;
   ra_it += a_off;
   truth += a_off;
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     IndexType ind = ra_it.GetIndex();
     if (ind[i] != truth[i])
@@ -341,7 +323,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   a_off[3] = -1;
   ra_it += a_off;
   truth += a_off;
-  for (unsigned int i = 0; i < 4; i++)
+  for (unsigned int i = 0; i < 4; ++i)
   {
     IndexType ind = ra_it.GetIndex();
     if (ind[i] != truth[i])
@@ -361,8 +343,8 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   // Test IndexInBounds
   //
   std::cout << "Testing IndexInBounds" << std::endl;
-  int                         dims[4] = { 13, 11, 9, 7 };
-  typename ImageType::Pointer iib_img =
+  constexpr int                     dims[4]{ 13, 11, 9, 7 };
+  const typename ImageType::Pointer iib_img =
     itkConstNeighborhoodIteratorWithOnlyIndexTestGetTestImage<TImage>(dims[0], dims[1], dims[2], dims[3]);
   radius[0] = 4;
   radius[1] = 3;
@@ -388,7 +370,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
     std::cerr << "IndexInBounds failed for index 0, expected false." << std::endl;
     return EXIT_FAILURE;
   }
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     if (resultOffset[n] != static_cast<itk::OffsetValueType>(radius[n]))
     {
@@ -403,7 +385,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
     std::cerr << "IndexInBounds failed for index size-1, expected true." << std::endl;
     return EXIT_FAILURE;
   }
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     if (resultOffset[n] != 0)
     {
@@ -414,7 +396,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
 
   // Test min boundary by dimension
   int result = EXIT_SUCCESS;
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     typename IteratorType::IndexType boundaryLoc = centerLoc;
     boundaryLoc[n] = 0;
@@ -428,7 +410,7 @@ itkConstNeighborhoodIteratorWithOnlyIndexTestRun()
   }
 
   // Test max boundary by dimension
-  for (unsigned int n = 0; n < 4; n++)
+  for (unsigned int n = 0; n < 4; ++n)
   {
     typename IteratorType::IndexType boundaryLoc = centerLoc;
     boundaryLoc[n] = dims[n] - 1;
@@ -457,7 +439,7 @@ int
 itkConstNeighborhoodIteratorWithOnlyIndexTest(int, char *[])
 {
   std::cout << "*** Testing with itk::Image" << std::endl << std::endl;
-  if (itkConstNeighborhoodIteratorWithOnlyIndexTestRun<itk::Image<char, 4>>() == EXIT_FAILURE)
+  if (itkConstNeighborhoodIteratorWithOnlyIndexTestRun<itk::Image<signed char, 4>>() == EXIT_FAILURE)
   {
     std::cerr << "XXX Failed with itk::Image XXX" << std::endl;
     return EXIT_FAILURE;

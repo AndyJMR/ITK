@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,15 +36,15 @@ namespace itk
 class ITKCommon_EXPORT Logger : public LoggerBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(Logger);
+  ITK_DISALLOW_COPY_AND_MOVE(Logger);
 
   using Self = Logger;
   using Superclass = LoggerBase;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(Logger, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(Logger);
 
   /** New macro for creation of through a Smart Pointer */
   itkNewMacro(Self);

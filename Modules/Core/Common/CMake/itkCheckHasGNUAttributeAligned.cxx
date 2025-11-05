@@ -1,5 +1,28 @@
+/*=========================================================================
+ *
+ *  Copyright NumFOCUS
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ *=========================================================================*/
+
+namespace itk
+{
+// Opened this namespace, just to avoid KWStyle check error, "namespace not defined".
+}
+
 //
-// Check if the compoler support the GNU attribute extension for
+// Check if the compiler support the GNU attribute extension for
 // alignment, and does not contain a bug which causes internal
 // compiler segfault.
 //
@@ -38,7 +61,7 @@ class foo
 
 // This structure will generate a compiler error if the template
 // argument is false
-template <bool t>
+template <bool V>
 struct OnlyTrue;
 template <>
 struct OnlyTrue<true>
@@ -54,7 +77,7 @@ main()
 
   using AlignedA = A __attribute__((aligned(64)));
 
-  return OnlyTrue<__alignof__(AlignedA) == 64>::Result && OnlyTrue<__alignof__(B) == 64>::Result;
+  return OnlyTrue < __alignof__(AlignedA) == 64 > ::Result && OnlyTrue < __alignof__(B) == 64 > ::Result;
 
 
   return 0;

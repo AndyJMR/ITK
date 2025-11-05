@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@
 
 
 // ADD DistanceToCentroidMembershipFunction (with the added SetDistanceMetric() method
-// ADD EuclideanDistanceMetri
+// ADD EuclideanDistanceMetric
 // Create two classes with their respective DistanceToCentroidMembershipFunction and two separate centroids
 // ADD MinimumDecisionRule
 // Run that classification.
@@ -32,19 +32,19 @@ int
 itkSampleClassifierFilterTest1(int, char *[])
 {
 
-  constexpr unsigned int numberOfComponents = 3;
+  constexpr unsigned int numberOfComponents{ 3 };
   using MeasurementType = float;
 
-  constexpr unsigned int numberOfClasses = 3;
+  constexpr unsigned int numberOfClasses{ 3 };
 
   using MeasurementVectorType = itk::Array<MeasurementType>;
   using SampleType = itk::Statistics::ListSample<MeasurementVectorType>;
 
   using FilterType = itk::Statistics::SampleClassifierFilter<SampleType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  SampleType::Pointer sample = SampleType::New();
+  auto sample = SampleType::New();
   sample->SetMeasurementVectorSize(numberOfComponents);
 
   // Test GetInput() before setting the input
@@ -106,10 +106,10 @@ itkSampleClassifierFilterTest1(int, char *[])
 
   using MembershipFunctionPointer = MembershipFunctionType::Pointer;
 
-  ClassLabelVectorObjectType::Pointer classLabelsObject = ClassLabelVectorObjectType::New();
+  auto classLabelsObject = ClassLabelVectorObjectType::New();
   filter->SetClassLabels(classLabelsObject);
 
-  MembershipFunctionVectorObjectType::Pointer membershipFunctionsObject = MembershipFunctionVectorObjectType::New();
+  auto membershipFunctionsObject = MembershipFunctionVectorObjectType::New();
   filter->SetMembershipFunctions(membershipFunctionsObject);
 
   // Run the filter without specifying any membership functions. An exception
@@ -123,7 +123,7 @@ itkSampleClassifierFilterTest1(int, char *[])
               << " should throw an exception" << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
   }
@@ -132,26 +132,26 @@ itkSampleClassifierFilterTest1(int, char *[])
   // Add three membership functions and rerun the filter
   MembershipFunctionVectorType & membershipFunctionsVector = membershipFunctionsObject->Get();
 
-  MembershipFunctionPointer membershipFunction1 = MembershipFunctionType::New();
+  const MembershipFunctionPointer membershipFunction1 = MembershipFunctionType::New();
   membershipFunction1->SetMeasurementVectorSize(numberOfComponents);
   MembershipFunctionType::CentroidType centroid1;
   itk::NumericTraits<MembershipFunctionType::CentroidType>::SetLength(centroid1, numberOfComponents);
   membershipFunction1->SetCentroid(centroid1);
-  membershipFunctionsVector.push_back(membershipFunction1);
+  membershipFunctionsVector.emplace_back(membershipFunction1);
 
-  MembershipFunctionPointer membershipFunction2 = MembershipFunctionType::New();
+  const MembershipFunctionPointer membershipFunction2 = MembershipFunctionType::New();
   membershipFunction1->SetMeasurementVectorSize(numberOfComponents);
   MembershipFunctionType::CentroidType centroid2;
   itk::NumericTraits<MembershipFunctionType::CentroidType>::SetLength(centroid2, numberOfComponents);
   membershipFunction2->SetCentroid(centroid2);
-  membershipFunctionsVector.push_back(membershipFunction2);
+  membershipFunctionsVector.emplace_back(membershipFunction2);
 
-  MembershipFunctionPointer membershipFunction3 = MembershipFunctionType::New();
+  const MembershipFunctionPointer membershipFunction3 = MembershipFunctionType::New();
   membershipFunction3->SetMeasurementVectorSize(numberOfComponents);
   MembershipFunctionType::CentroidType centroid3;
   itk::NumericTraits<MembershipFunctionType::CentroidType>::SetLength(centroid3, numberOfComponents);
   membershipFunction3->SetCentroid(centroid3);
-  membershipFunctionsVector.push_back(membershipFunction3);
+  membershipFunctionsVector.emplace_back(membershipFunction3);
 
   try
   {
@@ -161,7 +161,7 @@ itkSampleClassifierFilterTest1(int, char *[])
               << " should throw an exception" << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
   }
@@ -172,13 +172,13 @@ itkSampleClassifierFilterTest1(int, char *[])
 
   using ClassLabelType = FilterType::ClassLabelType;
 
-  ClassLabelType class1 = 0;
+  constexpr ClassLabelType class1{ 0 };
   classLabelVector.push_back(class1);
 
-  ClassLabelType class2 = 1;
+  constexpr ClassLabelType class2{ 1 };
   classLabelVector.push_back(class2);
 
-  ClassLabelType class3 = 2;
+  constexpr ClassLabelType class3{ 2 };
   classLabelVector.push_back(class3);
 
 
@@ -187,11 +187,11 @@ itkSampleClassifierFilterTest1(int, char *[])
   try
   {
     filter->Update();
-    std::cerr << "Attempting to run a classification without setting"
-              << "decision rule, should throw an exception" << std::endl;
+    std::cerr << "Attempting to run a classification without setting decision rule, should throw an exception"
+              << std::endl;
     return EXIT_FAILURE;
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
   }
@@ -199,7 +199,7 @@ itkSampleClassifierFilterTest1(int, char *[])
   // Set a decision rule type
   using DecisionRuleType = itk::Statistics::MaximumDecisionRule;
 
-  DecisionRuleType::Pointer decisionRule = DecisionRuleType::New();
+  auto decisionRule = DecisionRuleType::New();
   filter->SetDecisionRule(decisionRule);
 
   if (filter->GetDecisionRule() != decisionRule)
@@ -213,7 +213,7 @@ itkSampleClassifierFilterTest1(int, char *[])
   {
     filter->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << excp << std::endl;
     return EXIT_FAILURE;

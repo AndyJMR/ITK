@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,7 +32,30 @@
 
 namespace itk
 {
-/** \class itkTransformBaseTemplate
+/** \class TransformBaseTemplateEnums
+ * \brief Contains all enum classes used by TransformBaseTemplate class.
+ * \ingroup ITKTransform
+ */
+class TransformBaseTemplateEnums
+{
+public:
+  /**
+   * \ingroup ITKTransform
+   * */
+  enum class TransformCategory : uint8_t
+  {
+    UnknownTransformCategory = 0,
+    Linear = 1,
+    BSpline = 2,
+    Spline = 3,
+    DisplacementField = 4,
+    VelocityField = 5
+  };
+};
+// Define how to print enumeration
+extern ITKTransform_EXPORT std::ostream &
+                           operator<<(std::ostream & out, const TransformBaseTemplateEnums::TransformCategory value);
+/** \class TransformBaseTemplate
  *
  * This class is an abstract class to represent a spatial transform.
  *
@@ -45,7 +68,7 @@ template <typename TParametersValueType>
 class TransformBaseTemplate : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TransformBaseTemplate);
+  ITK_DISALLOW_COPY_AND_MOVE(TransformBaseTemplate);
 
   /** Standard class type aliases. */
   using Self = TransformBaseTemplate;
@@ -60,14 +83,27 @@ public:
   using FixedParametersValueType = double;
   using FixedParametersType = OptimizerParameters<FixedParametersValueType>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(TransformBaseTemplate, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TransformBaseTemplate);
 
   /** The number of parameters can potentially be very large,
    *  therefore we use here a large capacity integer. */
   using NumberOfParametersType = IdentifierType;
 
-  /** Return the number of parameters that completely define the Transfom  */
+  /* For storing the  name of InputSpace */
+  itkSetMacro(InputSpaceName, std::string);
+  itkGetConstReferenceMacro(InputSpaceName, std::string);
+
+  /** For storing the  name of InputSpace/OutputSpace.
+
+  InputSpaceName, OutputSpaceName provide identifiers for the world spaces
+  that the transform applied to and the direction of the spatial transformation.
+  The direction of the transform goes from the input space to output space.
+  Typical values include the names of an atlas or a dataset. */
+  itkSetMacro(OutputSpaceName, std::string);
+  itkGetConstReferenceMacro(OutputSpaceName, std::string);
+
+  /** Return the number of parameters that completely define the Transform  */
   virtual NumberOfParametersType
   GetNumberOfParameters() const = 0;
 
@@ -123,50 +159,36 @@ public:
   virtual std::string
   GetTransformTypeAsString() const = 0;
 
-  enum class TransformCategoryType : uint8_t
-  {
-    UnknownTransformCategory = 0,
-    Linear = 1,
-    BSpline = 2,
-    Spline = 3,
-    DisplacementField = 4,
-    VelocityField = 5
-  };
+  using TransformCategoryEnum = TransformBaseTemplateEnums::TransformCategory;
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr TransformCategoryType UnknownTransformCategory = TransformCategoryType::UnknownTransformCategory;
-  static constexpr TransformCategoryType Linear = TransformCategoryType::Linear;
-  static constexpr TransformCategoryType BSpline = TransformCategoryType::BSpline;
-  static constexpr TransformCategoryType Spline = TransformCategoryType::Spline;
-  static constexpr TransformCategoryType DisplacementField = TransformCategoryType::DisplacementField;
-  static constexpr TransformCategoryType VelocityField = TransformCategoryType::VelocityField;
+  static constexpr TransformCategoryEnum UnknownTransformCategory = TransformCategoryEnum::UnknownTransformCategory;
+  static constexpr TransformCategoryEnum Linear = TransformCategoryEnum::Linear;
+  static constexpr TransformCategoryEnum BSpline = TransformCategoryEnum::BSpline;
+  static constexpr TransformCategoryEnum Spline = TransformCategoryEnum::Spline;
+  static constexpr TransformCategoryEnum DisplacementField = TransformCategoryEnum::DisplacementField;
+  static constexpr TransformCategoryEnum VelocityField = TransformCategoryEnum::VelocityField;
+
+  // Preserve old type name for backwards compatibility
+  using TransformCategoryType = TransformCategoryEnum;
 #endif
 
   /** Get transform category */
-  virtual TransformCategoryType
+  virtual TransformCategoryEnum
   GetTransformCategory() const = 0;
 
 protected:
-#if defined(__GNUC__) && __GNUC__ < 6
-  // A bug in some versions of the gcc 5.4.0 compiler
-  // result in a linker error when = default is requested
-  TransformBaseTemplate(){};
-  ~TransformBaseTemplate() override{};
-#else
   TransformBaseTemplate() = default;
   ~TransformBaseTemplate() override = default;
-#endif
+
+private:
+  std::string m_InputSpaceName{};
+  std::string m_OutputSpaceName{};
 };
 
 /** This helps to meet backward compatibility */
 using TransformBase = TransformBaseTemplate<double>;
-
-// Define how to print enumeration
-extern ITKTransform_EXPORT std::ostream &
-                           operator<<(std::ostream & out, const typename TransformBaseTemplate<double>::TransformCategoryType value);
-extern ITKTransform_EXPORT std::ostream &
-                           operator<<(std::ostream & out, const typename TransformBaseTemplate<float>::TransformCategoryType value);
 } // end namespace itk
 
 #endif

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,41 +21,40 @@
 #include "itkMapContainer.h"
 
 // -------------------------------------------------------------------------
-#define itkQEDefineFrontIteratorMethodsMacro(MeshTypeArg)                                                              \
-  /* Dual definition placed before others because of .NET that cannot */                                               \
-  /* cope with definition of FrontIterator (that further hides the    */                                               \
-  /* definition of the template).                                     */                                               \
-  using QEDualType = typename MeshTypeArg::QEDual;                                                                     \
-  using QEPrimalType = typename MeshTypeArg::QEPrimal;                                                                 \
-  using FrontDualIterator = QuadEdgeMeshFrontIterator<MeshTypeArg, QEDualType>;                                        \
-  using ConstFrontDualIterator = QuadEdgeMeshConstFrontIterator<MeshTypeArg, QEDualType>;                              \
-  using FrontIterator = QuadEdgeMeshFrontIterator<MeshTypeArg, QEPrimalType>;                                          \
-  using ConstFrontIterator = QuadEdgeMeshConstFrontIterator<MeshTypeArg, QEPrimalType>;                                \
-                                                                                                                       \
-  virtual FrontIterator BeginFront(QEPrimalType * seed = (QEPrimalType *)0)                                            \
-  {                                                                                                                    \
-    return (FrontIterator(this, true, seed));                                                                          \
-  }                                                                                                                    \
-                                                                                                                       \
-  virtual ConstFrontIterator BeginFront(QEPrimalType * seed) const { return (ConstFrontIterator(this, true, seed)); }  \
-                                                                                                                       \
-  virtual FrontIterator EndFront() { return (FrontIterator(this, false)); }                                            \
-                                                                                                                       \
-  virtual ConstFrontIterator EndFront() const { return (ConstFrontIterator(this, false)); }                            \
-                                                                                                                       \
-  virtual FrontDualIterator BeginDualFront(QEDualType * seed = (QEDualType *)0)                                        \
-  {                                                                                                                    \
-    return (FrontDualIterator(this, true, seed));                                                                      \
-  }                                                                                                                    \
-                                                                                                                       \
-  virtual ConstFrontDualIterator BeginDualFront(QEDualType * seed) const                                               \
-  {                                                                                                                    \
-    return (ConstFrontDualIterator(this, true, seed));                                                                 \
-  }                                                                                                                    \
-                                                                                                                       \
-  virtual FrontDualIterator EndDualFront() { return (FrontDualIterator(this, false)); }                                \
-                                                                                                                       \
-  virtual ConstFrontDualIterator EndDualFront() const { return (ConstFrontDualIterator(this, false)); }
+#define itkQEDefineFrontIteratorMethodsMacro(MeshTypeArg)                                                           \
+  /* Dual definition placed before others because of .NET that cannot */                                            \
+  /* cope with definition of FrontIterator (that further hides the    */                                            \
+  /* definition of the template).                                     */                                            \
+  using QEDualType = typename MeshTypeArg::QEDual;                                                                  \
+  using QEPrimalType = typename MeshTypeArg::QEPrimal;                                                              \
+  using FrontDualIterator = QuadEdgeMeshFrontIterator<MeshTypeArg, QEDualType>;                                     \
+  using ConstFrontDualIterator = QuadEdgeMeshConstFrontIterator<MeshTypeArg, QEDualType>;                           \
+  using FrontIterator = QuadEdgeMeshFrontIterator<MeshTypeArg, QEPrimalType>;                                       \
+  using ConstFrontIterator = QuadEdgeMeshConstFrontIterator<MeshTypeArg, QEPrimalType>;                             \
+                                                                                                                    \
+  virtual FrontIterator BeginFront(QEPrimalType * seed = nullptr) { return FrontIterator(this, true, seed); }       \
+                                                                                                                    \
+  virtual ConstFrontIterator BeginFront(QEPrimalType * seed) const { return ConstFrontIterator(this, true, seed); } \
+                                                                                                                    \
+  virtual FrontIterator EndFront() { return FrontIterator(this, false); }                                           \
+                                                                                                                    \
+  virtual ConstFrontIterator EndFront() const { return ConstFrontIterator(this, false); }                           \
+                                                                                                                    \
+  virtual FrontDualIterator BeginDualFront(QEDualType * seed = (QEDualType *)0)                                     \
+  {                                                                                                                 \
+    return FrontDualIterator(this, true, seed);                                                                     \
+  }                                                                                                                 \
+                                                                                                                    \
+  virtual ConstFrontDualIterator BeginDualFront(QEDualType * seed) const                                            \
+  {                                                                                                                 \
+    return ConstFrontDualIterator(this, true, seed);                                                                \
+  }                                                                                                                 \
+                                                                                                                    \
+  virtual FrontDualIterator EndDualFront() { return FrontDualIterator(this, false); }                               \
+                                                                                                                    \
+  virtual ConstFrontDualIterator EndDualFront() const { return ConstFrontDualIterator(this, false); }               \
+                                                                                                                    \
+  ITK_MACROEND_NOOP_STATEMENT
 
 namespace itk
 {
@@ -68,7 +67,7 @@ namespace itk
  * Unlike them, this iterator is not local, nor cyclic. Starting from a
  * given seed, it will create a front that propagates on the surface.
  * Depending on the weight associated which each edge, and on the type of the
- * seed (primal or dual) it can be used for frint propagation algorithm,
+ * seed (primal or dual) it can be used for front propagation algorithm,
  * distance tree computation or other Djikstra like algorithms.
  * \ingroup ITKQuadEdgeMesh
  */
@@ -85,7 +84,11 @@ public:
 
 protected:
   // Mesh types
-  using CoordRepType = typename MeshType::CoordRepType;
+  using CoordinateType = typename MeshType::CoordinateType;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using CoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `CoordRepType`. Please use `CoordinateType` instead!") = CoordinateType;
+#endif
   // QE types
   using QEOriginType = typename QEType::OriginRefType;
 
@@ -101,37 +104,30 @@ protected:
   class FrontAtom
   {
   public:
-    FrontAtom(QEType * e = (QEType *)0, const CoordRepType c = 0)
+    FrontAtom(QEType * e = (QEType *)0, const CoordinateType c = 0)
       : m_Edge(e)
       , m_Cost(c)
     {}
     virtual ~FrontAtom() = default;
     FrontAtom &
-    operator=(const FrontAtom & r)
-    {
-      m_Edge = r.m_Edge;
-      m_Cost = r.m_Cost;
-      return *this;
-    }
+    operator=(const FrontAtom & r) = default;
     bool
     operator==(const FrontAtom & r) const
     {
-      return (m_Edge == r.m_Edge);
+      return m_Edge == r.m_Edge;
     }
-    bool
-    operator!=(const FrontAtom & r) const
-    {
-      return (m_Edge != r.m_Edge);
-    }
+
+    ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(FrontAtom);
+
     bool
     operator<(const FrontAtom & r) const
     {
-      return (m_Cost < r.m_Cost);
+      return m_Cost < r.m_Cost;
     }
 
   public:
-    QEType *     m_Edge;
-    CoordRepType m_Cost;
+    QEType *       m_Edge;
+    CoordinateType m_Cost;
   };
 
   /** The active front is simply a list of edges that can be sorted on
@@ -149,9 +145,8 @@ protected:
 
 public:
   /** Object creation methods. */
-  QuadEdgeMeshFrontBaseIterator(MeshType * mesh = (MeshType *)nullptr,
-                                bool       start = true,
-                                QEType *   seed = (QEType *)nullptr);
+  QuadEdgeMeshFrontBaseIterator(MeshType * mesh = nullptr, bool start = true, QEType * seed = nullptr);
+
   virtual ~QuadEdgeMeshFrontBaseIterator();
 
   Self &
@@ -166,33 +161,17 @@ public:
       m_IsPointVisited = r.m_IsPointVisited;
       m_CurrentEdge = r.m_CurrentEdge;
     }
-    return (*this);
+    return *this;
   }
 
   // Iteration methods.
   bool
-  operator==(Self & r)
-  {
-    return (m_Start == r.m_Start);
-  }
-
-  bool
   operator==(const Self & r) const
   {
-    return (m_Start == r.m_Start);
+    return m_Start == r.m_Start;
   }
 
-  bool
-  operator!=(Self & r)
-  {
-    return (!(this->operator==(r)));
-  }
-
-  bool
-  operator!=(const Self & r) const
-  {
-    return (!(this->operator==(r)));
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(Self);
 
   Self &
   operator++();
@@ -200,10 +179,10 @@ public:
   Self &
   operator++(int)
   {
-    return (this->operator++());
+    return this->operator++();
   }
 
-  MeshType *
+  [[nodiscard]] MeshType *
   GetMesh() const
   {
     return this->m_Mesh;
@@ -219,26 +198,30 @@ protected:
   /** The default cost associated to an edge is simply 1. This corresponds
    *  to the "topological metric" i.e. all edges have unit length.
    */
-  virtual CoordRepType
-  GetCost(QEType * edge)
+  virtual CoordinateType
+  GetCost(QEType * itkNotUsed(edge))
   {
-    (void)edge;
-    return (1);
+    return 1;
   }
 
 protected:
   /** Mesh on which we propagate the front */
-  MeshType * m_Mesh;
+  MeshType * m_Mesh{};
+
   /** Initial seed of the front */
-  QEType * m_Seed;
+  QEType * m_Seed{};
+
   /** Whether the iterator is active */
-  bool m_Start;
+  bool m_Start{};
+
   /** The active front */
-  FrontTypePointer m_Front;
+  FrontTypePointer m_Front{};
+
   /** The already visited points */
-  IsVisitedPointerType m_IsPointVisited;
+  IsVisitedPointerType m_IsPointVisited{};
+
   /** The current edge at this stage of iteration */
-  QEType * m_CurrentEdge;
+  QEType * m_CurrentEdge{};
 };
 
 /**
@@ -254,19 +237,21 @@ public:
   /** Hierarchy type alias and values. */
   using Self = QuadEdgeMeshFrontIterator;
   using Superclass = QuadEdgeMeshFrontBaseIterator<TMesh, TQE>;
-  using MeshType = typename Superclass::MeshType;
-  using QEType = typename Superclass::QEType;
+  using typename Superclass::MeshType;
+  using typename Superclass::QEType;
 
 public:
   /** Object creation methods. */
-  QuadEdgeMeshFrontIterator(MeshType * mesh = (MeshType *)0, bool start = true, QEType * seed = (QEType *)nullptr)
+  QuadEdgeMeshFrontIterator(MeshType * mesh = (MeshType *)0, bool start = true, QEType * seed = nullptr)
     : Superclass(mesh, start, seed)
   {}
+
   ~QuadEdgeMeshFrontIterator() override = default;
+
   QEType *
   Value()
   {
-    return (this->m_CurrentEdge);
+    return this->m_CurrentEdge;
   }
 };
 
@@ -283,20 +268,16 @@ public:
   /** Hierarchy type alias & values. */
   using Self = QuadEdgeMeshConstFrontIterator;
   using Superclass = QuadEdgeMeshFrontBaseIterator<TMesh, TQE>;
-  using QEType = typename Superclass::QEType;
-  using MeshType = typename Superclass::MeshType;
+  using typename Superclass::QEType;
+  using typename Superclass::MeshType;
   using NoConstType = QuadEdgeMeshFrontIterator<MeshType, QEType>;
 
 public:
   /** Object creation methods. */
-  QuadEdgeMeshConstFrontIterator(const MeshType * mesh = (MeshType *)0,
-                                 bool             start = true,
-                                 QEType *         seed = (QEType *)nullptr)
-  {
-    (void)mesh;
-    (void)start;
-    (void)seed;
-  }
+  QuadEdgeMeshConstFrontIterator(const MeshType * itkNotUsed(mesh) = (MeshType *)0,
+                                 bool             itkNotUsed(start) = true,
+                                 QEType *         itkNotUsed(seed) = (QEType *)nullptr)
+  {}
 
   /** \todo do we need here a    : Superclass( mesh, start, seed ) { } */
   ~QuadEdgeMeshConstFrontIterator() override = default;
@@ -304,13 +285,13 @@ public:
   operator=(const NoConstType & r)
   {
     this->m_Mesh = r.GetMesh();
-    return (*this);
+    return *this;
   }
 
-  const QEType *
+  [[nodiscard]] const QEType *
   Value() const
   {
-    return (this->m_CurrentEdge);
+    return this->m_CurrentEdge;
   }
 };
 } // namespace itk

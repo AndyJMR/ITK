@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,7 @@
 #ifndef itkPyVnl_hxx
 #define itkPyVnl_hxx
 
-#include "itkPyVnl.h"
+#include <memory> // For unique_ptr.
 #include <stdexcept>
 
 namespace itk
@@ -28,12 +28,7 @@ template <class TElement>
 PyObject *
 PyVnl<TElement>::_GetArrayViewFromVnlVector(VectorType * vector)
 {
-  PyObject * memoryView = NULL;
-  Py_buffer  pyBuffer;
-  memset(&pyBuffer, 0, sizeof(Py_buffer));
-
-  size_t elementSize = sizeof(DataType);
-  int    res = 0;
+  Py_buffer pyBuffer{};
 
   if (!vector)
   {
@@ -42,85 +37,52 @@ PyVnl<TElement>::_GetArrayViewFromVnlVector(VectorType * vector)
 
   DataType * buffer = vector->data_block();
 
-  void * vectorBuffer = (void *)(buffer);
-
   // Computing the length of data
-  Py_ssize_t len = vector->size();
-  len *= elementSize;
+  const auto len = static_cast<Py_ssize_t>(vector->size() * sizeof(DataType));
 
-  res = PyBuffer_FillInfo(&pyBuffer, NULL, (void *)vectorBuffer, len, 0, PyBUF_CONTIG);
-  memoryView = PyMemoryView_FromBuffer(&pyBuffer);
-
-  PyBuffer_Release(&pyBuffer);
-
-  return memoryView;
+  PyBuffer_FillInfo(&pyBuffer, nullptr, buffer, len, 0, PyBUF_CONTIG);
+  return PyMemoryView_FromBuffer(&pyBuffer);
 }
 
 template <class TElement>
-const typename PyVnl<TElement>::VectorType
-PyVnl<TElement>::_GetVnlVectorFromArray(PyObject * arr, PyObject * shape)
+auto
+PyVnl<TElement>::_GetVnlVectorFromArray(PyObject * arr, PyObject * const shape) -> VectorType
 {
-  PyObject * obj = NULL;
-  PyObject * shapeseq = NULL;
-  PyObject * item = NULL;
-
-  Py_ssize_t bufferLength;
-  Py_buffer  pyBuffer;
-  memset(&pyBuffer, 0, sizeof(Py_buffer));
-
-  size_t numberOfElements = 1;
-
-  const void * buffer;
-
-  unsigned int dimension = 0;
-
-
-  size_t elementSize = sizeof(DataType);
-  size_t len = 1;
+  Py_buffer pyBuffer{};
 
   if (PyObject_GetBuffer(arr, &pyBuffer, PyBUF_CONTIG) == -1)
   {
     PyErr_SetString(PyExc_RuntimeError, "Cannot get an instance of NumPy array.");
-    PyBuffer_Release(&pyBuffer);
     return VectorType();
   }
-  else
-  {
-    bufferLength = pyBuffer.len;
-    buffer = pyBuffer.buf;
-  }
 
-  obj = shape;
-  shapeseq = PySequence_Fast(obj, "expected sequence");
-  dimension = PySequence_Size(obj);
+  [[maybe_unused]] const std::unique_ptr<Py_buffer, decltype(&PyBuffer_Release)> bufferScopeGuard(&pyBuffer,
+                                                                                                  &PyBuffer_Release);
 
-  item = PySequence_Fast_GET_ITEM(shapeseq, 0); // Only one dimension
-  numberOfElements = (size_t)PyInt_AsLong(item);
+  const Py_ssize_t   bufferLength = pyBuffer.len;
+  const void * const buffer = pyBuffer.buf;
 
-  len = numberOfElements * elementSize;
-  if (bufferLength != len)
+  PyObject * const shapeseq = PySequence_Fast(shape, "expected sequence");
+
+  PyObject * const item = PySequence_GetItem(shapeseq, 0); // Only one dimension
+  const size_t     numberOfElements = static_cast<size_t>(PyInt_AsLong(item));
+  Py_DECREF(item);
+
+  const size_t len = numberOfElements * sizeof(DataType);
+  if (bufferLength < 0 || static_cast<size_t>(bufferLength) != len)
   {
     PyErr_SetString(PyExc_RuntimeError, "Size mismatch of vector and Buffer.");
-    PyBuffer_Release(&pyBuffer);
     return VectorType();
   }
-  DataType * data = (DataType *)buffer;
-  VectorType output(data, numberOfElements);
-  PyBuffer_Release(&pyBuffer);
-
-  return output;
+  const auto * const data = static_cast<const DataType *>(buffer);
+  return VectorType(data, numberOfElements);
 }
 
 template <class TElement>
 PyObject *
 PyVnl<TElement>::_GetArrayViewFromVnlMatrix(MatrixType * matrix)
 {
-  PyObject * memoryView = NULL;
-  Py_buffer  pyBuffer;
-  memset(&pyBuffer, 0, sizeof(Py_buffer));
-
-  size_t elementSize = sizeof(DataType);
-  int    res = 0;
+  Py_buffer pyBuffer{};
 
   if (!matrix)
   {
@@ -129,78 +91,54 @@ PyVnl<TElement>::_GetArrayViewFromVnlMatrix(MatrixType * matrix)
 
   DataType * buffer = matrix->data_block();
 
-  void * matrixBuffer = (void *)(buffer);
-
   // Computing the length of data
-  Py_ssize_t len = matrix->size();
-  len *= elementSize;
+  const auto len = static_cast<Py_ssize_t>(matrix->size() * sizeof(DataType));
 
-  res = PyBuffer_FillInfo(&pyBuffer, NULL, (void *)matrixBuffer, len, 0, PyBUF_CONTIG);
-  memoryView = PyMemoryView_FromBuffer(&pyBuffer);
-
-  PyBuffer_Release(&pyBuffer);
-
-  return memoryView;
+  PyBuffer_FillInfo(&pyBuffer, nullptr, buffer, len, 0, PyBUF_CONTIG);
+  return PyMemoryView_FromBuffer(&pyBuffer);
 }
 
 template <class TElement>
-const typename PyVnl<TElement>::MatrixType
-PyVnl<TElement>::_GetVnlMatrixFromArray(PyObject * arr, PyObject * shape)
+auto
+PyVnl<TElement>::_GetVnlMatrixFromArray(PyObject * arr, PyObject * const shape) -> MatrixType
 {
-  PyObject * obj = NULL;
-  PyObject * shapeseq = NULL;
-  PyObject * item = NULL;
-
-  Py_ssize_t bufferLength;
-  Py_buffer  pyBuffer;
-  memset(&pyBuffer, 0, sizeof(Py_buffer));
+  Py_buffer pyBuffer{};
 
   size_t numberOfElements = 1;
 
-  const void * buffer;
-
-  unsigned int dimension = 0;
-
-  size_t       elementSize = sizeof(DataType);
-  size_t       len = 1;
   unsigned int size[2];
 
   if (PyObject_GetBuffer(arr, &pyBuffer, PyBUF_CONTIG) == -1)
   {
     PyErr_SetString(PyExc_RuntimeError, "Cannot get an instance of NumPy array.");
-    PyBuffer_Release(&pyBuffer);
     return MatrixType();
   }
-  else
-  {
-    bufferLength = pyBuffer.len;
-    buffer = pyBuffer.buf;
-  }
 
-  obj = shape;
-  shapeseq = PySequence_Fast(obj, "expected sequence");
-  dimension = PySequence_Size(obj);
+  [[maybe_unused]] const std::unique_ptr<Py_buffer, decltype(&PyBuffer_Release)> bufferScopeGuard(&pyBuffer,
+                                                                                                  &PyBuffer_Release);
+
+  const Py_ssize_t   bufferLength = pyBuffer.len;
+  const void * const buffer = pyBuffer.buf;
+
+  PyObject * const shapeseq = PySequence_Fast(shape, "expected sequence");
 
   for (unsigned int i = 0; i < 2; ++i)
   {
-    item = PySequence_Fast_GET_ITEM(shapeseq, i);
-    size[i] = (unsigned int)PyInt_AsLong(item);
+    PyObject * const item = PySequence_GetItem(shapeseq, i);
+    size[i] = static_cast<unsigned int>(PyInt_AsLong(item));
+    Py_DECREF(item);
     numberOfElements *= size[i];
   }
 
-  len = numberOfElements * elementSize;
-  if (bufferLength != len)
+  const size_t len = numberOfElements * sizeof(DataType);
+  if (bufferLength < 0 || static_cast<size_t>(bufferLength) != len)
   {
     PyErr_SetString(PyExc_RuntimeError, "Size mismatch of matrix and Buffer.");
-    PyBuffer_Release(&pyBuffer);
     return MatrixType();
   }
 
-  DataType * data = (DataType *)buffer;
-  MatrixType output(data, size[0], size[1]);
-  PyBuffer_Release(&pyBuffer);
-
-  return output;
+  const auto * const data = static_cast<const DataType *>(buffer);
+  return MatrixType(data, size[0], size[1]);
 }
 
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,8 +23,8 @@ namespace itk
 
 /**
  * This function is called automatically when update functions are performed.
- * It should fill the contents of the intermediate DOM object by pulling information
- * from the input object.
+ * It should fill the contents of the intermediate DOM object by pulling
+ * information from the input object.
  */
 void
 ParticleSwarmOptimizerDOMWriter::GenerateData(DOMNodeType * outputdom,
@@ -35,18 +35,18 @@ ParticleSwarmOptimizerDOMWriter::GenerateData(DOMNodeType * outputdom,
   const InputType * input = this->GetInput();
 
   // In general users should not remove the constness of the input object when
-  // generating the corresponding XML DOM; however, some "Get" methods of PSO used here
-  // do not have the "const" modifier due to the use of itkGetMacro instead of
-  // itkGetConstMacro, so we have to use a workaround here by temporarily removing the
-  // constness of the input object, but users should never modify the input object
-  // during the writing process.
+  // generating the corresponding XML DOM; however, some "Get" methods of PSO
+  // used here do not have the "const" modifier due to the use of itkGetMacro
+  // instead of itkGetConstMacro, so we have to use a workaround here by
+  // temporarily removing the constness of the input object, but users should
+  // never modify the input object during the writing process.
   auto * ipobj = const_cast<ParticleSwarmOptimizer *>(input);
 
   outputdom->SetName("optimizer");
   outputdom->SetAttribute("type", "ParticleSwarmOptimizer");
 
-  // use a StringObject instead of a std::string in order to pickup the right overloaded
-  // "operator<<()" functions for writing PSO data to strings
+  // use a StringObject instead of a std::string in order to pickup the right
+  // overloaded "operator<<()" functions for writing PSO data to strings
   FancyString s;
 
   logger->Info("writing NumberOfParticles ...\n");
@@ -78,27 +78,28 @@ ParticleSwarmOptimizerDOMWriter::GenerateData(DOMNodeType * outputdom,
   }
   // generate and insert the DOM node for the lower bound of the parameters
   logger->Info("writing LowerBound ...\n");
-  DOMNode::Pointer nodelb = DOMNode::New();
+  auto nodelb = DOMNode::New();
   nodelb->SetName("bound");
   nodelb->SetAttribute("id", "lower");
   nodelb->SetAttribute("value", s << ClearContent << lbound);
   outputdom->AddChildAtEnd(nodelb);
   // generate and insert the DOM node for the upper bound of the parameters
   logger->Info("writing UpperBound ...\n");
-  DOMNode::Pointer nodeub = DOMNode::New();
+  auto nodeub = DOMNode::New();
   nodeub->SetName("bound");
   nodeub->SetAttribute("id", "upper");
   nodeub->SetAttribute("value", s << ClearContent << ubound);
   outputdom->AddChildAtEnd(nodeub);
 
   logger->Info("writing ParametersConvergenceTolerance ...\n");
-  DOMNode::Pointer nodeptols = DOMNode::New();
+  auto nodeptols = DOMNode::New();
   nodeptols->SetName("ParametersConvergenceTolerance");
   outputdom->AddChildAtEnd(nodeptols);
   s << ClearContent
     << (Array<double>)ipobj
-         ->GetParametersConvergenceTolerance(); // the casting is necessary to select
-                                                // the right templated function
+         ->GetParametersConvergenceTolerance(); // the casting is necessary to
+                                                // select the right templated
+                                                // function
   nodeptols->AddTextChildAtEnd(s);
 
   logger->Info("writing FunctionConvergenceTolerance ...\n");

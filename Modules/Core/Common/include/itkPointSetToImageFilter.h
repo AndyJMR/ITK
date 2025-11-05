@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class PointSetToImageFilter
+/**
+ * \class PointSetToImageFilter
  * \brief Base class for filters that take a PointSet
  *        as input and produce an image as output.
  *  By default, if the user does not specify the size of the output image,
@@ -34,7 +35,7 @@ template <typename TInputPointSet, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT PointSetToImageFilter : public ImageSource<TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(PointSetToImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(PointSetToImageFilter);
 
   /** Standard class type aliases. */
   using Self = PointSetToImageFilter;
@@ -49,11 +50,11 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(PointSetToImageFilter, ImageSource);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(PointSetToImageFilter);
 
   /** Superclass type alias. */
-  using OutputImageRegionType = typename Superclass::OutputImageRegionType;
+  using typename Superclass::OutputImageRegionType;
 
   /** Some convenient type alias. */
   using InputPointSetType = TInputPointSet;
@@ -72,7 +73,7 @@ public:
   /** Set/Get the input point-set of this process object.  */
   using Superclass::SetInput;
   virtual void
-  SetInput(const InputPointSetType * pointset);
+  SetInput(const InputPointSetType * input);
 
   virtual void
   SetInput(unsigned int, const InputPointSetType * pointset);
@@ -87,12 +88,13 @@ public:
    * spacing is the geometric distance between image samples.
    * It is stored internally as double, but may be set from
    * float. \sa GetSpacing() */
+  /** @ITKStartGrouping */
   itkSetMacro(Spacing, SpacingType);
   virtual void
-  SetSpacing(const double * spacing);
-
+  SetSpacing(const double * v);
+  /** @ITKEndGrouping */
   virtual void
-  SetSpacing(const float * spacing);
+  SetSpacing(const float * v);
 
   /** Get the spacing (size of a pixel) of the image. The
    * spacing is the geometric distance between image samples.
@@ -103,19 +105,21 @@ public:
   /** Get/Set the direction of the image. The
    * direction is the relationship of the grid to physical
    * coordinates. */
+  /** @ITKStartGrouping */
   itkSetMacro(Direction, DirectionType);
   itkGetConstReferenceMacro(Direction, DirectionType);
-
+  /** @ITKEndGrouping */
   /** Set the origin of the image. The origin is the geometric
    * coordinates of the image origin.  It is stored internally
    * as double but may be set from float.
    * \sa GetOrigin() */
+  /** @ITKStartGrouping */
   itkSetMacro(Origin, PointType);
   virtual void
-  SetOrigin(const double * origin);
-
+  SetOrigin(const double * v);
+  /** @ITKEndGrouping */
   virtual void
-  SetOrigin(const float * origin);
+  SetOrigin(const float * v);
 
   /** Get the origin of the image. The origin is the geometric
    * coordinates of the index (0,0).  The value returned is a pointer
@@ -129,22 +133,25 @@ public:
    * If this "inside" value is changed to a non-null value,
    * the output produced by this filter will be a mask with inside/outside values
    * specified by the user. */
+  /** @ITKStartGrouping */
   itkSetMacro(InsideValue, ValueType);
   itkGetConstMacro(InsideValue, ValueType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the value for pixels outside the point-set.
    * By default, this filter will return an image
    * that contains values from the point specified as input.
    * If this "outside" value is changed to a non-null value,
    * the output produced by this filter will be a mask with inside/outside values
    * specified by the user. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutsideValue, ValueType);
   itkGetConstMacro(OutsideValue, ValueType);
-
+  /** @ITKEndGrouping */
   /** Set/Get Size */
+  /** @ITKStartGrouping */
   itkSetMacro(Size, SizeType);
   itkGetConstMacro(Size, SizeType);
-
+  /** @ITKEndGrouping */
 protected:
   PointSetToImageFilter();
   ~PointSetToImageFilter() override = default;
@@ -155,16 +162,16 @@ protected:
   void
   GenerateData() override;
 
-  SizeType m_Size;
+  SizeType m_Size{};
 
-  PointType m_Origin;
+  PointType m_Origin{};
 
-  SpacingType m_Spacing;
+  SpacingType m_Spacing{};
 
-  DirectionType m_Direction;
+  DirectionType m_Direction{};
 
-  ValueType m_InsideValue;
-  ValueType m_OutsideValue;
+  ValueType m_InsideValue{};
+  ValueType m_OutsideValue{};
 
   void
   PrintSelf(std::ostream & os, Indent indent) const override;

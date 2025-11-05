@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,27 +29,28 @@ itkShapeRelabelImageFilterTest1(int argc, char * argv[])
 
   if (argc != 6)
   {
-    std::cerr << "Usage: " << argv[0] << " input output";
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
     std::cerr << " background";
     std::cerr << " reverseOrdering attribute" << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int dim = 2;
+  constexpr unsigned int dim{ 2 };
 
   using IType = itk::Image<unsigned char, dim>;
 
   using ReaderType = itk::ImageFileReader<IType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   using RelabelType = itk::ShapeRelabelImageFilter<IType>;
-  RelabelType::Pointer opening = RelabelType::New();
+  auto opening = RelabelType::New();
 
   opening->SetInput(reader->GetOutput());
 
   // testing get/set BackgroundValue macro
-  int BackgroundValue = (std::stoi(argv[3]));
+  const int BackgroundValue = (std::stoi(argv[3]));
   opening->SetBackgroundValue(BackgroundValue);
   ITK_TEST_SET_GET_VALUE(BackgroundValue, opening->GetBackgroundValue());
 
@@ -61,7 +62,7 @@ itkShapeRelabelImageFilterTest1(int argc, char * argv[])
   ITK_TEST_SET_GET_VALUE(false, opening->GetReverseOrdering());
 
   // testing get and set macros or ReverseOrdering
-  bool reverseOrdering = std::stoi(argv[4]);
+  const bool reverseOrdering = std::stoi(argv[4]);
   opening->SetReverseOrdering(reverseOrdering);
   ITK_TEST_SET_GET_VALUE(reverseOrdering, opening->GetReverseOrdering());
 
@@ -71,13 +72,13 @@ itkShapeRelabelImageFilterTest1(int argc, char * argv[])
 
   const std::string attributeByName{ argv[5] };
   opening->SetAttribute(attributeByName); // SetAttribute accepts a string for conversion to internal label code
-  const RelabelType::AttributeType attributeByCode = RelabelType::LabelObjectType::LABEL;
+  constexpr RelabelType::AttributeType attributeByCode{ RelabelType::LabelObjectType::LABEL };
   ITK_TEST_SET_GET_VALUE(attributeByCode, opening->GetAttribute());
 
-  itk::SimpleFilterWatcher watcher(opening, "filter");
+  const itk::SimpleFilterWatcher watcher(opening, "filter");
 
   using WriterType = itk::ImageFileWriter<IType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(opening->GetOutput());
   writer->SetFileName(argv[2]);
   writer->UseCompressionOn();

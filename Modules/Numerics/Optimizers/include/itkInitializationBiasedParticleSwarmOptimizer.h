@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,10 +28,7 @@ namespace itk
  * \brief Implementation of a biased/regularized Particle Swarm Optimization
  *        (PSO) algorithm.
  *
- * This PSO algorithm was originally described in:
- * M. P. Wachowiak, R. Smolikova, Y. Zheng, J. M. Zurada, A. S. Elmaghraby,
- * "An approach to multimodal biomedical image registration utilizing particle
- * swarm optimization", IEEE Trans. Evol. Comput., vol. 8(3): 289-301, 2004.
+ * This PSO algorithm was originally described in \cite wachowiak2004.
  *
  * The algorithm uses a stochastic optimization approach. Optimization
  * is performed by maintaining a swarm (flock) of
@@ -72,7 +69,7 @@ namespace itk
 class ITKOptimizers_EXPORT InitializationBiasedParticleSwarmOptimizer : public ParticleSwarmOptimizerBase
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(InitializationBiasedParticleSwarmOptimizer);
+  ITK_DISALLOW_COPY_AND_MOVE(InitializationBiasedParticleSwarmOptimizer);
 
   /** Standard "Self" type alias. */
   using Self = InitializationBiasedParticleSwarmOptimizer;
@@ -83,34 +80,39 @@ public:
   using CoefficientType = double;
 
   /** Method for creation through the object factory. */
-  itkNewMacro(Self)
+  itkNewMacro(Self);
 
-    /** Run-time type information (and related methods). */
-    itkTypeMacro(InitializationBiasedParticleSwarmOptimizer, ParticleSwarmOptimizerBase)
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(InitializationBiasedParticleSwarmOptimizer);
 
-    /** The Particle swarm optimizer uses the following update formula:
-     * \f[c_3 =  c_{3initial}(1.0 - IterationIndex/MaximalNumberOfIterations)\f]
-     * \f[v_i(t+1) = w*v_i(t) +
-     *            c_1*uniform(0,1)*(p_i-x_i(t)) +
-     *            c_2*uniform(0,1)*(p_g-x_i(t)) +
-     *            c_3*uniform(0,1)*(x_{init}-x_i(t))\f]
-     * \f[x_i(t+1) = clampToBounds(x_i(t) + v_i(t+1))\f]
-     * where
-     * \f$w\f$ - inertia constant
-     * \f$c_1\f$ - personal coefficient
-     * \f$c_2\f$ - global coefficient
-     * \f$c_3\f$ - initial location coefficient
-     * \f$p_i\f$ - parameters yielding the best function value obtained by this particle
-     * \f$p_g\f$ - parameters yielding the best function value obtained by all particles
-     * \f$x_{init}\f$ - initial parameter values provided by user
-     */
-    itkSetMacro(InertiaCoefficient, CoefficientType) itkGetMacro(InertiaCoefficient, CoefficientType)
-      itkSetMacro(PersonalCoefficient, CoefficientType) itkGetMacro(PersonalCoefficient, CoefficientType)
-        itkSetMacro(GlobalCoefficient, CoefficientType) itkGetMacro(GlobalCoefficient, CoefficientType)
-          itkSetMacro(InitializationCoefficient, CoefficientType)
-            itkGetMacro(InitializationCoefficient, CoefficientType)
-
-              protected : InitializationBiasedParticleSwarmOptimizer();
+  /** The Particle swarm optimizer uses the following update formula:
+   * \f[c_3 =  c_{3initial}(1.0 - IterationIndex/MaximalNumberOfIterations)\f]
+   * \f[v_i(t+1) = w*v_i(t) +
+   *            c_1*uniform(0,1)*(p_i-x_i(t)) +
+   *            c_2*uniform(0,1)*(p_g-x_i(t)) +
+   *            c_3*uniform(0,1)*(x_{init}-x_i(t))\f]
+   * \f[x_i(t+1) = clampToBounds(x_i(t) + v_i(t+1))\f]
+   * where
+   * \f$w\f$ - inertia constant
+   * \f$c_1\f$ - personal coefficient
+   * \f$c_2\f$ - global coefficient
+   * \f$c_3\f$ - initial location coefficient
+   * \f$p_i\f$ - parameters yielding the best function value obtained by this particle
+   * \f$p_g\f$ - parameters yielding the best function value obtained by all particles
+   * \f$x_{init}\f$ - initial parameter values provided by user
+   */
+  /** @ITKStartGrouping */
+  itkSetMacro(InertiaCoefficient, CoefficientType);
+  itkGetMacro(InertiaCoefficient, CoefficientType);
+  itkSetMacro(PersonalCoefficient, CoefficientType);
+  itkGetMacro(PersonalCoefficient, CoefficientType);
+  itkSetMacro(GlobalCoefficient, CoefficientType);
+  itkGetMacro(GlobalCoefficient, CoefficientType);
+  itkSetMacro(InitializationCoefficient, CoefficientType);
+  itkGetMacro(InitializationCoefficient, CoefficientType);
+  /** @ITKEndGrouping */
+protected:
+  InitializationBiasedParticleSwarmOptimizer();
   ~InitializationBiasedParticleSwarmOptimizer() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
@@ -118,10 +120,10 @@ public:
   UpdateSwarm() override;
 
 private:
-  ParametersType::ValueType m_InertiaCoefficient;
-  ParametersType::ValueType m_PersonalCoefficient;
-  ParametersType::ValueType m_GlobalCoefficient;
-  ParametersType::ValueType m_InitializationCoefficient;
+  ParametersType::ValueType m_InertiaCoefficient{};
+  ParametersType::ValueType m_PersonalCoefficient{};
+  ParametersType::ValueType m_GlobalCoefficient{};
+  ParametersType::ValueType m_InitializationCoefficient{};
 };
 
 } // end namespace itk

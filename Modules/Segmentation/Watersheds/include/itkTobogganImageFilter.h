@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,7 +39,7 @@ template <typename TInputImage, typename TOutputImage = Image<IdentifierType, TI
 class ITK_TEMPLATE_EXPORT TobogganImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(TobogganImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(TobogganImageFilter);
 
   /** Standard "Self" type alias.   */
   using Self = TobogganImageFilter;
@@ -82,8 +82,8 @@ public:
   /** Smart pointer type alias support  */
   using Pointer = SmartPointer<Self>;
 
-  /** Run-time type information (and related methods) */
-  itkTypeMacro(TobogganImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(TobogganImageFilter);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -101,12 +101,8 @@ public:
   /** Neighborhood iterator type */
   using NeighborhoodIteratorType = ConstNeighborhoodIterator<Image<float, 2>>;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(LessThanComparableCheck, (Concept::LessThanComparable<InputImagePixelType>));
   itkConceptMacro(OStreamWritableCheck, (Concept::OStreamWritable<InputImagePixelType>));
-  // End concept checking
-#endif
 
 protected:
   TobogganImageFilter() = default;

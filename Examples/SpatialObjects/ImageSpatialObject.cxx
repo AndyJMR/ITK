@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,9 +43,9 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using Image = itk::Image<short, 2>;
-  Image::Pointer    image = Image::New();
-  Image::SizeType   size = { { 10, 10 } };
-  Image::RegionType region;
+  auto                      image = Image::New();
+  constexpr Image::SizeType size = { { 10, 10 } };
+  Image::RegionType         region;
   region.SetSize(size);
   image->SetRegions(region);
   image->Allocate();
@@ -70,14 +70,14 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // We can now define the \code{ImageSpatialObject} which is templated over the
-  // dimension and the pixel type of the image.
+  // We can now define the \code{ImageSpatialObject} which is templated over
+  // the dimension and the pixel type of the image.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using ImageSpatialObject = itk::ImageSpatialObject<2, short>;
-  ImageSpatialObject::Pointer imageSO = ImageSpatialObject::New();
+  auto imageSO = ImageSpatialObject::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -97,16 +97,15 @@ main(int, char *[])
   // At this point we can use \code{IsInsideInWorldSpace()},
   // \code{IsInsideInObjectSpace()}, \code{ValueAtInWorldSpace()},
   // \code{ValueAtInObjectSpace()}, \code{DerivativeAtInWorldSpace()},
-  // and \code{DerivativeAtInObjectSpace()} functions inherent in SpatialObjects.
-  // The \code{IsInsideInWorldSpace()} value can be particularly useful when
-  // dealing with registration.
+  // and \code{DerivativeAtInObjectSpace()} functions inherent in
+  // SpatialObjects. The \code{IsInsideInWorldSpace()} value can be
+  // particularly useful when dealing with registration.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using Point = itk::Point<double, 2>;
-  Point insidePoint;
-  insidePoint.Fill(9);
+  auto insidePoint = itk::MakeFilled<Point>(9);
 
   if (imageSO->IsInsideInWorldSpace(insidePoint))
   {
@@ -124,19 +123,19 @@ main(int, char *[])
   // Software Guide : BeginCodeSnippet
   double returnedValue;
   imageSO->ValueAtInWorldSpace(insidePoint, returnedValue);
-  std::cout << "ValueAt(" << insidePoint << ") = " << returnedValue << std::endl;
+  std::cout << "ValueAt(" << insidePoint << ") = " << returnedValue
+            << std::endl;
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  //  The derivative at a specified position in space can be computed using the
-  //  \code{DerivativeAtInWorldSpace()} function. The first argument is the
-  //  point in
-  //  physical coordinates where we are evaluating the derivatives. The second
-  //  argument is the order of the derivation, and the third argument is the
-  //  result expressed as a \doxygen{Vector}.  Derivatives are computed
-  //  iteratively using finite differences and, like the
-  //  \code{ValueAtInWorldSpace()}, no interpolator is used.
+  //  The derivative at a specified position in space can be computed using
+  //  the \code{DerivativeAtInWorldSpace()} function. The first argument is
+  //  the point in physical coordinates where we are evaluating the
+  //  derivatives. The second argument is the order of the derivation, and the
+  //  third argument is the result expressed as a \doxygen{Vector}.
+  //  Derivatives are computed iteratively using finite differences and, like
+  //  the \code{ValueAtInWorldSpace()}, no interpolator is used.
   //
   // Software Guide : EndLatex
 

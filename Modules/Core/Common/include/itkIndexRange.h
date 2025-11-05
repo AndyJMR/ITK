@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,8 +30,6 @@
 
 namespace itk
 {
-namespace Experimental
-{
 
 /**
   * \class IndexRange
@@ -41,7 +39,7 @@ namespace Experimental
   *
   * The following example prints all indices of an 2-D grid space of size 2x3.
     \code
-    constexpr unsigned Dimension = 2;
+    constexpr unsigned int Dimension{ 2 };
     const Size<Dimension> size = { {2, 3} };
     const ZeroBasedIndexRange<Dimension> indexRange{ size };
 
@@ -76,11 +74,11 @@ namespace Experimental
   * \ingroup ImageIterators
   * \ingroup ITKCommon
   */
-template <unsigned VDimension, bool VBeginAtZero>
+template <unsigned int VDimension, bool VBeginAtZero>
 class IndexRange final
 {
 public:
-  constexpr static unsigned Dimension = VDimension;
+  static constexpr unsigned int Dimension = VDimension;
   using SizeType = Size<VDimension>;
   using IndexType = Index<VDimension>;
 
@@ -88,7 +86,7 @@ public:
   {
   public:
     // Types conforming the iterator requirements of the C++ standard library:
-    using difference_type = std::ptrdiff_t;
+    using difference_type = ptrdiff_t;
     using value_type = IndexType;
     using reference = const IndexType &;
     using pointer = const IndexType *;
@@ -103,18 +101,26 @@ public:
 
 
     /**  Returns a reference to the current index. */
-    reference operator*() const ITK_NOEXCEPT { return m_Index; }
+    constexpr reference
+    operator*() const noexcept
+    {
+      return m_Index;
+    }
 
 
     /**  Returns a pointer to the current index. */
-    pointer operator->() const ITK_NOEXCEPT { return &(**this); }
+    constexpr pointer
+    operator->() const noexcept
+    {
+      return &(**this);
+    }
 
 
     /** Prefix increment ('++it'). */
-    const_iterator &
-    operator++() ITK_NOEXCEPT
+    constexpr const_iterator &
+    operator++() noexcept
     {
-      for (unsigned i = 0; i < (VDimension - 1); ++i)
+      for (unsigned int i = 0; i < (VDimension - 1); ++i)
       {
         auto & indexValue = m_Index[i];
 
@@ -134,8 +140,8 @@ public:
 
     /** Postfix increment ('it++').
      * \note Usually prefix increment ('++it') is preferable. */
-    const_iterator
-    operator++(int) ITK_NOEXCEPT
+    constexpr const_iterator
+    operator++(int) noexcept
     {
       auto result = *this;
       ++(*this);
@@ -144,10 +150,10 @@ public:
 
 
     /** Prefix decrement ('--it'). */
-    const_iterator &
-    operator--() ITK_NOEXCEPT
+    constexpr const_iterator &
+    operator--() noexcept
     {
-      for (unsigned i = 0; i < (VDimension - 1); ++i)
+      for (unsigned int i = 0; i < (VDimension - 1); ++i)
       {
         auto & indexValue = m_Index[i];
 
@@ -166,8 +172,8 @@ public:
 
     /** Postfix increment ('it--').
      * \note  Usually prefix increment ('--it') is preferable. */
-    const_iterator
-    operator--(int) ITK_NOEXCEPT
+    constexpr const_iterator
+    operator--(int) noexcept
     {
       auto result = *this;
       --(*this);
@@ -179,7 +185,7 @@ public:
      * should be from the same range. This operator does not support comparing iterators
      * from different ranges. */
     friend bool
-    operator==(const const_iterator & lhs, const const_iterator & rhs) ITK_NOEXCEPT
+    operator==(const const_iterator & lhs, const const_iterator & rhs) noexcept
     {
       assert(lhs.m_MaxIndex == rhs.m_MaxIndex);
 
@@ -189,7 +195,7 @@ public:
 
     /** Returns (it1 != it2) for iterators it1 and it2. */
     friend bool
-    operator!=(const const_iterator & lhs, const const_iterator & rhs) ITK_NOEXCEPT
+    operator!=(const const_iterator & lhs, const const_iterator & rhs) noexcept
     {
       // Implemented just like the corresponding std::rel_ops operator.
       return !(lhs == rhs);
@@ -197,10 +203,10 @@ public:
 
 
     /** Returns (it1 < it2) for iterators it1 and it2. */
-    friend bool
-    operator<(const const_iterator & lhs, const const_iterator & rhs) ITK_NOEXCEPT
+    friend constexpr bool
+    operator<(const const_iterator & lhs, const const_iterator & rhs) noexcept
     {
-      for (unsigned i = VDimension; i > 0; --i)
+      for (unsigned int i = VDimension; i > 0; --i)
       {
         const auto difference = lhs.m_Index[i - 1] - rhs.m_Index[i - 1];
 
@@ -218,8 +224,8 @@ public:
 
 
     /** Returns (it1 > it2) for iterators it1 and it2. */
-    friend bool
-    operator>(const const_iterator & lhs, const const_iterator & rhs) ITK_NOEXCEPT
+    friend constexpr bool
+    operator>(const const_iterator & lhs, const const_iterator & rhs) noexcept
     {
       // Implemented just like the corresponding std::rel_ops operator.
       return rhs < lhs;
@@ -227,8 +233,8 @@ public:
 
 
     /** Returns (it1 <= it2) for iterators it1 and it2. */
-    friend bool
-    operator<=(const const_iterator & lhs, const const_iterator & rhs) ITK_NOEXCEPT
+    friend constexpr bool
+    operator<=(const const_iterator & lhs, const const_iterator & rhs) noexcept
     {
       // Implemented just like the corresponding std::rel_ops operator.
       return !(rhs < lhs);
@@ -236,8 +242,8 @@ public:
 
 
     /** Returns (it1 >= it2) for iterators it1 and it2. */
-    friend bool
-    operator>=(const const_iterator & lhs, const const_iterator & rhs) ITK_NOEXCEPT
+    friend constexpr bool
+    operator>=(const const_iterator & lhs, const const_iterator & rhs) noexcept
     {
       // Implemented just like the corresponding std::rel_ops operator.
       return !(lhs < rhs);
@@ -252,21 +258,30 @@ public:
     struct ZeroIndex
     {
       // The "index" operator.
-      constexpr IndexValueType operator[](unsigned) const { return 0; }
+      constexpr IndexValueType
+      operator[](unsigned int) const
+      {
+        return 0;
+      }
 
       // Implicitly converts to a default-initialized itk::Index<N>.
-      constexpr operator IndexType() const { return IndexType(); }
+      constexpr
+      operator IndexType() const
+      {
+        return IndexType();
+      }
     };
 
 
     // When BeginAtZero is true, use zero as minimum index, otherwise use itk::Index<N>.
-    using MinIndexType = typename std::conditional<VBeginAtZero, ZeroIndex, IndexType>::type;
+    using MinIndexType = std::conditional_t<VBeginAtZero, ZeroIndex, IndexType>;
 
     // Private constructor, only used by friend class IndexRange.
-    const_iterator(const IndexType & index, const MinIndexType & minIndex, const IndexType & maxIndex) ITK_NOEXCEPT
-      :
-      // Note: Use parentheses instead of curly braces to initialize data members,
-      // to avoid AppleClang 6.0.0.6000056 compilation error, "no viable conversion..."
+    constexpr const_iterator(const IndexType &    index,
+                             const MinIndexType & minIndex,
+                             const IndexType &    maxIndex) noexcept
+      : // Note: Use parentheses instead of curly braces to initialize data members,
+        // to avoid AppleClang 6.0.0.6000056 compilation error, "no viable conversion..."
       m_Index(index)
       , m_MinIndex(minIndex)
       , m_MaxIndex(maxIndex)
@@ -289,24 +304,17 @@ public:
   using reverse_iterator = std::reverse_iterator<iterator>;
   using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
-  /** Default-constructor. Constructs an empty range.
+  /** Explicitly defaulted default-constructor. Constructs an empty range.
    * \note The other five "special member functions" (copy-constructor,
    * copy-assignment operator, move-constructor, move-assignment operator,
    * and destructor) are implicitly defaulted, following the C++ "Rule of Zero".
    */
-  IndexRange() ITK_NOEXCEPT
-    : m_MinIndex()
-    , m_MaxIndex()
-  {
-    // m_MinIndex and m_MaxIndex are "inclusive" boundaries of the index, so
-    // in order to construct an empty range, m_MaxIndex must take one step back.
-    m_MaxIndex.back() = -1;
-  }
+  IndexRange() = default;
 
 
   /** Constructs a range of indices for the specified grid size.
    */
-  explicit IndexRange(const SizeType & gridSize)
+  constexpr explicit IndexRange(const SizeType & gridSize)
     : // Note: Use parentheses instead of curly braces to initialize data members,
       // to avoid AppleClang 6.0.0.6000056 compile errors, "no viable conversion..."
     m_MinIndex()
@@ -319,7 +327,7 @@ public:
    * case there is a substitution failure, and C++ "SFINAE" kicks in).
    */
   template <bool VIsSubstitutionFailure = VBeginAtZero,
-            typename TVoid = typename std::enable_if<!VIsSubstitutionFailure>::type>
+            typename TVoid = std::enable_if_t<!VIsSubstitutionFailure>>
   explicit IndexRange(const ImageRegion<VDimension> & imageRegion)
     : // Note: Use parentheses instead of curly braces to initialize data members,
       // to avoid AppleClang 6.0.0.6000056 compile errors, "no viable conversion..."
@@ -329,22 +337,22 @@ public:
     // Three compile-time asserts, just to check if SFINAE worked properly:
     static_assert(!VIsSubstitutionFailure,
                   "This template should (of course) be instantiated without substitution failure.");
-    static_assert(std::is_same<TVoid, void>::value,
+    static_assert(std::is_same_v<TVoid, void>,
                   "std::enable_if<!VIsSubstitutionFailure> should yield void, by definition.");
     static_assert(!VBeginAtZero, "This constructor should only be is available when VBeginAtZero is false.");
   }
 
 
   /** Returns an iterator to the first index. */
-  iterator
-  begin() const ITK_NOEXCEPT
+  [[nodiscard]] constexpr iterator
+  begin() const noexcept
   {
     return iterator(m_MinIndex, m_MinIndex, m_MaxIndex);
   }
 
   /** Returns an 'end iterator' for this range. */
-  iterator
-  end() const ITK_NOEXCEPT
+  [[nodiscard]] constexpr iterator
+  end() const noexcept
   {
     IndexType index = m_MinIndex;
     index.back() = m_MaxIndex.back() + 1;
@@ -353,55 +361,55 @@ public:
 
   /** Returns a const iterator to the first index.
    * Provides only read-only access to the index data. */
-  const_iterator
-  cbegin() const ITK_NOEXCEPT
+  [[nodiscard]] constexpr const_iterator
+  cbegin() const noexcept
   {
     return this->begin();
   }
 
   /** Returns a const 'end iterator' for this range. */
-  const_iterator
-  cend() const ITK_NOEXCEPT
+  [[nodiscard]] constexpr const_iterator
+  cend() const noexcept
   {
     return this->end();
   }
 
   /** Returns a reverse 'begin iterator' for this range. */
-  reverse_iterator
-  rbegin() const ITK_NOEXCEPT
+  [[nodiscard]] reverse_iterator
+  rbegin() const noexcept
   {
     return reverse_iterator(this->end());
   }
 
   /** Returns a reverse 'end iterator' for this range. */
-  reverse_iterator
-  rend() const ITK_NOEXCEPT
+  [[nodiscard]] reverse_iterator
+  rend() const noexcept
   {
     return reverse_iterator(this->begin());
   }
 
   /** Returns a const reverse 'begin iterator' for this range. */
-  const_reverse_iterator
-  crbegin() const ITK_NOEXCEPT
+  [[nodiscard]] const_reverse_iterator
+  crbegin() const noexcept
   {
     return this->rbegin();
   }
 
   /** Returns a const reverse 'end iterator' for this range. */
-  const_reverse_iterator
-  crend() const ITK_NOEXCEPT
+  [[nodiscard]] const_reverse_iterator
+  crend() const noexcept
   {
     return this->rend();
   }
 
 
   /** Returns the size of the range, that is the number of indices. */
-  std::size_t
-  size() const ITK_NOEXCEPT
+  [[nodiscard]] constexpr size_t
+  size() const noexcept
   {
-    std::size_t result = 1;
+    size_t result = 1;
 
-    for (unsigned i = 0; i < VDimension; ++i)
+    for (unsigned int i = 0; i < VDimension; ++i)
     {
       result *= ((m_MaxIndex[i] + 1) - m_MinIndex[i]);
     }
@@ -410,31 +418,43 @@ public:
 
 
   /** Tells whether the range is empty. */
-  bool
-  empty() const ITK_NOEXCEPT
+  [[nodiscard]] constexpr bool
+  empty() const noexcept
   {
-    for (unsigned i = 0; i < VDimension; ++i)
-    {
-      if (m_MaxIndex[i] == (m_MinIndex[i] - 1))
-      {
-        return true;
-      }
-    }
-    return false;
+    // When an IndexRange is empty, each index value of m_MaxIndex is less than the corresponding
+    // index value of m_MinIndex. And vice versa: when an IndexRange is non-empty, each index value
+    // of m_MaxIndex is greater than or equal to the corresponding index value of m_MinIndex.
+    // Note that the range contains one element when m_MaxIndex == m_MinIndex.
+    return m_MaxIndex[0] < m_MinIndex[0];
   }
 
 
 private:
   using MinIndexType = typename iterator::MinIndexType;
 
-  static IndexType
+  static constexpr IndexType
   CalculateMaxIndex(const MinIndexType & minIndex, const SizeType & size)
   {
-    IndexType index;
+    const bool sizeHasZeroValue = [&size] {
+      for (const auto sizeValue : size)
+      {
+        if (sizeValue == 0)
+        {
+          return true;
+        }
+      }
+      return false;
+    }();
 
-    for (unsigned i = 0; i < VDimension; ++i)
+    // Treat any size that has a zero value equally.
+    const SizeType normalizedSize = sizeHasZeroValue ? SizeType{ { 0 } } : size;
+
+    // The `index` is initialized (`{}`), just to support C++17 constexpr.
+    IndexType index{};
+
+    for (unsigned int i = 0; i < VDimension; ++i)
     {
-      index[i] = minIndex[i] + static_cast<IndexValueType>(size[i]) - 1;
+      index[i] = minIndex[i] + static_cast<IndexValueType>(normalizedSize[i]) - 1;
     }
 
     return index;
@@ -443,19 +463,18 @@ private:
   // IndexRange data members:
 
   // Minimum (N-dimensional) index.
-  MinIndexType m_MinIndex;
+  MinIndexType m_MinIndex{};
 
   // Maximum (N-dimensional) index.
-  IndexType m_MaxIndex;
+  IndexType m_MaxIndex = IndexType::Filled(-1);
 };
 
-template <unsigned VDimension>
+template <unsigned int VDimension>
 using ImageRegionIndexRange = IndexRange<VDimension, false>;
 
-template <unsigned VDimension>
+template <unsigned int VDimension>
 using ZeroBasedIndexRange = IndexRange<VDimension, true>;
 
-} // namespace Experimental
 } // namespace itk
 
 #endif

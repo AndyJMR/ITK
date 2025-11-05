@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,8 @@
 
 namespace itk
 {
-/** \class KLMSegmentationRegion
+/**
+ * \class KLMSegmentationRegion
  * \brief Base class for KLMSegmentationRegion object
  *
  * itkKLMSegmentationRegion is the base class for the KLMSegmentationRegion
@@ -54,7 +55,7 @@ namespace itk
  * surrounded by four borders.
  *
  * Initial regions of a 8 by 9 image with a 4 by 3 grid partition.
- * \f[\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+ * \f[\begin{array}{|c|c|c|c|c|c|c|c|c|}
  * \hline
  *   1 & 1 & 1 & 2 & 2 & 2 & 3 & 3 & 3 \\ \hline
  *   1 & 1 & 1 & 2 & 2 & 2 & 3 & 3 & 3 \\ \hline
@@ -64,10 +65,10 @@ namespace itk
  *   7 & 7 & 7 & 8 & 8 & 8 & 9 & 9 & 9 \\ \hline
  *   a & a & a & b & b & b & c & c & c \\ \hline
  *   a & a & a & b & b & b & c & c & c \\ \hline
- *  \end{tabular}\f]
+ *  \end{array}\f]
  *
  * Region borders are shown as "E".
- * \f[\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+ * \f[\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|}
  * \hline
  *   C & C & C &   & C & C & C &   & C & C & C \\ \hline
  *   C & C & C & E & C & C & C & E & C & C & C \\ \hline
@@ -80,7 +81,7 @@ namespace itk
  *     & E &   &   &   & E &   &   &   & E &   \\ \hline
  *   C & C & C &   & C & C & C &   & C & C & C \\ \hline
  *   C & C & C & E & C & C & C & E & C & C & C \\ \hline
- *  \end{tabular}\f]
+ *  \end{array}\f]
  *
  * \ingroup RegionGrowingSegmentation
  * \ingroup ITKKLMRegionGrowing
@@ -92,7 +93,7 @@ class ITK_FORWARD_EXPORT KLMSegmentationBorder;
 class ITKKLMRegionGrowing_EXPORT KLMSegmentationRegion : public SegmentationRegion
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(KLMSegmentationRegion);
+  ITK_DISALLOW_COPY_AND_MOVE(KLMSegmentationRegion);
 
   /** Standard class type aliases. */
   using Self = KLMSegmentationRegion;
@@ -103,8 +104,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(KLMSegmentationRegion, SegmentationRegion);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(KLMSegmentationRegion);
 
   /** Type definition for an double vector. */
   using MeanRegionIntensityType = vnl_vector<double>;
@@ -146,8 +147,10 @@ public:
   GetRegionBorderSize() const;
 
   /** Set/Get the mean pixel intensity in the region. */
-  itkSetMacro(MeanRegionIntensity, MeanRegionIntensityType)
-    itkGetConstReferenceMacro(MeanRegionIntensity, MeanRegionIntensityType);
+  /** @ITKStartGrouping */
+  itkSetMacro(MeanRegionIntensity, MeanRegionIntensityType);
+  itkGetConstReferenceMacro(MeanRegionIntensity, MeanRegionIntensityType);
+  /** @ITKEndGrouping */
 
   /** Set the region with parameter values
    * defining the region. */
@@ -173,7 +176,7 @@ public:
 
   /** Insert a region border into the border list at a given location. */
   void
-  InsertRegionBorder(RegionBorderVectorIterator it, KLMSegmentationBorder * pBorderCandidate);
+  InsertRegionBorder(RegionBorderVectorIterator RegionBorderVectorIt, KLMSegmentationBorder * pBorderCandidate);
 
   /** Delete a region border from the border list. */
   void
@@ -205,11 +208,11 @@ public:
    * Lambda set to -1.0.
    *
    * For example, take an image with 3 regions A, B, C
-   * \f[\begin{tabular}{|c|c|}
+   * \f[\begin{array}{|c|c|}
    * \hline
    *   A & A \\ \hline
    *   B & C \\ \hline
-   *  \end{tabular}\f]
+   *  \end{array}\f]
    * where region A has region borders A-B and A-C;
    * region B has region borders A-B and B-C; and
    * region C has region borders A-C and B-C.
@@ -239,8 +242,8 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  RegionBorderVectorType  m_RegionBorderVector;
-  MeanRegionIntensityType m_MeanRegionIntensity;
+  RegionBorderVectorType  m_RegionBorderVector{};
+  MeanRegionIntensityType m_MeanRegionIntensity{};
 }; // class SegmentationRegion
 } // namespace itk
 

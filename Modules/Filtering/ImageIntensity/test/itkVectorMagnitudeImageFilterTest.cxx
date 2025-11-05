@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,6 +18,7 @@
 
 #include "itkVectorMagnitudeImageFilter.h"
 #include "itkImageRegionIterator.h"
+#include "itkTestingMacros.h"
 
 int
 itkVectorMagnitudeImageFilterTest(int, char *[])
@@ -30,16 +31,12 @@ itkVectorMagnitudeImageFilterTest(int, char *[])
   using FloatImageType = itk::Image<float, 2>;
 
   // Define the size start index of the image
-  VectorImageType::SizeType size;
-  size.Fill(3);
+  auto size = VectorImageType::SizeType::Filled(3);
 
-  VectorImageType::IndexType start;
-  start.Fill(0);
-
-  VectorImageType::RegionType region(start, size);
+  const VectorImageType::RegionType region(size);
 
   // Construct an image
-  VectorImageType::Pointer image = VectorImageType::New();
+  auto image = VectorImageType::New();
   image->SetRegions(region);
   image->Allocate();
 
@@ -60,7 +57,10 @@ itkVectorMagnitudeImageFilterTest(int, char *[])
   using myMagnitudeFilterType = itk::VectorMagnitudeImageFilter<VectorImageType, FloatImageType>;
 
   // Create the filter
-  myMagnitudeFilterType::Pointer magnitude = myMagnitudeFilterType::New();
+  auto magnitude = myMagnitudeFilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(magnitude, VectorMagnitudeImageFilter, UnaryGeneratorImageFilter);
+
 
   magnitude->SetInput(image);
 
@@ -76,7 +76,7 @@ itkVectorMagnitudeImageFilterTest(int, char *[])
   }
 
   // Get the filter output
-  FloatImageType::Pointer outputImage = magnitude->GetOutput();
+  const FloatImageType::Pointer outputImage = magnitude->GetOutput();
 
   // Declare Iterator type for the output image
   using myOutputIteratorType = itk::ImageRegionIterator<FloatImageType>;

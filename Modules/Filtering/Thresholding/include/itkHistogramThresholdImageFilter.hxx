@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,9 +17,7 @@
  *=========================================================================*/
 #ifndef itkHistogramThresholdImageFilter_hxx
 #define itkHistogramThresholdImageFilter_hxx
-#include "itkHistogramThresholdImageFilter.h"
 
-#include "itkImageToHistogramFilter.h"
 #include "itkMaskedImageToHistogramFilter.h"
 #include "itkBinaryThresholdImageFilter.h"
 #include "itkMaskImageFilter.h"
@@ -31,8 +29,8 @@ namespace itk
 template <typename TInputImage, typename TOutputImage, typename TMaskImage>
 HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>::HistogramThresholdImageFilter()
   : m_InsideValue(NumericTraits<OutputPixelType>::max())
-  , m_OutsideValue(NumericTraits<OutputPixelType>::ZeroValue())
-  , m_Threshold(NumericTraits<InputPixelType>::ZeroValue())
+  , m_OutsideValue(OutputPixelType{})
+  , m_Threshold(InputPixelType{})
   , m_MaskValue(NumericTraits<MaskPixelType>::max())
 
 {
@@ -57,53 +55,54 @@ HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>::HistogramT
 
 template <typename TInputImage, typename TOutputImage, typename TMaskImage>
 void
+HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>::SetUpHistogramGenerator(
+  HistogramGeneratorPointer histogramGenerator)
+{
+  histogramGenerator->SetInput(this->GetInput());
+  histogramGenerator->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
+  typename HistogramType::SizeType hsize(this->GetInput()->GetNumberOfComponentsPerPixel());
+  hsize.Fill(this->GetNumberOfHistogramBins());
+  histogramGenerator->SetHistogramSize(hsize);
+  histogramGenerator->SetAutoMinimumMaximum(this->GetAutoMinimumMaximum());
+}
+
+template <typename TInputImage, typename TOutputImage, typename TMaskImage>
+void
 HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>::GenerateData()
 {
-  if (m_Calculator.IsNull())
-  {
-    itkExceptionMacro(<< "No threshold calculator set.");
-  }
-  typename ProgressAccumulator::Pointer progress = ProgressAccumulator::New();
+  auto progress = ProgressAccumulator::New();
   progress->SetMiniPipelineFilter(this);
 
-  using HistogramGeneratorType = itk::Statistics::ImageToHistogramFilter<InputImageType>;
-  typename HistogramGeneratorType::Pointer histogramGenerator = HistogramGeneratorType::New();
+  const HistogramGeneratorPointer histogramGenerator = HistogramGeneratorType::New();
 
-  using MaskedHistogramGeneratorType = itk::Statistics::MaskedImageToHistogramFilter<InputImageType, MaskImageType>;
-  typename MaskedHistogramGeneratorType::Pointer maskedhistogramGenerator = MaskedHistogramGeneratorType::New();
+  using MaskedHistogramGeneratorType = Statistics::MaskedImageToHistogramFilter<InputImageType, MaskImageType>;
+  auto maskedHistogramGenerator = MaskedHistogramGeneratorType::New();
 
   if (this->GetMaskImage())
   {
-    maskedhistogramGenerator->SetInput(this->GetInput());
-    maskedhistogramGenerator->SetMaskImage(this->GetMaskImage());
-    maskedhistogramGenerator->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-    typename HistogramType::SizeType hsize(this->GetInput()->GetNumberOfComponentsPerPixel());
-    hsize.Fill(this->GetNumberOfHistogramBins());
-    maskedhistogramGenerator->SetHistogramSize(hsize);
-    maskedhistogramGenerator->SetAutoMinimumMaximum(this->GetAutoMinimumMaximum());
-    maskedhistogramGenerator->SetMaskValue(this->GetMaskValue());
-    progress->RegisterInternalFilter(maskedhistogramGenerator, .4f);
+    this->SetUpHistogramGenerator(maskedHistogramGenerator);
 
-    m_Calculator->SetInput(maskedhistogramGenerator->GetOutput());
-    m_Calculator->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
+    maskedHistogramGenerator->SetMaskImage(this->GetMaskImage());
+    maskedHistogramGenerator->SetMaskValue(this->GetMaskValue());
+
+    progress->RegisterInternalFilter(maskedHistogramGenerator, .4f);
+
+    m_Calculator->SetInput(maskedHistogramGenerator->GetOutput());
   }
   else
   {
-    histogramGenerator->SetInput(this->GetInput());
-    histogramGenerator->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
-    typename HistogramType::SizeType hsize(this->GetInput()->GetNumberOfComponentsPerPixel());
-    hsize.Fill(this->GetNumberOfHistogramBins());
-    histogramGenerator->SetHistogramSize(hsize);
-    histogramGenerator->SetAutoMinimumMaximum(this->GetAutoMinimumMaximum());
+    this->SetUpHistogramGenerator(histogramGenerator);
+
     progress->RegisterInternalFilter(histogramGenerator, .4f);
 
     m_Calculator->SetInput(histogramGenerator->GetOutput());
-    m_Calculator->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
   }
+
+  m_Calculator->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
   progress->RegisterInternalFilter(m_Calculator, .2f);
 
   using ThresholderType = BinaryThresholdImageFilter<TInputImage, TOutputImage>;
-  typename ThresholderType::Pointer thresholder = ThresholderType::New();
+  auto thresholder = ThresholderType::New();
   thresholder->SetInput(this->GetInput());
   thresholder->SetLowerThreshold(NumericTraits<InputPixelType>::NonpositiveMin());
   thresholder->SetUpperThresholdInput(m_Calculator->GetOutput());
@@ -113,7 +112,7 @@ HistogramThresholdImageFilter<TInputImage, TOutputImage, TMaskImage>::GenerateDa
   progress->RegisterInternalFilter(thresholder, .4f);
 
   using MaskType = MaskImageFilter<TOutputImage, TMaskImage>;
-  typename MaskType::Pointer masker = MaskType::New();
+  auto masker = MaskType::New();
 
   if ((this->GetMaskOutput()) && (this->GetMaskImage()))
   {

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,17 +26,22 @@
 #include "itkAtanRegularizedHeavisideStepFunction.h"
 #include "itkLevelSetEvolution.h"
 #include "itkLevelSetEvolutionNumberOfIterationsStoppingCriterion.h"
+#include "itkTestingMacros.h"
 
 int
 itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
 {
   if (argc < 7)
   {
-    std::cerr << "Missing Arguments" << std::endl;
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage:" << std::endl;
+    std::cerr << itkNameOfTestExecutableMacro(argv)
+              << " inputFilename seedPosition0 seedPosition1 initialDistance outputFilename derivativeSigma"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using InputPixelType = unsigned short;
   using InputImageType = itk::Image<InputPixelType, Dimension>;
@@ -66,14 +71,14 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
   using NodeType = FastMarchingFilterType::NodeType;
 
   // Read the image to be segmented
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
   reader->Update();
-  InputImageType::Pointer input = reader->GetOutput();
+  const InputImageType::Pointer input = reader->GetOutput();
 
-  FastMarchingFilterType::Pointer fastMarching = FastMarchingFilterType::New();
+  auto fastMarching = FastMarchingFilterType::New();
 
-  NodeContainer::Pointer seeds = NodeContainer::New();
+  auto seeds = NodeContainer::New();
 
   ImageType::IndexType seedPosition;
   seedPosition[0] = std::stoi(argv[2]);
@@ -116,18 +121,18 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
   fastMarching->Update();
 
   // Define the Heaviside function
-  HeavisideFunctionBaseType::Pointer heaviside = HeavisideFunctionBaseType::New();
+  auto heaviside = HeavisideFunctionBaseType::New();
   heaviside->SetEpsilon(1.0);
 
   // Map of levelset bases
-  LevelSetType::Pointer level_set = LevelSetType::New();
+  auto level_set = LevelSetType::New();
   level_set->SetImage(fastMarching->GetOutput());
 
   // Insert the levelsets in a levelset container
-  LevelSetContainerType::Pointer lscontainer = LevelSetContainerType::New();
+  auto lscontainer = LevelSetContainerType::New();
   lscontainer->SetHeaviside(heaviside);
 
-  bool levelSetNotYetAdded = lscontainer->AddLevelSet(0, level_set, false);
+  const bool levelSetNotYetAdded = lscontainer->AddLevelSet(0, level_set, false);
   if (!levelSetNotYetAdded)
   {
     return EXIT_FAILURE;
@@ -140,16 +145,24 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
   // *** 1st Level Set phi ***
 
   // Create Advection term for phi_{1}
-  AdvectionTermType::Pointer advectionTerm = AdvectionTermType::New();
+  auto advectionTerm = AdvectionTermType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(advectionTerm, LevelSetEquationAdvectionTerm, LevelSetEquationTermBase);
+
+
   advectionTerm->SetInput(input);
   advectionTerm->SetCoefficient(1.0);
-  advectionTerm->SetDerivativeSigma(std::stod(argv[6]));
+
+  auto derivativeSigma = static_cast<typename AdvectionTermType::LevelSetOutputRealType>(std::stod(argv[6]));
+  advectionTerm->SetDerivativeSigma(derivativeSigma);
+  ITK_TEST_SET_GET_VALUE(derivativeSigma, advectionTerm->GetDerivativeSigma());
+
   std::cout << "LevelSet 1: Advection term created" << std::endl;
 
   // **************** CREATE ALL EQUATIONS ****************
 
   // Create Term Container
-  TermContainerType::Pointer termContainer0 = TermContainerType::New();
+  auto termContainer0 = TermContainerType::New();
   termContainer0->SetInput(input);
   termContainer0->SetCurrentLevelSetId(0);
   termContainer0->SetLevelSetContainer(lscontainer);
@@ -157,15 +170,15 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
   termContainer0->AddTerm(0, advectionTerm);
   std::cout << "Term container 0 created" << std::endl;
 
-  EquationContainerType::Pointer equationContainer = EquationContainerType::New();
+  auto equationContainer = EquationContainerType::New();
   equationContainer->SetLevelSetContainer(lscontainer);
   equationContainer->AddEquation(0, termContainer0);
 
   using StoppingCriterionType = itk::LevelSetEvolutionNumberOfIterationsStoppingCriterion<LevelSetContainerType>;
-  StoppingCriterionType::Pointer criterion = StoppingCriterionType::New();
+  auto criterion = StoppingCriterionType::New();
   criterion->SetNumberOfIterations(5);
 
-  LevelSetEvolutionType::Pointer evolution = LevelSetEvolutionType::New();
+  auto evolution = LevelSetEvolutionType::New();
   evolution->SetEquationContainer(equationContainer);
   evolution->SetStoppingCriterion(criterion);
   evolution->SetLevelSetContainer(lscontainer);
@@ -174,7 +187,7 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
   {
     evolution->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cerr << err << std::endl;
     return EXIT_FAILURE;
@@ -182,27 +195,25 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
 
   AdvectionTermType::AdvectionImageType * advectionImage = advectionTerm->GetModifiableAdvectionImage();
   advectionTerm->SetAdvectionImage(advectionImage);
+  ITK_TEST_SET_GET_VALUE(advectionImage, advectionTerm->GetAdvectionImage());
 
-  ImageType::Pointer outputImage = ImageType::New();
+  auto outputImage = ImageType::New();
   outputImage->SetRegions(input->GetLargestPossibleRegion());
   outputImage->CopyInformation(input);
-  outputImage->Allocate();
-  outputImage->FillBuffer(0);
+  outputImage->AllocateInitialized();
 
   IteratorType oIt(outputImage, outputImage->GetLargestPossibleRegion());
   oIt.GoToBegin();
 
-  ImageType::IndexType idx;
-
   while (!oIt.IsAtEnd())
   {
-    idx = oIt.GetIndex();
+    const ImageType::IndexType idx = oIt.GetIndex();
     oIt.Set(level_set->Evaluate(idx));
     ++oIt;
   }
 
   using OutputWriterType = itk::ImageFileWriter<ImageType>;
-  OutputWriterType::Pointer writer = OutputWriterType::New();
+  auto writer = OutputWriterType::New();
   writer->SetFileName(argv[5]);
   writer->SetInput(outputImage);
 
@@ -210,7 +221,7 @@ itkSingleLevelSetDenseAdvectionImage2DTest(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << err << std::endl;
   }

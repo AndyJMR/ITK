@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,7 +25,7 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
 {
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   // Declare the pixel types of the images
   using PixelType = float;
@@ -36,9 +36,6 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
   using InputImageType3 = itk::Image<PixelType, Dimension>;
   using OutputImageType = itk::Image<PixelType, Dimension>;
 
-  // Declare the type of the index to access images
-  using IndexType = itk::Index<Dimension>;
-
   // Declare the type of the size
   using SizeType = itk::Size<Dimension>;
 
@@ -46,41 +43,24 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
   using RegionType = itk::ImageRegion<Dimension>;
 
   // Create the input images
-  InputImageType1::Pointer inputImageA = InputImageType1::New();
-  InputImageType2::Pointer inputImageB = InputImageType2::New();
-  InputImageType3::Pointer inputImageC = InputImageType3::New();
+  auto inputImageA = InputImageType1::New();
+  auto inputImageB = InputImageType2::New();
+  auto inputImageC = InputImageType3::New();
 
-  // Define their size, and start index
-  SizeType size;
-  size[0] = 2;
-  size[1] = 2;
-  size[2] = 2;
-
-  IndexType start;
-  start[0] = 0;
-  start[1] = 0;
-  start[2] = 0;
-
-  RegionType region;
-  region.SetIndex(start);
-  region.SetSize(size);
+  // Define their size and region
+  constexpr SizeType size{ 2, 2, 2 };
+  RegionType         region{ size };
 
   // Initialize Image A
-  inputImageA->SetLargestPossibleRegion(region);
-  inputImageA->SetBufferedRegion(region);
-  inputImageA->SetRequestedRegion(region);
+  inputImageA->SetRegions(region);
   inputImageA->Allocate();
 
   // Initialize Image B
-  inputImageB->SetLargestPossibleRegion(region);
-  inputImageB->SetBufferedRegion(region);
-  inputImageB->SetRequestedRegion(region);
+  inputImageB->SetRegions(region);
   inputImageB->Allocate();
 
   // Initialize Image C
-  inputImageC->SetLargestPossibleRegion(region);
-  inputImageC->SetBufferedRegion(region);
-  inputImageC->SetRequestedRegion(region);
+  inputImageC->SetRegions(region);
   inputImageC->Allocate();
 
   // Declare appropriate Iterator types for each image
@@ -93,7 +73,7 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
   InputImage1IteratorType it1(inputImageA, inputImageA->GetBufferedRegion());
 
   // Initialize the content of Image A
-  constexpr InputImageType1::PixelType valueA = 2.0;
+  constexpr InputImageType1::PixelType valueA{ 2.0 };
   while (!it1.IsAtEnd())
   {
     it1.Set(valueA);
@@ -104,7 +84,7 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
   InputImage2IteratorType it2(inputImageB, inputImageB->GetBufferedRegion());
 
   // Initialize the content of Image B
-  constexpr InputImageType2::PixelType valueB = 3.0;
+  constexpr InputImageType2::PixelType valueB{ 3.0 };
   while (!it2.IsAtEnd())
   {
     it2.Set(valueB);
@@ -115,7 +95,7 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
   InputImage3IteratorType it3(inputImageC, inputImageC->GetBufferedRegion());
 
   // Initialize the content of Image C
-  constexpr InputImageType3::PixelType valueC = 4.0;
+  constexpr InputImageType3::PixelType valueC{ 4.0 };
   while (!it3.IsAtEnd())
   {
     it3.Set(valueC);
@@ -129,28 +109,26 @@ itkTernaryMagnitudeSquaredImageFilterTest(int, char *[])
 
 
   // Create the filter
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, TernaryMagnitudeSquaredImageFilter, TernaryFunctorImageFilter);
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, TernaryMagnitudeSquaredImageFilter, TernaryGeneratorImageFilter);
 
   // Set the input images
   filter->SetInput1(inputImageA);
   filter->SetInput2(inputImageB);
   filter->SetInput3(inputImageC);
 
-  filter->SetFunctor(filter->GetFunctor());
-
   // Execute the filter
   filter->Update();
 
   // Get the filter output
-  OutputImageType::Pointer outputImage = filter->GetOutput();
+  const OutputImageType::Pointer outputImage = filter->GetOutput();
 
   // Create an iterator for going through the image output
   OutputImageIteratorType oIt(outputImage, outputImage->GetBufferedRegion());
 
   // Check the content of the result image
-  const float epsilon = 1e-6;
+  constexpr float epsilon{ 1e-6 };
   oIt.GoToBegin();
   it1.GoToBegin();
   it2.GoToBegin();

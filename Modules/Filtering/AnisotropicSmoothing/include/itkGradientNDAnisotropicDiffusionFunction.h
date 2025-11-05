@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -30,7 +30,7 @@ namespace itk
  * This class implements an N-dimensional version of the classic Perona-Malik
  * anisotropic diffusion equation for scalar-valued images.  See
  * itkAnisotropicDiffusionFunction for an overview of the anisotropic diffusion
- * framework and equation.
+ * framework and equation. For additional information see \cite perona1990.
  *
  * \par
  * The conductance term for this implementation is chosen as a function of the
@@ -44,11 +44,6 @@ namespace itk
  * in the Perona-Malik paper below, but uses a more robust technique
  * for gradient magnitude estimation and has been generalized to N-dimensions.
  *
- * \par References
- * Pietro Perona and Jalhandra Malik, ``Scale-space and edge detection using
- * anisotropic diffusion,'' IEEE Transactions on Pattern Analysis Machine
- * Intelligence, vol. 12, pp. 629-639, 1990.
- *
  * \sa AnisotropicDiffusionFunction
  * \sa VectorAnisotropicDiffusionFunction
  * \sa VectorGradientAnisotropicDiffusionFunction
@@ -61,7 +56,7 @@ template <typename TImage>
 class ITK_TEMPLATE_EXPORT GradientNDAnisotropicDiffusionFunction : public ScalarAnisotropicDiffusionFunction<TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(GradientNDAnisotropicDiffusionFunction);
+  ITK_DISALLOW_COPY_AND_MOVE(GradientNDAnisotropicDiffusionFunction);
 
   /** Standard class type aliases. */
   using Self = GradientNDAnisotropicDiffusionFunction;
@@ -72,17 +67,17 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods) */
-  itkTypeMacro(GradientNDAnisotropicDiffusionFunction, ScalarAnisotropicDiffusionFunction);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(GradientNDAnisotropicDiffusionFunction);
 
   /** Inherit some parameters from the superclass type. */
-  using ImageType = typename Superclass::ImageType;
-  using PixelType = typename Superclass::PixelType;
-  using PixelRealType = typename Superclass::PixelRealType;
-  using TimeStepType = typename Superclass::TimeStepType;
-  using RadiusType = typename Superclass::RadiusType;
-  using NeighborhoodType = typename Superclass::NeighborhoodType;
-  using FloatOffsetType = typename Superclass::FloatOffsetType;
+  using typename Superclass::ImageType;
+  using typename Superclass::PixelType;
+  using typename Superclass::PixelRealType;
+  using typename Superclass::TimeStepType;
+  using typename Superclass::RadiusType;
+  using typename Superclass::NeighborhoodType;
+  using typename Superclass::FloatOffsetType;
 
   using NeighborhoodSizeValueType = SizeValueType;
 
@@ -91,7 +86,7 @@ public:
 
   /** Compute the equation value. */
   PixelType
-  ComputeUpdate(const NeighborhoodType & neighborhood,
+  ComputeUpdate(const NeighborhoodType & it,
                 void *                   globalData,
                 const FloatOffsetType &  offset = FloatOffsetType(0.0)) override;
 
@@ -108,7 +103,7 @@ protected:
   ~GradientNDAnisotropicDiffusionFunction() override = default;
 
   /** Inner product function. */
-  NeighborhoodInnerProduct<ImageType> m_InnerProduct;
+  NeighborhoodInnerProduct<ImageType> m_InnerProduct{};
 
   /** Slices for the ND neighborhood. */
   std::slice x_slice[ImageDimension];
@@ -116,13 +111,13 @@ protected:
   std::slice xd_slice[ImageDimension][ImageDimension];
 
   /** Derivative operator. */
-  DerivativeOperator<PixelType, Self::ImageDimension> m_DerivativeOperator;
+  DerivativeOperator<PixelType, Self::ImageDimension> m_DerivativeOperator{};
 
   /** Modified global average gradient magnitude term. */
-  PixelType m_K;
+  PixelType m_K{};
 
-  NeighborhoodSizeValueType m_Center;
-  NeighborhoodSizeValueType m_Stride[ImageDimension];
+  NeighborhoodSizeValueType m_Center{};
+  NeighborhoodSizeValueType m_Stride[ImageDimension]{};
 
   static double m_MIN_NORM;
 };

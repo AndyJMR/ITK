@@ -84,13 +84,13 @@ public:
   /// Returns the Group or Element of the given Tag, depending on id (0/1)
   const uint16_t &operator[](const unsigned int &_id) const
     {
-    assert(_id<2);
+    gdcm_assert(_id<2);
     return ElementTag.tags[_id];
     }
   /// Returns the Group or Element of the given Tag, depending on id (0/1)
   uint16_t &operator[](const unsigned int &_id)
     {
-    assert(_id<2);
+    gdcm_assert(_id<2);
     return ElementTag.tags[_id];
     }
 
@@ -114,7 +114,7 @@ public:
   // FIXME FIXME FIXME TODO
   // the following is pretty dumb. Since we have control over who is group
   // and who is element, we should reverse them in little endian and big endian case
-  // since what we really want is fast comparison and not garantee that group is in #0
+  // since what we really want is fast comparison and not guarantee that group is in #0
   // ...
   bool operator<(const Tag &_val) const
     {
@@ -194,7 +194,7 @@ public:
     {
     // See PS 3.5 - 7.8.1 PRIVATE DATA ELEMENT TAGS
     // eg: 0x0123,0x0045 -> 0x0123,0x4567
-    assert( t.IsPrivate() /*&& t.IsPrivateCreator()*/ );
+    gdcm_assert( t.IsPrivate() /*&& t.IsPrivateCreator()*/ );
     const uint16_t element = (uint16_t)(t.GetElement() << 8);
     const uint16_t base = (uint16_t)(GetElement() << 8);
     SetElement( (uint16_t)((base >> 8) + element) );
@@ -237,7 +237,7 @@ public:
     }
 
   /// Read from a comma separated string.
-  /// This is a highly user oriented function, the string should be formated as:
+  /// This is a highly user oriented function, the string should be formatted as:
   /// 1234,5678 to specify the tag (0x1234,0x5678)
   /// The notation comes from the DICOM standard, and is handy to use from a
   /// command line program

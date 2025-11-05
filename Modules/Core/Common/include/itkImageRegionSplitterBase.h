@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -58,7 +58,7 @@ namespace itk
 class ITKCommon_EXPORT ImageRegionSplitterBase : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ImageRegionSplitterBase);
+  ITK_DISALLOW_COPY_AND_MOVE(ImageRegionSplitterBase);
 
   /** Standard class type aliases. */
   using Self = ImageRegionSplitterBase;
@@ -66,8 +66,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ImageRegionSplitterBase, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ImageRegionSplitterBase);
 
   /** How many pieces can the specified region be split? A given region
    * cannot always be divided into the requested number of pieces. For
@@ -75,6 +75,7 @@ public:
    * a certain dimensions, then some splits will not be possible. This
    * method returns a number less than or equal to the requested number
    * of pieces. */
+  /** @ITKStartGrouping */
   template <unsigned int VImageDimension>
   unsigned int
   GetNumberOfSplits(const ImageRegion<VImageDimension> & region, unsigned int requestedNumber) const
@@ -88,7 +89,7 @@ public:
     return this->GetNumberOfSplitsInternal(
       region.GetImageDimension(), &region.GetIndex()[0], &region.GetSize()[0], requestedNumber);
   }
-
+  /** @ITKEndGrouping */
 
   /** \brief Get a region definition that represents the ith piece a
    * specified region.
@@ -118,7 +119,7 @@ public:
 protected:
   ImageRegionSplitterBase();
 
-  /** Templetless method to compute the number of possible splits for
+  /** Templateless method to compute the number of possible splits for
    *  any number of dimensions. */
   virtual unsigned int
   GetNumberOfSplitsInternal(unsigned int         dim,
@@ -126,7 +127,7 @@ protected:
                             const SizeValueType  regionSize[],
                             unsigned int         requestedNumber) const = 0;
 
-  /** Templetless method to compute an actual split for any number of
+  /** Templateless method to compute an actual split for any number of
    * dimensions. \c dim is the size of the \c regionIndex and \c
    * regionSize arrays.
    */

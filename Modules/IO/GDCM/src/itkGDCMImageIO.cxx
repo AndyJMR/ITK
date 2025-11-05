@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -37,10 +37,12 @@
 
 #include "itksys/SystemTools.hxx"
 #include "itksys/Base64.h"
+#include "itkMakeUniqueForOverwrite.h"
 
 #include "gdcmImageHelper.h"
 #include "gdcmFileExplicitFilter.h"
 #include "gdcmImageChangeTransferSyntax.h"
+#include "gdcmImageChangePhotometricInterpretation.h"
 #include "gdcmDataSetHelper.h"
 #include "gdcmStringFilter.h"
 #include "gdcmImageApplyLookupTable.h"
@@ -52,9 +54,16 @@
 #include "gdcmAttribute.h"
 #include "gdcmGlobal.h"
 #include "gdcmMediaStorage.h"
+#include "gdcmDirectionCosines.h"
 
 #include <fstream>
+#include <itkImageBase.h>
 #include <sstream>
+
+
+#if GDCM_MAJOR_VERSION == 2 && GDCM_MINOR_VERSION == 0 && GDCM_BUILD_VERSION <= 12
+#  error "GDCM versions less or equal to 2.0.12 are no longer supported"
+#endif
 
 namespace itk
 {
@@ -63,40 +72,31 @@ namespace itk
 class InternalHeader
 {
 public:
-  InternalHeader() {}
+  InternalHeader() = default;
   ~InternalHeader() { delete m_Header; }
   gdcm::File * m_Header{ nullptr };
 };
 
 GDCMImageIO::GDCMImageIO()
-{
-  this->m_DICOMHeader = new InternalHeader;
-  this->SetNumberOfDimensions(3); // needed for getting the 3 coordinates of
-                                  // the origin, even if it is a 2D slice.
-  m_ByteOrder = LittleEndian;     // default
-  m_FileType = Binary;            // default...always true
-  m_RescaleSlope = 1.0;
-  m_RescaleIntercept = 0.0;
+  : m_RescaleSlope(1.0)
+  , m_UIDPrefix("1.2.826.0.1.3680043.2.1125.1")
+  , m_StudyInstanceUID("")
+  , m_SeriesInstanceUID("")
+  , m_FrameOfReferenceInstanceUID("")
+  , m_ReadYBRtoRGB(true)
+  , m_GlobalNumberOfDimensions(2)
+  , m_InternalComponentType(IOComponentEnum::UNKNOWNCOMPONENTTYPE)
   // UIDPrefix is the ITK root id tacked with a ".1"
   // allowing to designate a subspace of the id space for ITK generated DICOM
-  m_UIDPrefix = "1.2.826.0.1.3680043.2.1125."
-                "1";
+  , m_DICOMHeader(new InternalHeader)
+{
+  this->SetNumberOfDimensions(3);              // needed for getting the 3 coordinates of
+                                               // the origin, even if it is a 2D slice.
+  m_ByteOrder = IOByteOrderEnum::LittleEndian; // default
+  m_FileType = IOFileEnum::Binary;             // default...always true
+                                               // Purely internal use, no user access:
+                                               // by default assume that images will be 2D.
 
-  // Purely internal use, no user access:
-  m_StudyInstanceUID = "";
-  m_SeriesInstanceUID = "";
-  m_FrameOfReferenceInstanceUID = "";
-
-  m_KeepOriginalUID = false;
-
-  m_LoadPrivateTags = false;
-
-  m_InternalComponentType = UNKNOWNCOMPONENTTYPE;
-
-  // by default assume that images will be 2D.
-  // This number is updated according the information
-  // received through the MetaDataDictionary
-  m_GlobalNumberOfDimensions = 2;
   // By default use JPEG2000. For legacy system, one should prefer JPEG since
   // JPEG2000 was only recently added to the DICOM standard
   this->Self::SetCompressor("");
@@ -110,10 +110,7 @@ GDCMImageIO::GDCMImageIO()
   }
 }
 
-GDCMImageIO::~GDCMImageIO()
-{
-  delete this->m_DICOMHeader;
-}
+GDCMImageIO::~GDCMImageIO() { delete this->m_DICOMHeader; }
 
 /**
  * Helper function to test for some dicom like formatting.
@@ -164,10 +161,10 @@ readNoPreambleDicom(std::ifstream & file) // NOTE: This file is duplicated in it
       char lengthChars[4] = { vrcode[0], vrcode[1], '\0', '\0' };
       file.read(lengthChars + 2, 2);
 
-      unsigned int * uilength = reinterpret_cast<unsigned int *>(lengthChars);
+      auto * uilength = reinterpret_cast<unsigned int *>(lengthChars);
       ByteSwapper<unsigned int>::SwapFromSystemToLittleEndian(uilength);
 
-      length = (*uilength);
+      length = *uilength;
     }
     if (length <= 0)
     {
@@ -180,13 +177,17 @@ readNoPreambleDicom(std::ifstream & file) // NOTE: This file is duplicated in it
     }
   } while (groupNo == 2);
 
-#if defined(NDEBUG)
-  std::ostringstream itkmsg;
-  itkmsg << "No DICOM magic number found, but the file appears to be DICOM without a preamble.\n"
-         << "Proceeding without caution.";
-  ::itk::OutputWindowDisplayDebugText(itkmsg.str().c_str());
-#endif
   return true;
+}
+
+static void
+YCbCr_to_RGB(unsigned char * p, const size_t len)
+{
+  for (size_t x = 0; x < len; x += 3)
+  {
+    const unsigned char in[] = { p[x], p[x + 1], p[x + 2] };
+    gdcm::ImageChangePhotometricInterpretation::YBR2RGB<unsigned char>(&p[x], in);
+  }
 }
 
 // This method will only test if the header looks like a
@@ -199,7 +200,7 @@ GDCMImageIO::CanReadFile(const char * filename)
   {
     this->OpenFileForReading(file, filename);
   }
-  catch (ExceptionObject &)
+  catch (const ExceptionObject &)
   {
     return false;
   }
@@ -212,7 +213,7 @@ GDCMImageIO::CanReadFile(const char * filename)
   // There isn't a definitive way to check for DICOM files;
   // This was actually cribbed from DICOMParser in VTK
   bool dicomsig(false);
-  for (long int off = 128; off >= 0; off -= 128)
+  for (long off = 128; off >= 0; off -= 128)
   {
     file.seekg(off, std::ios_base::beg);
     if (file.fail() || file.eof())
@@ -234,7 +235,7 @@ GDCMImageIO::CanReadFile(const char * filename)
   }
 // Do not allow CanRead to return true for non-compliant DICOM files
 #define GDCMPARSER_IGNORE_MAGIC_NUMBER
-#if defined(GDCMPARSER_IGNORE_MAGIC_NUMBER) && !defined(__EMSCRIPTEN__)
+#if defined(GDCMPARSER_IGNORE_MAGIC_NUMBER)
   //
   // Try it anyways...
   //
@@ -268,11 +269,18 @@ GDCMImageIO::Read(void * pointer)
   inputFileStream.close();
 
   itkAssertInDebugAndIgnoreInReleaseMacro(gdcm::ImageHelper::GetForceRescaleInterceptSlope());
+// Only available in newer versions
+#if (!defined(ITK_USE_SYSTEM_GDCM) ||                                                    \
+     ((GDCM_MAJOR_VERSION == 3 && GDCM_MINOR_VERSION == 0 && GDCM_BUILD_VERSION > 23) || \
+      (GDCM_MAJOR_VERSION == 3 && GDCM_MINOR_VERSION > 0) || GDCM_MAJOR_VERSION > 3))
+  // Secondary capture image orientation patient and image position patient support
+  itkAssertInDebugAndIgnoreInReleaseMacro(gdcm::ImageHelper::GetSecondaryCaptureImagePlaneModule());
+#endif
   gdcm::ImageReader reader;
   reader.SetFileName(m_FileName.c_str());
   if (!reader.Read())
   {
-    itkExceptionMacro(<< "Cannot read requested file");
+    itkExceptionStringMacro("Cannot read requested file");
   }
 
   gdcm::Image & image = reader.GetImage();
@@ -282,18 +290,44 @@ GDCMImageIO::Read(void * pointer)
 #endif
   SizeValueType len = image.GetBufferLength();
 
+  // Decompress the Pixel Data buffer.
+  if (image.GetTransferSyntax().IsEncapsulated())
+  {
+    gdcm::ImageChangeTransferSyntax icts;
+    icts.SetInput(image);
+    icts.SetTransferSyntax(gdcm::TransferSyntax::ImplicitVRLittleEndian);
+    if (!icts.Change())
+    {
+      itkExceptionStringMacro("Failed to change to Implicit Transfer Syntax");
+    }
+    image = icts.GetOutput();
+  }
+
   // I think ITK only allow RGB image by pixel (and not by plane)
   if (image.GetPlanarConfiguration() == 1)
   {
     gdcm::ImageChangePlanarConfiguration icpc;
     icpc.SetInput(image);
     icpc.SetPlanarConfiguration(0);
-    icpc.Change();
+    if (!icpc.Change())
+    {
+      itkExceptionStringMacro("Failed to change to Planar Configuration");
+    }
     image = icpc.GetOutput();
   }
 
-  gdcm::PhotometricInterpretation pi = image.GetPhotometricInterpretation();
-  if (pi == gdcm::PhotometricInterpretation::PALETTE_COLOR)
+  const gdcm::PhotometricInterpretation pi = image.GetPhotometricInterpretation();
+
+  if (m_SingleBit)
+  {
+    const size_t x = m_Dimensions[0] * m_Dimensions[1] * m_Dimensions[2];
+    if (x > len * 8)
+    {
+      itkExceptionMacro("Failed to load SINGLEBIT image, buffer size " << len);
+    }
+    len = x;
+  }
+  else if (pi == gdcm::PhotometricInterpretation::PALETTE_COLOR)
   {
     gdcm::ImageApplyLookupTable ialut;
     ialut.SetInput(image);
@@ -301,42 +335,92 @@ GDCMImageIO::Read(void * pointer)
     image = ialut.GetOutput();
     len *= 3;
   }
-
-  if (!image.GetBuffer((char *)pointer))
+  else if (pi == gdcm::PhotometricInterpretation::MONOCHROME1)
   {
-    itkExceptionMacro(<< "Failed to get the buffer!");
+    // ITK does not carry color space associated with an image. It is
+    // assumed that scalar image is expressed in MONOCHROME2 (aka min-is-black)
+    gdcm::ImageChangePhotometricInterpretation icpi;
+    icpi.SetInput(image);
+    icpi.SetPhotometricInterpretation(gdcm::PhotometricInterpretation::MONOCHROME2);
+    if (!icpi.Change())
+    {
+      itkExceptionStringMacro("Failed to change to Photometric Interpretation");
+    }
+    image = icpi.GetOutput();
   }
 
-  const gdcm::PixelFormat & pixeltype = image.GetPixelFormat();
+  if (!image.GetBuffer(static_cast<char *>(pointer)))
+  {
+    itkExceptionStringMacro("Failed to get the buffer!");
+  }
+
+  if (m_SingleBit)
+  {
+    const auto copy = make_unique_for_overwrite<unsigned char[]>(len);
+    auto *     t = reinterpret_cast<unsigned char *>(pointer);
+    size_t     j = 0;
+    for (size_t i = 0; i < len / 8; ++i)
+    {
+      const unsigned char c = t[i];
+      copy[j + 0] = (c & 0x01) ? 255 : 0;
+      copy[j + 1] = (c & 0x02) ? 255 : 0;
+      copy[j + 2] = (c & 0x04) ? 255 : 0;
+      copy[j + 3] = (c & 0x08) ? 255 : 0;
+      copy[j + 4] = (c & 0x10) ? 255 : 0;
+      copy[j + 5] = (c & 0x20) ? 255 : 0;
+      copy[j + 6] = (c & 0x40) ? 255 : 0;
+      copy[j + 7] = (c & 0x80) ? 255 : 0;
+      j += 8;
+    }
+    memcpy(static_cast<char *>(pointer), copy.get(), len);
+  }
+  else
+  {
+    const gdcm::PixelFormat & pixeltype = image.GetPixelFormat();
 #ifndef NDEBUG
-  // ImageApplyLookupTable is meant to change the pixel type for PALETTE_COLOR images
-  // (from single values to triple values per pixel)
-  if (pi != gdcm::PhotometricInterpretation::PALETTE_COLOR)
-  {
-    itkAssertInDebugAndIgnoreInReleaseMacro(pixeltype_debug == pixeltype);
-  }
+    // ImageApplyLookupTable is meant to change the pixel type for PALETTE_COLOR images
+    // (from single values to triple values per pixel)
+    if (pi != gdcm::PhotometricInterpretation::PALETTE_COLOR)
+    {
+      itkAssertInDebugAndIgnoreInReleaseMacro(pixeltype_debug == pixeltype);
+    }
 #endif
 
-  if (m_RescaleSlope != 1.0 || m_RescaleIntercept != 0.0)
-  {
-    gdcm::Rescaler r;
-    r.SetIntercept(m_RescaleIntercept);
-    r.SetSlope(m_RescaleSlope);
-    r.SetPixelFormat(pixeltype);
-    gdcm::PixelFormat outputpt = r.ComputeInterceptSlopePixelType();
-    auto *            copy = new char[len];
-    memcpy(copy, (char *)pointer, len);
-    r.Rescale((char *)pointer, copy, len);
-    delete[] copy;
-    // WARNING: sizeof(Real World Value) != sizeof(Stored Pixel)
-    len = len * outputpt.GetPixelSize() / pixeltype.GetPixelSize();
+    if (m_RescaleSlope != 1.0 || m_RescaleIntercept != 0.0)
+    {
+      gdcm::Rescaler r;
+      r.SetIntercept(m_RescaleIntercept);
+      r.SetSlope(m_RescaleSlope);
+      r.SetPixelFormat(pixeltype);
+      const gdcm::PixelFormat outputpt = r.ComputeInterceptSlopePixelType();
+      const auto              copy = make_unique_for_overwrite<char[]>(len);
+      memcpy(copy.get(), static_cast<char *>(pointer), len);
+      r.Rescale(static_cast<char *>(pointer), copy.get(), len);
+      // WARNING: sizeof(Real World Value) != sizeof(Stored Pixel)
+      len = len * outputpt.GetPixelSize() / pixeltype.GetPixelSize();
+    }
+
+    // Y'CbCr to RGB
+    // GDCM 3.0.3
+    const bool ybr =
+      m_NumberOfComponents == 3 &&
+      (pi == gdcm::PhotometricInterpretation::YBR_FULL || pi == gdcm::PhotometricInterpretation::YBR_FULL_422) &&
+      (pixeltype == gdcm::PixelFormat::UINT8 || pixeltype == gdcm::PixelFormat::INT8);
+    if (ybr && m_ReadYBRtoRGB)
+    {
+      if (len % 3 != 0)
+      {
+        itkExceptionMacro("Buffer size " << len << " is not valid");
+      }
+      YCbCr_to_RGB(reinterpret_cast<unsigned char *>(pointer), static_cast<size_t>(len));
+    }
   }
 
 #ifndef NDEBUG
   // \postcondition
   // Now that len was updated (after unpacker 12bits -> 16bits, rescale...) ,
   // can now check compat:
-  const SizeValueType numberOfBytesToBeRead = static_cast<SizeValueType>(this->GetImageSizeInBytes());
+  const auto numberOfBytesToBeRead = static_cast<SizeValueType>(this->GetImageSizeInBytes());
   itkAssertInDebugAndIgnoreInReleaseMacro(numberOfBytesToBeRead == len); // programmer error
 #endif
 }
@@ -345,6 +429,11 @@ GDCMImageIO::Read(void * pointer)
 void
 GDCMImageIO::InternalReadImageInformation()
 {
+  // Reset, a user can re-use IO.
+  m_RescaleIntercept = 0.0;
+  m_RescaleSlope = 1.0;
+  m_SingleBit = false;
+
   // ensure file can be opened for reading, before doing any more work
   std::ifstream inputFileStream;
   // let any exceptions propagate
@@ -353,12 +442,19 @@ GDCMImageIO::InternalReadImageInformation()
 
   // In general this should be relatively safe to assume
   gdcm::ImageHelper::SetForceRescaleInterceptSlope(true);
+// Only available in newer versions
+#if (!defined(ITK_USE_SYSTEM_GDCM) ||                                                    \
+     ((GDCM_MAJOR_VERSION == 3 && GDCM_MINOR_VERSION == 0 && GDCM_BUILD_VERSION > 23) || \
+      (GDCM_MAJOR_VERSION == 3 && GDCM_MINOR_VERSION > 0) || GDCM_MAJOR_VERSION > 3))
+  // Secondary capture image orientation patient and image position patient support
+  gdcm::ImageHelper::SetSecondaryCaptureImagePlaneModule(true);
+#endif
 
   gdcm::ImageReader reader;
   reader.SetFileName(m_FileName.c_str());
   if (!reader.Read())
   {
-    itkExceptionMacro(<< "Cannot read requested file");
+    itkExceptionStringMacro("Cannot read requested file");
   }
   const gdcm::Image &   image = reader.GetImage();
   const gdcm::File &    f = reader.GetFile();
@@ -369,123 +465,182 @@ GDCMImageIO::InternalReadImageInformation()
   switch (pixeltype)
   {
     case gdcm::PixelFormat::INT8:
-      m_InternalComponentType = ImageIOBase::CHAR; // Is it signed char ?
+      m_InternalComponentType = IOComponentEnum::CHAR; // Is it signed char ?
       break;
     case gdcm::PixelFormat::UINT8:
-      m_InternalComponentType = ImageIOBase::UCHAR;
+      m_InternalComponentType = IOComponentEnum::UCHAR;
       break;
     /* INT12 / UINT12 should not happen anymore in any modern DICOM */
     case gdcm::PixelFormat::INT12:
-      m_InternalComponentType = ImageIOBase::SHORT;
+      m_InternalComponentType = IOComponentEnum::SHORT;
       break;
     case gdcm::PixelFormat::UINT12:
-      m_InternalComponentType = ImageIOBase::USHORT;
+      m_InternalComponentType = IOComponentEnum::USHORT;
       break;
     case gdcm::PixelFormat::INT16:
-      m_InternalComponentType = ImageIOBase::SHORT;
+      m_InternalComponentType = IOComponentEnum::SHORT;
       break;
     case gdcm::PixelFormat::UINT16:
-      m_InternalComponentType = ImageIOBase::USHORT;
+      m_InternalComponentType = IOComponentEnum::USHORT;
       break;
     // RT / SC have 32bits
     case gdcm::PixelFormat::INT32:
-      m_InternalComponentType = ImageIOBase::INT;
+      m_InternalComponentType = IOComponentEnum::INT;
       break;
     case gdcm::PixelFormat::UINT32:
-      m_InternalComponentType = ImageIOBase::UINT;
+      m_InternalComponentType = IOComponentEnum::UINT;
       break;
     // case gdcm::PixelFormat::FLOAT16: // TODO
     case gdcm::PixelFormat::FLOAT32:
-      m_InternalComponentType = ImageIOBase::FLOAT;
+      m_InternalComponentType = IOComponentEnum::FLOAT;
       break;
     case gdcm::PixelFormat::FLOAT64:
-      m_InternalComponentType = ImageIOBase::DOUBLE;
+      m_InternalComponentType = IOComponentEnum::DOUBLE;
+      break;
+    case gdcm::PixelFormat::SINGLEBIT:
+      m_SingleBit = true;
+      m_InternalComponentType = IOComponentEnum::UCHAR;
       break;
     default:
       itkExceptionMacro("Unhandled PixelFormat: " << pixeltype);
   }
 
-  m_RescaleIntercept = image.GetIntercept();
-  m_RescaleSlope = image.GetSlope();
-  gdcm::Rescaler r;
-  r.SetIntercept(m_RescaleIntercept);
-  r.SetSlope(m_RescaleSlope);
-  r.SetPixelFormat(pixeltype);
-  gdcm::PixelFormat::ScalarType outputpt = r.ComputeInterceptSlopePixelType();
+  gdcm::PixelFormat::ScalarType outputpt = pixeltype.GetScalarType();
+  if (!m_SingleBit)
+  {
+    m_RescaleIntercept = image.GetIntercept();
+    m_RescaleSlope = image.GetSlope();
+    if (m_RescaleSlope != 1.0 || m_RescaleIntercept != 0.0)
+    {
+      gdcm::Rescaler r;
+      r.SetIntercept(m_RescaleIntercept);
+      r.SetSlope(m_RescaleSlope);
+      r.SetPixelFormat(pixeltype);
+      outputpt = r.ComputeInterceptSlopePixelType();
+    }
 
-  itkAssertInDebugAndIgnoreInReleaseMacro(pixeltype <= outputpt);
+    bool ptLarger = false;
+    switch (outputpt)
+    {
+      // Default comparison uses the > operator and the order in ScalarType enum
+      // INT types need to be adjusted so signed input is allowed to produce unsigned output
+      case gdcm::PixelFormat::UINT8:
+        ptLarger = pixeltype > gdcm::PixelFormat::INT8;
+        break;
+      case gdcm::PixelFormat::UINT12:
+        ptLarger = pixeltype > gdcm::PixelFormat::INT12;
+        break;
+      case gdcm::PixelFormat::UINT16:
+        ptLarger = pixeltype > gdcm::PixelFormat::INT16;
+        break;
+      case gdcm::PixelFormat::UINT32:
+        ptLarger = pixeltype > gdcm::PixelFormat::INT32;
+        break;
+      case gdcm::PixelFormat::UINT64:
+        ptLarger = pixeltype > gdcm::PixelFormat::INT64;
+        break;
+      default:
+        ptLarger = pixeltype > outputpt;
+        break;
+    }
 
-  m_ComponentType = UNKNOWNCOMPONENTTYPE;
+    if (ptLarger)
+    {
+      itkAssertInDebugOrThrowInReleaseMacro("Pixel type larger than output type")
+    }
+  }
+  else
+  {
+    outputpt = gdcm::PixelFormat::UINT8;
+  }
+
+  m_ComponentType = IOComponentEnum::UNKNOWNCOMPONENTTYPE;
   switch (outputpt)
   {
     case gdcm::PixelFormat::INT8:
-      m_ComponentType = ImageIOBase::CHAR; // Is it signed char ?
+      m_ComponentType = IOComponentEnum::CHAR; // Is it signed char ?
       break;
     case gdcm::PixelFormat::UINT8:
-      m_ComponentType = ImageIOBase::UCHAR;
+      m_ComponentType = IOComponentEnum::UCHAR;
       break;
     /* INT12 / UINT12 should not happen anymore in any modern DICOM */
     case gdcm::PixelFormat::INT12:
-      m_ComponentType = ImageIOBase::SHORT;
+      m_ComponentType = IOComponentEnum::SHORT;
       break;
     case gdcm::PixelFormat::UINT12:
-      m_ComponentType = ImageIOBase::USHORT;
+      m_ComponentType = IOComponentEnum::USHORT;
       break;
     case gdcm::PixelFormat::INT16:
-      m_ComponentType = ImageIOBase::SHORT;
+      m_ComponentType = IOComponentEnum::SHORT;
       break;
     case gdcm::PixelFormat::UINT16:
-      m_ComponentType = ImageIOBase::USHORT;
+      m_ComponentType = IOComponentEnum::USHORT;
       break;
     // RT / SC have 32bits
     case gdcm::PixelFormat::INT32:
-      m_ComponentType = ImageIOBase::INT;
+      m_ComponentType = IOComponentEnum::INT;
       break;
     case gdcm::PixelFormat::UINT32:
-      m_ComponentType = ImageIOBase::UINT;
+      m_ComponentType = IOComponentEnum::UINT;
       break;
     // case gdcm::PixelFormat::FLOAT16: // TODO
     case gdcm::PixelFormat::FLOAT32:
-      m_ComponentType = ImageIOBase::FLOAT;
+      m_ComponentType = IOComponentEnum::FLOAT;
       break;
     case gdcm::PixelFormat::FLOAT64:
-      m_ComponentType = ImageIOBase::DOUBLE;
+      m_ComponentType = IOComponentEnum::DOUBLE;
       break;
     default:
       itkExceptionMacro("Unhandled PixelFormat: " << outputpt);
   }
 
   m_NumberOfComponents = pixeltype.GetSamplesPerPixel();
-  if (image.GetPhotometricInterpretation() == gdcm::PhotometricInterpretation::PALETTE_COLOR)
+
+  const gdcm::PhotometricInterpretation & pi = image.GetPhotometricInterpretation();
+  if (pi == gdcm::PhotometricInterpretation::PALETTE_COLOR)
   {
+    // PALETTE_COLOR is always expanded in RGB image
     itkAssertInDebugAndIgnoreInReleaseMacro(m_NumberOfComponents == 1);
-    // TODO: need to do the LUT ourself...
-    // itkExceptionMacro(<< "PALETTE_COLOR is not implemented yet");
-    // AFAIK ITK user don't care about the palette so always apply it and fake a
-    // RGB image for them
     m_NumberOfComponents = 3;
   }
   if (m_NumberOfComponents == 1)
   {
-    this->SetPixelType(SCALAR);
+    this->SetPixelType(IOPixelEnum::SCALAR);
+  }
+  else if (m_NumberOfComponents == 3)
+  {
+    // GDCM 3.0.3
+    const bool rgb_from_ybr =
+      m_ReadYBRtoRGB &&
+      (pi == gdcm::PhotometricInterpretation::YBR_FULL || pi == gdcm::PhotometricInterpretation::YBR_FULL_422) &&
+      (outputpt == gdcm::PixelFormat::UINT8 || outputpt == gdcm::PixelFormat::INT8);
+    const bool ybr_jp2 =
+      pi == gdcm::PhotometricInterpretation::YBR_ICT || pi == gdcm::PhotometricInterpretation::YBR_RCT;
+    const bool rgb = pi == gdcm::PhotometricInterpretation::RGB ||
+                     pi == gdcm::PhotometricInterpretation::PALETTE_COLOR || rgb_from_ybr || ybr_jp2;
+    if (rgb)
+    {
+      this->SetPixelType(IOPixelEnum::RGB);
+    }
+    else
+    {
+      this->SetPixelType(IOPixelEnum::VECTOR);
+    }
   }
   else
   {
-    this->SetPixelType(RGB); // What if image is YBR ? This is a problem since
-                             // integer conversion is lossy
+    this->SetPixelType(IOPixelEnum::VECTOR);
   }
 
-  // set values in case we don't find them
-  // this->SetNumberOfDimensions(  image.GetNumberOfDimensions() );
   m_Dimensions[0] = dims[0];
   m_Dimensions[1] = dims[1];
 
   double spacing[3];
 
-  //
+  // FIXME
   //
   // This is a WORKAROUND for a bug in GDCM -- in
-  // ImageHeplper::GetSpacingTagFromMediaStorage it was not
+  // ImageHelper::GetSpacingTagFromMediaStorage it was not
   // handling some MediaStorage types
   // so we have to punt here.
   gdcm::MediaStorage ms;
@@ -503,63 +658,27 @@ GDCMImageIO::InternalReadImageInformation()
     case gdcm::MediaStorage::UltrasoundMultiFrameImageStorageRetired:
     {
       std::vector<double> sp;
-      gdcm::Tag           spacingTag(0x0028, 0x0030);
-      if (ds.FindDataElement(spacingTag) && !ds.GetDataElement(spacingTag).IsEmpty())
+      const gdcm::Tag     spacingTag(0x0028, 0x0030);
+      if (const gdcm::DataElement & de = ds.GetDataElement(spacingTag); !de.IsEmpty())
       {
-        gdcm::DataElement       de = ds.GetDataElement(spacingTag);
-        const gdcm::Global &    g = gdcm::GlobalInstance;
-        const gdcm::Dicts &     dicts = g.GetDicts();
-        const gdcm::DictEntry & entry = dicts.GetDictEntry(de.GetTag());
-        const gdcm::VR &        vr = entry.GetVR();
-        switch (vr)
+        std::stringstream                            m_Ss;
+        gdcm::Element<gdcm::VR::DS, gdcm::VM::VM1_n> m_El;
+        const gdcm::ByteValue *                      bv = de.GetByteValue();
+        assert(bv);
+        const std::string s(bv->GetPointer(), bv->GetLength());
+        m_Ss.str(s);
+        // Erroneous file CT-MONO2-8-abdo.dcm,
+        // The spacing is something like that [0.2\0\0.200000],
+        // TODO throw an exception that VM is not compatible.
+        m_El.SetLength(16);
+        m_El.Read(m_Ss);
+        assert(m_El.GetLength() == 2);
+        for (unsigned long i = 0; i < m_El.GetLength(); ++i)
         {
-          case gdcm::VR::DS:
-          {
-            std::stringstream m_Ss;
-
-            gdcm::Element<gdcm::VR::DS, gdcm::VM::VM1_n> m_El;
-
-            const gdcm::ByteValue * bv = de.GetByteValue();
-            assert(bv);
-
-            std::string s = std::string(bv->GetPointer(), bv->GetLength());
-
-            m_Ss.str(s);
-            // Stupid file: CT-MONO2-8-abdo.dcm
-            // The spacing is something like that: [0.2\0\0.200000]
-            // I would need to throw an expection that VM is not compatible
-            m_El.SetLength(entry.GetVM().GetLength() * entry.GetVR().GetSizeof());
-            m_El.Read(m_Ss);
-
-            assert(m_El.GetLength() == 2);
-            for (unsigned long i = 0; i < m_El.GetLength(); ++i)
-              sp.push_back(m_El.GetValue(i));
-            std::swap(sp[0], sp[1]);
-            assert(sp.size() == (unsigned int)entry.GetVM());
-          }
-          break;
-          case gdcm::VR::IS:
-          {
-            std::stringstream m_Ss;
-
-            gdcm::Element<gdcm::VR::IS, gdcm::VM::VM1_n> m_El;
-
-            const gdcm::ByteValue * bv = de.GetByteValue();
-            assert(bv);
-
-            std::string s = std::string(bv->GetPointer(), bv->GetLength());
-            m_Ss.str(s);
-            m_El.SetLength(entry.GetVM().GetLength() * entry.GetVR().GetSizeof());
-            m_El.Read(m_Ss);
-            for (unsigned long i = 0; i < m_El.GetLength(); ++i)
-              sp.push_back(m_El.GetValue(i));
-            assert(sp.size() == (unsigned int)entry.GetVM());
-          }
-          break;
-          default:
-            assert(0);
-            break;
+          sp.push_back(m_El.GetValue(i));
         }
+        std::swap(sp[0], sp[1]);
+        assert(sp.size() == 2);
         spacing[0] = sp[0];
         spacing[1] = sp[1];
       }
@@ -573,17 +692,21 @@ GDCMImageIO::InternalReadImageInformation()
     break;
     default:
     {
-      const double * sp;
-      sp = image.GetSpacing();
+      const double * sp = image.GetSpacing();
       spacing[0] = sp[0];
       spacing[1] = sp[1];
-      spacing[2] = sp[2];
+      // A 2D dicom slice may not have an explicit interslice provided per
+      // file.  interslice distances can be computed after all slices are read.
+      // set to non-zero value here to avoid prematurely throwing an exception
+      // before the interslice thickness can be computed.
+      const auto abs_spacing_2 = std::abs(sp[2]); // Spacing may be negative at this point, will be fixed below
+      spacing[2] = (abs_spacing_2 < itk::DefaultImageCoordinateTolerance) ? 1.0 : sp[2];
     }
     break;
   }
 
   const double * origin = image.GetOrigin();
-  for (unsigned i = 0; i < 3; ++i)
+  for (unsigned int i = 0; i < 3; ++i)
   {
     m_Spacing[i] = spacing[i];
     m_Origin[i] = origin[i];
@@ -598,11 +721,12 @@ GDCMImageIO::InternalReadImageInformation()
   }
 
   const double *     dircos = image.GetDirectionCosines();
-  vnl_vector<double> rowDirection(3), columnDirection(3);
+  vnl_vector<double> rowDirection(3);
   rowDirection[0] = dircos[0];
   rowDirection[1] = dircos[1];
   rowDirection[2] = dircos[2];
 
+  vnl_vector<double> columnDirection(3);
   columnDirection[0] = dircos[3];
   columnDirection[1] = dircos[4];
   columnDirection[2] = dircos[5];
@@ -635,7 +759,7 @@ GDCMImageIO::InternalReadImageInformation()
     const gdcm::DataElement & ref = *it;
     const gdcm::Tag &         tag = ref.GetTag();
     // Compute VR from the toplevel file, and the currently processed dataset:
-    gdcm::VR vr = gdcm::DataSetHelper::ComputeVR(f, ds, tag);
+    const gdcm::VR vr = gdcm::DataSetHelper::ComputeVR(f, ds, tag);
 
     // Process binary field and encode them as mime64: only when we do not know
     // of any better
@@ -657,15 +781,14 @@ GDCMImageIO::InternalReadImageInformation()
           int encodedLengthEstimate = 2 * bv->GetLength();
           encodedLengthEstimate = ((encodedLengthEstimate / 4) + 1) * 4;
 
-          auto * bin = new char[encodedLengthEstimate];
-          auto   encodedLengthActual =
-            static_cast<unsigned int>(itksysBase64_Encode((const unsigned char *)bv->GetPointer(),
+          const auto bin = make_unique_for_overwrite<char[]>(encodedLengthEstimate);
+          auto       encodedLengthActual =
+            static_cast<unsigned int>(itksysBase64_Encode(reinterpret_cast<const unsigned char *>(bv->GetPointer()),
                                                           static_cast<SizeValueType>(bv->GetLength()),
-                                                          (unsigned char *)bin,
-                                                          static_cast<int>(0)));
-          std::string encodedValue(bin, encodedLengthActual);
+                                                          reinterpret_cast<unsigned char *>(bin.get()),
+                                                          0));
+          const std::string encodedValue(bin.get(), encodedLengthActual);
           EncapsulateMetaData<std::string>(dico, tag.PrintAsPipeSeparatedString(), encodedValue);
-          delete[] bin;
         }
       }
     }
@@ -678,27 +801,6 @@ GDCMImageIO::InternalReadImageInformation()
       }
     }
   }
-
-#if defined(ITKIO_DEPRECATED_GDCM1_API)
-  // Now is a good time to fill in the class member:
-  char name[512];
-  this->GetPatientName(name);
-  this->GetPatientID(name);
-  this->GetPatientSex(name);
-  this->GetPatientAge(name);
-  this->GetStudyID(name);
-  this->GetPatientDOB(name);
-  this->GetStudyDescription(name);
-  this->GetBodyPart(name);
-  this->GetNumberOfSeriesInStudy(name);
-  this->GetNumberOfStudyRelatedSeries(name);
-  this->GetStudyDate(name);
-  this->GetModality(name);
-  this->GetManufacturer(name);
-  this->GetInstitution(name);
-  this->GetModel(name);
-  this->GetScanOptions(name);
-#endif
 }
 
 void
@@ -710,11 +812,11 @@ GDCMImageIO::ReadImageInformation()
 bool
 GDCMImageIO::CanWriteFile(const char * name)
 {
-  std::string filename = name;
+  const std::string filename = name;
 
   if (filename.empty())
   {
-    itkDebugMacro(<< "No filename specified.");
+    itkDebugMacro("No filename specified.");
     return false;
   }
 
@@ -751,29 +853,32 @@ GDCMImageIO::Write(const void * buffer)
 
   MetaDataDictionary & dict = this->GetMetaDataDictionary();
 
-  gdcm::Tag tag;
-
-  itk::MetaDataDictionary::ConstIterator       itr = dict.Begin();
-  const itk::MetaDataDictionary::ConstIterator end = dict.End();
+  auto       itr = dict.Begin();
+  const auto end = dict.End();
 
   gdcm::StringFilter sf;
   sf.SetFile(writer.GetFile());
 
+  std::vector<std::string> problematicKeys;
   while (itr != end)
   {
     std::string         value;
     const std::string & key = itr->first; // Needed for bcc32
     ExposeMetaData<std::string>(dict, key, value);
 
-    // Convert DICOM name to DICOM (group,element)
-    bool b = tag.ReadFromPipeSeparatedString(key.c_str());
+    // Convert DICOM name to DICOM (group,element). Corner case
+    // currently ignored, same tag appears twice in the dictionary
+    // once with comma separator and once with pipe. The last one
+    // encountered is the one used to set the tag value.
+    gdcm::Tag  tag;
+    const bool b = tag.ReadFromPipeSeparatedString(key.c_str()) || tag.ReadFromCommaSeparatedString(key.c_str());
 
     // Anything that has been changed in the MetaData Dict will be pushed
     // into the DICOM header:
     if (b /*tag != gdcm::Tag(0xffff,0xffff)*/ /*dictEntry*/)
     {
       const gdcm::DictEntry & dictEntry = pubdict.GetDictEntry(tag);
-      gdcm::VR::VRType        vrtype = dictEntry.GetVR();
+      const gdcm::VR::VRType  vrtype = dictEntry.GetVR();
       if (dictEntry.GetVR() == gdcm::VR::SQ)
       {
         // How did we reach here ?
@@ -784,16 +889,16 @@ GDCMImageIO::Write(const void * buffer)
       {
         // Custom VR::VRBINARY
         // convert value from Base64
-        auto * bin = new uint8_t[value.size()];
-        auto   decodedLengthActual =
-          static_cast<unsigned int>(itksysBase64_Decode((const unsigned char *)value.c_str(),
+        const auto bin = make_unique_for_overwrite<uint8_t[]>(value.size());
+        auto       decodedLengthActual =
+          static_cast<unsigned int>(itksysBase64_Decode(reinterpret_cast<const unsigned char *>(value.c_str()),
                                                         static_cast<SizeValueType>(0),
-                                                        (unsigned char *)bin,
+                                                        static_cast<unsigned char *>(bin.get()),
                                                         static_cast<SizeValueType>(value.size())));
         if (/*tag.GetGroup() != 0 ||*/ tag.GetElement() != 0) // ?
         {
           gdcm::DataElement de(tag);
-          de.SetByteValue((char *)bin, decodedLengthActual);
+          de.SetByteValue(reinterpret_cast<char *>(bin.get()), decodedLengthActual);
           de.SetVR(dictEntry.GetVR());
           if (tag.GetGroup() == 0x2)
           {
@@ -804,7 +909,6 @@ GDCMImageIO::Write(const void * buffer)
             header.Insert(de);
           }
         }
-        delete[] bin;
       }
       else // VRASCII
       {
@@ -821,11 +925,6 @@ GDCMImageIO::Write(const void * buffer)
           {
             de.SetVR(dictEntry.GetVR());
           }
-#if GDCM_MAJOR_VERSION == 2 && GDCM_MINOR_VERSION == 0 && GDCM_BUILD_VERSION <= 12
-          // This will not work in the vast majority of cases but to get at
-          // least something working in GDCM 2.0.12
-          de.SetByteValue(value.c_str(), static_cast<uint32_t>(value.size()));
-#else
           // Even padding string with space. If string is not even, SetByteValue() will
           // pad it with '\0' which is not what is expected except for VR::UI
           // (see standard section 6.2).
@@ -839,7 +938,6 @@ GDCMImageIO::Write(const void * buffer)
             const gdcm::String<> si = sf.FromString(tag, value.c_str(), value.size());
             de.SetByteValue(si.c_str(), static_cast<uint32_t>(si.size()));
           }
-#endif
           if (tag.GetGroup() == 0x2)
           {
             fmi.Insert(de);
@@ -863,7 +961,7 @@ GDCMImageIO::Write(const void * buffer)
         m_Origin.resize(m_GlobalNumberOfDimensions);
         m_Spacing.resize(m_GlobalNumberOfDimensions);
         m_Direction.resize(m_GlobalNumberOfDimensions);
-        for (unsigned int i = 0; i < m_GlobalNumberOfDimensions; i++)
+        for (unsigned int i = 0; i < m_GlobalNumberOfDimensions; ++i)
         {
           m_Direction[i].resize(m_GlobalNumberOfDimensions);
         }
@@ -893,9 +991,9 @@ GDCMImageIO::Write(const void * buffer)
         using DoubleMatrixType = Matrix<double>;
         DoubleMatrixType directionMatrix;
         ExposeMetaData<DoubleMatrixType>(dict, key, directionMatrix);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 3; ++i)
         {
-          for (int j = 0; j < 3; j++)
+          for (int j = 0; j < 3; ++j)
           {
             m_Direction[i][j] = directionMatrix[i][j];
           }
@@ -903,15 +1001,21 @@ GDCMImageIO::Write(const void * buffer)
       }
       else
       {
-        itkDebugMacro(<< "GDCMImageIO: non-DICOM and non-ITK standard key = " << key);
+        problematicKeys.push_back(key);
       }
     }
 
     ++itr;
   }
 
-  gdcm::SmartPointer<gdcm::Image> simage = new gdcm::Image;
-  gdcm::Image &                   image = *simage;
+  if (!problematicKeys.empty())
+  {
+    itkWarningMacro("ignoring non-DICOM and non-ITK standard keys = "
+                    << problematicKeys[0] +
+                         std::accumulate(problematicKeys.begin() + 1, problematicKeys.end(), std::string(", ")));
+  }
+  const gdcm::SmartPointer<gdcm::Image> simage = new gdcm::Image;
+  gdcm::Image &                         image = *simage;
   image.SetNumberOfDimensions(2); // good default
   image.SetDimension(0, static_cast<unsigned int>(m_Dimensions[0]));
   image.SetDimension(1, static_cast<unsigned int>(m_Dimensions[1]));
@@ -929,7 +1033,11 @@ GDCMImageIO::Write(const void * buffer)
   if (hasIPP)
   {
     double origin3D[3];
+    // save and reset old locale
+    const std::locale currentLocale = std::locale::global(std::locale::classic());
     sscanf(tempString.c_str(), "%lf\\%lf\\%lf", &(origin3D[0]), &(origin3D[1]), &(origin3D[2]));
+    // reset locale
+    std::locale::global(currentLocale);
     image.SetOrigin(0, origin3D[0]);
     image.SetOrigin(1, origin3D[1]);
     image.SetOrigin(2, origin3D[2]);
@@ -960,14 +1068,18 @@ GDCMImageIO::Write(const void * buffer)
   if (hasIOP)
   {
     double directions[6];
+    // save and reset old locale
+    const std::locale currentLocale = std::locale::global(std::locale::classic());
     sscanf(tempString.c_str(),
-           "%lf\\%lf\\%lf\\%lf\\%lf\\%lf",
+           R"(%lf\%lf\%lf\%lf\%lf\%lf)",
            &(directions[0]),
            &(directions[1]),
            &(directions[2]),
            &(directions[3]),
            &(directions[4]),
            &(directions[5]));
+    // reset locale
+    std::locale::global(currentLocale);
     image.SetDirectionCosines(0, directions[0]);
     image.SetDirectionCosines(1, directions[1]);
     image.SetDirectionCosines(2, directions[2]);
@@ -998,6 +1110,11 @@ GDCMImageIO::Write(const void * buffer)
       image.SetDirectionCosines(5, 0);
     }
   }
+  const gdcm::DirectionCosines gdcmDirection(image.GetDirectionCosines());
+  if (!gdcmDirection.IsValid())
+  {
+    itkExceptionStringMacro("Invalid direction cosines, non-orthogonal or unit length.");
+  }
 
   // reset any previous value:
   m_RescaleSlope = 1.0;
@@ -1026,7 +1143,7 @@ GDCMImageIO::Write(const void * buffer)
   }
   else if (!rescaleintercept.empty() || !rescaleslope.empty()) // xor
   {
-    itkExceptionMacro("Both RescaleSlope & RescaleIntercept need to be present");
+    itkExceptionStringMacro("Both RescaleSlope & RescaleIntercept need to be present");
   }
 
   // Handle the bitDepth:
@@ -1043,33 +1160,32 @@ GDCMImageIO::Write(const void * buffer)
   gdcm::PixelFormat pixeltype = gdcm::PixelFormat::UNKNOWN;
   switch (this->GetComponentType())
   {
-    case ImageIOBase::CHAR:
+    case IOComponentEnum::SCHAR:
       pixeltype = gdcm::PixelFormat::INT8;
       break;
-    case ImageIOBase::UCHAR:
+    case IOComponentEnum::UCHAR:
       pixeltype = gdcm::PixelFormat::UINT8;
       break;
-    case ImageIOBase::SHORT:
+    case IOComponentEnum::SHORT:
       pixeltype = gdcm::PixelFormat::INT16;
       break;
-    case ImageIOBase::USHORT:
+    case IOComponentEnum::USHORT:
       pixeltype = gdcm::PixelFormat::UINT16;
       break;
-    case ImageIOBase::INT:
+    case IOComponentEnum::INT:
       pixeltype = gdcm::PixelFormat::INT32;
       break;
-    case ImageIOBase::UINT:
+    case IOComponentEnum::UINT:
       pixeltype = gdcm::PixelFormat::UINT32;
       break;
-    // Disabling FLOAT and DOUBLE for now...
-    case ImageIOBase::FLOAT:
+    case IOComponentEnum::FLOAT:
       pixeltype = gdcm::PixelFormat::FLOAT32;
       break;
-    case ImageIOBase::DOUBLE:
+    case IOComponentEnum::DOUBLE:
       pixeltype = gdcm::PixelFormat::FLOAT64;
       break;
     default:
-      itkExceptionMacro(<< "DICOM does not support this component type");
+      itkExceptionStringMacro("DICOM does not support this component type");
   }
   itkAssertInDebugAndIgnoreInReleaseMacro(pixeltype != gdcm::PixelFormat::UNKNOWN);
   gdcm::PhotometricInterpretation pi;
@@ -1085,7 +1201,7 @@ GDCMImageIO::Write(const void * buffer)
   }
   else
   {
-    itkExceptionMacro(<< "DICOM does not support this component type");
+    itkExceptionStringMacro("DICOM does not support this component type");
   }
   pixeltype.SetSamplesPerPixel(static_cast<short unsigned int>(this->GetNumberOfComponents()));
 
@@ -1095,25 +1211,25 @@ GDCMImageIO::Write(const void * buffer)
   {
     if (!bitsAllocated.empty() && !bitsStored.empty() && !highBit.empty() && !pixelRep.empty())
     {
-      outpixeltype.SetBitsAllocated(static_cast<unsigned short int>(std::stoi(bitsAllocated.c_str())));
-      outpixeltype.SetBitsStored(static_cast<unsigned short int>(std::stoi(bitsStored.c_str())));
-      outpixeltype.SetHighBit(static_cast<unsigned short int>(std::stoi(highBit.c_str())));
-      outpixeltype.SetPixelRepresentation(static_cast<unsigned short int>(std::stoi(pixelRep.c_str())));
+      outpixeltype.SetBitsAllocated(static_cast<unsigned short>(std::stoi(bitsAllocated.c_str())));
+      outpixeltype.SetBitsStored(static_cast<unsigned short>(std::stoi(bitsStored.c_str())));
+      outpixeltype.SetHighBit(static_cast<unsigned short>(std::stoi(highBit.c_str())));
+      outpixeltype.SetPixelRepresentation(static_cast<unsigned short>(std::stoi(pixelRep.c_str())));
       if (this->GetNumberOfComponents() != 1)
       {
-        itkExceptionMacro(<< "Sorry Dave I can't do that");
+        itkExceptionStringMacro("Sorry Dave I can't do that");
       }
       itkAssertInDebugAndIgnoreInReleaseMacro(outpixeltype != gdcm::PixelFormat::UNKNOWN);
     }
     else
     {
-      itkExceptionMacro(<< "A Floating point buffer was passed but the stored pixel type was not specified."
-                           "This is currently not supported");
+      itkExceptionStringMacro("A Floating point buffer was passed but the stored pixel type was not specified.This is "
+                              "currently not supported");
     }
   }
-  else if (this->GetInternalComponentType() != UNKNOWNCOMPONENTTYPE)
+  else if (this->GetInternalComponentType() != IOComponentEnum::UNKNOWNCOMPONENTTYPE)
   {
-    const IOComponentType internalComponentType = this->GetInternalComponentType();
+    const IOComponentEnum internalComponentType = this->GetInternalComponentType();
     switch (internalComponentType)
     {
       //
@@ -1123,26 +1239,26 @@ GDCMImageIO::Write(const void * buffer)
       //  already been taken care of. The float case use an Integer internal
       //  storage, and specifies the precision desired for it.
       //
-      case ImageIOBase::CHAR:
+      case IOComponentEnum::SCHAR:
         outpixeltype = gdcm::PixelFormat::INT8;
         break;
-      case ImageIOBase::UCHAR:
+      case IOComponentEnum::UCHAR:
         outpixeltype = gdcm::PixelFormat::UINT8;
         break;
-      case ImageIOBase::SHORT:
+      case IOComponentEnum::SHORT:
         outpixeltype = gdcm::PixelFormat::INT16;
         break;
-      case ImageIOBase::USHORT:
+      case IOComponentEnum::USHORT:
         outpixeltype = gdcm::PixelFormat::UINT16;
         break;
-      case ImageIOBase::INT:
+      case IOComponentEnum::INT:
         outpixeltype = gdcm::PixelFormat::INT32;
         break;
-      case ImageIOBase::UINT:
+      case IOComponentEnum::UINT:
         outpixeltype = gdcm::PixelFormat::UINT32;
         break;
       default:
-        itkExceptionMacro(<< "DICOM does not support this component type");
+        itkExceptionStringMacro("DICOM does not support this component type");
     }
   }
 
@@ -1165,13 +1281,13 @@ GDCMImageIO::Write(const void * buffer)
   // Whenever shift / scale is needed... do it !
   if (m_RescaleIntercept != 0.0 || m_RescaleSlope != 1.0 || outpixeltype != pixeltype)
   {
-    gdcm::Rescaler ir;
-    double         rescaleIntercept = m_RescaleIntercept;
+    double rescaleIntercept = m_RescaleIntercept;
     if (m_RescaleIntercept == 0.0 && outpixeltype != pixeltype)
     {
       // force type conversion when outputpixeltype != pixeltype
       rescaleIntercept = -0.0;
     }
+    gdcm::Rescaler ir;
     ir.SetIntercept(rescaleIntercept);
     ir.SetSlope(m_RescaleSlope);
     ir.SetPixelFormat(pixeltype);
@@ -1186,11 +1302,10 @@ GDCMImageIO::Write(const void * buffer)
 
     image.SetIntercept(m_RescaleIntercept);
     image.SetSlope(m_RescaleSlope);
-    auto *       copyBuffer = new char[len];
+    const auto   copyBuffer = make_unique_for_overwrite<char[]>(len);
     const auto * inputBuffer = static_cast<const char *>(buffer);
-    ir.InverseRescale(copyBuffer, inputBuffer, numberOfBytes);
-    pixeldata.SetByteValue(copyBuffer, static_cast<uint32_t>(len));
-    delete[] copyBuffer;
+    ir.InverseRescale(copyBuffer.get(), inputBuffer, numberOfBytes);
+    pixeldata.SetByteValue(copyBuffer.get(), static_cast<uint32_t>(len));
   }
   else
   {
@@ -1206,23 +1321,23 @@ GDCMImageIO::Write(const void * buffer)
   if (m_UseCompression)
   {
     gdcm::ImageChangeTransferSyntax change;
-    if (m_CompressionType == TCompressionType::JPEG)
+    if (m_CompressionType == CompressionEnum::JPEG)
     {
       change.SetTransferSyntax(gdcm::TransferSyntax::JPEGLosslessProcess14_1);
     }
-    else if (m_CompressionType == TCompressionType::JPEG2000)
+    else if (m_CompressionType == CompressionEnum::JPEG2000)
     {
       change.SetTransferSyntax(gdcm::TransferSyntax::JPEG2000Lossless);
     }
     else
     {
-      itkExceptionMacro(<< "Unknown compression type");
+      itkExceptionStringMacro("Unknown compression type");
     }
     change.SetInput(image);
-    bool b = change.Change();
+    const bool b = change.Change();
     if (!b)
     {
-      itkExceptionMacro(<< "Could not change the Transfer Syntax for Compression");
+      itkExceptionStringMacro("Could not change the Transfer Syntax for Compression");
     }
     writer.SetImage(change.GetOutput());
   }
@@ -1275,169 +1390,21 @@ GDCMImageIO::Write(const void * buffer)
     fef.SetFile(writer.GetFile());
     if (!fef.Change())
     {
-      itkExceptionMacro(<< "Failed to change to Explicit Transfer Syntax");
+      itkExceptionStringMacro("Failed to change to Explicit Transfer Syntax");
     }
   }
 
   writer.SetFileName(m_FileName.c_str());
   if (!writer.Write())
   {
-    itkExceptionMacro(<< "DICOM does not support this component type");
+    itkExceptionStringMacro("DICOM does not support this component type");
   }
 }
-
-#if defined(ITKIO_DEPRECATED_GDCM1_API)
-// Convenience methods to query patient and scanner information. These
-// methods are here for compatibility with the DICOMImageIO2 class.
-void
-GDCMImageIO::GetPatientName(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0010|0010", m_PatientName);
-  strcpy(name, m_PatientName.c_str());
-}
-
-void
-GDCMImageIO::GetPatientID(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0010|0020", m_PatientID);
-  strcpy(name, m_PatientID.c_str());
-}
-
-void
-GDCMImageIO::GetPatientSex(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0010|0040", m_PatientSex);
-  strcpy(name, m_PatientSex.c_str());
-}
-
-void
-GDCMImageIO::GetPatientAge(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0010|1010", m_PatientAge);
-  strcpy(name, m_PatientAge.c_str());
-}
-
-void
-GDCMImageIO::GetStudyID(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0020|0010", m_StudyID);
-  strcpy(name, m_StudyID.c_str());
-}
-
-void
-GDCMImageIO::GetPatientDOB(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0010|0030", m_PatientDOB);
-  strcpy(name, m_PatientDOB.c_str());
-}
-
-void
-GDCMImageIO::GetStudyDescription(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0008|1030", m_StudyDescription);
-  strcpy(name, m_StudyDescription.c_str());
-}
-
-void
-GDCMImageIO::GetBodyPart(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0018|0015", m_BodyPart);
-  strcpy(name, m_BodyPart.c_str());
-}
-
-void
-GDCMImageIO::GetNumberOfSeriesInStudy(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0020|1000", m_NumberOfSeriesInStudy);
-  strcpy(name, m_NumberOfSeriesInStudy.c_str());
-}
-
-void
-GDCMImageIO::GetNumberOfStudyRelatedSeries(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0020|1206", m_NumberOfStudyRelatedSeries);
-  strcpy(name, m_NumberOfStudyRelatedSeries.c_str());
-}
-
-void
-GDCMImageIO::GetStudyDate(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0008|0020", m_StudyDate);
-  strcpy(name, m_StudyDate.c_str());
-}
-
-void
-GDCMImageIO::GetModality(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0008|0060", m_Modality);
-  strcpy(name, m_Modality.c_str());
-}
-
-void
-GDCMImageIO::GetManufacturer(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0008|0070", m_Manufacturer);
-  strcpy(name, m_Manufacturer.c_str());
-}
-
-void
-GDCMImageIO::GetInstitution(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0008|0080", m_Institution);
-  strcpy(name, m_Institution.c_str());
-}
-
-void
-GDCMImageIO::GetModel(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0008|1090", m_Model);
-  strcpy(name, m_Model.c_str());
-}
-
-void
-GDCMImageIO::GetScanOptions(char * name)
-{
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
-
-  ExposeMetaData<std::string>(dict, "0018|0022", m_ScanOptions);
-  strcpy(name, m_ScanOptions.c_str());
-}
-#endif
 
 bool
 GDCMImageIO::GetValueFromTag(const std::string & tag, std::string & value)
 {
-  MetaDataDictionary & dict = this->GetMetaDataDictionary();
+  const MetaDataDictionary & dict = this->GetMetaDataDictionary();
 
   std::string tag_lower = tag;
   std::transform(tag_lower.begin(), tag_lower.end(), tag_lower.begin(), static_cast<int (*)(int)>(::tolower));
@@ -1464,13 +1431,13 @@ void
 GDCMImageIO::InternalSetCompressor(const std::string & _compressor)
 {
 
-  if (_compressor == "" || _compressor == "JPEG2000")
+  if (_compressor.empty() || _compressor == "JPEG2000")
   {
-    m_CompressionType = TCompressionType::JPEG2000;
+    m_CompressionType = CompressionEnum::JPEG2000;
   }
   else if (_compressor == "JPEG")
   {
-    m_CompressionType = TCompressionType::JPEG;
+    m_CompressionType = CompressionEnum::JPEG;
   }
   else
   {
@@ -1482,59 +1449,48 @@ void
 GDCMImageIO::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
-  os << indent << "Internal Component Type: " << this->GetComponentTypeAsString(m_InternalComponentType) << std::endl;
+
   os << indent << "RescaleSlope: " << m_RescaleSlope << std::endl;
   os << indent << "RescaleIntercept: " << m_RescaleIntercept << std::endl;
-  os << indent << "KeepOriginalUID:" << (m_KeepOriginalUID ? "On" : "Off") << std::endl;
-  os << indent << "LoadPrivateTags:" << (m_LoadPrivateTags ? "On" : "Off") << std::endl;
   os << indent << "UIDPrefix: " << m_UIDPrefix << std::endl;
   os << indent << "StudyInstanceUID: " << m_StudyInstanceUID << std::endl;
   os << indent << "SeriesInstanceUID: " << m_SeriesInstanceUID << std::endl;
   os << indent << "FrameOfReferenceInstanceUID: " << m_FrameOfReferenceInstanceUID << std::endl;
-  os << indent << "CompressionType:" << m_CompressionType << std::endl;
+  itkPrintSelfBooleanMacro(KeepOriginalUID);
+  itkPrintSelfBooleanMacro(LoadPrivateTags);
+  itkPrintSelfBooleanMacro(ReadYBRtoRGB);
 
-#if defined(ITKIO_DEPRECATED_GDCM1_API)
-  os << indent << "Patient Name:" << m_PatientName << std::endl;
-  os << indent << "Patient ID:" << m_PatientID << std::endl;
-  os << indent << "Patient Sex:" << m_PatientSex << std::endl;
-  os << indent << "Patient Age:" << m_PatientAge << std::endl;
-  os << indent << "Study ID:" << m_StudyID << std::endl;
-  os << indent << "Patient DOB:" << m_PatientDOB << std::endl;
-  os << indent << "Study Description:" << m_StudyDescription << std::endl;
-  os << indent << "Body Part:" << m_BodyPart << std::endl;
-  os << indent << "Number Of Series In Study:" << m_NumberOfSeriesInStudy << std::endl;
-  os << indent << "Number Of Study Related Series:" << m_NumberOfStudyRelatedSeries << std::endl;
-  os << indent << "Study Date:" << m_StudyDate << std::endl;
-  os << indent << "Modality:" << m_Modality << std::endl;
-  os << indent << "Manufacturer:" << m_Manufacturer << std::endl;
-  os << indent << "Institution Name:" << m_Institution << std::endl;
-  os << indent << "Model:" << m_Model << std::endl;
-  os << indent << "Scan Options:" << m_ScanOptions << std::endl;
-#endif
+  os << indent << "GlobalNumberOfDimensions: " << m_GlobalNumberOfDimensions << std::endl;
+  os << indent << "CompressionType: " << m_CompressionType << std::endl;
+  itkPrintSelfBooleanMacro(SingleBit);
+  os << indent << "InternalComponentType: " << m_InternalComponentType << std::endl;
+
+  os << indent << "DICOMHeader: ";
+  if (m_DICOMHeader != nullptr)
+  {
+    os << m_DICOMHeader << std::endl;
+  }
 }
 
-/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const GDCMImageIO::TCompressionType value)
+operator<<(std::ostream & out, const GDCMImageIOEnums::Compression value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case GDCMImageIO::TCompressionType::JPEG:
-      s = "GDCMImageIO::TCompressionType::JPEG";
-      break;
-    case GDCMImageIO::TCompressionType::JPEG2000:
-      s = "GDCMImageIO::TCompressionType::JPEG2000";
-      break;
-    case GDCMImageIO::TCompressionType::JPEGLS:
-      s = "GDCMImageIO::TCompressionType::JPEGLS";
-      break;
-    case GDCMImageIO::TCompressionType::RLE:
-      s = "GDCMImageIO::TCompressionType::RLE";
-      break;
-    default:
-      s = "INVALID VALUE FOR GDCMImageIO::TCompressionType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case GDCMImageIOEnums::Compression::JPEG:
+        return "itk::GDCMImageIOEnums::Compression::JPEG";
+      case GDCMImageIOEnums::Compression::JPEG2000:
+        return "itk::GDCMImageIOEnums::Compression::JPEG2000";
+      case GDCMImageIOEnums::Compression::JPEGLS:
+        return "itk::GDCMImageIOEnums::Compression::JPEGLS";
+      case GDCMImageIOEnums::Compression::RLE:
+        return "itk::GDCMImageIOEnums::Compression::RLE";
+      case GDCMImageIOEnums::Compression::HTJ2K:
+        return "itk::GDCMImageIOEnums::Compression::HTJ2K";
+      default:
+        return "INVALID VALUE FOR itk::GDCMImageIOEnums::Compression";
+    }
+  }();
 }
 } // end namespace itk

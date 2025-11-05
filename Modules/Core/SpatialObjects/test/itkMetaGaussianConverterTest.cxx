@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,7 +29,7 @@
  *
  * This test creates a sample GaussianSpatialObject and a sample MetaGaussian
  * and converts between the two, testing for conversion completeness. At the
- * moment, this means testing to make sure maixum, radius and color are
+ * moment, this means testing to make sure maximum, radius and color are
  * properly converted, but it may also include testing sigma. The test also
  * runs the read and write methods to test them.
  *
@@ -44,28 +44,32 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   // Check number of arguments
   if (argc != 2)
   {
+    std::cerr << "Missing parameters." << std::endl;
     std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv) << " output" << std::endl;
     return EXIT_FAILURE;
   }
 
 
   // type alias
-  constexpr unsigned int Dimensions = 3;
+  constexpr unsigned int Dimensions{ 3 };
   using SpatialObjectType = itk::GaussianSpatialObject<Dimensions>;
   using SpatialObjectParentType = itk::GroupSpatialObject<Dimensions>;
   using ConverterType = itk::MetaGaussianConverter<Dimensions>;
 
 
   // Instantiate new converter object
-  ConverterType::Pointer converter = ConverterType::New();
+  auto converter = ConverterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(converter, MetaGaussianConverter, MetaConverterBase);
+
 
   // Set up a Gaussian spatial object
-  SpatialObjectType::Pointer GaussianSpatialObj = SpatialObjectType::New();
+  auto GaussianSpatialObj = SpatialObjectType::New();
 
   // Gaussian spatial object properties
-  SpatialObjectType::ScalarType maximum = 2;
-  SpatialObjectType::ScalarType radius = 3;
-  SpatialObjectType::ScalarType sigma = 1.5;
+  constexpr SpatialObjectType::ScalarType maximum{ 2 };
+  constexpr SpatialObjectType::ScalarType radius{ 3 };
+  constexpr SpatialObjectType::ScalarType sigma{ 1.5 };
 
   GaussianSpatialObj->SetMaximum(maximum);
   GaussianSpatialObj->SetRadiusInObjectSpace(radius);
@@ -83,7 +87,7 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   GaussianSpatialObj->GetProperty().SetBlue(color[2]);
   GaussianSpatialObj->GetProperty().SetAlpha(color[3]);
 
-  SpatialObjectParentType::Pointer parentSpatialObj = SpatialObjectParentType::New();
+  auto parentSpatialObj = SpatialObjectParentType::New();
   parentSpatialObj->SetId(1);
   parentSpatialObj->AddChild(GaussianSpatialObj);
 
@@ -96,7 +100,7 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   metaGaussian->ParentID(parentSpatialObj->GetId());
 
   // Precision limit for comparing floats and doubles
-  double precisionLimit = .000001;
+  constexpr double precisionLimit{ .000001 };
 
   //
   // Test GaussianSpatialObject to MetaGaussian
@@ -104,14 +108,14 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   auto * newMetaGaussian = dynamic_cast<MetaGaussian *>(converter->SpatialObjectToMetaObject(GaussianSpatialObj));
   if (newMetaGaussian == nullptr)
   {
-    itkGenericExceptionMacro(<< "Failed to downcast from GaussianSpatialObject to MetaGaussian");
+    itkGenericExceptionMacro("Failed to downcast from GaussianSpatialObject to MetaGaussian");
   }
 
   // Check maximum
-  double metaMaximum = newMetaGaussian->Maximum();
+  const double metaMaximum = newMetaGaussian->Maximum();
 
-  // if (metaMaximum != (float)maximum)
-  if (std::fabs(metaMaximum - maximum) > precisionLimit)
+  // if (metaMaximum != static_cast<float>(maximum))
+  if (itk::Math::abs(metaMaximum - maximum) > precisionLimit)
   {
     std::cout << "[FAILED] Conversion to MetaGaussian failed to convert maximum" << std::endl;
     return EXIT_FAILURE;
@@ -119,10 +123,10 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   std::cout << "[PASSED] SpatialObject -> MetaObject: maximum: " << metaMaximum << std::endl;
 
   // Check radius
-  double metaRadius = newMetaGaussian->Radius();
+  const double metaRadius = newMetaGaussian->Radius();
 
-  // if (metaRadius != (float)radius)
-  if (std::fabs(metaRadius - radius) > precisionLimit)
+  // if (metaRadius != static_cast<float>(radius))
+  if (itk::Math::abs(metaRadius - radius) > precisionLimit)
   {
     std::cout << "[FAILED] Conversion to MetaGaussian failed to convert radius" << std::endl;
     return EXIT_FAILURE;
@@ -130,10 +134,10 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   std::cout << "[PASSED] SpatialObject -> MetaObject: radius: " << metaRadius << std::endl;
 
   // Check sigma
-  double metaSigma = newMetaGaussian->Sigma();
+  const double metaSigma = newMetaGaussian->Sigma();
 
-  // if (metaSigma != (float)sigma)
-  if (std::fabs(metaSigma - sigma) > precisionLimit)
+  // if (metaSigma != static_cast<float>(sigma))
+  if (itk::Math::abs(metaSigma - sigma) > precisionLimit)
   {
     std::cout << "[FAILED] Conversion to MetaGaussian failed to convert sigma" << std::endl;
     return EXIT_FAILURE;
@@ -172,12 +176,12 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   //
   // Test MetaGaussian to GaussianSpatialObject
   //
-  SpatialObjectType::Pointer newGaussianSpatialObj =
+  const SpatialObjectType::Pointer newGaussianSpatialObj =
     dynamic_cast<SpatialObjectType *>(converter->MetaObjectToSpatialObject(metaGaussian).GetPointer());
 
 
   // Check maximum
-  if (std::fabs(newGaussianSpatialObj->GetMaximum() - metaGaussian->Maximum()) > precisionLimit)
+  if (itk::Math::abs(newGaussianSpatialObj->GetMaximum() - metaGaussian->Maximum()) > precisionLimit)
   {
     std::cout << "[FAILED] Conversion to SpatialObject failed to convert maximum" << std::endl;
     return EXIT_FAILURE;
@@ -185,7 +189,7 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   std::cout << "[PASSED] MetaObject -> SpatialObject: maximum: " << newGaussianSpatialObj->GetMaximum() << std::endl;
 
   // Check radius
-  if (std::fabs(newGaussianSpatialObj->GetRadiusInObjectSpace() - metaGaussian->Radius()) > precisionLimit)
+  if (itk::Math::abs(newGaussianSpatialObj->GetRadiusInObjectSpace() - metaGaussian->Radius()) > precisionLimit)
   {
     std::cout << "[FAILED] Conversion to SpatialObject failed to convert radius" << std::endl;
     return EXIT_FAILURE;
@@ -194,7 +198,7 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
             << std::endl;
 
   // Check sigma
-  if (std::fabs(newGaussianSpatialObj->GetSigmaInObjectSpace() - metaGaussian->Sigma()) > precisionLimit)
+  if (itk::Math::abs(newGaussianSpatialObj->GetSigmaInObjectSpace() - metaGaussian->Sigma()) > precisionLimit)
   {
     std::cout << "[FAILED] Conversion to SpatialObject failed to convert sigma" << std::endl;
     return EXIT_FAILURE;
@@ -246,10 +250,11 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   //
   // Test reading
   //
-  SpatialObjectType::Pointer reLoad = dynamic_cast<SpatialObjectType *>(converter->ReadMeta(argv[1]).GetPointer());
+  const SpatialObjectType::Pointer reLoad =
+    dynamic_cast<SpatialObjectType *>(converter->ReadMeta(argv[1]).GetPointer());
 
   // Check maximum
-  if (std::fabs(reLoad->GetMaximum() - maximum) > precisionLimit)
+  if (itk::Math::abs(reLoad->GetMaximum() - maximum) > precisionLimit)
   {
     std::cout << "[FAILED] Didn't read maximum properly" << std::endl;
     return EXIT_FAILURE;
@@ -257,7 +262,7 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   std::cout << "[PASSED] Reading: maximum: " << reLoad->GetMaximum() << std::endl;
 
   // Check radius
-  if (std::fabs(reLoad->GetRadiusInObjectSpace() - radius) > precisionLimit)
+  if (itk::Math::abs(reLoad->GetRadiusInObjectSpace() - radius) > precisionLimit)
   {
     std::cout << "[FAILED] Didn't read radius properly" << std::endl;
     return EXIT_FAILURE;
@@ -265,7 +270,7 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   std::cout << "[PASSED] Reading: radius: " << reLoad->GetRadiusInObjectSpace() << std::endl;
 
   // Check sigma
-  if (std::fabs(reLoad->GetSigmaInObjectSpace() - sigma) > precisionLimit)
+  if (itk::Math::abs(reLoad->GetSigmaInObjectSpace() - sigma) > precisionLimit)
   {
     std::cout << "[FAILED] Didn't read sigma properly" << std::endl;
     return EXIT_FAILURE;
@@ -297,8 +302,6 @@ itkMetaGaussianConverterTest(int argc, char * argv[])
   std::cout << "[PASSED] Reading: parent id: " << reLoad->GetParentId() << std::endl;
 
 
-  // All tests executed successfully
-  std::cout << "Test succeeded." << std::endl;
-
+  std::cout << "Test finished" << std::endl;
   return EXIT_SUCCESS;
 }

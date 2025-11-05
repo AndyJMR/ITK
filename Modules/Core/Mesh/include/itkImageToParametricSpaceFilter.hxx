@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkImageToParametricSpaceFilter_hxx
 #define itkImageToParametricSpaceFilter_hxx
 
-#include "itkImageToParametricSpaceFilter.h"
 #include "itkNumericTraits.h"
 #include "itkImageIterator.h"
 #include "itkImageRegionConstIterator.h"
@@ -32,10 +31,10 @@ namespace itk
  */
 template <typename TInputImage, typename TOutputMesh>
 ImageToParametricSpaceFilter<TInputImage, TOutputMesh>::ImageToParametricSpaceFilter()
+  : m_ComputeIndices(true)
 {
   // Modify superclass default values, can be overridden by subclasses
   this->SetNumberOfRequiredInputs(PointDimension);
-  m_ComputeIndices = true;
 }
 
 /**
@@ -57,8 +56,8 @@ template <typename TInputImage, typename TOutputMesh>
 void
 ImageToParametricSpaceFilter<TInputImage, TOutputMesh>::GenerateOutputInformation()
 {
-  OutputMeshPointer      mesh = this->GetOutput();
-  PointsContainerPointer points = mesh->GetPoints();
+  const OutputMeshPointer      mesh = this->GetOutput();
+  const PointsContainerPointer points = mesh->GetPoints();
 
   PointDataContainerPointer pointData;
   if (mesh->GetPointData())
@@ -70,8 +69,8 @@ ImageToParametricSpaceFilter<TInputImage, TOutputMesh>::GenerateOutputInformatio
     pointData = PointDataContainer::New();
   }
 
-  InputImageConstPointer image = this->GetInput(0);
-  const SizeValueType    numberOfPixels = image->GetRequestedRegion().GetNumberOfPixels();
+  const InputImageConstPointer image = this->GetInput(0);
+  const SizeValueType          numberOfPixels = image->GetRequestedRegion().GetNumberOfPixels();
 
   points->Reserve(numberOfPixels);
   pointData->Reserve(numberOfPixels);
@@ -85,13 +84,13 @@ template <typename TInputImage, typename TOutputMesh>
 void
 ImageToParametricSpaceFilter<TInputImage, TOutputMesh>::GenerateData()
 {
-  OutputMeshPointer         mesh = this->GetOutput();
-  PointsContainerPointer    points = mesh->GetPoints();
-  PointDataContainerPointer pointData = PointDataContainer::New();
-  InputImageConstPointer    image = this->GetInput(0);
-  InputImageRegionType      region = image->GetRequestedRegion();
+  const OutputMeshPointer         mesh = this->GetOutput();
+  const PointsContainerPointer    points = mesh->GetPoints();
+  const PointDataContainerPointer pointData = PointDataContainer::New();
+  InputImageConstPointer          image = this->GetInput(0);
+  const InputImageRegionType      region = image->GetRequestedRegion();
 
-  SizeValueType numberOfPixels = region.GetNumberOfPixels();
+  const SizeValueType numberOfPixels = region.GetNumberOfPixels();
 
   points->Reserve(numberOfPixels);
   pointData->Reserve(numberOfPixels);
@@ -102,14 +101,13 @@ ImageToParametricSpaceFilter<TInputImage, TOutputMesh>::GenerateData()
   // support progress methods/callbacks
   ProgressReporter progress(this, 0, numberOfPixels);
 
-  for (unsigned int component = 0; component < PointDimension; component++)
+  for (unsigned int component = 0; component < PointDimension; ++component)
   {
     image = this->GetInput(component);
     ImageRegionConstIterator<InputImageType> itr(image, image->GetRequestedRegion());
 
     PointsContainerIterator point = points->Begin();
 
-    itr.GoToBegin();
     while (!itr.IsAtEnd())
     {
       (point.Value())[component] = itr.Get();
@@ -124,7 +122,6 @@ ImageToParametricSpaceFilter<TInputImage, TOutputMesh>::GenerateData()
     PointDataContainerIterator data = pointData->Begin();
     image = this->GetInput(0);
     ImageRegionConstIteratorWithIndex<InputImageType> itr(image, image->GetRequestedRegion());
-    itr.GoToBegin();
     while (!itr.IsAtEnd())
     {
       //  The data at each point is the index

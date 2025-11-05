@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -57,7 +57,7 @@ View(const char * name,
   viewer1.AddImage(source->GetOutput(), false, std::string(name) + " not flipped");
 
   std::string path(snapshotPath);
-  if (path != "")
+  if (!path.empty())
   {
     viewer1.SnapshotOn();
     viewer1.SetSnapshotPrefix("/QuickViewTest");
@@ -108,7 +108,7 @@ ViewRGB(const char * name,
   viewer1.AddRGBImage(source->GetOutput(), false, std::string(name) + " not flipped");
 
   std::string path(snapshotPath);
-  if (path != "")
+  if (!path.empty())
   {
     viewer1.SnapshotOn();
     viewer1.SetSnapshotPrefix("/QuickViewTest");
@@ -123,18 +123,18 @@ QuickViewTest(int argc, char * argv[])
 {
   View("unsigned char", static_cast<unsigned char>(0), argv[1], true, true);
   View("unsigned char", static_cast<unsigned char>(0), argv[1]);
-  View("char", char(0), argv[1]);
+  View("char", static_cast<char>(0), argv[1]);
   View("unsigned short", static_cast<unsigned short>(0), argv[1]);
-  View("short", short(0), argv[1]);
-  View("unsigned int", static_cast<unsigned int>(0), argv[1]);
-  View("int", int(0), argv[1]);
-  View("unsigned long", static_cast<unsigned long>(0), argv[1]);
-  View("long", long(0), argv[1]);
-  View("float", float(0), argv[1]);
-  View("double", double(0), argv[1]);
+  View("short", static_cast<short>(0), argv[1]);
+  View("unsigned int", 0U, argv[1]);
+  View("int", 0, argv[1]);
+  View("unsigned long", 0UL, argv[1]);
+  View("long", 0L, argv[1]);
+  View("float", static_cast<float>(0), argv[1]);
+  View("double", static_cast<double>(0), argv[1]);
 
-  ViewRGB("RGB-float", float(0), argv[1], true, false);
-  ViewRGB("RGB-float", float(0), argv[1]);
+  ViewRGB("RGB-float", static_cast<float>(0), argv[1], true, false);
+  ViewRGB("RGB-float", static_cast<float>(0), argv[1]);
 
   if (argc > 2)
   {

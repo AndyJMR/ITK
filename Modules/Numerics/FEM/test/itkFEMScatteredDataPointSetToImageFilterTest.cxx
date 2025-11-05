@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,8 @@
 #include "itkImageRegionIteratorWithIndex.h"
 #include "itkPointSet.h"
 #include "itkFEMScatteredDataPointSetToImageFilter.h"
+#include "itkTestingMacros.h"
+
 /**
  * In this test, we create a simple 2D mesh and feature points to do evaluation.
  *
@@ -44,8 +46,8 @@
 int
 itkFEMScatteredDataPointSetToImageFilterTest(int, char *[])
 {
-  constexpr unsigned int ParametricDimension = 2;
-  constexpr unsigned int DataDimension = 2;
+  constexpr unsigned int ParametricDimension{ 2 };
+  constexpr unsigned int DataDimension{ 2 };
 
   using RealType = float;
   using VectorType = itk::Vector<RealType, DataDimension>;
@@ -65,18 +67,21 @@ itkFEMScatteredDataPointSetToImageFilterTest(int, char *[])
 
   using ConstIteratorType = itk::ImageRegionConstIterator<DeformationFieldType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, FEMScatteredDataPointSetToImageFilter, PointSetToImageFilter);
+
 
   // Construct a feature point set
-  FeaturePointSetType::Pointer featurePoints = FeaturePointSetType::New();
-  PointType                    p0;
-  PointType                    p1;
-  PointType                    p2;
-  PointType                    p3;
+  auto      featurePoints = FeaturePointSetType::New();
+  PointType p0;
+  PointType p1;
+  PointType p2;
+  PointType p3;
   // point is on the bottom boundary
   p0[0] = 1.0;
   p0[1] = 0.0;
-  // point is inside a element
+  // point is inside an element
   p1[0] = 3.0;
   p1[1] = 1.0;
   // point is the node
@@ -114,11 +119,12 @@ itkFEMScatteredDataPointSetToImageFilterTest(int, char *[])
   filter->SetInput(featurePoints);
 
   // Set the parameters for a rectilinear mesh.
-  // Ingore this setting if users provide a mesh
+  // Ignore this setting if users provide a mesh
   DeformationFieldType::SpacingType elementSpacing;
   elementSpacing[0] = 2.0;
   elementSpacing[1] = 2.0;
   filter->SetElementSpacing(elementSpacing);
+  ITK_TEST_SET_GET_VALUE(elementSpacing, filter->GetSpacingPerElement());
 
   // Set the output
   DeformationFieldType::SizeType size;
@@ -137,6 +143,9 @@ itkFEMScatteredDataPointSetToImageFilterTest(int, char *[])
   filter->SetOrigin(origin);
 
   filter->Update();
+
+  std::cout << "NumberOfElements: " << filter->GetNumberOfElements() << std::endl;
+
 
   DeformationFieldType::Pointer DF = filter->GetOutput();
 
@@ -164,6 +173,6 @@ itkFEMScatteredDataPointSetToImageFilterTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  std::cout << "Test PASSED!" << std::endl;
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

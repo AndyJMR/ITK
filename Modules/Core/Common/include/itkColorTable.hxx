@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,8 +18,8 @@
 #ifndef itkColorTable_hxx
 #define itkColorTable_hxx
 
-#include "itkColorTable.h"
 #include "itkNumericTraits.h"
+#include "itkPrintHelper.h"
 #include "vnl/vnl_sample.h"
 
 #include <sstream>
@@ -28,17 +28,17 @@
 namespace itk
 {
 
-template <typename TPixel>
+template <typename TComponent>
 void
-ColorTable<TPixel>::DeleteColors()
+ColorTable<TComponent>::DeleteColors()
 {
   m_Color.resize(0);
   m_ColorName.resize(0);
 }
 
-template <typename TPixel>
+template <typename TComponent>
 void
-ColorTable<TPixel>::UseDiscreteColors()
+ColorTable<TComponent>::UseDiscreteColors()
 {
   this->DeleteColors();
 
@@ -46,82 +46,84 @@ ColorTable<TPixel>::UseDiscreteColors()
   m_Color.resize(m_NumberOfColors);
   m_ColorName.resize(m_NumberOfColors);
 
-  typename NumericTraits<TPixel>::RealType scale;
-  typename NumericTraits<TPixel>::RealType shift;
-  if (NumericTraits<TPixel>::is_integer)
+  typename NumericTraits<TComponent>::RealType scale;
+  typename NumericTraits<TComponent>::RealType shift;
+  if (NumericTraits<TComponent>::is_integer)
   {
-    scale = static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::max()) -
-            static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::NonpositiveMin());
-    shift = static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::NonpositiveMin());
+    scale = static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::max()) -
+            static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::NonpositiveMin());
+    shift = static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::NonpositiveMin());
   }
   else
   {
-    scale = NumericTraits<TPixel>::OneValue();
-    shift = NumericTraits<TPixel>::ZeroValue();
+    scale = NumericTraits<TComponent>::OneValue();
+    shift = TComponent{};
   }
 
-  m_Color[0].Set((TPixel)(0.9 * scale + shift), (TPixel)(shift), (TPixel)(shift));
+  m_Color[0].Set((TComponent)(0.9 * scale + shift), (TComponent)(shift), (TComponent)(shift));
   m_ColorName[0] = "Red";
 
-  m_Color[1].Set((TPixel)(0.8 * scale + shift), (TPixel)(shift), (TPixel)(0.8 * scale + shift));
+  m_Color[1].Set((TComponent)(0.8 * scale + shift), (TComponent)(shift), (TComponent)(0.8 * scale + shift));
   m_ColorName[1] = "Purple";
 
-  m_Color[2].Set((TPixel)(shift), (TPixel)(0.8 * scale + shift), (TPixel)(0.8 * scale + shift));
+  m_Color[2].Set((TComponent)(shift), (TComponent)(0.8 * scale + shift), (TComponent)(0.8 * scale + shift));
   m_ColorName[2] = "Aqua";
 
-  m_Color[3].Set((TPixel)(0.8 * scale + shift), (TPixel)(0.8 * scale + shift), (TPixel)(shift));
+  m_Color[3].Set((TComponent)(0.8 * scale + shift), (TComponent)(0.8 * scale + shift), (TComponent)(shift));
   m_ColorName[3] = "Yellow";
 
-  m_Color[4].Set((TPixel)(shift), (TPixel)(0.9 * scale + shift), (TPixel)(shift));
+  m_Color[4].Set((TComponent)(shift), (TComponent)(0.9 * scale + shift), (TComponent)(shift));
   m_ColorName[4] = "Green";
 
-  m_Color[5].Set((TPixel)(shift), (TPixel)(shift), (TPixel)(0.9 * scale + shift));
+  m_Color[5].Set((TComponent)(shift), (TComponent)(shift), (TComponent)(0.9 * scale + shift));
   m_ColorName[5] = "Blue";
 
-  m_Color[6].Set((TPixel)(0.7 * scale + shift), (TPixel)(0.7 * scale + shift), (TPixel)(0.7 * scale + shift));
+  m_Color[6].Set(
+    (TComponent)(0.7 * scale + shift), (TComponent)(0.7 * scale + shift), (TComponent)(0.7 * scale + shift));
   m_ColorName[6] = "Grey0.70";
   //
   // to avoid numeric exception, need to make
   // sure that the value assigned is clamped at
-  // max for TPixel.  Exceptions were happening
+  // max for TComponent.  Exceptions were happening
   // on this assignment, even if realMax was
-  // set to NumericTraits<TPixel>::max().
-  typename NumericTraits<TPixel>::RealType realMax(1.0 * scale + shift);
-  TPixel                                   pixelMax(NumericTraits<TPixel>::max());
-  if (realMax < NumericTraits<TPixel>::max())
+  // set to NumericTraits<TComponent>::max().
+  const typename NumericTraits<TComponent>::RealType realMax(1.0 * scale + shift);
+  TComponent                                         pixelMax(NumericTraits<TComponent>::max());
+  // Converting from TComponent to RealType may introduce a rounding error, so do static_cast
+  constexpr auto max_value_converted =
+    static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::max());
+  if (realMax < max_value_converted)
   {
-    pixelMax = static_cast<TPixel>(realMax);
+    pixelMax = static_cast<TComponent>(realMax);
   }
   m_Color[7].Set(pixelMax, pixelMax, pixelMax);
   m_ColorName[7] = "White";
 }
 
-template <typename TPixel>
+template <typename TComponent>
 void
-ColorTable<TPixel>::UseGrayColors(unsigned int n)
+ColorTable<TComponent>::UseGrayColors(unsigned int n)
 {
-  unsigned int i;
-
   this->DeleteColors();
 
   m_NumberOfColors = n;
   m_Color.resize(m_NumberOfColors);
   m_ColorName.resize(m_NumberOfColors);
 
-  typename NumericTraits<TPixel>::RealType range;
-  typename NumericTraits<TPixel>::RealType minimum;
-  if (NumericTraits<TPixel>::is_integer)
+  typename NumericTraits<TComponent>::RealType range;
+  typename NumericTraits<TComponent>::RealType minimum;
+  if (NumericTraits<TComponent>::is_integer)
   {
-    range = static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::max()) -
-            static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::NonpositiveMin());
-    minimum = NumericTraits<TPixel>::NonpositiveMin();
+    range = static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::max()) -
+            static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::NonpositiveMin());
+    minimum = NumericTraits<TComponent>::NonpositiveMin();
   }
   else
   {
-    range = NumericTraits<TPixel>::OneValue();
-    minimum = NumericTraits<TPixel>::ZeroValue();
+    range = NumericTraits<TComponent>::OneValue();
+    minimum = TComponent{};
   }
-  typename NumericTraits<TPixel>::RealType delta;
+  typename NumericTraits<TComponent>::RealType delta;
   if (m_NumberOfColors > 1)
   {
     delta = range / (m_NumberOfColors - 1);
@@ -131,14 +133,17 @@ ColorTable<TPixel>::UseGrayColors(unsigned int n)
     delta = 0.0;
   }
 
-  for (i = 0; i < m_NumberOfColors; i++)
+  // Converting from TComponent to RealType may introduce a rounding error, so do static_cast
+  constexpr auto max_value_converted =
+    static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::max());
+  for (unsigned int i = 0; i < m_NumberOfColors; ++i)
   {
-    typename NumericTraits<TPixel>::RealType realGray(minimum + i * delta);
+    const typename NumericTraits<TComponent>::RealType realGray(minimum + i * delta);
 
-    TPixel gray = NumericTraits<TPixel>::max();
-    if (realGray < NumericTraits<TPixel>::max())
+    TComponent gray = NumericTraits<TComponent>::max();
+    if (realGray < max_value_converted)
     {
-      gray = static_cast<TPixel>(realGray);
+      gray = static_cast<TComponent>(realGray);
     }
 
     m_Color[i].Set(gray, gray, gray);
@@ -148,114 +153,114 @@ ColorTable<TPixel>::UseGrayColors(unsigned int n)
   }
 }
 
-template <typename TPixel>
+template <typename TComponent>
 void
-ColorTable<TPixel>::UseHeatColors(unsigned int n)
+ColorTable<TComponent>::UseHeatColors(unsigned int n)
 {
-  unsigned int i;
-
   this->DeleteColors();
 
   m_NumberOfColors = n;
   m_Color.resize(m_NumberOfColors);
   m_ColorName.resize(m_NumberOfColors);
 
-  typename NumericTraits<TPixel>::RealType scale;
-  typename NumericTraits<TPixel>::RealType shift;
-  if (NumericTraits<TPixel>::is_integer)
+  typename NumericTraits<TComponent>::RealType scale;
+  typename NumericTraits<TComponent>::RealType shift;
+  if (NumericTraits<TComponent>::is_integer)
   {
-    scale = static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::max()) -
-            static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::NonpositiveMin());
-    shift = static_cast<typename NumericTraits<TPixel>::RealType>(NumericTraits<TPixel>::NonpositiveMin());
+    scale = static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::max()) -
+            static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::NonpositiveMin());
+    shift = static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::NonpositiveMin());
   }
   else
   {
-    scale = NumericTraits<TPixel>::OneValue();
-    shift = NumericTraits<TPixel>::ZeroValue();
+    scale = NumericTraits<TComponent>::OneValue();
+    shift = TComponent{};
   }
-  for (i = 0; i < n / 2.0; i++)
+  // Converting from TComponent to RealType may introduce a rounding error, so do static_cast
+  constexpr auto max_value_converted =
+    static_cast<typename NumericTraits<TComponent>::RealType>(NumericTraits<TComponent>::max());
+  for (unsigned int i = 0; i < n / 2.0; ++i)
   {
     //
     // avoid overflow
-    typename NumericTraits<TPixel>::RealType realR(((i + 1) / (n / 2.0 + 1)) * scale + shift);
-    TPixel                                   r(NumericTraits<TPixel>::max());
-    if (realR < NumericTraits<TPixel>::max())
+    const typename NumericTraits<TComponent>::RealType realR(((i + 1) / (n / 2.0 + 1)) * scale + shift);
+    TComponent                                         r(NumericTraits<TComponent>::max());
+    if (realR < max_value_converted)
     {
-      r = static_cast<TPixel>(realR);
+      r = static_cast<TComponent>(realR);
     }
-    auto g(static_cast<TPixel>(shift));
-    auto b(static_cast<TPixel>(shift));
+    auto g(static_cast<TComponent>(shift));
+    auto b(static_cast<TComponent>(shift));
     m_Color[i].Set(r, g, b);
     std::ostringstream name;
     name << "Heat" << std::fixed << std::setprecision(2) << i / static_cast<float>(n);
     m_ColorName[i] = name.str();
   }
 
-  for (i = 0; i < n / 2; i++)
+  for (unsigned int i = 0; i < n / 2; ++i)
   {
-    typename NumericTraits<TPixel>::RealType rdouble(1.0 * scale + shift);
-    TPixel                                   r(NumericTraits<TPixel>::max());
-    if (rdouble < NumericTraits<TPixel>::max())
+    const typename NumericTraits<TComponent>::RealType rdouble(1.0 * scale + shift);
+    TComponent                                         r(NumericTraits<TComponent>::max());
+    if (rdouble < max_value_converted)
     {
-      r = static_cast<TPixel>(rdouble);
+      r = static_cast<TComponent>(rdouble);
     }
-    auto g = static_cast<TPixel>(((i + 1) / (n / 2.0 + 1)) * scale + shift);
-    auto b = static_cast<TPixel>(((i + 1) / (n / 2.0 + 1)) * scale + shift);
-    m_Color[(size_t)(i + n / 2.0)].Set(r, g, b);
+    auto g = static_cast<TComponent>(((i + 1) / (n / 2.0 + 1)) * scale + shift);
+    auto b = static_cast<TComponent>(((i + 1) / (n / 2.0 + 1)) * scale + shift);
+    m_Color[static_cast<size_t>(i + n / 2.0)].Set(r, g, b);
     std::ostringstream name;
-    name << "Heat" << std::fixed << std::setprecision(2) << (i + n / 2.0) / (float)n;
+    name << "Heat" << std::fixed << std::setprecision(2) << (i + n / 2.0) / static_cast<float>(n);
     m_ColorName[static_cast<size_t>((i + n / 2.0))] = name.str();
   }
 }
 
-template <typename TPixel>
+template <typename TComponent>
 void
-ColorTable<TPixel>::UseRandomColors(unsigned int n)
+ColorTable<TComponent>::UseRandomColors(unsigned int n)
 {
-  unsigned int i;
-
   this->DeleteColors();
 
   m_NumberOfColors = n;
   m_Color.resize(m_NumberOfColors);
   m_ColorName.resize(m_NumberOfColors);
-  TPixel r, g, b;
-  TPixel minimum, maximum;
-  if (NumericTraits<TPixel>::is_integer)
+
+  TComponent minimum;
+  TComponent maximum;
+  if (NumericTraits<TComponent>::is_integer)
   {
-    minimum = NumericTraits<TPixel>::NonpositiveMin();
-    maximum = NumericTraits<TPixel>::max();
+    minimum = NumericTraits<TComponent>::NonpositiveMin();
+    maximum = NumericTraits<TComponent>::max();
   }
   else
   {
-    minimum = NumericTraits<TPixel>::ZeroValue();
-    maximum = NumericTraits<TPixel>::OneValue();
+    minimum = TComponent{};
+    maximum = NumericTraits<TComponent>::OneValue();
   }
-  for (i = 0; i < n; i++)
+  for (unsigned int i = 0; i < n; ++i)
   {
-    r = static_cast<TPixel>(vnl_sample_uniform(minimum, maximum));
+    auto r = static_cast<TComponent>(vnl_sample_uniform(minimum, maximum));
     m_Color[i][0] = r;
-    g = static_cast<TPixel>(vnl_sample_uniform(minimum, maximum));
+    auto g = static_cast<TComponent>(vnl_sample_uniform(minimum, maximum));
     m_Color[i][1] = g;
-    b = static_cast<TPixel>(vnl_sample_uniform(minimum, maximum));
+    auto b = static_cast<TComponent>(vnl_sample_uniform(minimum, maximum));
     m_Color[i][2] = b;
     std::ostringstream name;
-    name << "Random(" << std::fixed << std::setprecision(2) << static_cast<float>(r) << "," << static_cast<float>(g)
-         << "," << static_cast<float>(b) << ")";
+    name << "Random(" << std::fixed << std::setprecision(2) << static_cast<float>(r) << ',' << static_cast<float>(g)
+         << ',' << static_cast<float>(b) << ')';
     m_ColorName[i] = name.str();
   }
 }
 
-template <typename TPixel>
+template <typename TComponent>
 bool
-ColorTable<TPixel>::SetColor(unsigned int c, RGBPixel<TPixel> pixel, const char * name)
+ColorTable<TComponent>::SetColor(unsigned int c, RGBPixel<TComponent> pixel, const char * name)
 {
   return this->SetColor(c, pixel[0], pixel[1], pixel[2], name);
 }
 
-template <typename TPixel>
+template <typename TComponent>
 bool
-ColorTable<TPixel>::SetColor(unsigned int c, TPixel r, TPixel g, TPixel b, const char * name)
+ColorTable<TComponent>::SetColor(unsigned int c, TComponent r, TComponent g, TComponent b, const char * name)
 {
   if (c < m_NumberOfColors)
   {
@@ -268,25 +273,23 @@ ColorTable<TPixel>::SetColor(unsigned int c, TPixel r, TPixel g, TPixel b, const
   return false;
 }
 
-template <typename TPixel>
-RGBPixel<TPixel>
-ColorTable<TPixel>::GetColor(unsigned int c)
+template <typename TComponent>
+RGBPixel<TComponent>
+ColorTable<TComponent>::GetColor(unsigned int c)
 {
   if (c < m_NumberOfColors)
   {
     return m_Color[c];
   }
-  else
-  {
-    RGBPixel<TPixel> pixel;
-    pixel.Set(0, 0, 0);
-    return pixel;
-  }
+
+  RGBPixel<TComponent> pixel;
+  pixel.Set(0, 0, 0);
+  return pixel;
 }
 
-template <typename TPixel>
-TPixel
-ColorTable<TPixel>::GetColorComponent(unsigned int c, char rgb)
+template <typename TComponent>
+TComponent
+ColorTable<TComponent>::GetColorComponent(unsigned int c, char rgb)
 {
   if (c < m_NumberOfColors)
   {
@@ -316,33 +319,30 @@ ColorTable<TPixel>::GetColorComponent(unsigned int c, char rgb)
   }
 }
 
-template <typename TPixel>
+template <typename TComponent>
 std::string
-ColorTable<TPixel>::GetColorName(unsigned int c)
+ColorTable<TComponent>::GetColorName(unsigned int c)
 {
   if (c < m_NumberOfColors)
   {
     return m_ColorName[c];
   }
-  else
-  {
-    return "";
-  }
+
+  return "";
 }
 
-template <typename TPixel>
+template <typename TComponent>
 unsigned int
-ColorTable<TPixel>::GetClosestColorTableId(TPixel r, TPixel g, TPixel b)
+ColorTable<TComponent>::GetClosestColorTableId(TComponent r, TComponent g, TComponent b)
 {
   double       bestMatch = 0.0;
   unsigned int bestMatchColor = 0;
 
-  for (unsigned int i = 0; i < m_NumberOfColors; i++)
+  for (unsigned int i = 0; i < m_NumberOfColors; ++i)
   {
-    double match;
-    match = (r - (double)m_Color[i].GetRed()) * (r - (double)m_Color[i].GetRed());
-    match += (g - (double)m_Color[i].GetGreen()) * (g - (double)m_Color[i].GetGreen());
-    match += (b - (double)m_Color[i].GetGreen()) * (b - (double)m_Color[i].GetBlue());
+    double match = (r - static_cast<double>(m_Color[i].GetRed())) * (r - static_cast<double>(m_Color[i].GetRed()));
+    match += (g - static_cast<double>(m_Color[i].GetGreen())) * (g - static_cast<double>(m_Color[i].GetGreen()));
+    match += (b - static_cast<double>(m_Color[i].GetGreen())) * (b - static_cast<double>(m_Color[i].GetBlue()));
     if (i == 0 || match < bestMatch)
     {
       bestMatch = match;
@@ -352,18 +352,17 @@ ColorTable<TPixel>::GetClosestColorTableId(TPixel r, TPixel g, TPixel b)
   return bestMatchColor;
 }
 
-template <typename TPixel>
+template <typename TComponent>
 void
-ColorTable<TPixel>::PrintSelf(std::ostream & os, Indent indent) const
+ColorTable<TComponent>::PrintSelf(std::ostream & os, Indent indent) const
 {
+  using namespace print_helper;
+
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "NumberOfColors = " << m_NumberOfColors << std::endl;
-  for (unsigned int i = 0; i < m_NumberOfColors; i++)
-  {
-    os << indent << "ColorName[" << i << "] = " << m_ColorName[i] << ", "
-       << "Color[" << i << "] = " << m_Color[i] << std::endl;
-  }
+  os << indent << "NumberOfColors: " << m_NumberOfColors << std::endl;
+  os << indent << "ColorName: " << m_ColorName << std::endl;
+  os << indent << "Color: " << m_Color << std::endl;
 }
 } // namespace itk
 

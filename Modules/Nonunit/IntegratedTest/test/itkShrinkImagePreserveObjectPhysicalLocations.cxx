@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,9 +34,9 @@
 #include "itkImageMomentsCalculator.h"
 #include "itkMultiResolutionPyramidImageFilter.h"
 
-// using TImageType = itk::Image<signed short, 2>;
-using WImageType = itk::Image<signed short, 2>;
-// using TImageType = itk::Image<signed short, 2>;
+// using TImageType = itk::Image<short, 2>;
+using WImageType = itk::Image<short, 2>;
+// using TImageType = itk::Image<short, 2>;
 using TImageType = itk::Image<float, 2>;
 // using TImageType = itk::Image<double, 2>;
 
@@ -48,12 +48,12 @@ MakeTwoLevelPyramid(TImageType::Pointer refImage)
 {
   PyramidFilterType::ScheduleType pyramidSchedule;
 
-  PyramidFilterType::Pointer MyPyramid = PyramidFilterType::New();
+  auto MyPyramid = PyramidFilterType::New();
   MyPyramid->SetInput(refImage);
   MyPyramid->SetNumberOfLevels(2);
   MyPyramid->SetMaximumError(1.e-5);
   pyramidSchedule.SetSize(2, 2);
-  for (unsigned int c = 0; c < pyramidSchedule.cols(); c++)
+  for (unsigned int c = 0; c < pyramidSchedule.cols(); ++c)
   {
     pyramidSchedule[0][c] = 8;
     pyramidSchedule[1][c] = 4;
@@ -71,7 +71,7 @@ GetImageCenterPhysicalPoint(TImageType::Pointer & image)
   itk::ContinuousIndex<itk::SpacePrecisionType, TImageType::ImageDimension> centerIndex;
   itk::ContinuousIndex<itk::SpacePrecisionType, TImageType::ImageDimension> firstIndex;
   itk::ContinuousIndex<itk::SpacePrecisionType, TImageType::ImageDimension> lastIndex;
-  for (unsigned int q = 0; q < TImageType::ImageDimension; q++)
+  for (unsigned int q = 0; q < TImageType::ImageDimension; ++q)
   {
     lastIndex[q] = (imageOverallSize[q] - 1);
     firstIndex[q] = 0;
@@ -94,11 +94,11 @@ GetCenterOfMass(TImageType::Pointer volume)
   TImageType::PointType CenterOfMass;
   {
     using momentsCalculatorType = itk::ImageMomentsCalculator<TImageType>;
-    momentsCalculatorType::Pointer moments = momentsCalculatorType::New();
+    auto moments = momentsCalculatorType::New();
     moments->SetImage(volume);
     moments->Compute();
     TImageType::PointType::VectorType tempCenterOfMass = moments->GetCenterOfGravity();
-    for (unsigned int q = 0; q < TImageType::ImageDimension; q++)
+    for (unsigned int q = 0; q < TImageType::ImageDimension; ++q)
     {
       CenterOfMass[q] = tempCenterOfMass[q];
     }
@@ -110,24 +110,23 @@ TImageType::PointType
 ComputeCG(TImageType::Pointer img)
 {
   itk::ImageRegionConstIteratorWithIndex<TImageType> it(img, img->GetLargestPossibleRegion());
-  TImageType::PointType                              Cg;
-  Cg.Fill(0.0);
-  double sumMass = 0.0;
+  TImageType::PointType                              Cg{};
+  double                                             sumMass = 0.0;
   while (!it.IsAtEnd())
   {
     const double value = it.Value();
     sumMass += value;
-    TImageType::IndexType indexPosition = it.GetIndex();
-    TImageType::PointType physicalPosition;
+    const TImageType::IndexType indexPosition = it.GetIndex();
+    TImageType::PointType       physicalPosition;
     img->TransformIndexToPhysicalPoint(indexPosition, physicalPosition);
 
-    for (unsigned int i = 0; i < TImageType::ImageDimension; i++)
+    for (unsigned int i = 0; i < TImageType::ImageDimension; ++i)
     {
       Cg[i] += physicalPosition[i] * value;
     }
     ++it;
   }
-  for (unsigned int i = 0; i < TImageType::ImageDimension; i++)
+  for (unsigned int i = 0; i < TImageType::ImageDimension; ++i)
   {
     Cg[i] = Cg[i] / sumMass;
   }
@@ -143,7 +142,7 @@ itkShrinkImagePreserveObjectPhysicalLocations(int, char *[])
   TImageType::SpacingType newSpacing;
   TImageType::PointType   newOrigin;
 
-  for (unsigned int i = 0; i < TImageType::ImageDimension; i++)
+  for (unsigned int i = 0; i < TImageType::ImageDimension; ++i)
   {
     newSize[i] = 32;
     newSpacing[i] = (1.0 + 3.0 * i);
@@ -157,38 +156,37 @@ itkShrinkImagePreserveObjectPhysicalLocations(int, char *[])
   newDirection[1][1] = 0;
   newOrigin = newDirection * newOrigin;
 
-  TImageType::Pointer image = TImageType::New();
+  auto image = TImageType::New();
   image->SetOrigin(newOrigin);
   image->SetSpacing(newSpacing);
   image->SetRegions(newSize);
   image->SetDirection(newDirection);
-  image->Allocate();
-  image->FillBuffer(0.0);
+  image->AllocateInitialized();
   image->Print(std::cout);
 
   TImageType::IndexType Index;
-  for (int u = 12; u < 20; u++)
+  for (int u = 12; u < 20; ++u)
   {
     Index[0] = u;
-    for (int v = 12; v < 20; v++)
+    for (int v = 12; v < 20; ++v)
     {
       Index[1] = v;
       image->SetPixel(Index, 255.0);
     }
   }
 
-  PyramidFilterType::Pointer MyPyramid = MakeTwoLevelPyramid(image);
-  TImageType::Pointer        ReallySmallImage = MyPyramid->GetOutput(0);
-  TImageType::Pointer        SmallImage = MyPyramid->GetOutput(1);
+  const PyramidFilterType::Pointer MyPyramid = MakeTwoLevelPyramid(image);
+  const TImageType::Pointer        ReallySmallImage = MyPyramid->GetOutput(0);
+  const TImageType::Pointer        SmallImage = MyPyramid->GetOutput(1);
 
-  itk::ShrinkImageFilter<TImageType, TImageType>::Pointer Shrinkfilter =
+  const itk::ShrinkImageFilter<TImageType, TImageType>::Pointer Shrinkfilter =
     itk::ShrinkImageFilter<TImageType, TImageType>::New();
   Shrinkfilter->SetInput(image);
   Shrinkfilter->SetShrinkFactors(4);
   Shrinkfilter->Update();
-  TImageType::Pointer ShrinkSmallImage = Shrinkfilter->GetOutput();
+  const TImageType::Pointer ShrinkSmallImage = Shrinkfilter->GetOutput();
 
-  itk::DiscreteGaussianImageFilter<TImageType, TImageType>::Pointer smoother =
+  const itk::DiscreteGaussianImageFilter<TImageType, TImageType>::Pointer smoother =
     itk::DiscreteGaussianImageFilter<TImageType, TImageType>::New();
   smoother->SetInput(image);
   smoother->SetUseImageSpacing(true);
@@ -202,19 +200,19 @@ itkShrinkImagePreserveObjectPhysicalLocations(int, char *[])
   smoother->SetVariance(variance);
   smoother->Update();
 
-  TImageType::Pointer GaussianImage = smoother->GetOutput();
+  const TImageType::Pointer GaussianImage = smoother->GetOutput();
 
-  itk::ShrinkImageFilter<TImageType, TImageType>::Pointer smootherShrinkfilter =
+  const itk::ShrinkImageFilter<TImageType, TImageType>::Pointer smootherShrinkfilter =
     itk::ShrinkImageFilter<TImageType, TImageType>::New();
   smootherShrinkfilter->SetInput(GaussianImage);
   smootherShrinkfilter->SetShrinkFactors(4);
   smootherShrinkfilter->Update();
-  TImageType::Pointer GaussianShrinkSmallImage = smootherShrinkfilter->GetOutput();
+  const TImageType::Pointer GaussianShrinkSmallImage = smootherShrinkfilter->GetOutput();
 
-//#define __WRITE_DEBUG_IMAGING__
-#ifdef __WRITE_DEBUG_IMAGING__
+// #define WriteDebugImaging
+#ifdef WriteDebugImaging
   using WriterType = itk::ImageFileWriter<WImageType>;
-  WriterType::Pointer                                   writer = WriterType::New();
+  auto                                                  writer = WriterType::New();
   itk::CastImageFilter<TImageType, WImageType>::Pointer castFilter =
     itk::CastImageFilter<TImageType, WImageType>::New();
 
@@ -248,7 +246,7 @@ itkShrinkImagePreserveObjectPhysicalLocations(int, char *[])
     writer->SetInput(castFilter->GetOutput());
     writer->Update();
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "Exception Object caught: " << std::endl;
     std::cout << err << std::endl;

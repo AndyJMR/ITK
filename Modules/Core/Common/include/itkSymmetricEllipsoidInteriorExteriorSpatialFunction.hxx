@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,7 @@
 #ifndef itkSymmetricEllipsoidInteriorExteriorSpatialFunction_hxx
 #define itkSymmetricEllipsoidInteriorExteriorSpatialFunction_hxx
 
-#include "itkSymmetricEllipsoidInteriorExteriorSpatialFunction.h"
+#include "itkMath.h"
 #include <cmath>
 
 namespace itk
@@ -32,27 +32,23 @@ SymmetricEllipsoidInteriorExteriorSpatialFunction<VDimension,
 }
 
 template <unsigned int VDimension, typename TInput>
-typename SymmetricEllipsoidInteriorExteriorSpatialFunction<VDimension, TInput>::OutputType
+auto
 SymmetricEllipsoidInteriorExteriorSpatialFunction<VDimension, TInput>::Evaluate(const InputType & position) const
+  -> OutputType
 {
-  double uniqueTerm;    // Term in ellipsoid equation for unique axis
-  double symmetricTerm; // Term in ellipsoid equation for symmetric axes
-
   Vector<double, VDimension> pointVector;
-  Vector<double, VDimension> symmetricVector;
 
   // Project the position onto the major axis, normalize by axis length,
   // and determine whether position is inside ellipsoid.
-  for (unsigned int i = 0; i < VDimension; i++)
+  for (unsigned int i = 0; i < VDimension; ++i)
   {
     pointVector[i] = position[i] - m_Center[i];
   }
-
-  uniqueTerm =
-    std::pow(static_cast<double>(((pointVector * m_Orientation) / (.5 * m_UniqueAxis))), static_cast<double>(2));
-  symmetricVector = pointVector - (m_Orientation * (pointVector * m_Orientation));
-  symmetricTerm =
-    std::pow(static_cast<double>(((symmetricVector.GetNorm()) / (.5 * m_SymmetricAxes))), static_cast<double>(2));
+  // Term in ellipsoid equation for unique axis
+  double uniqueTerm = Math::sqr(static_cast<double>(((pointVector * m_Orientation) / (.5 * m_UniqueAxis))));
+  Vector<double, VDimension> symmetricVector = pointVector - (m_Orientation * (pointVector * m_Orientation));
+  // Term in ellipsoid equation for symmetric axes
+  double symmetricTerm = Math::sqr(static_cast<double>(((symmetricVector.GetNorm()) / (.5 * m_SymmetricAxes))));
 
   if ((uniqueTerm + symmetricTerm) >= 0 && (uniqueTerm + symmetricTerm) <= 1)
   {

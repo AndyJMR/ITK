@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -45,10 +45,10 @@
 //
 // LaplacianSegmentationLevelSetImageFilter expects two inputs.  The
 // first is an initial level set in the form of an \doxygen{Image}. The second
-// input is the feature image $g$ from which the propagation term is calculated
-// (see Equation~\ref{eqn:LevelSetEquation}).  Because the filter performs a
-// second derivative calculation, it is generally a good idea to do some
-// preprocessing of the feature image to remove noise.
+// input is the feature image $g$ from which the propagation term is
+// calculated (see Equation~\ref{eqn:LevelSetEquation}).  Because the filter
+// performs a second derivative calculation, it is generally a good idea to do
+// some preprocessing of the feature image to remove noise.
 //
 // Figure~\ref{fig:LaplacianSegmentationLevelSetImageFilterDiagram} shows how
 // the image processing pipeline is constructed.  We read two images: the
@@ -117,7 +117,7 @@ main(int argc, char * argv[])
   using ThresholdingFilterType =
     itk::BinaryThresholdImageFilter<InternalImageType, OutputImageType>;
 
-  ThresholdingFilterType::Pointer thresholder = ThresholdingFilterType::New();
+  auto thresholder = ThresholdingFilterType::New();
 
   thresholder->SetUpperThreshold(10.0);
   thresholder->SetLowerThreshold(0.0);
@@ -125,16 +125,8 @@ main(int argc, char * argv[])
   thresholder->SetOutsideValue(0);
   thresholder->SetInsideValue(255);
 
-  using ReaderType = itk::ImageFileReader<InternalImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  ReaderType::Pointer reader1 = ReaderType::New();
-  ReaderType::Pointer reader2 = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader1->SetFileName(argv[1]);
-  reader2->SetFileName(argv[2]);
-  writer->SetFileName(argv[3]);
+  const auto input1 = itk::ReadImage<InternalImageType>(argv[1]);
+  const auto input2 = itk::ReadImage<InternalImageType>(argv[2]);
 
   //  Software Guide : BeginLatex
   //
@@ -147,8 +139,9 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using DiffusionFilterType =
-    itk::GradientAnisotropicDiffusionImageFilter<InternalImageType, InternalImageType>;
-  DiffusionFilterType::Pointer diffusion = DiffusionFilterType::New();
+    itk::GradientAnisotropicDiffusionImageFilter<InternalImageType,
+                                                 InternalImageType>;
+  auto diffusion = DiffusionFilterType::New();
   diffusion->SetNumberOfIterations(std::stoi(argv[4]));
   diffusion->SetTimeStep(0.125);
   diffusion->SetConductanceParameter(std::stod(argv[5]));
@@ -163,9 +156,11 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using LaplacianSegmentationLevelSetImageFilterType =
-    itk::LaplacianSegmentationLevelSetImageFilter<InternalImageType, InternalImageType>;
-  LaplacianSegmentationLevelSetImageFilterType::Pointer laplacianSegmentation =
-    LaplacianSegmentationLevelSetImageFilterType::New();
+    itk::LaplacianSegmentationLevelSetImageFilter<InternalImageType,
+                                                  InternalImageType>;
+  const LaplacianSegmentationLevelSetImageFilterType::Pointer
+    laplacianSegmentation =
+      LaplacianSegmentationLevelSetImageFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -184,7 +179,7 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginCodeSnippet
   laplacianSegmentation->SetCurvatureScaling(1.0);
-  laplacianSegmentation->SetPropagationScaling(::std::stod(argv[6]));
+  laplacianSegmentation->SetPropagationScaling(std::stod(argv[6]));
   //  Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -197,7 +192,7 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   laplacianSegmentation->SetMaximumRMSError(0.002);
-  laplacianSegmentation->SetNumberOfIterations(::std::stoi(argv[8]));
+  laplacianSegmentation->SetNumberOfIterations(std::stoi(argv[8]));
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -209,7 +204,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  laplacianSegmentation->SetIsoSurfaceValue(::std::stod(argv[7]));
+  laplacianSegmentation->SetIsoSurfaceValue(std::stod(argv[7]));
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -220,11 +215,10 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  diffusion->SetInput(reader1->GetOutput());
-  laplacianSegmentation->SetInput(reader2->GetOutput());
+  diffusion->SetInput(input1);
+  laplacianSegmentation->SetInput(input2);
   laplacianSegmentation->SetFeatureImage(diffusion->GetOutput());
   thresholder->SetInput(laplacianSegmentation->GetOutput());
-  writer->SetInput(thresholder->GetOutput());
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -238,9 +232,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   try
   {
-    writer->Update();
+    itk::WriteImage(thresholder->GetOutput(), argv[3]);
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;
@@ -250,18 +244,18 @@ main(int argc, char * argv[])
 
   // Print out some useful information
   std::cout << std::endl;
-  std::cout << "Max. no. iterations: " << laplacianSegmentation->GetNumberOfIterations()
-            << std::endl;
-  std::cout << "Max. RMS error: " << laplacianSegmentation->GetMaximumRMSError()
-            << std::endl;
+  std::cout << "Max. no. iterations: "
+            << laplacianSegmentation->GetNumberOfIterations() << std::endl;
+  std::cout << "Max. RMS error: "
+            << laplacianSegmentation->GetMaximumRMSError() << std::endl;
   std::cout << std::endl;
   std::cout << "No. elpased iterations: "
             << laplacianSegmentation->GetElapsedIterations() << std::endl;
-  std::cout << "RMS change: " << laplacianSegmentation->GetRMSChange() << std::endl;
+  std::cout << "RMS change: " << laplacianSegmentation->GetRMSChange()
+            << std::endl;
 
   // Write out the speed (propagation) image for parameter tuning purposes.
-  itk::ImageFileWriter<InternalImageType>::Pointer speedWriter =
-    itk::ImageFileWriter<InternalImageType>::New();
+  auto speedWriter = itk::ImageFileWriter<InternalImageType>::New();
   speedWriter->SetInput(laplacianSegmentation->GetSpeedImage());
   speedWriter->SetFileName("speedImage.mha");
   speedWriter->Update();
@@ -286,12 +280,13 @@ main(int argc, char * argv[])
   //  \includegraphics[width=0.32\textwidth]{BrainProtonDensitySlice}
   //  \includegraphics[width=0.32\textwidth]{ThresholdSegmentationLevelSetImageFilterVentricle}
   //  \includegraphics[width=0.32\textwidth]{LaplacianSegmentationLevelSetImageFilterVentricle}
-  //  \itkcaption[Segmentation results of LaplacianLevelSetImageFilter]{Results of
-  //  applying LaplacianSegmentationLevelSetImageFilter to a prior ventricle
+  //  \itkcaption[Segmentation results of
+  //  LaplacianLevelSetImageFilter]{Results of applying
+  //  LaplacianSegmentationLevelSetImageFilter to a prior ventricle
   //  segmentation.  Shown from left to right are the original image, the
   //  prior segmentation of the ventricle from
-  //  Figure~\ref{fig:ThresholdSegmentationLevelSetImageFilter}, and the refinement of
-  //  the prior using LaplacianSegmentationLevelSetImageFilter.}
+  //  Figure~\ref{fig:ThresholdSegmentationLevelSetImageFilter}, and the
+  //  refinement of the prior using LaplacianSegmentationLevelSetImageFilter.}
   //  \label{fig:LaplacianSegmentationLevelSetImageFilter}
   //  \end{figure}
   //

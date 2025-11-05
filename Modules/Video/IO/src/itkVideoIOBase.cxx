@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,11 +25,10 @@ namespace itk
 {
 
 VideoIOBase::VideoIOBase()
-  : m_FrameTotal(NumericTraits<SizeValueType>::ZeroValue())
-  , m_CurrentFrame(NumericTraits<SizeValueType>::ZeroValue())
-  , m_IFrameInterval(NumericTraits<SizeValueType>::ZeroValue())
-  , m_LastIFrame(NumericTraits<SizeValueType>::ZeroValue())
-
+  : m_FrameTotal(SizeValueType{})
+  , m_CurrentFrame(SizeValueType{})
+  , m_IFrameInterval(SizeValueType{})
+  , m_LastIFrame(SizeValueType{})
 {}
 
 VideoIOBase::~VideoIOBase() = default;
@@ -40,22 +39,20 @@ VideoIOBase::PrintSelf(std::ostream & os, Indent indent) const
   Superclass::PrintSelf(os, indent);
 }
 
-/** Print Enumerations */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const VideoIOBase::ReadType value)
+operator<<(std::ostream & out, const VideoIOBaseEnums::ReadFrom value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case VideoIOBase::ReadType::ReadFromFile:
-      s = "VideoIOBase::ReadType::ReadFromFile";
-      break;
-    case VideoIOBase::ReadType::ReadFromCamera:
-      s = "VideoIOBase::ReadType::ReadFromCamera";
-      break;
-    default:
-      s = "INVALID VALUE FOR VideoIOBase::ReadType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case VideoIOBaseEnums::ReadFrom::ReadFromFile:
+        return "itk::VideoIOBaseEnums::ReadFrom::ReadFromFile";
+      case VideoIOBaseEnums::ReadFrom::ReadFromCamera:
+        return "itk::VideoIOBaseEnums::ReadFrom::ReadFromCamera";
+      default:
+        return "INVALID VALUE FOR itk::VideoIOBaseEnums::ReadFrom";
+    }
+  }();
 }
 } // namespace itk

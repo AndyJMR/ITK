@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,55 +33,28 @@
 
 #include <cfenv>
 
-#if defined(ITK_HAVE_EMMINTRIN_H) && !defined(ITK_WRAPPING_PARSER)
-#  include <emmintrin.h> // sse 2 intrinsics
-#endif                   /* ITK_HAVE_EMMINTRIN_H && ! ITK_WRAPPING_PARSER */
+#if (defined(ITK_COMPILER_SUPPORTS_SSE2_32) || defined(ITK_COMPILER_SUPPORTS_SSE2_64)) && !defined(ITK_WRAPPING_PARSER)
+#  include <emmintrin.h> // SSE2 intrinsics
+#endif
 
-// assume no SSE2:
+// Initially assume no SSE2:
 #define USE_SSE2_64IMPL 0
 #define USE_SSE2_32IMPL 0
 
-// For apple assume sse2 is on for all intel builds, check for 64 and 32
-// bit versions
-#if defined(__APPLE__) && defined(__SSE2__) && !defined(ITK_WRAPPING_PARSER)
-
-#  if defined(__i386__)
-#    undef USE_SSE2_32IMPL
-#    define USE_SSE2_32IMPL 1
-#  endif
-
-#  if defined(__x86_64)
-//   Turn on the 64 bits implementation
-#    undef USE_SSE2_64IMPL
-#    define USE_SSE2_64IMPL 1
-//   Turn on also the 32 bits implementation
-//   since it is available in 64 bits versions.
-#    undef USE_SSE2_32IMPL
-#    define USE_SSE2_32IMPL 1
-#  endif
-
-#else
-
-// For non-apple (no universal binary possible) just use the
-// try-compile set ITK_COMPILER_SUPPORTS_SSE2_32 and
-// ITK_COMPILER_SUPPORTS_SSE2_64 to set values:
-
-#  if defined(ITK_COMPILER_SUPPORTS_SSE2_32) && !defined(ITK_WRAPPING_PARSER)
-#    undef USE_SSE2_32IMPL
-#    define USE_SSE2_32IMPL 1
-#  endif
-#  if defined(ITK_COMPILER_SUPPORTS_SSE2_64) && !defined(ITK_WRAPPING_PARSER)
-#    undef USE_SSE2_64IMPL
-#    define USE_SSE2_64IMPL 1
-#  endif
-
+// Turn on 32-bit and/or 64-bit SSE2 impl when using any compiler on x86 platform.
+#if defined(ITK_COMPILER_SUPPORTS_SSE2_32) && !defined(ITK_WRAPPING_PARSER)
+#  undef USE_SSE2_32IMPL
+#  define USE_SSE2_32IMPL 1
+#endif
+#if defined(ITK_COMPILER_SUPPORTS_SSE2_64) && !defined(ITK_WRAPPING_PARSER)
+#  undef USE_SSE2_64IMPL
+#  define USE_SSE2_64IMPL 1
 #endif
 
-
-// Turn on 32-bit and 64-bit asm impl when using GCC on x86 platform with the
+// Turn on 32-bit and 64-bit asm impl when using GCC/clang on x86 platform with the
 // following exception:
 //   GCCXML
-#if defined(__GNUC__) && (!defined(ITK_WRAPPING_PARSER)) &&                                                            \
+#if defined(__GNUC__) && !defined(ITK_WRAPPING_PARSER) && \
   (defined(__i386__) || defined(__i386) || defined(__x86_64__) || defined(__x86_64))
 #  define GCC_USE_ASM_32IMPL 1
 #  define GCC_USE_ASM_64IMPL 1
@@ -89,8 +62,9 @@
 #  define GCC_USE_ASM_32IMPL 0
 #  define GCC_USE_ASM_64IMPL 0
 #endif
-// Turn on 32-bit and 64-bit asm impl when using msvc on 32 bits windows
-#if defined(VCL_VC) && (!defined(ITK_WRAPPING_PARSER)) && !defined(_WIN64)
+
+// Turn on 32-bit and 64-bit asm impl when using MSVC on 32-bit x86 Windows
+#if defined(_MSC_VER) && !defined(ITK_WRAPPING_PARSER) && !defined(_WIN64)
 #  define VC_USE_ASM_32IMPL 1
 #  define VC_USE_ASM_64IMPL 1
 #else
@@ -100,9 +74,8 @@
 
 namespace itk
 {
-namespace Math
-{
-namespace Detail
+
+namespace Math::Detail
 {
 // The functions defined in this namespace are not meant to be used directly
 // and thus do not adhere to the standard backward-compatibility
@@ -112,12 +85,12 @@ namespace Detail
 ////////////////////////////////////////
 // Base versions
 
-CLANG_PRAGMA_PUSH
-CLANG_SUPPRESS_Wfloat_equal
+ITK_GCC_PRAGMA_PUSH
+ITK_GCC_SUPPRESS_Wfloat_equal
 
-  template <typename TReturn, typename TInput>
-  inline TReturn
-  RoundHalfIntegerToEven_base(TInput x)
+template <typename TReturn, typename TInput>
+inline TReturn
+RoundHalfIntegerToEven_base(TInput x)
 {
   if (NumericTraits<TInput>::IsNonnegative(x))
   {
@@ -161,12 +134,12 @@ Ceil_base(TInput x)
   return (NumericTraits<TInput>::IsNegative(x)) ? r : (x == static_cast<TInput>(r) ? r : r + static_cast<TReturn>(1));
 }
 
-CLANG_PRAGMA_POP
+ITK_GCC_PRAGMA_POP
 
 ////////////////////////////////////////
 // 32 bits versions
 
-#if USE_SSE2_32IMPL // sse2 implementation
+#if USE_SSE2_32IMPL // SSE2 implementation
 
 inline int32_t
 RoundHalfIntegerToEven_32(double x)
@@ -186,7 +159,7 @@ RoundHalfIntegerToEven_32(float x)
   return _mm_cvtss_si32(_mm_set_ss(x));
 }
 
-#elif GCC_USE_ASM_32IMPL // gcc asm implementation
+#elif GCC_USE_ASM_32IMPL // GCC/clang x86 asm implementation
 
 inline int32_t
 RoundHalfIntegerToEven_32(double x)
@@ -332,7 +305,7 @@ Ceil_32(float x)
 ////////////////////////////////////////
 // 64 bits versions
 
-#if USE_SSE2_64IMPL // sse2 implementation
+#if USE_SSE2_64IMPL // SSE2 implementation
 
 inline int64_t
 RoundHalfIntegerToEven_64(double x)
@@ -352,7 +325,7 @@ RoundHalfIntegerToEven_64(float x)
   return _mm_cvtss_si64(_mm_set_ss(x));
 }
 
-#elif GCC_USE_ASM_64IMPL // gcc asm implementation
+#elif GCC_USE_ASM_64IMPL // GCC/clang x86 asm implementation
 
 inline int64_t
 RoundHalfIntegerToEven_64(double x)
@@ -529,20 +502,20 @@ union FloatIEEE
   FloatIEEE(IntType i)
     : asInt(i)
   {}
-  bool
+  [[nodiscard]] bool
   Sign() const
   {
     return (asUInt >> (sizeof(asUInt) * 8 - 1)) != 0;
   }
-  IntType
+  [[nodiscard]] IntType
   AsULP() const
   {
     return this->Sign() ? IntType(~(~UIntType(0) >> 1) - asUInt) : asInt;
   }
 };
 
-} // end namespace Detail
-} // end namespace Math
+} // namespace Math::Detail
+// end namespace Math
 
 // move to itkConceptChecking?
 namespace Concept

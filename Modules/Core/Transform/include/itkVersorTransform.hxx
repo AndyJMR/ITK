@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,12 +18,11 @@
 #ifndef itkVersorTransform_hxx
 #define itkVersorTransform_hxx
 
-#include "itkVersorTransform.h"
 #include "itkMath.h"
 
 namespace itk
 {
-/** Constructor with default arguments */
+
 template <typename TParametersValueType>
 VersorTransform<TParametersValueType>::VersorTransform()
   : Superclass(ParametersDimension)
@@ -31,7 +30,6 @@ VersorTransform<TParametersValueType>::VersorTransform()
   m_Versor.SetIdentity();
 }
 
-/** Constructor with default arguments */
 template <typename TParametersValueType>
 VersorTransform<TParametersValueType>::VersorTransform(unsigned int parametersDimension)
   : Superclass(parametersDimension)
@@ -39,20 +37,20 @@ VersorTransform<TParametersValueType>::VersorTransform(unsigned int parametersDi
   m_Versor.SetIdentity();
 }
 
-/** Constructor with default arguments */
+#if !defined(ITK_LEGACY_REMOVE)
 template <typename TParametersValueType>
 VersorTransform<TParametersValueType>::VersorTransform(const MatrixType & matrix, const OutputVectorType & offset)
   : Superclass(matrix, offset)
 {
   this->ComputeMatrixParameters(); // called in MatrixOffset baseclass
 }
+#endif
 
-/** Set Parameters */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::SetParameters(const ParametersType & parameters)
 {
-  itkDebugMacro(<< "Setting parameters " << parameters);
+  itkDebugMacro("Setting parameters " << parameters);
 
   // Save parameters. Needed for proper operation of TransformUpdateParameters.
   if (&parameters != &(this->m_Parameters))
@@ -70,21 +68,21 @@ VersorTransform<TParametersValueType>::SetParameters(const ParametersType & para
   // The versor will compute the scalar part.
   m_Versor.Set(rightPart);
 
-  itkDebugMacro(<< "Versor is now " << m_Versor);
+  itkDebugMacro("Versor is now " << m_Versor);
 
   this->ComputeMatrix();
+  this->ComputeOffset();
 
   // Modified is always called since we just have a pointer to the
   // parameters and cannot know if the parameters have changed.
   this->Modified();
 
-  itkDebugMacro(<< "After setting parameters ");
+  itkDebugMacro("After setting parameters ");
 }
 
-/** Set Parameters */
 template <typename TParametersValueType>
-const typename VersorTransform<TParametersValueType>::ParametersType &
-VersorTransform<TParametersValueType>::GetParameters() const
+auto
+VersorTransform<TParametersValueType>::GetParameters() const -> const ParametersType &
 {
   this->m_Parameters[0] = this->m_Versor.GetRight()[0];
   this->m_Parameters[1] = this->m_Versor.GetRight()[1];
@@ -93,7 +91,6 @@ VersorTransform<TParametersValueType>::GetParameters() const
   return this->m_Parameters;
 }
 
-/** Set Rotational Part */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::SetRotation(const VersorType & versor)
@@ -103,7 +100,6 @@ VersorTransform<TParametersValueType>::SetRotation(const VersorType & versor)
   this->ComputeOffset();
 }
 
-/** Set Rotational Part */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::SetRotation(const AxisType & axis, AngleType angle)
@@ -113,7 +109,6 @@ VersorTransform<TParametersValueType>::SetRotation(const AxisType & axis, AngleT
   this->ComputeOffset();
 }
 
-/** Set Identity */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::SetIdentity()
@@ -125,7 +120,6 @@ VersorTransform<TParametersValueType>::SetIdentity()
   this->Modified();
 }
 
-/** Compute the matrix */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::ComputeMatrix()
@@ -133,7 +127,6 @@ VersorTransform<TParametersValueType>::ComputeMatrix()
   this->SetVarMatrix(m_Versor.GetMatrix());
 }
 
-/** Compute the matrix */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::ComputeMatrixParameters()
@@ -189,7 +182,6 @@ VersorTransform<TParametersValueType>::ComputeJacobianWithRespectToParameters(co
   jacobian[2][2] = 2.0 * ((vxw + vyz) * px + (vyw - vxz) * py) / vw;
 }
 
-/** Print self */
 template <typename TParametersValueType>
 void
 VersorTransform<TParametersValueType>::PrintSelf(std::ostream & os, Indent indent) const

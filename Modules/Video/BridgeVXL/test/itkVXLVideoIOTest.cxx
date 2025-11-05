@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,21 +36,16 @@ ImageType::Pointer
 itkImageFromBuffer(itk::VXLVideoIO::Pointer vxlIO, void * buffer, size_t bufferSize)
 {
   // Set up for incoming image
-  ImageType::RegionType region;
-  ImageType::SizeType   size;
-  ImageType::IndexType  start;
-  size[0] = vxlIO->GetDimensions(0);
-  size[1] = vxlIO->GetDimensions(1);
-  start.Fill(0);
-  region.SetIndex(start);
-  region.SetSize(size);
+
+  ImageType::SizeType    size{ vxlIO->GetDimensions(0), vxlIO->GetDimensions(1) };
+  ImageType::RegionType  region = { size };
   ImageType::PointType   origin;
   ImageType::SpacingType space;
   origin.Fill(0.0);
   space.Fill(1.0); // May need fixing
 
   // Use itkImportImageFilter to create an ITK image
-  ImportFilterType::Pointer importFilter = ImportFilterType::New();
+  auto importFilter = ImportFilterType::New();
   importFilter->SetRegion(region);
   importFilter->SetOrigin(origin);
   importFilter->SetSpacing(space);
@@ -85,7 +80,7 @@ readCorrectly(itk::VXLVideoIO::Pointer vxlIO, vidl_ffmpeg_istream * stream, Size
   // Make sure buffers are same sized
   if (vxlFrame->size() != bufferSize)
   {
-    std::cerr << "Frame buffer sizes don't match (" << vxlFrame->size() << " != " << bufferSize << ")" << std::endl;
+    std::cerr << "Frame buffer sizes don't match (" << vxlFrame->size() << " != " << bufferSize << ')' << std::endl;
     ret = false;
   }
 
@@ -223,18 +218,18 @@ test_VXLVideoIO(char *        input,
     ret = EXIT_FAILURE;
   }
 
-  // Test CanReadFile on non-existant file
-  std::string nonExistantFile = "Bad/Path/To/Nothing";
-  if (vxlIO->CanReadFile(nonExistantFile.c_str()))
+  // Test CanReadFile on non-existent file
+  std::string nonExistentFile = "Bad/Path/To/Nothing";
+  if (vxlIO->CanReadFile(nonExistentFile.c_str()))
   {
-    std::cerr << "Should have failed to open \"" << nonExistantFile << "\"" << std::endl;
+    std::cerr << "Should have failed to open \"" << nonExistentFile << '"' << std::endl;
     ret = EXIT_FAILURE;
   }
 
   // Test CanReadFile on non-video file
   if (vxlIO->CanReadFile(nonVideoInput))
   {
-    std::cerr << "Should have failed to open \"" << nonVideoInput << "\"" << std::endl;
+    std::cerr << "Should have failed to open \"" << nonVideoInput << '"' << std::endl;
     ret = EXIT_FAILURE;
   }
 
@@ -390,7 +385,7 @@ test_VXLVideoIO(char *        input,
     {
       vxlIO->ReadImageInformation();
     }
-    catch (itk::ExceptionObject & e)
+    catch (const itk::ExceptionObject & e)
     {
       std::cerr << "Could not read information from the camera" << std::endl;
       ret = EXIT_FAILURE;
@@ -407,7 +402,7 @@ test_VXLVideoIO(char *        input,
     {
       vxlIO->Read(reinterpret_cast<void *>(camBuffer));
     }
-    catch (itk::ExceptionObject & e)
+    catch (const itk::ExceptionObject & e)
     {
       std::cerr << "Could not read from the camera" << std::endl;
       ret = EXIT_FAILURE;
@@ -417,12 +412,12 @@ test_VXLVideoIO(char *        input,
     ImageType::Pointer cameraFrame = itkImageFromBuffer(vxlIO, camBuffer, camBufferSize);
 
     // Write out the ITK image -- DEBUG
-    WriterType::Pointer writer = WriterType::New();
+    auto writer = WriterType::New();
     writer->SetFileName(cameraOutput);
     writer->SetInput(cameraFrame);
     writer->Update();
 
-    // Overwirte the file right away so we're not saving pictures of the tester!
+    // Overwrite the file right away so we're not saving pictures of the tester!
     std::ofstream fs;
     fs.open(cameraOutput);
     fs << "EMPTY... deleted picture from webcam\n";
@@ -449,13 +444,13 @@ test_VXLVideoIO(char *        input,
   std::vector<itk::SizeValueType> size;
   size.push_back(width);
   size.push_back(height);
-  vxlIO_write->SetWriterParameters(fps, size, fourCC, nChannels, itk::ImageIOBase::UCHAR);
+  vxlIO_write->SetWriterParameters(fps, size, fourCC, nChannels, itk::IOComponentEnum::UCHAR);
 
   // Make sure they set correctly
   if (vxlIO_write->GetFramesPerSecond() != fps || vxlIO_write->GetDimensions(0) != width ||
       vxlIO_write->GetDimensions(1) != height || vxlIO_write->GetNumberOfComponents() != nChannels)
   {
-    std::cerr << "Didn't set writer parmeters correctly" << std::endl;
+    std::cerr << "Didn't set writer parameters correctly" << std::endl;
     ret = EXIT_FAILURE;
   }
 
@@ -519,9 +514,9 @@ itkVXLVideoIOTest(int argc, char * argv[])
 {
   if (argc != 9)
   {
-    std::cerr << "Usage: [Video Input] [Non-Video Input] [Video Output] [Webcam Output] "
-                 "[Width] [Height] [Num Frames] [FpS]"
-              << std::endl;
+    std::cerr
+      << "Usage: [Video Input] [Non-Video Input] [Video Output] [Webcam Output] [Width] [Height] [Num Frames] [FpS]"
+      << std::endl;
     return EXIT_FAILURE;
   }
 

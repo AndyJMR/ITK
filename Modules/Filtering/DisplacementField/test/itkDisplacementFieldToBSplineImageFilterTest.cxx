@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,11 +17,12 @@
  *=========================================================================*/
 
 #include "itkDisplacementFieldToBSplineImageFilter.h"
+#include "itkTestingMacros.h"
 
 int
 itkDisplacementFieldToBSplineImageFilterTest(int, char *[])
 {
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
 
   using VectorType = itk::Vector<float, ImageDimension>;
   using DisplacementFieldType = itk::Image<VectorType, ImageDimension>;
@@ -38,9 +39,9 @@ itkDisplacementFieldToBSplineImageFilterTest(int, char *[])
   spacing.Fill(0.5);
   size.Fill(100);
 
-  VectorType ones(1);
+  auto ones = itk::MakeFilled<VectorType>(1);
 
-  DisplacementFieldType::Pointer field = DisplacementFieldType::New();
+  auto field = DisplacementFieldType::New();
   field->SetOrigin(origin);
   field->SetSpacing(spacing);
   field->SetRegions(size);
@@ -51,16 +52,15 @@ itkDisplacementFieldToBSplineImageFilterTest(int, char *[])
   using BSplineFilterType = itk::DisplacementFieldToBSplineImageFilter<DisplacementFieldType, PointSetType>;
   using RealImageType = BSplineFilterType::RealImageType;
 
-  RealImageType::Pointer confidenceImage = RealImageType::New();
+  auto confidenceImage = RealImageType::New();
   confidenceImage->CopyInformation(field);
   confidenceImage->SetRegions(size);
   confidenceImage->Allocate();
   confidenceImage->FillBuffer(1.0);
 
-  PointSetType::Pointer pointSet = PointSetType::New();
-  pointSet->Initialize();
+  auto pointSet = PointSetType::New();
 
-  VectorType ones_points(1.0);
+  auto ones_points = itk::MakeFilled<VectorType>(1.0);
 
   // Assign some random points within the b-spline domain
   PointSetType::PointType point1;
@@ -81,39 +81,80 @@ itkDisplacementFieldToBSplineImageFilterTest(int, char *[])
   pointSet->SetPoint(2, point3);
   pointSet->SetPointData(2, ones_points);
 
-  BSplineFilterType::ArrayType numberOfControlPoints;
-  numberOfControlPoints.Fill(4);
+  auto numberOfControlPoints = itk::MakeFilled<BSplineFilterType::ArrayType>(4);
 
-  BSplineFilterType::Pointer bspliner = BSplineFilterType::New();
+  auto bspliner = BSplineFilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(bspliner, DisplacementFieldToBSplineImageFilter, ImageToImageFilter);
+
+
   bspliner->SetDisplacementField(field);
+  ITK_TEST_SET_GET_VALUE(field, bspliner->GetDisplacementField());
+
   bspliner->SetConfidenceImage(confidenceImage);
+  ITK_TEST_SET_GET_VALUE(confidenceImage, bspliner->GetConfidenceImage());
+
   bspliner->SetPointSet(pointSet);
-  bspliner->SetUseInputFieldToDefineTheBSplineDomain(true);
+  ITK_TEST_SET_GET_VALUE(pointSet, bspliner->GetPointSet());
+
+  ITK_TEST_SET_GET_BOOLEAN(bspliner, UseInputFieldToDefineTheBSplineDomain, true);
+
   bspliner->SetNumberOfControlPoints(numberOfControlPoints);
-  bspliner->SetSplineOrder(3);
-  bspliner->SetNumberOfFittingLevels(8);
-  bspliner->EnforceStationaryBoundaryOff();
-  bspliner->EnforceStationaryBoundaryOn();
-  bspliner->SetEnforceStationaryBoundary(false);
-  bspliner->EstimateInverseOff();
-  bspliner->EstimateInverseOn();
-  bspliner->SetEstimateInverse(false);
-  bspliner->Update();
-  std::cout << "spline order: " << bspliner->GetSplineOrder() << std::endl;
-  std::cout << "number of control points: " << bspliner->GetNumberOfControlPoints() << std::endl;
-  std::cout << "number of fitting levels: " << bspliner->GetNumberOfFittingLevels() << std::endl;
-  std::cout << "enforce stationary boundary: " << bspliner->GetEnforceStationaryBoundary() << std::endl;
-  std::cout << "estimate inverse: " << bspliner->GetEstimateInverse() << std::endl;
+  ITK_TEST_SET_GET_VALUE(numberOfControlPoints, bspliner->GetNumberOfControlPoints());
+
+  constexpr unsigned int splineOrder{ 3 };
+  bspliner->SetSplineOrder(splineOrder);
+  ITK_TEST_SET_GET_VALUE(splineOrder, bspliner->GetSplineOrder());
+
+  typename BSplineFilterType::ArrayType::ValueType numberOfFittingLevelsVal = 8;
+  auto numberOfFittingLevels = itk::MakeFilled<typename BSplineFilterType::ArrayType>(numberOfFittingLevelsVal);
+  bspliner->SetNumberOfFittingLevels(numberOfFittingLevelsVal);
+  ITK_TEST_SET_GET_VALUE(numberOfFittingLevels, bspliner->GetNumberOfFittingLevels());
+
+  bspliner->SetNumberOfFittingLevels(numberOfFittingLevels);
+  ITK_TEST_SET_GET_VALUE(numberOfFittingLevels, bspliner->GetNumberOfFittingLevels());
+
+  ITK_TEST_SET_GET_BOOLEAN(bspliner, EnforceStationaryBoundary, false);
+
+  ITK_TEST_SET_GET_BOOLEAN(bspliner, EstimateInverse, false);
+
+  constexpr typename BSplineFilterType::OriginType::ValueType bSplineDomainOriginVal = 0.0;
+  auto bSplineDomainOrigin = itk::MakeFilled<typename BSplineFilterType::OriginType>(bSplineDomainOriginVal);
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainOrigin, bspliner->GetBSplineDomainOrigin());
+
+  constexpr typename BSplineFilterType::SpacingType::ValueType bSplineDomainSpacingVal = 1.0;
+  auto bSplineDomainSpacing = itk::MakeFilled<typename BSplineFilterType::SpacingType>(bSplineDomainSpacingVal);
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainSpacing, bspliner->GetBSplineDomainSpacing());
+
+  constexpr typename BSplineFilterType::SizeType::value_type bSplineDomainSizeVal = 0;
+  auto bSplineDomainSize = BSplineFilterType::SizeType::Filled(bSplineDomainSizeVal);
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainSize, bspliner->GetBSplineDomainSize());
+
+  typename BSplineFilterType::DirectionType bSplineDomainDirection;
+  bSplineDomainDirection.SetIdentity();
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainDirection, bspliner->GetBSplineDomainDirection());
 
   try
   {
     bspliner->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown " << std::endl;
     std::cerr << excp << std::endl;
   }
+
+  bSplineDomainOrigin = field->GetOrigin();
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainOrigin, bspliner->GetBSplineDomainOrigin());
+
+  bSplineDomainSpacing = field->GetSpacing();
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainSpacing, bspliner->GetBSplineDomainSpacing());
+
+  bSplineDomainSize = field->GetRequestedRegion().GetSize();
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainSize, bspliner->GetBSplineDomainSize());
+
+  bSplineDomainDirection = field->GetDirection();
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainDirection, bspliner->GetBSplineDomainDirection());
 
   DisplacementFieldType::IndexType index;
   index[0] = 50;
@@ -127,13 +168,10 @@ itkDisplacementFieldToBSplineImageFilterTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  bspliner->SetNumberOfControlPoints(numberOfControlPoints);
-  bspliner->SetSplineOrder(3);
-  bspliner->SetNumberOfFittingLevels(5);
-  bspliner->EnforceStationaryBoundaryOff();
-  bspliner->EnforceStationaryBoundaryOn();
-  bspliner->SetEnforceStationaryBoundary(false);
-  bspliner->SetEstimateInverse(true);
+  numberOfFittingLevelsVal = 5;
+  bspliner->SetNumberOfFittingLevels(numberOfFittingLevelsVal);
+  bspliner->EstimateInverseOn();
+
   bspliner->Update();
 
   v = bspliner->GetOutput()->GetPixel(index);
@@ -144,31 +182,35 @@ itkDisplacementFieldToBSplineImageFilterTest(int, char *[])
     return EXIT_FAILURE;
   }
 
-  bspliner->Print(std::cout, 3);
-
-
   /** do a second run using only the point set. */
 
-  BSplineFilterType::Pointer bspliner2 = BSplineFilterType::New();
+  auto bspliner2 = BSplineFilterType::New();
   bspliner2->SetPointSet(pointSet);
-  bspliner2->SetUseInputFieldToDefineTheBSplineDomain(false);
+
+  bspliner2->UseInputFieldToDefineTheBSplineDomainOff();
+
   bspliner2->SetBSplineDomainFromImage(field);
+
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainOrigin, bspliner2->GetBSplineDomainOrigin());
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainSpacing, bspliner2->GetBSplineDomainSpacing());
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainSize, bspliner2->GetBSplineDomainSize());
+  ITK_TEST_EXPECT_EQUAL(bSplineDomainDirection, bspliner2->GetBSplineDomainDirection());
+
   bspliner2->SetNumberOfControlPoints(numberOfControlPoints);
-  bspliner2->SetSplineOrder(3);
-  bspliner2->SetNumberOfFittingLevels(8);
+  bspliner2->SetSplineOrder(splineOrder);
+
+  numberOfFittingLevelsVal = 8;
+  bspliner2->SetNumberOfFittingLevels(numberOfFittingLevelsVal);
+
   bspliner2->EnforceStationaryBoundaryOff();
-  bspliner2->EnforceStationaryBoundaryOn();
-  bspliner2->SetEnforceStationaryBoundary(false);
+
   bspliner2->EstimateInverseOff();
-  bspliner2->EstimateInverseOn();
-  bspliner2->SetEstimateInverse(false);
-  bspliner2->Update();
 
   try
   {
     bspliner2->Update();
   }
-  catch (itk::ExceptionObject & excp)
+  catch (const itk::ExceptionObject & excp)
   {
     std::cerr << "Exception thrown " << std::endl;
     std::cerr << excp << std::endl;

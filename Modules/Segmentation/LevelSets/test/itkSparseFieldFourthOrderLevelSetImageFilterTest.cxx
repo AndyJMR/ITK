@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,6 +17,7 @@
  *=========================================================================*/
 
 #include "itkSparseFieldFourthOrderLevelSetImageFilter.h"
+#include "itkTestingMacros.h"
 #include <iostream>
 
 /*
@@ -40,24 +41,23 @@
 namespace SFFOLSIFT
 { // local namespace for helper functions
 
-const unsigned int HEIGHT = (128);
-const unsigned int WIDTH = (128);
+constexpr unsigned int HEIGHT = (128);
+constexpr unsigned int WIDTH = (128);
 
 #define RADIUS (std::min(HEIGHT, WIDTH) / 4)
 
 // Distance transform function for square
 float
-square(unsigned x, unsigned y)
+square(unsigned int x, unsigned int y)
 {
-  float X, Y;
-  X = std::fabs(x - (float)WIDTH / 2.0);
-  Y = std::fabs(y - (float)HEIGHT / 2.0);
-  float dis;
+  const float X = itk::Math::abs(x - float{ WIDTH } / 2.0);
+  const float Y = itk::Math::abs(y - float{ HEIGHT } / 2.0);
+  float       dis = -std::sqrt((X - RADIUS) * (X - RADIUS) + (Y - RADIUS) * (Y - RADIUS));
   if (!((X > RADIUS) && (Y > RADIUS)))
+  {
     dis = RADIUS - std::max(X, Y);
-  else
-    dis = -std::sqrt((X - RADIUS) * (X - RADIUS) + (Y - RADIUS) * (Y - RADIUS));
-  return (dis);
+  }
+  return dis;
 }
 
 // Evaluates a function at each pixel in the itk image
@@ -90,10 +90,10 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  itkTypeMacro(IsotropicDiffusionLevelSetFilter, SparseFieldFourthOrderLevelSetImageFilter);
+  itkOverrideGetNameOfClassMacro(IsotropicDiffusionLevelSetFilter);
   itkNewMacro(Self);
 
-  using SparseImageType = typename Superclass::SparseImageType;
+  using typename Superclass::SparseImageType;
   using FunctionType = LevelSetFunctionWithRefitTerm<TOutputImage, SparseImageType>;
   using RadiusType = typename FunctionType::RadiusType;
 
@@ -102,7 +102,7 @@ protected:
   IsotropicDiffusionLevelSetFilter()
   {
     RadiusType radius;
-    for (unsigned int j = 0; j < TInputImage::ImageDimension; j++)
+    for (unsigned int j = 0; j < TInputImage::ImageDimension; ++j)
     {
       radius[j] = 1;
     }
@@ -126,10 +126,8 @@ protected:
     {
       return true;
     }
-    else
-    {
-      return false;
-    }
+
+    return false;
   }
 };
 
@@ -140,37 +138,60 @@ itkSparseFieldFourthOrderLevelSetImageFilterTest(int, char *[])
 {
   using ImageType = itk::Image<float, 2>;
 
-  ImageType::Pointer im_init = ImageType::New();
+  auto image = ImageType::New();
 
-  ImageType::RegionType r;
-  ImageType::SizeType   sz = { { SFFOLSIFT::HEIGHT, SFFOLSIFT::WIDTH } };
-  ImageType::IndexType  idx = { { 0, 0 } };
-  r.SetSize(sz);
-  r.SetIndex(idx);
+  constexpr ImageType::SizeType  sz{ SFFOLSIFT::HEIGHT, SFFOLSIFT::WIDTH };
+  constexpr ImageType::IndexType idx{ 0, 0 };
+  ImageType::RegionType          r = { idx, sz };
 
-  im_init->SetLargestPossibleRegion(r);
-  im_init->SetBufferedRegion(r);
-  im_init->SetRequestedRegion(r);
-  im_init->Allocate();
+  image->SetRegions(r);
+  image->Allocate();
 
-  SFFOLSIFT::evaluate_function(im_init, SFFOLSIFT::square);
+  SFFOLSIFT::evaluate_function(image, SFFOLSIFT::square);
   using FilterType = itk::IsotropicDiffusionLevelSetFilter<ImageType, ImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
 
-  filter->SetInput(im_init);
-  std::cout << "MaxRefitIteration = " << (filter->GetMaxRefitIteration()) << "\n";
-  std::cout << "MaxNormalIteration = " << (filter->GetMaxNormalIteration()) << "\n";
-  filter->SetCurvatureBandWidth(4);
-  std::cout << "CurvatureBandWidth= " << (filter->GetCurvatureBandWidth()) << "\n";
-  filter->SetRMSChangeNormalProcessTrigger(0.001);
-  std::cout << "RMS change trigger = " << (filter->GetRMSChangeNormalProcessTrigger()) << "\n";
-  std::cout << "Normal process type = " << (filter->GetNormalProcessType()) << "\n";
-  std::cout << "Conductance = " << (filter->GetNormalProcessConductance()) << "\n";
-  std::cout << "Unsharp flag = " << (filter->GetNormalProcessUnsharpFlag()) << "\n";
-  std::cout << "Unsharp weight = " << (filter->GetNormalProcessUnsharpWeight()) << "\n";
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    filter, IsotropicDiffusionLevelSetFilter, SparseFieldFourthOrderLevelSetImageFilter);
 
-  filter->Update();
-  filter->Print(std::cout);
-  std::cout << "Passed.\n";
+
+  constexpr unsigned int maxRefitIteration{ 0 };
+  filter->SetMaxRefitIteration(maxRefitIteration);
+  ITK_TEST_SET_GET_VALUE(maxRefitIteration, filter->GetMaxRefitIteration());
+
+  constexpr unsigned int maxNormalIteration{ 100 };
+  filter->SetMaxNormalIteration(maxNormalIteration);
+  ITK_TEST_SET_GET_VALUE(maxNormalIteration, filter->GetMaxNormalIteration());
+
+  constexpr typename FilterType::ValueType curvatureBandWidth = 4;
+  filter->SetCurvatureBandWidth(curvatureBandWidth);
+  ITK_TEST_SET_GET_VALUE(curvatureBandWidth, filter->GetCurvatureBandWidth());
+
+  constexpr typename FilterType::ValueType rmsChangeNormalProcessTrigger = 0.001;
+  filter->SetRMSChangeNormalProcessTrigger(rmsChangeNormalProcessTrigger);
+  ITK_TEST_SET_GET_VALUE(rmsChangeNormalProcessTrigger, filter->GetRMSChangeNormalProcessTrigger());
+
+  constexpr int normalProcessType{ 0 };
+  filter->SetNormalProcessType(normalProcessType);
+  ITK_TEST_SET_GET_VALUE(normalProcessType, filter->GetNormalProcessType());
+
+  constexpr typename FilterType::ValueType normalProcessConductance{};
+  filter->SetNormalProcessConductance(normalProcessConductance);
+  ITK_TEST_SET_GET_VALUE(normalProcessConductance, filter->GetNormalProcessConductance());
+
+  constexpr bool normalProcessUnsharpFlag{ false };
+  filter->SetNormalProcessUnsharpFlag(normalProcessUnsharpFlag);
+  ITK_TEST_SET_GET_BOOLEAN(filter, NormalProcessUnsharpFlag, normalProcessUnsharpFlag);
+
+  constexpr typename FilterType::ValueType normalProcessUnsharpWeight{};
+  filter->SetNormalProcessUnsharpWeight(normalProcessUnsharpWeight);
+  ITK_TEST_SET_GET_VALUE(normalProcessUnsharpWeight, filter->GetNormalProcessUnsharpWeight());
+
+  filter->SetInput(image);
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
+
+
+  std::cout << "Test finished." << std::endl;
   return EXIT_SUCCESS;
 }

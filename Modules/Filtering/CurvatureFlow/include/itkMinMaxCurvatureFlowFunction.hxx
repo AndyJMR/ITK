@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,26 +17,20 @@
  *=========================================================================*/
 #ifndef itkMinMaxCurvatureFlowFunction_hxx
 #define itkMinMaxCurvatureFlowFunction_hxx
-#include "itkMinMaxCurvatureFlowFunction.h"
 
 #include "itkMath.h"
 #include "itkNeighborhoodInnerProduct.h"
 
 namespace itk
 {
-/**
- * Constructor
- */
+
 template <typename TImage>
 MinMaxCurvatureFlowFunction<TImage>::MinMaxCurvatureFlowFunction()
+  : m_StencilRadius(0)
 {
-  m_StencilRadius = 0;
   this->SetStencilRadius(2);
 }
 
-/**
- * Set the stencil radius.
- */
 template <typename TImage>
 void
 MinMaxCurvatureFlowFunction<TImage>::SetStencilRadius(const RadiusValueType value)
@@ -47,10 +41,9 @@ MinMaxCurvatureFlowFunction<TImage>::SetStencilRadius(const RadiusValueType valu
   }
 
   m_StencilRadius = (value > 1) ? value : 1;
-  RadiusType   radius;
-  unsigned int j;
+  RadiusType radius;
 
-  for (j = 0; j < ImageDimension; j++)
+  for (unsigned int j = 0; j < ImageDimension; ++j)
   {
     radius[j] = m_StencilRadius;
   }
@@ -59,9 +52,6 @@ MinMaxCurvatureFlowFunction<TImage>::SetStencilRadius(const RadiusValueType valu
   this->InitializeStencilOperator();
 }
 
-/**
- * Initialize the stencil operator.
- */
 template <typename TImage>
 void
 MinMaxCurvatureFlowFunction<TImage>::InitializeStencilOperator()
@@ -71,10 +61,10 @@ MinMaxCurvatureFlowFunction<TImage>::InitializeStencilOperator()
   m_StencilOperator.SetRadius(m_StencilRadius);
 
   RadiusValueType counter[ImageDimension];
-  unsigned int    j;
-  RadiusValueType span = 2 * m_StencilRadius + 1;
-  RadiusValueType sqrRadius = m_StencilRadius * m_StencilRadius;
-  for (j = 0; j < ImageDimension; j++)
+
+  const RadiusValueType span = 2 * m_StencilRadius + 1;
+  const RadiusValueType sqrRadius = m_StencilRadius * m_StencilRadius;
+  for (unsigned int j = 0; j < ImageDimension; ++j)
   {
     counter[j] = 0;
   }
@@ -87,10 +77,10 @@ MinMaxCurvatureFlowFunction<TImage>::InitializeStencilOperator()
 
   for (opIter = m_StencilOperator.Begin(); opIter < opEnd; ++opIter)
   {
-    *opIter = NumericTraits<PixelType>::ZeroValue();
+    *opIter = PixelType{};
 
     RadiusValueType length = 0;
-    for (j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
       length += static_cast<RadiusValueType>(
         itk::Math::sqr(static_cast<IndexValueType>(counter[j]) - static_cast<IndexValueType>(m_StencilRadius)));
@@ -98,11 +88,11 @@ MinMaxCurvatureFlowFunction<TImage>::InitializeStencilOperator()
     if (length <= sqrRadius)
     {
       *opIter = 1;
-      numPixelsInSphere++;
+      ++numPixelsInSphere;
     }
 
     bool carryOver = true;
-    for (j = 0; carryOver && j < ImageDimension; j++)
+    for (unsigned int j = 0; carryOver && j < ImageDimension; ++j)
     {
       counter[j] += 1;
       carryOver = false;
@@ -119,38 +109,30 @@ MinMaxCurvatureFlowFunction<TImage>::InitializeStencilOperator()
   {
     for (opIter = m_StencilOperator.Begin(); opIter < opEnd; ++opIter)
     {
-      *opIter = static_cast<PixelType>((double)*opIter / (double)numPixelsInSphere);
+      *opIter = static_cast<PixelType>((double)*opIter / static_cast<double>(numPixelsInSphere));
     }
   }
 }
 
-/**
- * Compute the threshold by averaging the image intensity in
- * the direction perpendicular to the image gradient.
- */
 template <typename TImage>
-typename MinMaxCurvatureFlowFunction<TImage>::PixelType
+auto
 MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const DispatchBase &, const NeighborhoodType & it) const
+  -> PixelType
 {
-  PixelType threshold = NumericTraits<PixelType>::ZeroValue();
+  PixelType threshold{};
 
   // Compute gradient
   PixelType     gradient[ImageDimension];
-  PixelType     gradMagnitude;
-  SizeValueType stride;
-  SizeValueType center;
-  unsigned int  j;
+  SizeValueType center = it.Size() / 2;
 
-  center = it.Size() / 2;
-
-  gradMagnitude = NumericTraits<PixelType>::ZeroValue();
-  for (j = 0; j < ImageDimension; j++)
+  auto gradMagnitude = PixelType{};
+  for (unsigned int j = 0; j < ImageDimension; ++j)
   {
-    stride = it.GetStride((SizeValueType)j);
+    SizeValueType stride = it.GetStride(static_cast<SizeValueType>(j));
     gradient[j] = 0.5 * (it.GetPixel(center + stride) - it.GetPixel(center - stride));
     gradient[j] *= this->m_ScaleCoefficients[j];
 
-    gradMagnitude += itk::Math::sqr((double)gradient[j]);
+    gradMagnitude += itk::Math::sqr(static_cast<double>(gradient[j]));
   }
 
   if (gradMagnitude == 0.0)
@@ -158,14 +140,14 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const DispatchBase &, cons
     return threshold;
   }
 
-  gradMagnitude = std::sqrt((double)gradMagnitude);
+  gradMagnitude = std::sqrt(static_cast<double>(gradMagnitude));
 
   // Search for all position in the neighborhood perpendicular to
   // the gradient and at a distance of StencilRadius from center.
 
-  RadiusValueType counter[ImageDimension];
-  RadiusValueType span = 2 * m_StencilRadius + 1;
-  for (j = 0; j < ImageDimension; j++)
+  RadiusValueType       counter[ImageDimension];
+  const RadiusValueType span = 2 * m_StencilRadius + 1;
+  for (unsigned int j = 0; j < ImageDimension; ++j)
   {
     counter[j] = 0;
   }
@@ -179,18 +161,19 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const DispatchBase &, cons
 
   for (neighIter = it.Begin(); neighIter < neighEnd; ++neighIter, ++i)
   {
-    PixelType dotProduct = NumericTraits<PixelType>::ZeroValue();
-    PixelType vectorMagnitude = NumericTraits<PixelType>::ZeroValue();
+    PixelType dotProduct{};
+    PixelType vectorMagnitude{};
 
-    for (j = 0; j < ImageDimension; j++)
+    for (unsigned int j = 0; j < ImageDimension; ++j)
     {
-      IndexValueType diff = static_cast<IndexValueType>(counter[j]) - static_cast<IndexValueType>(m_StencilRadius);
+      const IndexValueType diff =
+        static_cast<IndexValueType>(counter[j]) - static_cast<IndexValueType>(m_StencilRadius);
 
       dotProduct += static_cast<PixelType>(diff) * gradient[j];
       vectorMagnitude += static_cast<PixelType>(itk::Math::sqr(diff));
     }
 
-    vectorMagnitude = std::sqrt((double)vectorMagnitude);
+    vectorMagnitude = std::sqrt(static_cast<double>(vectorMagnitude));
 
     if (vectorMagnitude != 0.0)
     {
@@ -200,11 +183,11 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const DispatchBase &, cons
     if (vectorMagnitude >= m_StencilRadius && itk::Math::abs(dotProduct) < 0.262)
     {
       threshold += it.GetPixel(i);
-      numPixels++;
+      ++numPixels;
     }
 
     bool carryOver = true;
-    for (j = 0; carryOver && j < ImageDimension; j++)
+    for (unsigned int j = 0; carryOver && j < ImageDimension; ++j)
     {
       counter[j] += 1;
       carryOver = false;
@@ -224,39 +207,33 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const DispatchBase &, cons
   return threshold;
 }
 
-/**
- * Compute the threshold by averaging the image intensity in
- * the direction perpendicular to the image gradient.
- */
 template <typename TImage>
-typename MinMaxCurvatureFlowFunction<TImage>::PixelType
+auto
 MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<2> &, const NeighborhoodType & it) const
+  -> PixelType
 {
-  constexpr unsigned int imageDimension = 2;
+  constexpr unsigned int imageDimension{ 2 };
 
   if (m_StencilRadius == 0)
   {
     return it.GetCenterPixel();
   }
 
-  PixelType threshold = NumericTraits<PixelType>::ZeroValue();
+  PixelType threshold{};
 
   // Compute gradient
   double        gradient[imageDimension];
-  double        gradMagnitude;
-  SizeValueType stride;
-  SizeValueType center;
   SizeValueType position[imageDimension];
 
-  center = it.Size() / 2;
+  SizeValueType center = it.Size() / 2;
 
   gradient[0] = 0.5 * (it.GetPixel(center + 1) - it.GetPixel(center - 1));
   unsigned int k = 0;
   gradient[k] *= this->m_ScaleCoefficients[k];
-  gradMagnitude = Math::sqr(gradient[k]);
-  k++;
+  double gradMagnitude = Math::sqr(gradient[k]);
+  ++k;
 
-  stride = it.GetStride(1);
+  SizeValueType stride = it.GetStride(1);
   gradient[k] = 0.5 * (it.GetPixel(center + stride) - it.GetPixel(center - stride));
   gradient[k] *= this->m_ScaleCoefficients[k];
   gradMagnitude += Math::sqr(gradient[k]);
@@ -266,7 +243,7 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<2> &, const
     return threshold;
   }
 
-  gradMagnitude = std::sqrt((double)gradMagnitude) / static_cast<PixelType>(m_StencilRadius);
+  gradMagnitude = std::sqrt(static_cast<double>(gradMagnitude)) / static_cast<PixelType>(m_StencilRadius);
 
   for (double & j : gradient)
   {
@@ -274,14 +251,14 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<2> &, const
   }
 
   // Compute first perpendicular point
-  position[0] = Math::Round<SizeValueType>((double)(m_StencilRadius - gradient[1]));
-  position[1] = Math::Round<SizeValueType>((double)(m_StencilRadius + gradient[0]));
+  position[0] = Math::Round<SizeValueType>(static_cast<double>(m_StencilRadius - gradient[1]));
+  position[1] = Math::Round<SizeValueType>(static_cast<double>(m_StencilRadius + gradient[0]));
 
   threshold = it.GetPixel(position[0] + stride * position[1]);
 
   // Compute second perpendicular point
-  position[0] = Math::Round<SizeValueType>((double)(m_StencilRadius + gradient[1]));
-  position[1] = Math::Round<SizeValueType>((double)(m_StencilRadius - gradient[0]));
+  position[0] = Math::Round<SizeValueType>(static_cast<double>(m_StencilRadius + gradient[1]));
+  position[1] = Math::Round<SizeValueType>(static_cast<double>(m_StencilRadius - gradient[0]));
 
   threshold += it.GetPixel(position[0] + stride * position[1]);
   threshold *= 0.5;
@@ -289,45 +266,38 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<2> &, const
   return threshold;
 }
 
-/*
- * Compute the threshold by averaging the image intensity in
- * the direction perpendicular to the image gradient.
- */
 template <typename TImage>
-typename MinMaxCurvatureFlowFunction<TImage>::PixelType
+auto
 MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<3> &, const NeighborhoodType & it) const
+  -> PixelType
 {
-  constexpr unsigned int imageDimension = 3;
+  constexpr unsigned int imageDimension{ 3 };
 
   if (m_StencilRadius == 0)
   {
     return it.GetCenterPixel();
   }
 
-  PixelType threshold = NumericTraits<PixelType>::ZeroValue();
+  PixelType threshold{};
 
   // Compute gradient
   double        gradient[imageDimension];
-  double        gradMagnitude;
-  SizeValueType strideY;
-  SizeValueType strideZ;
-  SizeValueType center;
   SizeValueType position[imageDimension];
 
-  center = it.Size() / 2;
-  strideY = it.GetStride(1);
-  strideZ = it.GetStride(2);
+  SizeValueType center = it.Size() / 2;
+  SizeValueType strideY = it.GetStride(1);
+  SizeValueType strideZ = it.GetStride(2);
 
   gradient[0] = 0.5 * (it.GetPixel(center + 1) - it.GetPixel(center - 1));
   unsigned int k = 0;
   gradient[k] *= this->m_ScaleCoefficients[k];
-  gradMagnitude = itk::Math::sqr(gradient[k]);
-  k++;
+  double gradMagnitude = itk::Math::sqr(gradient[k]);
+  ++k;
 
   gradient[k] = 0.5 * (it.GetPixel(center + strideY) - it.GetPixel(center - strideY));
   gradient[k] *= this->m_ScaleCoefficients[k];
   gradMagnitude += itk::Math::sqr(gradient[k]);
-  k++;
+  ++k;
 
   gradient[k] = 0.5 * (it.GetPixel(center + strideZ) - it.GetPixel(center - strideZ));
   gradient[k] *= this->m_ScaleCoefficients[k];
@@ -345,8 +315,6 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<3> &, const
     j /= gradMagnitude;
   }
 
-  double theta;
-  double phi;
   if (gradient[2] > 1.0)
   {
     gradient[2] = 1.0;
@@ -355,27 +323,24 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<3> &, const
   {
     gradient[2] = -1.0;
   }
-  theta = std::acos(gradient[2]);
+  double theta = std::acos(gradient[2]);
 
-  if (Math::AlmostEquals(gradient[0], NumericTraits<PixelType>::ZeroValue()))
+  double phi = std::atan(gradient[1] / gradient[0]);
+  if (Math::AlmostEquals(gradient[0], PixelType{}))
   {
     phi = Math::pi * 0.5;
   }
-  else
-  {
-    phi = std::atan(gradient[1] / gradient[0]);
-  }
 
-  double cosTheta = std::cos(theta);
-  double sinTheta = std::sin(theta);
-  double cosPhi = std::cos(phi);
-  double sinPhi = std::sin(phi);
+  const double cosTheta = std::cos(theta);
+  const double sinTheta = std::sin(theta);
+  const double cosPhi = std::cos(phi);
+  const double sinPhi = std::sin(phi);
 
-  double rSinTheta = m_StencilRadius * sinTheta;
-  double rCosThetaCosPhi = m_StencilRadius * cosTheta * cosPhi;
-  double rCosThetaSinPhi = m_StencilRadius * cosTheta * sinPhi;
-  double rSinPhi = m_StencilRadius * sinPhi;
-  double rCosPhi = m_StencilRadius * cosPhi;
+  const double rSinTheta = m_StencilRadius * sinTheta;
+  const double rCosThetaCosPhi = m_StencilRadius * cosTheta * cosPhi;
+  const double rCosThetaSinPhi = m_StencilRadius * cosTheta * sinPhi;
+  const double rSinPhi = m_StencilRadius * sinPhi;
+  const double rCosPhi = m_StencilRadius * cosPhi;
 
   // Point 1: angle = 0;
   position[0] = Math::Round<SizeValueType>(m_StencilRadius + rCosThetaCosPhi);
@@ -409,36 +374,30 @@ MinMaxCurvatureFlowFunction<TImage>::ComputeThreshold(const Dispatch<3> &, const
   return threshold;
 }
 
-/*
- * Update the solution at pixels which lies on the data boundary.
- */
 template <typename TImage>
-typename MinMaxCurvatureFlowFunction<TImage>::PixelType
+auto
 MinMaxCurvatureFlowFunction<TImage>::ComputeUpdate(const NeighborhoodType & it,
                                                    void *                   globalData,
-                                                   const FloatOffsetType &  offset)
+                                                   const FloatOffsetType &  offset) -> PixelType
 {
-  PixelType update = this->Superclass::ComputeUpdate(it, globalData, offset);
+  const PixelType update = this->Superclass::ComputeUpdate(it, globalData, offset);
 
   if (update == 0.0)
   {
     return update;
   }
 
-  PixelType threshold;
-  threshold = this->ComputeThreshold(Dispatch<ImageDimension>(), it);
+  const PixelType threshold = this->ComputeThreshold(Dispatch<ImageDimension>(), it);
 
-  NeighborhoodInnerProduct<ImageType> innerProduct;
-  PixelType                           avgValue = innerProduct(it, m_StencilOperator);
+  const NeighborhoodInnerProduct<ImageType> innerProduct;
+  const PixelType                           avgValue = innerProduct(it, m_StencilOperator);
 
   if (avgValue < threshold)
   {
-    return (std::max(update, NumericTraits<PixelType>::ZeroValue()));
+    return std::max(update, PixelType{});
   }
-  else
-  {
-    return (std::min(update, NumericTraits<PixelType>::ZeroValue()));
-  }
+
+  return std::min(update, PixelType{});
 }
 } // end namespace itk
 

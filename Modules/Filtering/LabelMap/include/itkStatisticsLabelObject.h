@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,8 @@
 
 namespace itk
 {
-/** \class StatisticsLabelObject
+/**
+ * \class StatisticsLabelObject
  *  \brief A Label object to store the common attributes related to the statistics of the object
  *
  * StatisticsLabelObject stores  the common attributes related to the statistics of the object
@@ -31,17 +32,16 @@ namespace itk
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \ingroup DataRepresentation
  * \ingroup ITKLabelMap
  */
 template <typename TLabel, unsigned int VImageDimension>
-class StatisticsLabelObject : public ShapeLabelObject<TLabel, VImageDimension>
+class ITK_TEMPLATE_EXPORT StatisticsLabelObject : public ShapeLabelObject<TLabel, VImageDimension>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(StatisticsLabelObject);
+  ITK_DISALLOW_COPY_AND_MOVE(StatisticsLabelObject);
 
   /** Standard class type aliases */
   using Self = StatisticsLabelObject;
@@ -54,22 +54,22 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(StatisticsLabelObject, LabelObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(StatisticsLabelObject);
 
   using LabelMapType = LabelMap<Self>;
 
   static constexpr unsigned int ImageDimension = VImageDimension;
 
-  using IndexType = typename Superclass::IndexType;
+  using typename Superclass::IndexType;
 
   using PointType = Point<double, Self::ImageDimension>;
 
   using LabelType = TLabel;
 
-  using LineType = typename Superclass::LineType;
+  using typename Superclass::LineType;
 
-  using LengthType = typename Superclass::LengthType;
+  using typename Superclass::LengthType;
 
   using MatrixType = Matrix<double, Self::ImageDimension, Self::ImageDimension>;
 
@@ -77,7 +77,7 @@ public:
 
   using HistogramType = Statistics::Histogram<double>;
 
-  using AttributeType = typename Superclass::AttributeType;
+  using typename Superclass::AttributeType;
   static constexpr AttributeType MINIMUM = 200;
   static constexpr AttributeType MAXIMUM = 201;
   static constexpr AttributeType MEAN = 202;
@@ -104,7 +104,7 @@ public:
     {
       return MINIMUM;
     }
-    else if (s == "Maximum")
+    if (s == "Maximum")
     {
       return MAXIMUM;
     }
@@ -185,58 +185,40 @@ public:
     {
       case MINIMUM:
         return "Minimum";
-        break;
       case MAXIMUM:
         return "Maximum";
-        break;
       case MEAN:
         return "Mean";
-        break;
       case SUM:
         return "Sum";
-        break;
       case STANDARD_DEVIATION:
         return "StandardDeviation";
-        break;
       case VARIANCE:
         return "Variance";
-        break;
       case MEDIAN:
         return "Median";
-        break;
       case MAXIMUM_INDEX:
         return "MaximumIndex";
-        break;
       case MINIMUM_INDEX:
         return "MinimumIndex";
-        break;
       case CENTER_OF_GRAVITY:
         return "CenterOfGravity";
-        break;
       /*      case CENTRAL_MOMENTS:
-              return "CentralMoments";
-              break;*/
+              return "CentralMoments";*/
       case WEIGHTED_PRINCIPAL_MOMENTS:
         return "WeightedPrincipalMoments";
-        break;
       case WEIGHTED_PRINCIPAL_AXES:
         return "WeightedPrincipalAxes";
-        break;
       case KURTOSIS:
         return "Kurtosis";
-        break;
       case SKEWNESS:
         return "Skewness";
-        break;
       case WEIGHTED_ELONGATION:
         return "WeightedElongation";
-        break;
       case HISTOGRAM:
         return "Histogram";
-        break;
       case WEIGHTED_FLATNESS:
         return "WeightedFlatness";
-        break;
     }
     // can't recognize the name
     return Superclass::GetNameFromAttribute(a);
@@ -244,7 +226,7 @@ public:
 
   using RegionType = ImageRegion<Self::ImageDimension>;
 
-  using CentroidType = typename Superclass::CentroidType;
+  using typename Superclass::CentroidType;
 
   template <typename TSourceLabelObject>
   void
@@ -281,86 +263,86 @@ public:
     this->template CopyAttributesFrom<TSourceLabelObject>(src);
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetMinimum() const
   {
     return m_Minimum;
   }
 
   void
-  SetMinimum(const double & v)
+  SetMinimum(const double v)
   {
     m_Minimum = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetMaximum() const
   {
     return m_Maximum;
   }
 
   void
-  SetMaximum(const double & v)
+  SetMaximum(const double v)
   {
     m_Maximum = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetMean() const
   {
     return m_Mean;
   }
 
   void
-  SetMean(const double & v)
+  SetMean(const double v)
   {
     m_Mean = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetSum() const
   {
     return m_Sum;
   }
 
   void
-  SetSum(const double & v)
+  SetSum(const double v)
   {
     m_Sum = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetStandardDeviation() const
   {
     return m_StandardDeviation;
   }
 
   void
-  SetStandardDeviation(const double & v)
+  SetStandardDeviation(const double v)
   {
     m_StandardDeviation = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetVariance() const
   {
     return m_Variance;
   }
 
   void
-  SetVariance(const double & v)
+  SetVariance(const double v)
   {
     m_Variance = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetMedian() const
   {
     return m_Median;
   }
 
   void
-  SetMedian(const double & v)
+  SetMedian(const double v)
   {
     m_Median = v;
   }
@@ -436,43 +418,43 @@ public:
     m_WeightedPrincipalAxes = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetSkewness() const
   {
     return m_Skewness;
   }
 
   void
-  SetSkewness(const double & v)
+  SetSkewness(const double v)
   {
     m_Skewness = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetKurtosis() const
   {
     return m_Kurtosis;
   }
 
   void
-  SetKurtosis(const double & v)
+  SetKurtosis(const double v)
   {
     m_Kurtosis = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetWeightedElongation() const
   {
     return m_WeightedElongation;
   }
 
   void
-  SetWeightedElongation(const double & v)
+  SetWeightedElongation(const double v)
   {
     m_WeightedElongation = v;
   }
 
-  const HistogramType *
+  [[nodiscard]] const HistogramType *
   GetHistogram() const
   {
     return m_Histogram;
@@ -484,14 +466,14 @@ public:
     m_Histogram = v;
   }
 
-  const double &
+  [[nodiscard]] const double &
   GetWeightedFlatness() const
   {
     return m_WeightedFlatness;
   }
 
   void
-  SetWeightedFlatness(const double & v)
+  SetWeightedFlatness(const double v)
   {
     m_WeightedFlatness = v;
   }
@@ -509,10 +491,10 @@ public:
   {
     typename AffineTransformType::MatrixType matrix;
     typename AffineTransformType::OffsetType offset;
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       offset[i] = m_CenterOfGravity[i];
-      for (unsigned int j = 0; j < ImageDimension; j++)
+      for (unsigned int j = 0; j < ImageDimension; ++j)
       {
         matrix[j][i] = m_WeightedPrincipalAxes[i][j]; // Note the transposition
       }
@@ -535,16 +517,16 @@ public:
   {
     typename AffineTransformType::MatrixType matrix;
     typename AffineTransformType::OffsetType offset;
-    for (unsigned int i = 0; i < ImageDimension; i++)
+    for (unsigned int i = 0; i < ImageDimension; ++i)
     {
       offset[i] = m_CenterOfGravity[i];
-      for (unsigned int j = 0; j < ImageDimension; j++)
+      for (unsigned int j = 0; j < ImageDimension; ++j)
       {
         matrix[j][i] = m_WeightedPrincipalAxes[i][j]; // Note the transposition
       }
     }
 
-    AffineTransformPointer result = AffineTransformType::New();
+    const AffineTransformPointer result = AffineTransformType::New();
     result->SetMatrix(matrix);
     result->SetOffset(offset);
 
@@ -556,25 +538,15 @@ public:
 
 protected:
   StatisticsLabelObject()
+    : m_Histogram(nullptr)
+
   {
-    m_Minimum = 0;
-    m_Maximum = 0;
-    m_Mean = 0;
-    m_Sum = 0;
-    m_StandardDeviation = 0;
-    m_Variance = 0;
-    m_Median = 0;
     m_MaximumIndex.Fill(0);
     m_MinimumIndex.Fill(0);
     m_CenterOfGravity.Fill(0);
     // m_CentralMoments.Fill(0);
     m_WeightedPrincipalMoments.Fill(0);
     m_WeightedPrincipalAxes.Fill(0);
-    m_Kurtosis = 0;
-    m_Skewness = 0;
-    m_WeightedElongation = 0;
-    m_Histogram = nullptr;
-    m_WeightedFlatness = 0;
   }
 
   void
@@ -603,26 +575,26 @@ protected:
   }
 
 private:
-  double    m_Minimum;
-  double    m_Maximum;
-  double    m_Mean;
-  double    m_Sum;
-  double    m_StandardDeviation;
-  double    m_Variance;
-  double    m_Median;
-  IndexType m_MaximumIndex;
-  IndexType m_MinimumIndex;
-  PointType m_CenterOfGravity;
+  double    m_Minimum{};
+  double    m_Maximum{};
+  double    m_Mean{};
+  double    m_Sum{};
+  double    m_StandardDeviation{};
+  double    m_Variance{};
+  double    m_Median{};
+  IndexType m_MaximumIndex{};
+  IndexType m_MinimumIndex{};
+  PointType m_CenterOfGravity{};
   // MatrixType m_CentralMoments;
-  VectorType m_WeightedPrincipalMoments;
-  MatrixType m_WeightedPrincipalAxes;
-  double     m_Skewness;
-  double     m_Kurtosis;
-  double     m_WeightedElongation;
+  VectorType m_WeightedPrincipalMoments{};
+  MatrixType m_WeightedPrincipalAxes{};
+  double     m_Skewness{};
+  double     m_Kurtosis{};
+  double     m_WeightedElongation{};
 
-  typename HistogramType::ConstPointer m_Histogram;
+  typename HistogramType::ConstPointer m_Histogram{};
 
-  double m_WeightedFlatness;
+  double m_WeightedFlatness{};
 };
 } // end namespace itk
 

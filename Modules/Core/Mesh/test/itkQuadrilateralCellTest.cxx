@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -43,16 +43,16 @@ itkQuadrilateralCellTest(int, char *[])
   class QuadrilateralHelper : public QuadrilateralCellType
   {
     using Superclass = QuadrilateralCellType;
-    using CoordRepType = Superclass::CoordRepType;
+    using CoordinateType = Superclass::CoordinateType;
     using PointsContainer = Superclass::PointsContainer;
     using InterpolationWeightType = Superclass::InterpolationWeightType;
 
   public:
     bool
-    EvaluatePosition(CoordRepType *            inputPoint,
+    EvaluatePosition(CoordinateType *          inputPoint,
                      PointsContainer *         points,
-                     CoordRepType *            closestPoint,
-                     CoordRepType              pcoord[],
+                     CoordinateType *          closestPoint,
+                     CoordinateType            pcoord[],
                      double *                  distance,
                      InterpolationWeightType * weights) override
     {
@@ -79,17 +79,18 @@ itkQuadrilateralCellTest(int, char *[])
   /**
    * Create the mesh through its object factory.
    */
-  MeshType::Pointer mesh = MeshType::New();
+  auto mesh = MeshType::New();
   mesh->DebugOn();
 
-  constexpr unsigned int numberOfPoints = 6;
+  constexpr unsigned int numberOfPoints{ 6 };
   /**
    * Define the 3D geometric positions for 6 points in two neighbouring squares.
    */
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
   // Test points are on a plane at an angle (3^2 + 4^2 = 5^2) with xy plane
-  MeshType::CoordRepType testPointCoords[numberOfPoints][Dimension] = { { 0, 0, 0 },  { 10, 0, 0 },  { 0, 8, 6 },
-                                                                        { 10, 8, 6 }, { 0, 16, 12 }, { 10, 16, 12 } };
+  const MeshType::CoordinateType testPointCoords[numberOfPoints][Dimension] = { { 0, 0, 0 },   { 10, 0, 0 },
+                                                                                { 0, 8, 6 },   { 10, 8, 6 },
+                                                                                { 0, 16, 12 }, { 10, 16, 12 } };
 
   /**
    * Add our test points to the mesh.
@@ -105,15 +106,16 @@ itkQuadrilateralCellTest(int, char *[])
   /**
    * Specify the method used for allocating cells
    */
-  mesh->SetCellsAllocationMethod(itk::MeshClassCellsAllocationMethodType::CellsAllocatedDynamicallyCellByCell);
+  mesh->SetCellsAllocationMethod(itk::MeshEnums::MeshClassCellsAllocationMethod::CellsAllocatedDynamicallyCellByCell);
 
   /**
    * Create the test cell. Note that testCell is a generic auto
    * pointer to a cell; in this example it ends up pointing to
    * different types of cells.
    */
-  CellAutoPointer testCell1, testCell2;
+  CellAutoPointer testCell1;
   testCell1.TakeOwnership(new QuadrilateralHelper); // polymorphism
+  CellAutoPointer testCell2;
   testCell2.TakeOwnership(new QuadrilateralHelper); // polymorphism
   // List the points that the polygon will use from the mesh.
   MeshType::PointIdentifier polygon1Points1[4] = { 1, 3, 2, 0 };
@@ -128,7 +130,7 @@ itkQuadrilateralCellTest(int, char *[])
    */
   mesh->SetCell(0, testCell1); // Transfer ownership to the mesh
   mesh->SetCell(1, testCell2); // Transfer ownership to the mesh
-  std::cout << "QuadrilateralCell pointer = " << (void const *)testCell1.GetPointer() << std::endl;
+  std::cout << "QuadrilateralCell pointer = " << (const void *)testCell1.GetPointer() << std::endl;
   std::cout << "QuadrilateralCell Owner   = " << testCell1.IsOwner() << std::endl;
 
   {
@@ -146,18 +148,11 @@ itkQuadrilateralCellTest(int, char *[])
   //
   // Test the EvaluatePosition() method of the QuadrilateralCell
   //
-  QuadrilateralCellType::CoordRepType            inputPoint[3];
-  QuadrilateralCellType::PointsContainer *       points = mesh->GetPoints();
-  QuadrilateralCellType::CoordRepType            closestPoint[3];
-  QuadrilateralCellType::CoordRepType            pcoords[2]; // Quadrilateral has 2 parametric coordinates
-  double                                         distance;
-  QuadrilateralCellType::InterpolationWeightType weights[4];
+  QuadrilateralCellType::PointsContainer * points = mesh->GetPoints();
 
-  const double toleance = 1e-5;
-
-  bool isInside;
-
+  constexpr double toleance{ 1e-5 };
   // Test 1:  point on quad1
+  QuadrilateralCellType::CoordinateType inputPoint[3];
   inputPoint[0] = 4.0;
   inputPoint[1] = 4.0;
   inputPoint[2] = 3.0; // point on plane
@@ -167,7 +162,11 @@ itkQuadrilateralCellTest(int, char *[])
   std::cout << inputPoint[1] << ", ";
   std::cout << inputPoint[2] << std::endl;
 
-  isInside = testCell1->EvaluatePosition(inputPoint, points, closestPoint, pcoords, &distance, weights);
+  QuadrilateralCellType::CoordinateType          closestPoint[3];
+  double                                         distance = NAN;
+  QuadrilateralCellType::InterpolationWeightType weights[4];
+  QuadrilateralCellType::CoordinateType          pcoords[2]; // Quadrilateral has 2 parametric coordinates
+  bool isInside = testCell1->EvaluatePosition(inputPoint, points, closestPoint, pcoords, &distance, weights);
 
   if (!isInside)
   {

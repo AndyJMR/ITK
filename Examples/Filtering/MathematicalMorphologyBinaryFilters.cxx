@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,9 +28,10 @@
 //  The following section illustrates the use of filters that perform basic
 //  mathematical morphology operations on binary images. The
 //  \doxygen{BinaryErodeImageFilter} and \doxygen{BinaryDilateImageFilter} are
-//  described here. The filter names clearly specify the type of image on which
-//  they operate.  The header files required to construct a simple example of
-//  the use of the mathematical morphology filters are included below.
+//  described here. The filter names clearly specify the type of image on
+//  which they operate.  The header files required to construct a simple
+//  example of the use of the mathematical morphology filters are included
+//  below.
 //
 //  \index{itk::BinaryDilateImageFilter!header}
 //  \index{itk::BinaryErodeImageFilter!header}
@@ -94,7 +95,7 @@ main(int argc, char * argv[])
   //  Mathematical morphology operations are implemented by applying an
   //  operator over the neighborhood of each input pixel. The combination of
   //  the rule and the neighborhood is known as \emph{structuring
-  //  element}. Although some rules have become de facto standards for image
+  //  element}. Although some rules have become defacto standards for image
   //  processing, there is a good deal of freedom as to what kind of
   //  algorithmic rule should be applied to the neighborhood. The
   //  implementation in ITK follows the typical rule of minimum for
@@ -114,27 +115,30 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  The structuring element type is then used along with the input and output
-  //  image types for instantiating the type of the filters.
+  //  The structuring element type is then used along with the input and
+  //  output image types for instantiating the type of the filters.
   //
   //  Software Guide : EndLatex
 
 
   // Software Guide : BeginCodeSnippet
-  using ErodeFilterType = itk::
-    BinaryErodeImageFilter<InputImageType, OutputImageType, StructuringElementType>;
+  using ErodeFilterType = itk::BinaryErodeImageFilter<InputImageType,
+                                                      OutputImageType,
+                                                      StructuringElementType>;
 
-  using DilateFilterType = itk::
-    BinaryDilateImageFilter<InputImageType, OutputImageType, StructuringElementType>;
+  using DilateFilterType =
+    itk::BinaryDilateImageFilter<InputImageType,
+                                 OutputImageType,
+                                 StructuringElementType>;
   // Software Guide : EndCodeSnippet
 
 
   // Creation of Reader and Writer filters
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writerDilation = WriterType::New();
-  WriterType::Pointer writerErosion = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writerDilation = WriterType::New();
+  auto writerErosion = WriterType::New();
 
-  ThresholdFilterType::Pointer thresholder = ThresholdFilterType::New();
+  auto thresholder = ThresholdFilterType::New();
 
   //  Software Guide : BeginLatex
   //
@@ -149,8 +153,8 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  ErodeFilterType::Pointer  binaryErode = ErodeFilterType::New();
-  DilateFilterType::Pointer binaryDilate = DilateFilterType::New();
+  auto binaryErode = ErodeFilterType::New();
+  auto binaryDilate = DilateFilterType::New();
   // Software Guide : EndCodeSnippet
 
   //  Software Guide : BeginLatex
@@ -158,11 +162,11 @@ main(int argc, char * argv[])
   //  The structuring element is not a reference counted class. Thus it is
   //  created as a C++ stack object instead of using \code{New()} and
   //  SmartPointers. The radius of the neighborhood associated with the
-  //  structuring element is defined with the \code{SetRadius()} method and the
-  //  \code{CreateStructuringElement()} method is invoked in order to
+  //  structuring element is defined with the \code{SetRadius()} method and
+  //  the \code{CreateStructuringElement()} method is invoked in order to
   //  initialize the operator.  The resulting structuring element is passed to
-  //  the mathematical morphology filter through the \code{SetKernel()} method,
-  //  as illustrated below.
+  //  the mathematical morphology filter through the \code{SetKernel()}
+  //  method, as illustrated below.
   //
   //  \index{itk::BinaryBallStructuringElement!SetRadius()}
   //  \index{itk::BinaryBallStructuringElement!CreateStructuringElement()}
@@ -207,8 +211,8 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   thresholder->SetInput(reader->GetOutput());
 
-  InputPixelType background = 0;
-  InputPixelType foreground = 255;
+  constexpr InputPixelType background = 0;
+  constexpr InputPixelType foreground = 255;
 
   thresholder->SetOutsideValue(background);
   thresholder->SetInsideValue(foreground);

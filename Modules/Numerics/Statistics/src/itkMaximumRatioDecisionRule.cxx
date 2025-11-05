@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,14 +18,12 @@
 #include "itkMaximumRatioDecisionRule.h"
 #include "itkMath.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-MaximumRatioDecisionRule ::MaximumRatioDecisionRule() = default;
+MaximumRatioDecisionRule::MaximumRatioDecisionRule() = default;
 
 void
-MaximumRatioDecisionRule ::PrintSelf(std::ostream & os, Indent indent) const
+MaximumRatioDecisionRule::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
@@ -35,7 +33,7 @@ MaximumRatioDecisionRule ::PrintSelf(std::ostream & os, Indent indent) const
   {
     N = m_PriorProbabilities.size();
   }
-  os << "[" << std::endl;
+  os << '[' << std::endl;
   for (PriorProbabilityVectorType::size_type i = 0; i < N; ++i)
   {
     os << m_PriorProbabilities[i];
@@ -48,11 +46,11 @@ MaximumRatioDecisionRule ::PrintSelf(std::ostream & os, Indent indent) const
   {
     os << ", ...";
   }
-  os << "]" << std::endl;
+  os << ']' << std::endl;
 }
 
 void
-MaximumRatioDecisionRule ::SetPriorProbabilities(const PriorProbabilityVectorType & p)
+MaximumRatioDecisionRule::SetPriorProbabilities(const PriorProbabilityVectorType & p)
 {
   if (p.size() != m_PriorProbabilities.size())
   {
@@ -61,11 +59,10 @@ MaximumRatioDecisionRule ::SetPriorProbabilities(const PriorProbabilityVectorTyp
   }
   else
   {
-    PriorProbabilityVectorType::const_iterator pit, it;
-
-    for (pit = p.begin(), it = m_PriorProbabilities.begin(); pit != p.end(); ++pit, ++it)
+    auto pit = p.begin();
+    for (auto it = m_PriorProbabilities.begin(); pit != p.end(); ++pit, ++it)
     {
-      if (fabs(*pit - *it) > itk::Math::eps)
+      if (itk::Math::abs(*pit - *it) > itk::Math::eps)
       {
         break;
       }
@@ -79,7 +76,7 @@ MaximumRatioDecisionRule ::SetPriorProbabilities(const PriorProbabilityVectorTyp
 }
 
 MaximumRatioDecisionRule::ClassIdentifierType
-MaximumRatioDecisionRule ::Evaluate(const MembershipVectorType & discriminantScores) const
+MaximumRatioDecisionRule::Evaluate(const MembershipVectorType & discriminantScores) const
 {
   bool uniformPrior = false;
   if (discriminantScores.size() != m_PriorProbabilities.size())
@@ -93,9 +90,9 @@ MaximumRatioDecisionRule ::Evaluate(const MembershipVectorType & discriminantSco
   if (uniformPrior)
   {
     // find the maximum discriminant score. if list is empty, return 0.
-    ClassIdentifierType i, besti = 0;
+    ClassIdentifierType besti = 0;
     MembershipValueType best = NumericTraits<MembershipValueType>::NonpositiveMin();
-    for (i = 0; i < discriminantScores.size(); ++i)
+    for (ClassIdentifierType i = 0; i < discriminantScores.size(); ++i)
     {
       if (discriminantScores[i] > best)
       {
@@ -108,13 +105,11 @@ MaximumRatioDecisionRule ::Evaluate(const MembershipVectorType & discriminantSco
 
   // Non-uniform prior case
   // find the maximum p(x|i)*p(i)
-  ClassIdentifierType i, besti = 0;
+  ClassIdentifierType besti = 0;
   MembershipValueType best = NumericTraits<MembershipValueType>::NonpositiveMin();
-  MembershipValueType temp = NumericTraits<MembershipValueType>::NonpositiveMin();
-
-  for (i = 0; i < discriminantScores.size(); ++i)
+  for (ClassIdentifierType i = 0; i < discriminantScores.size(); ++i)
   {
-    temp = discriminantScores[i] * m_PriorProbabilities[i];
+    const MembershipValueType temp = discriminantScores[i] * m_PriorProbabilities[i];
     if (temp > best)
     {
       best = temp;
@@ -123,5 +118,4 @@ MaximumRatioDecisionRule ::Evaluate(const MembershipVectorType & discriminantSco
   }
   return besti;
 }
-} // namespace Statistics
-} // namespace itk
+} // namespace itk::Statistics

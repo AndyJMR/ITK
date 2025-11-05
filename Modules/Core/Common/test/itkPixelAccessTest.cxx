@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,8 +27,8 @@ template <typename T, unsigned int VImageDimension>
 void
 TestConstPixelAccess(const itk::Image<T, VImageDimension> & in, itk::Image<T, VImageDimension> & out)
 {
-  typename itk::Image<T, VImageDimension>::IndexType regionStartIndex3D = { { 5, 10, 15 } };
-  typename itk::Image<T, VImageDimension>::IndexType regionEndIndex3D = { { 8, 15, 17 } };
+  const typename itk::Image<T, VImageDimension>::IndexType regionStartIndex3D = { { 5, 10, 15 } };
+  const typename itk::Image<T, VImageDimension>::IndexType regionEndIndex3D = { { 8, 15, 17 } };
 
   T vec;
 
@@ -46,25 +46,23 @@ int
 itkPixelAccessTest(int, char *[])
 {
   std::cout << "Creating an image" << std::endl;
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::Pointer o3 = itk::Image<itk::Vector<unsigned short, 5>, 3>::New();
+  const itk::Image<itk::Vector<unsigned short, 5>, 3>::Pointer o3 =
+    itk::Image<itk::Vector<unsigned short, 5>, 3>::New();
 
   float origin3D[3] = { 5.0f, 2.1f, 8.1f };
   float spacing3D[3] = { 1.5f, 2.1f, 1.0f };
 
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::SizeType imageSize3D = { { 20, 40, 60 } };
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::SizeType bufferSize3D = { { 8, 20, 14 } };
+  constexpr itk::Image<itk::Vector<unsigned short, 5>, 3>::SizeType imageSize3D = { { 20, 40, 60 } };
+  constexpr itk::Image<itk::Vector<unsigned short, 5>, 3>::SizeType bufferSize3D = { { 8, 20, 14 } };
 
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType startIndex3D = { { 5, 4, 1 } };
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType bufferStartIndex3D = { { 2, 3, 5 } };
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType regionStartIndex3D = { { 5, 10, 12 } };
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType regionEndIndex3D = { { 8, 15, 17 } };
+  constexpr itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType startIndex3D = { { 5, 4, 1 } };
+  constexpr itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType bufferStartIndex3D = { { 2, 3, 5 } };
+  constexpr itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType regionStartIndex3D = { { 5, 10, 12 } };
+  constexpr itk::Image<itk::Vector<unsigned short, 5>, 3>::IndexType regionEndIndex3D = { { 8, 15, 17 } };
 
-  itk::Image<itk::Vector<unsigned short, 5>, 3>::RegionType region;
-  region.SetSize(imageSize3D);
-  region.SetIndex(startIndex3D);
+  itk::Image<itk::Vector<unsigned short, 5>, 3>::RegionType region{ startIndex3D, imageSize3D };
   o3->SetLargestPossibleRegion(region);
-  region.SetSize(bufferSize3D);
-  region.SetIndex(bufferStartIndex3D);
+  region = { bufferStartIndex3D, bufferSize3D };
   o3->SetBufferedRegion(region);
 
   o3->SetOrigin(origin3D);

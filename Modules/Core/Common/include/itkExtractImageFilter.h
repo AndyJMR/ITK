@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,20 +21,37 @@
 #include "itkInPlaceImageFilter.h"
 #include "itkSmartPointer.h"
 #include "itkExtractImageFilterRegionCopier.h"
+#include "ITKCommonExport.h"
 
 namespace itk
 {
-/** \class ExtractImageFilterCollapseStrategy
+
+/** \class ExtractionImageFilterEnums
+ *
+ * \brief enums for itk::ExtractImageFilter
+ *
  * \ingroup ITKCommon
- * Strategy to be used to collapse phsycial space dimensions
  */
-enum class ExtractImageFilterCollapseStrategy : uint8_t
+class ExtractImageFilterEnums
 {
-  DIRECTIONCOLLAPSETOUNKOWN = 0,
-  DIRECTIONCOLLAPSETOIDENTITY = 1,
-  DIRECTIONCOLLAPSETOSUBMATRIX = 2,
-  DIRECTIONCOLLAPSETOGUESS = 3
+public:
+  /**
+   * \ingroup ITKCommon
+   * Strategy to be used to collapse physical space dimensions
+   */
+  enum class DirectionCollapseStrategy : uint8_t
+  {
+    DIRECTIONCOLLAPSETOUNKOWN = 0,
+    DIRECTIONCOLLAPSETOIDENTITY = 1,
+    DIRECTIONCOLLAPSETOSUBMATRIX = 2,
+    DIRECTIONCOLLAPSETOGUESS = 3
+  };
 };
+
+/** Define how to print enumerations */
+extern ITKCommon_EXPORT std::ostream &
+                        operator<<(std::ostream & out, const ExtractImageFilterEnums::DirectionCollapseStrategy value);
+
 
 /** \class ExtractImageFilter
  * \brief Decrease the image size by cropping the image to the selected
@@ -63,7 +80,7 @@ enum class ExtractImageFilterCollapseStrategy : uint8_t
  * starting index value provided in the ExtractRegion parameter.  If you are
  * looking for a filter that will re-compute the origin of the output image,
  * and provide an output image region whose index is set to zeros, then you may
- * want to use the RegionOfInterestImageFilter.  The output spacing is is
+ * want to use the RegionOfInterestImageFilter.  The output spacing is
  * simply the collapsed version of the input spacing.
  *
  * Determining the direction of the collapsed output image from an larger
@@ -102,7 +119,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT ExtractImageFilter : public InPlaceImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ExtractImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ExtractImageFilter);
 
   /** Standard class type aliases. */
   using Self = ExtractImageFilter;
@@ -113,8 +130,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ExtractImageFilter, InPlaceImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ExtractImageFilter);
 
   /** Image type information. */
   using InputImageType = TInputImage;
@@ -134,10 +151,10 @@ public:
   using OutputImageSizeType = typename TOutputImage::SizeType;
   using InputImageSizeType = typename TInputImage::SizeType;
 
+  using DirectionCollapseStrategyEnum = ExtractImageFilterEnums::DirectionCollapseStrategy;
   /** Backwards compatibility for enum values */
-  using DIRECTIONCOLLAPSESTRATEGY = ExtractImageFilterCollapseStrategy;
-  using DirectionCollapseStrategyEnum = ExtractImageFilterCollapseStrategy;
 #if !defined(ITK_LEGACY_REMOVE)
+  using DIRECTIONCOLLAPSESTRATEGY = DirectionCollapseStrategyEnum;
   // We need to expose the enum values at the class level
   // for backwards compatibility
   static constexpr DIRECTIONCOLLAPSESTRATEGY DIRECTIONCOLLAPSETOUNKOWN =
@@ -175,17 +192,17 @@ public:
    * is 3D+time, and that the 3D sub-space is properly defined.
    */
   void
-  SetDirectionCollapseToStrategy(const ExtractImageFilterCollapseStrategy choosenStrategy)
+  SetDirectionCollapseToStrategy(const DirectionCollapseStrategyEnum choosenStrategy)
   {
     switch (choosenStrategy)
     {
-      case ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS:
-      case ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY:
-      case ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX:
+      case DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOGUESS:
+      case DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOIDENTITY:
+      case DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOSUBMATRIX:
         break;
-      case ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN:
+      case DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOUNKOWN:
       default:
-        itkExceptionMacro(<< "Invalid Strategy Chosen for itk::ExtractImageFilter");
+        itkExceptionStringMacro("Invalid Strategy Chosen for itk::ExtractImageFilter");
     }
 
     this->m_DirectionCollapseStrategy = choosenStrategy;
@@ -200,28 +217,31 @@ public:
   /**
    * Get the currently set strategy for collapsing directions of physical space.
    */
-  DIRECTIONCOLLAPSESTRATEGY
-  GetDirectionCollapseToStrategy() const { return this->m_DirectionCollapseStrategy; }
+  [[nodiscard]] DirectionCollapseStrategyEnum
+  GetDirectionCollapseToStrategy() const
+  {
+    return this->m_DirectionCollapseStrategy;
+  }
 
   /** \sa SetDirectionCollapseToStrategy */
   void
   SetDirectionCollapseToGuess()
   {
-    this->SetDirectionCollapseToStrategy(ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS);
+    this->SetDirectionCollapseToStrategy(DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOGUESS);
   }
 
   /** \sa SetDirectionCollapseToStrategy */
   void
   SetDirectionCollapseToIdentity()
   {
-    this->SetDirectionCollapseToStrategy(ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY);
+    this->SetDirectionCollapseToStrategy(DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOIDENTITY);
   }
 
   /** \sa SetDirectionCollapseToStrategy */
   void
   SetDirectionCollapseToSubmatrix()
   {
-    this->SetDirectionCollapseToStrategy(ExtractImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX);
+    this->SetDirectionCollapseToStrategy(DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOSUBMATRIX);
   }
 
 
@@ -237,15 +257,12 @@ public:
    *  we have to collapse dimension dim.  This means the output image will have
    *  'c' dimensions less than the input image, where c = number of
    *  ExtractionRegion.Size = 0. */
+  /** @ITKStartGrouping */
   void
   SetExtractionRegion(InputImageRegionType extractRegion);
   itkGetConstMacro(ExtractionRegion, InputImageRegionType);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputCovertibleToOutputCheck, (Concept::Convertible<InputImagePixelType, OutputImagePixelType>));
-  // End concept checking
-#endif
+  /** @ITKEndGrouping */
 
 protected:
   ExtractImageFilter();
@@ -295,17 +312,13 @@ protected:
   void
   GenerateData() override;
 
-  InputImageRegionType m_ExtractionRegion;
+  InputImageRegionType m_ExtractionRegion{};
 
-  OutputImageRegionType m_OutputImageRegion;
+  OutputImageRegionType m_OutputImageRegion{};
 
 private:
-  ExtractImageFilterCollapseStrategy m_DirectionCollapseStrategy;
+  DirectionCollapseStrategyEnum m_DirectionCollapseStrategy{ DirectionCollapseStrategyEnum::DIRECTIONCOLLAPSETOUNKOWN };
 };
-
-/** Define how to print enumerations */
-extern ITKCommon_EXPORT std::ostream &
-                        operator<<(std::ostream & out, const ExtractImageFilterCollapseStrategy value);
 
 } // end namespace itk
 

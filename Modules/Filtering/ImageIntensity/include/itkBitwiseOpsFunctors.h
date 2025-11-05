@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,9 +20,7 @@
 
 #include "itkMacro.h"
 
-namespace itk
-{
-namespace Functor
+namespace itk::Functor
 {
 
 /**
@@ -34,19 +32,13 @@ template <typename TInput1, typename TInput2 = TInput1, typename TOutput = TInpu
 class ITK_TEMPLATE_EXPORT AND
 {
 public:
-  AND() = default;
-  ~AND() = default;
   bool
-  operator!=(const AND &) const
+  operator==(const AND &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const AND & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(AND);
 
   inline TOutput
   operator()(const TInput1 & A, const TInput2 & B) const
@@ -64,19 +56,13 @@ template <typename TInput1, typename TInput2 = TInput1, typename TOutput = TInpu
 class ITK_TEMPLATE_EXPORT OR
 {
 public:
-  OR() = default;
-  ~OR() = default;
   bool
-  operator!=(const OR &) const
+  operator==(const OR &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const OR & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(OR);
 
   inline TOutput
   operator()(const TInput1 & A, const TInput2 & B) const
@@ -87,26 +73,20 @@ public:
 
 /**
  * \class XOR
- * \brief bitwise XOR fucntor
+ * \brief bitwise XOR functor
  * \ingroup ITKImageIntensity
  */
 template <typename TInput1, typename TInput2 = TInput1, typename TOutput = TInput1>
 class ITK_TEMPLATE_EXPORT XOR
 {
 public:
-  XOR() = default;
-  ~XOR() = default;
   bool
-  operator!=(const XOR &) const
+  operator==(const XOR &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const XOR & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(XOR);
 
   inline TOutput
   operator()(const TInput1 & A, const TInput2 & B) const
@@ -128,16 +108,12 @@ public:
   // BitwiseNot() {} default constructor OK
 
   bool
-  operator!=(const BitwiseNot &) const
+  operator==(const BitwiseNot &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const BitwiseNot & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(BitwiseNot);
 
   inline TOutput
   operator()(const TInput & A) const
@@ -145,7 +121,6 @@ public:
     return static_cast<TOutput>(~A);
   }
 };
-} // namespace Functor
-} // namespace itk
+} // namespace itk::Functor
 
 #endif

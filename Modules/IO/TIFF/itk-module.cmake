@@ -1,7 +1,11 @@
-set(DOCUMENTATION "This module contains classes for reading and writing image
-files in the Tagged Image File Format (TIFF).")
+set(
+  DOCUMENTATION
+  "This module contains classes for reading and writing image
+files in the Tagged Image File Format (TIFF)."
+)
 
-itk_module(ITKIOTIFF
+itk_module(
+  ITKIOTIFF
   ENABLE_SHARED
   DEPENDS
     ITKIOImageBase
@@ -11,6 +15,5 @@ itk_module(ITKIOTIFF
     ITKTestKernel
   FACTORY_NAMES
     ImageIO::TIFF
-  DESCRIPTION
-    "${DOCUMENTATION}"
+  DESCRIPTION "${DOCUMENTATION}"
 )

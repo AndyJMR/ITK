@@ -6,7 +6,7 @@
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#     http://www.apache.org/licenses/LICENSE-2.0
+#     https://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,25 +32,25 @@ usage='usage: clang-format.bash [<options>] [--]
 help="$usage"'
 Example to format locally modified files:
 
-    Utilities/Scripts/clang-format.bash --modified
+    Utilities/Maintenance/clang-format.bash --modified
 
 Example to format locally modified files staged for commit:
 
-    Utilities/Scripts/clang-format.bash --cached
+    Utilities/Maintenance/clang-format.bash --cached
 
 Example to format files modified by the most recent commit:
 
-    Utilities/Scripts/clang-format.bash --amend
+    Utilities/Maintenance/clang-format.bash --amend
 
 Example to format all files:
 
-    Utilities/Scripts/clang-format.bash --tracked
+    Utilities/Maintenance/clang-format.bash --tracked
 
 Example to format the current topic:
 
     git filter-branch \
-      --tree-filter "Utilities/Scripts/clang-format.bash --tracked" \
-      master..
+      --tree-filter "Utilities/Maintenance/clang-format.bash --tracked" \
+      main..
 '
 
 die() {
@@ -81,7 +81,7 @@ test "$#" = 0 || die "$usage"
 
 # Find a default tool.
 tools='
-  clang-format-8.0.0
+  clang-format-19
   clang-format
 '
 if test "x$clang_format" = "x"; then
@@ -99,8 +99,8 @@ if ! type -p "$clang_format" >/dev/null; then
     exit 1
 fi
 
-if ! "$clang_format" --version | grep 'clang-format version 8\.0\.0' >/dev/null 2>/dev/null; then
-    echo "clang-format version 8.0.0 is required (exactly)"
+if ! "$clang_format" --version | grep 'clang-format version 19\.1\.' >/dev/null 2>/dev/null; then
+    echo "clang-format version 19.1.x is required"
     exit 1
 fi
 

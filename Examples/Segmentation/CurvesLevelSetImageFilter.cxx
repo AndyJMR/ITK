@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,14 +19,15 @@
 // Software Guide : BeginLatex
 //
 // WORK IN PROGRESS: THIS WAS TAKEN FROM THE GEODESIC ACTIVE CONTOURS.
-//                   IT NEED TO BE REWORKED TO MATCH THE CURVESLEVELSET FILTER.
+//                   IT NEED TO BE REWORKED TO MATCH THE CURVESLEVELSET
+//                   FILTER.
 //
 // The use of the \doxygen{CurvesLevelSetImageFilter} is
 // illustrated in the following example. The implementation of this filter in
 // ITK is based on the paper by Caselles \cite{Caselles1997}.  This
 // implementation extends the functionality of the
 // \doxygen{ShapeDetectionLevelSetImageFilter} by the addition of a third
-// avection term which attracts the level set to the object boundaries.
+// advection term which attracts the level set to the object boundaries.
 //
 // CurvesLevelSetImageFilter expects two inputs.  The first is
 // an initial level set in the form of an \doxygen{Image}. The second input
@@ -40,14 +41,14 @@
 // between both examples.
 //
 // \begin{figure} \center
-// \includegraphics[width=\textwidth]{CurvessCollaborationDiagram1}
+// \includegraphics[width=\textwidth]{CurvesCollaborationDiagram1}
 // \itkcaption[CurvesLevelSetImageFilter collaboration
 // diagram]{Collaboration diagram for the CurvesLevelSetImageFilter
 // applied to a segmentation task.}
-// \label{fig:CurvessCollaborationDiagram}
+// \label{fig:CurvesCollaborationDiagram}
 // \end{figure}
 //
-// Figure~\ref{fig:CurvessCollaborationDiagram} shows the major
+// Figure~\ref{fig:CurvesCollaborationDiagram} shows the major
 // components involved in the application of the
 // CurvesLevelSetImageFilter to a segmentation task.
 // This pipeline is quite similar to the one used by the
@@ -131,7 +132,7 @@ main(int argc, char * argv[])
   using ThresholdingFilterType =
     itk::BinaryThresholdImageFilter<InternalImageType, OutputImageType>;
 
-  ThresholdingFilterType::Pointer thresholder = ThresholdingFilterType::New();
+  auto thresholder = ThresholdingFilterType::New();
 
   thresholder->SetLowerThreshold(-1000.0);
   thresholder->SetUpperThreshold(0.0);
@@ -139,18 +140,7 @@ main(int argc, char * argv[])
   thresholder->SetOutsideValue(0);
   thresholder->SetInsideValue(255);
 
-
-  // We instantiate reader and writer types in the following lines.
-  //
-  using ReaderType = itk::ImageFileReader<InternalImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
-
+  const auto input = itk::ReadImage<InternalImageType>(argv[1]);
 
   //  The RescaleIntensityImageFilter type is declared below. This filter will
   //  renormalize image before sending them to writers.
@@ -163,9 +153,10 @@ main(int argc, char * argv[])
   //  instantiated using the internal image type.
   //
   using SmoothingFilterType =
-    itk::CurvatureAnisotropicDiffusionImageFilter<InternalImageType, InternalImageType>;
+    itk::CurvatureAnisotropicDiffusionImageFilter<InternalImageType,
+                                                  InternalImageType>;
 
-  SmoothingFilterType::Pointer smoothing = SmoothingFilterType::New();
+  auto smoothing = SmoothingFilterType::New();
 
 
   //  The types of the
@@ -180,17 +171,17 @@ main(int argc, char * argv[])
   using SigmoidFilterType =
     itk::SigmoidImageFilter<InternalImageType, InternalImageType>;
 
-  GradientFilterType::Pointer gradientMagnitude = GradientFilterType::New();
+  auto gradientMagnitude = GradientFilterType::New();
 
-  SigmoidFilterType::Pointer sigmoid = SigmoidFilterType::New();
+  auto sigmoid = SigmoidFilterType::New();
 
 
   //  The minimum and maximum values of the SigmoidImageFilter output
   //  are defined with the methods \code{SetOutputMinimum()} and
   //  \code{SetOutputMaximum()}. In our case, we want these two values to be
   //  $0.0$ and $1.0$ respectively in order to get a nice speed image to feed
-  //  the \code{FastMarchingImageFilter}. Additional details on the user of the
-  //  \doxygen{SigmoidImageFilter} are presented in
+  //  the \code{FastMarchingImageFilter}. Additional details on the user of
+  //  the \doxygen{SigmoidImageFilter} are presented in
   //  section~\ref{sec:IntensityNonLinearMapping}.
 
   sigmoid->SetOutputMinimum(0.0);
@@ -208,7 +199,7 @@ main(int argc, char * argv[])
   //  Next we construct one filter of this class using the \code{New()}
   //  method.
   //
-  FastMarchingFilterType::Pointer fastMarching = FastMarchingFilterType::New();
+  auto fastMarching = FastMarchingFilterType::New();
 
   //  Software Guide : BeginLatex
   //
@@ -221,7 +212,7 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   using CurvesFilterType =
     itk::CurvesLevelSetImageFilter<InternalImageType, InternalImageType>;
-  CurvesFilterType::Pointer geodesicActiveContour = CurvesFilterType::New();
+  auto geodesicActiveContour = CurvesFilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -252,7 +243,7 @@ main(int argc, char * argv[])
   geodesicActiveContour->SetAdvectionScaling(1.0);
   //  Software Guide : EndCodeSnippet
 
-  //  Once activiated the level set evolution will stop if the convergence
+  //  Once activated the level set evolution will stop if the convergence
   //  criteria or if the maximum number of iterations is reached.  The
   //  convergence criteria is defined in terms of the root mean squared (RMS)
   //  change in the level set function. The evolution is said to have
@@ -270,13 +261,13 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  The filters are now connected in a pipeline indicated in
-  //  Figure~\ref{fig:CurvessCollaborationDiagram} using the
+  //  Figure~\ref{fig:CurvesCollaborationDiagram} using the
   //  following lines:
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  smoothing->SetInput(reader->GetOutput());
+  smoothing->SetInput(input);
   gradientMagnitude->SetInput(smoothing->GetOutput());
   sigmoid->SetInput(gradientMagnitude->GetOutput());
 
@@ -284,7 +275,6 @@ main(int argc, char * argv[])
   geodesicActiveContour->SetFeatureImage(sigmoid->GetOutput());
 
   thresholder->SetInput(geodesicActiveContour->GetOutput());
-  writer->SetInput(thresholder->GetOutput());
   // Software Guide : EndCodeSnippet
 
 
@@ -302,8 +292,9 @@ main(int argc, char * argv[])
   //  The GradientMagnitudeRecursiveGaussianImageFilter performs the
   //  equivalent of a convolution with a Gaussian kernel, followed by a
   //  derivative operator. The sigma of this Gaussian can be used to control
-  //  the range of influence of the image edges. This filter has been discussed
-  //  in Section~\ref{sec:GradientMagnitudeRecursiveGaussianImageFilter}.
+  //  the range of influence of the image edges. This filter has been
+  //  discussed in
+  //  Section~\ref{sec:GradientMagnitudeRecursiveGaussianImageFilter}.
 
   const double sigma = std::stod(argv[6]);
   gradientMagnitude->SetSigma(sigma);
@@ -335,7 +326,7 @@ main(int argc, char * argv[])
   using NodeContainer = FastMarchingFilterType::NodeContainer;
   using NodeType = FastMarchingFilterType::NodeType;
 
-  NodeContainer::Pointer seeds = NodeContainer::New();
+  auto seeds = NodeContainer::New();
 
   InternalImageType::IndexType seedPosition;
 
@@ -344,15 +335,15 @@ main(int argc, char * argv[])
 
 
   //  Nodes are created as stack variables and initialized with a value and an
-  //  \doxygen{Index} position. Note that here we assign the value of minus the
-  //  user-provided distance to the unique node of the seeds passed to the
+  //  \doxygen{Index} position. Note that here we assign the value of minus
+  //  the user-provided distance to the unique node of the seeds passed to the
   //  FastMarchingImageFilter. In this way, the value will increment
-  //  as the front is propagated, until it reaches the zero value corresponding
-  //  to the contour. After this, the front will continue propagating until it
-  //  fills up the entire image. The initial distance is taken here from the
-  //  command line arguments. The rule of thumb for the user is to select this
-  //  value as the distance from the seed points at which she want the initial
-  //  contour to be.
+  //  as the front is propagated, until it reaches the zero value
+  //  corresponding to the contour. After this, the front will continue
+  //  propagating until it fills up the entire image. The initial distance is
+  //  taken here from the command line arguments. The rule of thumb for the
+  //  user is to select this value as the distance from the seed points at
+  //  which she want the initial contour to be.
   const double initialDistance = std::stod(argv[5]);
 
   NodeType node;
@@ -387,45 +378,32 @@ main(int argc, char * argv[])
 
   //  Here we configure all the writers required to see the intermediate
   //  outputs of the pipeline. This is added here only for
-  //  pedagogical/debugging purposes. These intermediate output are normaly not
-  //  required. Only the output of the final thresholding filter should be
+  //  pedagogical/debugging purposes. These intermediate output are normally
+  //  not required. Only the output of the final thresholding filter should be
   //  relevant.  Observing intermediate output is helpful in the process of
   //  fine tuning the parameters of filters in the pipeline.
   //
-  CastFilterType::Pointer caster1 = CastFilterType::New();
-  CastFilterType::Pointer caster2 = CastFilterType::New();
-  CastFilterType::Pointer caster3 = CastFilterType::New();
-  CastFilterType::Pointer caster4 = CastFilterType::New();
-
-  WriterType::Pointer writer1 = WriterType::New();
-  WriterType::Pointer writer2 = WriterType::New();
-  WriterType::Pointer writer3 = WriterType::New();
-  WriterType::Pointer writer4 = WriterType::New();
+  auto caster1 = CastFilterType::New();
+  auto caster2 = CastFilterType::New();
+  auto caster3 = CastFilterType::New();
+  auto caster4 = CastFilterType::New();
 
   caster1->SetInput(smoothing->GetOutput());
-  writer1->SetInput(caster1->GetOutput());
-  writer1->SetFileName("CurvesImageFilterOutput1.png");
   caster1->SetOutputMinimum(0);
   caster1->SetOutputMaximum(255);
-  writer1->Update();
+  itk::WriteImage(caster1->GetOutput(), "CurvesImageFilterOutput1.png");
 
   caster2->SetInput(gradientMagnitude->GetOutput());
-  writer2->SetInput(caster2->GetOutput());
-  writer2->SetFileName("CurvesImageFilterOutput2.png");
   caster2->SetOutputMinimum(0);
   caster2->SetOutputMaximum(255);
-  writer2->Update();
+  itk::WriteImage(caster2->GetOutput(), "CurvesImageFilterOutput2.png");
 
   caster3->SetInput(sigmoid->GetOutput());
-  writer3->SetInput(caster3->GetOutput());
-  writer3->SetFileName("CurvesImageFilterOutput3.png");
   caster3->SetOutputMinimum(0);
   caster3->SetOutputMaximum(255);
-  writer3->Update();
+  itk::WriteImage(caster3->GetOutput(), "CurvesImageFilterOutput3.png");
 
   caster4->SetInput(fastMarching->GetOutput());
-  writer4->SetInput(caster4->GetOutput());
-  writer4->SetFileName("CurvesImageFilterOutput4.png");
   caster4->SetOutputMinimum(0);
   caster4->SetOutputMaximum(255);
 
@@ -437,7 +415,7 @@ main(int argc, char * argv[])
   //  only after the \code{Update()} methods of this filter has been called
   //  directly or indirectly.
   //
-  fastMarching->SetOutputSize(reader->GetOutput()->GetBufferedRegion().GetSize());
+  fastMarching->SetOutputSize(input->GetBufferedRegion().GetSize());
 
 
   //  Software Guide : BeginLatex
@@ -451,9 +429,9 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   try
   {
-    writer->Update();
+    itk::WriteImage(thresholder->GetOutput(), argv[2]);
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;
@@ -463,37 +441,37 @@ main(int argc, char * argv[])
 
   // Print out some useful information
   std::cout << std::endl;
-  std::cout << "Max. no. iterations: " << geodesicActiveContour->GetNumberOfIterations()
-            << std::endl;
-  std::cout << "Max. RMS error: " << geodesicActiveContour->GetMaximumRMSError()
-            << std::endl;
+  std::cout << "Max. no. iterations: "
+            << geodesicActiveContour->GetNumberOfIterations() << std::endl;
+  std::cout << "Max. RMS error: "
+            << geodesicActiveContour->GetMaximumRMSError() << std::endl;
   std::cout << std::endl;
   std::cout << "No. elpased iterations: "
             << geodesicActiveContour->GetElapsedIterations() << std::endl;
-  std::cout << "RMS change: " << geodesicActiveContour->GetRMSChange() << std::endl;
+  std::cout << "RMS change: " << geodesicActiveContour->GetRMSChange()
+            << std::endl;
 
-  writer4->Update();
-
+  itk::WriteImage(caster4->GetOutput(), "CurvesImageFilterOutput4.png");
 
   // The following writer type is used to save the output of the time-crossing
-  // map in a file with apropiate pixel representation. The advantage of saving
-  // this image in native format is that it can be used with a viewer to help
-  // determine an appropriate threshold to be used on the output of the
-  // fastmarching filter.
+  // map in a file with appropriate pixel representation. The advantage of
+  // saving this image in native format is that it can be used with a viewer
+  // to help determine an appropriate threshold to be used on the output of
+  // the fastmarching filter.
   //
   using InternalWriterType = itk::ImageFileWriter<InternalImageType>;
 
-  InternalWriterType::Pointer mapWriter = InternalWriterType::New();
+  auto mapWriter = InternalWriterType::New();
   mapWriter->SetInput(fastMarching->GetOutput());
   mapWriter->SetFileName("CurvesImageFilterOutput4.mha");
   mapWriter->Update();
 
-  InternalWriterType::Pointer speedWriter = InternalWriterType::New();
+  auto speedWriter = InternalWriterType::New();
   speedWriter->SetInput(sigmoid->GetOutput());
   speedWriter->SetFileName("CurvesImageFilterOutput3.mha");
   speedWriter->Update();
 
-  InternalWriterType::Pointer gradientWriter = InternalWriterType::New();
+  auto gradientWriter = InternalWriterType::New();
   gradientWriter->SetInput(gradientMagnitude->GetOutput());
   gradientWriter->SetFileName("CurvesImageFilterOutput2.mha");
   gradientWriter->Update();
@@ -507,29 +485,28 @@ main(int argc, char * argv[])
   //  structures by providing seeds in the appropriate locations.
   //  Table~\ref{tab:CurvesImageFilterOutput2} presents the
   //  parameters used for some structures.
-  //
-  //  \begin{table}
-  //  \begin{center}
-  //  \begin{tabular}{|l|c|c|c|c|c|c|c|c|}
-  //  \hline
-  //  Structure    & Seed Index &  Distance   &   $\sigma$  &
-  //  $\alpha$     &  $\beta$   & Propag. & Output Image \\  \hline
-  //  Left Ventricle  & $(81,114)$ & 5.0 & 1.0 & -0.5 & 3.0  &  2.0 & First   \\  \hline
-  //  Right Ventricle & $(99,114)$ & 5.0 & 1.0 & -0.5 & 3.0  &  2.0 & Second  \\  \hline
-  //  White matter    & $(56, 92)$ & 5.0 & 1.0 & -0.3 & 2.0  & 10.0 & Third   \\  \hline
-  //  Gray matter     & $(40, 90)$ & 5.0 & 0.5 & -0.3 & 2.0  & 10.0 & Fourth  \\  \hline
-  //  \end{tabular}
-  //  \end{center}
-  //  \itkcaption[Curves segmentation example parameters]{Parameters used
-  //  for segmenting some brain structures shown in
-  //  Figure~\ref{fig:CurvesImageFilterOutput2} using the filter
-  //  CurvesLevelSetImageFilter.
-  //  \label{tab:CurvesImageFilterOutput2}}
-  //  \end{table}
-  //
+  /*
+      \begin{table}
+      \begin{center}
+      \begin{tabular}{|l|c|c|c|c|c|c|c|c|}
+      \hline
+      Structure    & Seed Index &  Distance   &   $\sigma$  &
+      $\alpha$     &  $\beta$   & Propag. & Output Image \\  \hline
+      Left Ventricle  & $(81,114)$ & 5.0 & 1.0 & -0.5 & 3.0  &  2.0 & First \\
+      \hline Right Ventricle & $(99,114)$ & 5.0 & 1.0 & -0.5 & 3.0  &  2.0 &
+      Second  \\  \hline White matter    & $(56, 92)$ & 5.0 & 1.0 & -0.3 & 2.0
+      & 10.0 & Third   \\  \hline Gray matter     & $(40, 90)$ & 5.0 & 0.5 &
+      -0.3 & 2.0  & 10.0 & Fourth  \\  \hline \end{tabular} \end{center}
+      \itkcaption[Curves segmentation example parameters]{Parameters used
+      for segmenting some brain structures shown in
+      Figure~\ref{fig:CurvesImageFilterOutput2} using the filter
+      CurvesLevelSetImageFilter.
+      \label{tab:CurvesImageFilterOutput2}}
+      \end{table}
+  */
   //  Figure~\ref{fig:CurvesImageFilterOutput} presents the
   //  intermediate outputs of the pipeline illustrated in
-  //  Figure~\ref{fig:CurvessCollaborationDiagram}. They are
+  //  Figure~\ref{fig:CurvesCollaborationDiagram}. They are
   //  from left to right: the output of the anisotropic diffusion filter, the
   //  gradient magnitude of the smoothed image and the sigmoid of the gradient
   //  magnitude which is finally used as the edge potential for the
@@ -545,8 +522,8 @@ main(int argc, char * argv[])
   // CurvesLevelSetImageFilter. From left to right and top to
   // bottom: input image to be segmented, image smoothed with an
   // edge-preserving smoothing filter, gradient magnitude of the smoothed
-  // image, sigmoid of the gradient magnitude. This last image, the sigmoid, is
-  // used to compute the speed term for the front propagation.}
+  // image, sigmoid of the gradient magnitude. This last image, the sigmoid,
+  // is used to compute the speed term for the front propagation.}
   // \label{fig:CurvesImageFilterOutput} \end{figure}
   //
   //  Segmentations of the main brain structures are presented in

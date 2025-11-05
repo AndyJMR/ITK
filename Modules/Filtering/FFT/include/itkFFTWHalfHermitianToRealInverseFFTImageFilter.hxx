@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkFFTWHalfHermitianToRealInverseFFTImageFilter_hxx
 #define itkFFTWHalfHermitianToRealInverseFFTImageFilter_hxx
 
-#include "itkFFTWHalfHermitianToRealInverseFFTImageFilter.h"
 #include "itkImageRegionIterator.h"
 #include "itkProgressReporter.h"
 #include "itkMultiThreaderBase.h"
@@ -40,8 +39,8 @@ void
 FFTWHalfHermitianToRealInverseFFTImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerateData()
 {
   // Get pointers to the input and output.
-  typename InputImageType::ConstPointer inputPtr = this->GetInput();
-  typename OutputImageType::Pointer     outputPtr = this->GetOutput();
+  typename InputImageType::ConstPointer   inputPtr = this->GetInput();
+  const typename OutputImageType::Pointer outputPtr = this->GetOutput();
 
   if (!inputPtr || !outputPtr)
   {
@@ -50,7 +49,7 @@ FFTWHalfHermitianToRealInverseFFTImageFilter<TInputImage, TOutputImage>::BeforeT
 
   // We don't have a nice progress to report, but at least this simple line
   // reports the beginning and the end of the process.
-  ProgressReporter progress(this, 0, 1);
+  const ProgressReporter progress(this, 0, 1);
 
   // Allocate output buffer memory.
   outputPtr->SetBufferedRegion(outputPtr->GetRequestedRegion());
@@ -66,32 +65,34 @@ FFTWHalfHermitianToRealInverseFFTImageFilter<TInputImage, TOutputImage>::BeforeT
   unsigned int totalOutputSize = 1;
   unsigned int totalInputSize = 1;
 
-  for (unsigned i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     totalOutputSize *= outputSize[i];
     totalInputSize *= inputSize[i];
   }
 
-  typename FFTWProxyType::ComplexType * in;
   // The complex-to-real transform doesn't support the
   // FFTW_PRESERVE_INPUT flag at this time. So if the input can't be
   // destroyed, we have to copy the input data to a buffer before
   // running the IFFT.
-  if (m_CanUseDestructiveAlgorithm)
-  {
-    // Ok, so lets use the input buffer directly, to save some memory.
-    in = (typename FFTWProxyType::ComplexType *)inputPtr->GetBufferPointer();
-  }
-  else
-  {
-    // We must use a buffer where fftw can work and destroy what it wants.
-    in = new typename FFTWProxyType::ComplexType[totalInputSize];
-  }
+  typename FFTWProxyType::ComplexType * const in = [&]() -> typename FFTWProxyType::ComplexType * {
+    if (m_CanUseDestructiveAlgorithm)
+    {
+      // Ok, so lets use the input buffer directly, to save some memory.
+      return const_cast<typename FFTWProxyType::ComplexType *>(
+        reinterpret_cast<const typename FFTWProxyType::ComplexType *>(inputPtr->GetBufferPointer()));
+    }
+    else
+    {
+      // We must use a buffer where fftw can work and destroy what it wants.
+      return new typename FFTWProxyType::ComplexType[totalInputSize];
+    }
+  }();
   OutputPixelType *                out = outputPtr->GetBufferPointer();
   typename FFTWProxyType::PlanType plan;
 
   int sizes[ImageDimension];
-  for (unsigned int i = 0; i < ImageDimension; i++)
+  for (unsigned int i = 0; i < ImageDimension; ++i)
   {
     sizes[(ImageDimension - 1) - i] = outputSize[i];
   }
@@ -106,7 +107,7 @@ FFTWHalfHermitianToRealInverseFFTImageFilter<TInputImage, TOutputImage>::BeforeT
   {
     // complex<double> and double[2] types are compatible memory layouts.
     // The reinterpret_cast is used here to
-    // make the "C" fftw libary compatible with the c++ complex<double>.
+    // make the "C" fftw library compatible with the c++ complex<double>.
     std::copy_n(
       inputPtr->GetBufferPointer(), totalInputSize, reinterpret_cast<typename InputImageType::PixelType *>(in));
   }
@@ -126,8 +127,8 @@ FFTWHalfHermitianToRealInverseFFTImageFilter<TInputImage, TOutputImage>::Dynamic
   const OutputRegionType & outputRegionForThread)
 {
   using IteratorType = ImageRegionIterator<OutputImageType>;
-  unsigned long totalOutputSize = this->GetOutput()->GetRequestedRegion().GetNumberOfPixels();
-  IteratorType  it(this->GetOutput(), outputRegionForThread);
+  const unsigned long totalOutputSize = this->GetOutput()->GetRequestedRegion().GetNumberOfPixels();
+  IteratorType        it(this->GetOutput(), outputRegionForThread);
   while (!it.IsAtEnd())
   {
     it.Set(it.Value() / totalOutputSize);
@@ -154,7 +155,7 @@ FFTWHalfHermitianToRealInverseFFTImageFilter<TInputImage, TOutputImage>::PrintSe
   Superclass::PrintSelf(os, indent);
 
 #ifndef ITK_USE_CUFFTW
-  os << indent << "PlanRigor: " << FFTWGlobalConfiguration::GetPlanRigorName(m_PlanRigor) << " (" << m_PlanRigor << ")"
+  os << indent << "PlanRigor: " << FFTWGlobalConfiguration::GetPlanRigorName(m_PlanRigor) << " (" << m_PlanRigor << ')'
      << std::endl;
 #endif
 }

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,29 +18,11 @@
 #ifndef itkImportImageFilter_hxx
 #define itkImportImageFilter_hxx
 
-#include "itkImportImageFilter.h"
 #include "itkObjectFactory.h"
 #include "itkMath.h"
 
 namespace itk
 {
-/**
- *
- */
-template <typename TPixel, unsigned int VImageDimension>
-ImportImageFilter<TPixel, VImageDimension>::ImportImageFilter()
-{
-  unsigned int idx;
-
-  for (idx = 0; idx < VImageDimension; ++idx)
-  {
-    m_Spacing[idx] = 1.0;
-    m_Origin[idx] = 0.0;
-  }
-  m_Direction.SetIdentity();
-
-  m_Size = 0;
-}
 
 /**
  *
@@ -49,40 +31,24 @@ template <typename TPixel, unsigned int VImageDimension>
 void
 ImportImageFilter<TPixel, VImageDimension>::PrintSelf(std::ostream & os, Indent indent) const
 {
-  int i;
-
   Superclass::PrintSelf(os, indent);
 
-  if (m_ImportImageContainer)
-  {
-    os << indent << "ImportImageContainer pointer: (" << m_ImportImageContainer << ")" << std::endl;
-  }
-  else
-  {
-    os << indent << "ImportImageContainer pointer: (None)" << std::endl;
-  }
+  itkPrintSelfObjectMacro(ImportImageContainer);
   os << indent << "Import buffer size: " << m_Size << std::endl;
-  os << indent << "Import buffer size: " << m_Size << std::endl;
-  if (m_ImportImageContainer)
-  {
-    os << indent
-       << "ImageContainer manages memory: " << (m_ImportImageContainer->GetContainerManageMemory() ? "true" : "false")
-       << std::endl;
-  }
-
   os << indent << "Spacing: [";
-  for (i = 0; i < static_cast<int>(VImageDimension) - 1; i++)
+  int i = 0;
+  for (; i < int{ VImageDimension } - 1; ++i)
   {
     os << m_Spacing[i] << ", ";
   }
-  os << m_Spacing[i] << "]" << std::endl;
+  os << m_Spacing[i] << ']' << std::endl;
 
   os << indent << "Origin: [";
-  for (i = 0; i < static_cast<int>(VImageDimension) - 1; i++)
+  for (i = 0; i < int{ VImageDimension } - 1; ++i)
   {
     os << m_Origin[i] << ", ";
   }
-  os << m_Origin[i] << "]" << std::endl;
+  os << m_Origin[i] << ']' << std::endl;
   os << indent << "Direction: " << std::endl << this->GetDirection() << std::endl;
 }
 
@@ -125,7 +91,7 @@ ImportImageFilter<TPixel, VImageDimension>::EnlargeOutputRequestedRegion(DataObj
   Superclass::EnlargeOutputRequestedRegion(output);
 
   // get pointer to the output
-  OutputImagePointer outputPtr = this->GetOutput();
+  const OutputImagePointer outputPtr = this->GetOutput();
 
   // set the requested region to the largest possible region (in this case
   // the amount of data that we have)
@@ -143,7 +109,7 @@ ImportImageFilter<TPixel, VImageDimension>::GenerateOutputInformation()
   Superclass::GenerateOutputInformation();
 
   // get pointer to the output
-  OutputImagePointer outputPtr = this->GetOutput();
+  const OutputImagePointer outputPtr = this->GetOutput();
 
   // we need to compute the output spacing, the output origin, the
   // output image size, and the output image start index
@@ -165,7 +131,7 @@ ImportImageFilter<TPixel, VImageDimension>::GenerateData()
   // Therefore, this filter does not call outputPtr->Allocate().
 
   // get pointer to the output
-  OutputImagePointer outputPtr = this->GetOutput();
+  const OutputImagePointer outputPtr = this->GetOutput();
 
   // the output buffer size is set to the size specified by the user via the
   // SetRegion() method.
@@ -186,9 +152,9 @@ ImportImageFilter<TPixel, VImageDimension>::SetDirection(const DirectionType & d
 {
   bool modified = false;
 
-  for (unsigned int r = 0; r < VImageDimension; r++)
+  for (unsigned int r = 0; r < VImageDimension; ++r)
   {
-    for (unsigned int c = 0; c < VImageDimension; c++)
+    for (unsigned int c = 0; c < VImageDimension; ++c)
     {
       if (Math::NotExactlyEquals(m_Direction[r][c], direction[r][c]))
       {

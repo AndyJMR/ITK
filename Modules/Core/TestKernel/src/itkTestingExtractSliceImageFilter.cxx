@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,33 +17,30 @@
  *=========================================================================*/
 #include "itkTestingExtractSliceImageFilter.h"
 
-namespace itk
+namespace itk::Testing
 {
-namespace Testing
-{
-/** Define how to print enumerations */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const TestExtractSliceImageFilterCollapseStrategy value)
+operator<<(std::ostream & out, const ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy value)
 {
-  const char * s = nullptr;
-  switch (value)
-  {
-    case TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN:
-      s = "TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN";
-      break;
-    case TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY:
-      s = "TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY";
-      break;
-    case TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX:
-      s = "TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX";
-      break;
-    case TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS:
-      s = "TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS";
-      break;
-    default:
-      s = "INVALID VALUE FOR TestExtractSliceImageFilterCollapseStrategy";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOUNKOWN:
+        return "itk::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::"
+               "DIRECTIONCOLLAPSETOUNKOWN";
+      case ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOIDENTITY:
+        return "itk::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::"
+               "DIRECTIONCOLLAPSETOIDENTITY";
+      case ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOSUBMATRIX:
+        return "itk::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::"
+               "DIRECTIONCOLLAPSETOSUBMATRIX";
+      case ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::DIRECTIONCOLLAPSETOGUESS:
+        return "itk::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy::"
+               "DIRECTIONCOLLAPSETOGUESS";
+      default:
+        return "INVALID VALUE FOR itk::ExtractSliceImageFilterEnums::TestExtractSliceImageFilterCollapseStrategy";
+    }
+  }();
 }
-} // end namespace Testing
-} // end namespace itk
+} // namespace itk::Testing

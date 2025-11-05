@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -50,7 +50,7 @@ public:
   itkNewMacro(CommandIterationUpdate);
 
 protected:
-  CommandIterationUpdate(){};
+  CommandIterationUpdate() = default;
 
   using InternalImageType = itk::Image<float, Dimension>;
   using VectorPixelType = itk::Vector<float, Dimension>;
@@ -60,9 +60,10 @@ protected:
     InternalImageType,
     InternalImageType,
     DisplacementFieldType,
-    itk::FastSymmetricForcesDemonsRegistrationFunction<InternalImageType,
-                                                       InternalImageType,
-                                                       DisplacementFieldType>>;
+    itk::FastSymmetricForcesDemonsRegistrationFunction<
+      InternalImageType,
+      InternalImageType,
+      DisplacementFieldType>>;
 
 public:
   void
@@ -104,27 +105,28 @@ main(int argc, char * argv[])
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
 
   using InternalPixelType = float;
   using InternalImageType = itk::Image<InternalPixelType, Dimension>;
-  using FixedImageCasterType = itk::CastImageFilter<FixedImageType, InternalImageType>;
+  using FixedImageCasterType =
+    itk::CastImageFilter<FixedImageType, InternalImageType>;
   using MovingImageCasterType =
     itk::CastImageFilter<MovingImageType, InternalImageType>;
 
-  FixedImageCasterType::Pointer  fixedImageCaster = FixedImageCasterType::New();
-  MovingImageCasterType::Pointer movingImageCaster = MovingImageCasterType::New();
+  auto fixedImageCaster = FixedImageCasterType::New();
+  auto movingImageCaster = MovingImageCasterType::New();
 
   fixedImageCaster->SetInput(fixedImageReader->GetOutput());
   movingImageCaster->SetInput(movingImageReader->GetOutput());
 
   using MatchingFilterType =
     itk::HistogramMatchingImageFilter<InternalImageType, InternalImageType>;
-  MatchingFilterType::Pointer matcher = MatchingFilterType::New();
+  auto matcher = MatchingFilterType::New();
 
   matcher->SetInput(movingImageCaster->GetOutput());
   matcher->SetReferenceImage(fixedImageCaster->GetOutput());
@@ -138,13 +140,14 @@ main(int argc, char * argv[])
     InternalImageType,
     InternalImageType,
     DisplacementFieldType,
-    itk::FastSymmetricForcesDemonsRegistrationFunction<InternalImageType,
-                                                       InternalImageType,
-                                                       DisplacementFieldType>>;
+    itk::FastSymmetricForcesDemonsRegistrationFunction<
+      InternalImageType,
+      InternalImageType,
+      DisplacementFieldType>>;
 
-  RegistrationFilterType::Pointer filter = RegistrationFilterType::New();
+  auto filter = RegistrationFilterType::New();
 
-  CommandIterationUpdate::Pointer observer = CommandIterationUpdate::New();
+  auto observer = CommandIterationUpdate::New();
   filter->AddObserver(itk::IterationEvent(), observer);
 
   filter->SetFixedImage(fixedImageCaster->GetOutput());
@@ -161,10 +164,11 @@ main(int argc, char * argv[])
                                               InterpolatorPrecisionType,
                                               TransformPrecisionType>;
   using InterpolatorType =
-    itk::LinearInterpolateImageFunction<MovingImageType, InterpolatorPrecisionType>;
-  WarperType::Pointer       warper = WarperType::New();
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
-  FixedImageType::Pointer   fixedImage = fixedImageReader->GetOutput();
+    itk::LinearInterpolateImageFunction<MovingImageType,
+                                        InterpolatorPrecisionType>;
+  auto                          warper = WarperType::New();
+  auto                          interpolator = InterpolatorType::New();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
 
   warper->SetInput(movingImageReader->GetOutput());
   warper->SetInterpolator(interpolator);
@@ -181,11 +185,12 @@ main(int argc, char * argv[])
   // Write warped image out to file
   using OutputPixelType = unsigned short;
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
-  using CastFilterType = itk::CastImageFilter<MovingImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<MovingImageType, OutputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
   writer->SetFileName(argv[3]);
 
@@ -198,7 +203,7 @@ main(int argc, char * argv[])
 
     using FieldWriterType = itk::ImageFileWriter<DisplacementFieldType>;
 
-    FieldWriterType::Pointer fieldWriter = FieldWriterType::New();
+    auto fieldWriter = FieldWriterType::New();
     fieldWriter->SetFileName(argv[4]);
     fieldWriter->SetInput(filter->GetOutput());
 
@@ -206,7 +211,7 @@ main(int argc, char * argv[])
     {
       fieldWriter->Update();
     }
-    catch (itk::ExceptionObject & e)
+    catch (const itk::ExceptionObject & e)
     {
       e.Print(std::cerr);
     }

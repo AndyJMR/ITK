@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -46,14 +46,14 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // Next, we create a SpatialObjectWriter that is templated over the dimension
-  // of the object(s) we want to write.
+  // Next, we create a SpatialObjectWriter that is templated over the
+  // dimension of the object(s) we want to write.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using WriterType = itk::SpatialObjectWriter<3>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -64,15 +64,15 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using EllipseType = itk::EllipseSpatialObject<3>;
-  EllipseType::Pointer ellipse = EllipseType::New();
+  auto ellipse = EllipseType::New();
   ellipse->SetRadiusInObjectSpace(3);
   // Software Guide : EndCodeSnippet
   // Software Guide : BeginLatex
   //
   // Finally, we set to the writer the object to write using the
   // \code{SetInput()} method and we set the name of the file with
-  // \code{SetFileName()} and call the \code{Update()} method to actually write
-  // the information.
+  // \code{SetFileName()} and call the \code{Update()} method to actually
+  // write the information.
   //
   // Software Guide : EndLatex
 
@@ -93,13 +93,13 @@ main(int, char *[])
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::SpatialObjectReader<3>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // Next we set the name of the file to read using \code{SetFileName()} and we
-  // call the \code{Update()} method to read the file.
+  // Next we set the name of the file to read using \code{SetFileName()} and
+  // we call the \code{Update()} method to read the file.
   //
   // Software Guide : EndLatex
 

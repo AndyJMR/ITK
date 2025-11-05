@@ -14,10 +14,10 @@
 #include "gdcmTagPath.h"
 #include "gdcmTag.h"
 
+#include <cstdio> // sscanf
+#include <cstdlib> // abort
+#include <cstring> // strlen
 #include <vector>
-#include <string.h> // strlen
-#include <stdlib.h> // abort
-#include <stdio.h> // sscanf
 
 namespace gdcm
 {
@@ -51,7 +51,7 @@ void TagPath::Print(std::ostream &os) const
       }
     else // item number
       {
-      // assert( it->GetElementTag() < 255 ); // how many item max can we have ?
+      // gdcm_assert( it->GetElementTag() < 255 ); // how many item max can we have ?
       os << it->GetElementTag() << "/";
       }
     ++flip;
@@ -120,13 +120,13 @@ bool TagPath::ConstructFromString(const char *path)
         pos++;
         Path.push_back( t );
         }
-      else if( sscanf(path+pos, "%d/", &value) == 1 )
+      else if( sscanf(path+pos, "%u/", &value) == 1 )
         {
         }
       }
     ++flip;
     if( pos != len && path[pos] == '/' ) ++pos;
-    //else assert(0);
+    //else gdcm_assert(0);
     }
   return true;
 }

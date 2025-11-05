@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,17 +24,15 @@ itkConnectedComponentImageFilterTooManyObjectsTest(int itkNotUsed(argc), char *[
 {
 
   using PixelType = unsigned char;
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using ImageType = itk::Image<PixelType, Dimension>;
 
   // create a test input image with more objects in it than what the output type
   // can handle - 255
-  ImageType::Pointer  img = ImageType::New();
-  ImageType::SizeType size;
-  size.Fill(512);
+  auto img = ImageType::New();
+  auto size = ImageType::SizeType::Filled(512);
   img->SetRegions(size);
-  img->Allocate();
-  img->FillBuffer(0);
+  img->AllocateInitialized();
   for (int x = 0; x < 512; x += 2)
   {
     ImageType::IndexType idx;
@@ -47,16 +45,16 @@ itkConnectedComponentImageFilterTooManyObjectsTest(int itkNotUsed(argc), char *[
   }
 
   using FilterType = itk::ConnectedComponentImageFilter<ImageType, ImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   filter->SetInput(img);
-  itk::SimpleFilterWatcher watcher(filter);
+  const itk::SimpleFilterWatcher watcher(filter);
 
   try
   {
     filter->Update();
     // no exception - that's not normal
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "exception caught:" << std::endl;
     std::cerr << excep << std::endl;

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,7 +28,8 @@
 namespace itk
 {
 
-/** \class HistogramThresholdCalculator
+/**
+ * \class HistogramThresholdCalculator
  * \brief Base class to compute a threshold value based on the histogram of an image
  *
  * \author Richard Beare. Department of Medicine, Monash University,
@@ -36,8 +37,7 @@ namespace itk
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/10380/3279  or
- * http://www.insight-journal.org/browse/publication/811
+ * https://doi.org/10.54294/efycla
  *
  * \ingroup Operators
  * \ingroup ITKThresholding
@@ -46,7 +46,7 @@ template <typename THistogram, typename TOutput>
 class HistogramThresholdCalculator : public ProcessObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HistogramThresholdCalculator);
+  ITK_DISALLOW_COPY_AND_MOVE(HistogramThresholdCalculator);
 
   /** Standard class type aliases. */
   using Self = HistogramThresholdCalculator;
@@ -57,8 +57,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(HistogramThresholdCalculator, ProcessObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(HistogramThresholdCalculator);
 
   /** Type definition for the input histogram. */
   using HistogramType = THistogram;
@@ -95,7 +95,8 @@ public:
   }
 
   using Superclass::MakeOutput;
-  typename DataObject::Pointer MakeOutput(DataObjectPointerArraySizeType) override
+  typename DataObject::Pointer
+  MakeOutput(DataObjectPointerArraySizeType) override
   {
     return DecoratedOutputType::New().GetPointer();
   }
@@ -105,7 +106,7 @@ public:
   {
     if (this->GetNumberOfOutputs() < 1)
     {
-      itkExceptionMacro(<< "No output available.");
+      itkExceptionStringMacro("No output available.");
     }
     return static_cast<DecoratedOutputType *>(this->ProcessObject::GetOutput(0))->Get();
   }

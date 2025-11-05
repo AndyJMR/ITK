@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,7 @@ namespace itk
  *
  * This class encapsulates a deformable transform of points from one
  * N-dimensional space to another N-dimensional space.
- * The deformation field is modelled using B-splines.
+ * The deformation field is modeled using B-splines.
  * A deformation is defined on a sparse regular grid of control points
  * \f$ \vec{\lambda}_j \f$ and is varied by defining a deformation
  * \f$ \vec{g}(\vec{\lambda}_j) \f$ of each control point.
@@ -57,7 +57,7 @@ namespace itk
  * The following illustrates the typical usage of this class:
  * \code
    using TransformType = BSplineTransform<double,2,3>;
-   TransformType::Pointer transform = TransformType::New();
+   auto transform = TransformType::New();
 
    transform->SetTransformDomainOrigin( origin );
    transform->SetTransformDomainPhysicalDimensions( physicalDimensions );
@@ -99,66 +99,65 @@ namespace itk
  *
  * \ingroup ITKTransform
  */
-template <typename TParametersValueType = double, unsigned int NDimensions = 3, unsigned int VSplineOrder = 3>
-class ITK_TEMPLATE_EXPORT BSplineTransform
-  : public BSplineBaseTransform<TParametersValueType, NDimensions, VSplineOrder>
+template <typename TParametersValueType = double, unsigned int VDimension = 3, unsigned int VSplineOrder = 3>
+class ITK_TEMPLATE_EXPORT BSplineTransform : public BSplineBaseTransform<TParametersValueType, VDimension, VSplineOrder>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BSplineTransform);
+  ITK_DISALLOW_COPY_AND_MOVE(BSplineTransform);
 
   /** Standard class type aliases. */
   using Self = BSplineTransform;
-  using Superclass = BSplineBaseTransform<TParametersValueType, NDimensions, VSplineOrder>;
+  using Superclass = BSplineBaseTransform<TParametersValueType, VDimension, VSplineOrder>;
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
   /** New macro for creation of through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BSplineTransform, BSplineBaseTransform);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BSplineTransform);
 
   /** Dimension of the domain space. */
-  static constexpr unsigned int SpaceDimension = NDimensions;
+  static constexpr unsigned int SpaceDimension = VDimension;
 
   /** The BSpline order. */
   static constexpr unsigned int SplineOrder = VSplineOrder;
 
   /** Standard scalar type for this class. */
-  using ScalarType = typename Superclass::ScalarType;
+  using typename Superclass::ScalarType;
 
   /** Standard parameters container. */
-  using ParametersType = typename Superclass::ParametersType;
-  using ParametersValueType = typename Superclass::ParametersValueType;
-  using FixedParametersType = typename Superclass::FixedParametersType;
-  using FixedParametersValueType = typename Superclass::FixedParametersValueType;
+  using typename Superclass::ParametersType;
+  using typename Superclass::ParametersValueType;
+  using typename Superclass::FixedParametersType;
+  using typename Superclass::FixedParametersValueType;
 
   /** Standard Jacobian container. */
-  using JacobianType = typename Superclass::JacobianType;
-  using JacobianPositionType = typename Superclass::JacobianPositionType;
-  using InverseJacobianPositionType = typename Superclass::InverseJacobianPositionType;
+  using typename Superclass::JacobianType;
+  using typename Superclass::JacobianPositionType;
+  using typename Superclass::InverseJacobianPositionType;
 
   /** The number of parameters defining this transform. */
-  using NumberOfParametersType = typename Superclass::NumberOfParametersType;
+  using typename Superclass::NumberOfParametersType;
 
   /** Standard vector type for this class. */
-  using InputVectorType = typename Superclass::InputVectorType;
-  using OutputVectorType = typename Superclass::OutputVectorType;
+  using typename Superclass::InputVectorType;
+  using typename Superclass::OutputVectorType;
 
   /** Standard covariant vector type for this class. */
-  using InputCovariantVectorType = typename Superclass::InputCovariantVectorType;
-  using OutputCovariantVectorType = typename Superclass::OutputCovariantVectorType;
+  using typename Superclass::InputCovariantVectorType;
+  using typename Superclass::OutputCovariantVectorType;
 
   /** Standard vnl_vector type for this class. */
-  using InputVnlVectorType = typename Superclass::InputVnlVectorType;
-  using OutputVnlVectorType = typename Superclass::OutputVnlVectorType;
+  using typename Superclass::InputVnlVectorType;
+  using typename Superclass::OutputVnlVectorType;
 
   /** Standard coordinate point type for this class. */
-  using InputPointType = typename Superclass::InputPointType;
-  using OutputPointType = typename Superclass::OutputPointType;
+  using typename Superclass::InputPointType;
+  using typename Superclass::OutputPointType;
 
 
-  std::string
+  [[nodiscard]] std::string
   GetTransformTypeAsString() const override;
 
   /** This method sets the fixed parameters of the transform.
@@ -184,12 +183,12 @@ public:
    *
    */
   void
-  SetFixedParameters(const FixedParametersType & parameters) override;
+  SetFixedParameters(const FixedParametersType & passedParameters) override;
 
   /** Parameters as SpaceDimension number of images. */
-  using ImageType = typename Superclass::ImageType;
-  using ImagePointer = typename Superclass::ImagePointer;
-  using CoefficientImageArray = typename Superclass::CoefficientImageArray;
+  using typename Superclass::ImageType;
+  using typename Superclass::ImagePointer;
+  using typename Superclass::CoefficientImageArray;
 
   /** Set the array of coefficient images.
    *
@@ -206,22 +205,22 @@ public:
   SetCoefficientImages(const CoefficientImageArray & images) override;
 
   /** Typedefs for specifying the extent of the grid. */
-  using RegionType = typename Superclass::RegionType;
+  using typename Superclass::RegionType;
 
-  using IndexType = typename Superclass::IndexType;
-  using SizeType = typename Superclass::SizeType;
-  using SpacingType = typename Superclass::SpacingType;
-  using DirectionType = typename Superclass::DirectionType;
-  using OriginType = typename Superclass::OriginType;
+  using typename Superclass::IndexType;
+  using typename Superclass::SizeType;
+  using typename Superclass::SpacingType;
+  using typename Superclass::DirectionType;
+  using typename Superclass::OriginType;
 
   /** Interpolation weights function type. */
-  using WeightsFunctionType = typename Superclass::WeightsFunctionType;
+  using typename Superclass::WeightsFunctionType;
 
-  using WeightsType = typename Superclass::WeightsType;
-  using ContinuousIndexType = typename Superclass::ContinuousIndexType;
+  using typename Superclass::WeightsType;
+  using typename Superclass::ContinuousIndexType;
 
   /** Parameter index array type. */
-  using ParameterIndexArrayType = typename Superclass::ParameterIndexArrayType;
+  using typename Superclass::ParameterIndexArrayType;
 
   /**
    * Transform points by a BSpline deformable transformation.
@@ -231,19 +230,20 @@ public:
    * Parameter indices for the i-th dimension can be obtained by adding
    * ( i * this->GetNumberOfParametersPerDimension() ) to the indices array.
    */
+  /** @ITKStartGrouping */
   using Superclass::TransformPoint;
   void
-  TransformPoint(const InputPointType &    inputPoint,
+  TransformPoint(const InputPointType &    point,
                  OutputPointType &         outputPoint,
                  WeightsType &             weights,
                  ParameterIndexArrayType & indices,
                  bool &                    inside) const override;
-
+  /** @ITKEndGrouping */
   /** Compute the Jacobian in one position. */
   void
   ComputeJacobianWithRespectToParameters(const InputPointType &, JacobianType &) const override;
 
-  /** Return the number of parameters that completely define the Transfom. */
+  /** Return the number of parameters that completely define the Transform. */
   NumberOfParametersType
   GetNumberOfParameters() const override;
 
@@ -252,9 +252,9 @@ public:
   GetNumberOfParametersPerDimension() const override;
 
   using PhysicalDimensionsType = typename Superclass::SpacingType;
-  using PixelType = typename Superclass::PixelType;
+  using typename Superclass::PixelType;
 
-  using MeshSizeType = typename Superclass::MeshSizeType;
+  using typename Superclass::MeshSizeType;
 
   /** Function to specify the transform domain origin. */
   virtual void
@@ -262,7 +262,7 @@ public:
 
   /** Function to retrieve the transform domain origin. */
   virtual OriginType
-  GetTransformDomainOrigin(void) const;
+  GetTransformDomainOrigin() const;
 
   /** Function to specify the transform domain physical dimensions. */
   virtual void
@@ -270,7 +270,7 @@ public:
 
   /** Function to retrieve the transform domain physical dimensions. */
   virtual PhysicalDimensionsType
-  GetTransformDomainPhysicalDimensions(void) const;
+  GetTransformDomainPhysicalDimensions() const;
 
   /** Function to specify the transform domain direction. */
   virtual void
@@ -278,7 +278,7 @@ public:
 
   /** Function to retrieve the transform domain direction. */
   virtual DirectionType
-  GetTransformDomainDirection(void) const;
+  GetTransformDomainDirection() const;
 
   /** Function to specify the transform domain mesh size. */
   virtual void
@@ -286,7 +286,7 @@ public:
 
   /** Function to retrieve the transform domain mesh size. */
   virtual MeshSizeType
-  GetTransformDomainMeshSize(void) const;
+  GetTransformDomainMeshSize() const;
 
 protected:
   /** Print contents of an BSplineTransform. */
@@ -302,16 +302,20 @@ private:
   SetCoefficientImageInformationFromFixedParameters() override;
 
   /** Methods have empty implementations */
-  virtual void
-  SetFixedParametersGridSizeFromTransformDomainInformation() const override{};
-  virtual void
-  SetFixedParametersGridOriginFromTransformDomainInformation() const override{};
-  virtual void
+  /** @ITKStartGrouping */
+  void
+  SetFixedParametersGridSizeFromTransformDomainInformation() const override
+  {}
+  void
+  SetFixedParametersGridOriginFromTransformDomainInformation() const override
+  {}
+  void
   SetFixedParametersGridSpacingFromTransformDomainInformation() const override
   {}
-  virtual void
-  SetFixedParametersGridDirectionFromTransformDomainInformation() const override{};
-
+  void
+  SetFixedParametersGridDirectionFromTransformDomainInformation() const override
+  {}
+  /** @ITKEndGrouping */
   /** Check if a continuous index is inside the valid region. */
   bool
   InsideValidRegion(ContinuousIndexType &) const override;

@@ -1,4 +1,5 @@
-itk_module(ITKIOCSV
+itk_module(
+  ITKIOCSV
   ENABLE_SHARED
   PRIVATE_DEPENDS
     ITKIOImageBase

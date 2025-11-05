@@ -30,7 +30,7 @@ namespace gdcm
 bool ImageChangeTransferSyntax::TryRAWCodecIcon(const DataElement &pixelde)
 {
   unsigned long len = Input->GetIconImage().GetBufferLength();
-  //assert( len == pixelde.GetByteValue()->GetLength() );
+  //gdcm_assert( len == pixelde.GetByteValue()->GetLength() );
   const TransferSyntax &ts = GetTransferSyntax();
 
   RAWCodec codec;
@@ -66,11 +66,12 @@ void UpdatePhotometricInterpretation( Bitmap const &input, Bitmap &output )
     output.SetPhotometricInterpretation( PhotometricInterpretation::RGB );
     }
   // when decompressing loss jpeg, need to revert to proper photo inter in uncompressed TS:
-  if( input.GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL_422 )
+  if( input.GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL_422 
+   || input.GetPhotometricInterpretation() == PhotometricInterpretation::YBR_PARTIAL_422 )
     {
     output.SetPhotometricInterpretation( PhotometricInterpretation::YBR_FULL );
     }
-  assert( output.GetPhotometricInterpretation() == PhotometricInterpretation::RGB
+  gdcm_assert( output.GetPhotometricInterpretation() == PhotometricInterpretation::RGB
     || output.GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL
     || output.GetPhotometricInterpretation() == PhotometricInterpretation::MONOCHROME1
     || output.GetPhotometricInterpretation() == PhotometricInterpretation::MONOCHROME2
@@ -81,7 +82,7 @@ void UpdatePhotometricInterpretation( Bitmap const &input, Bitmap &output )
 bool ImageChangeTransferSyntax::TryRAWCodec(const DataElement &pixelde, Bitmap const &input, Bitmap &output)
 {
   unsigned long len = input.GetBufferLength(); (void)len;
-  //assert( len == pixelde.GetByteValue()->GetLength() );
+  //gdcm_assert( len == pixelde.GetByteValue()->GetLength() );
   const TransferSyntax &ts = GetTransferSyntax();
 
   RAWCodec codec;
@@ -111,7 +112,7 @@ bool ImageChangeTransferSyntax::TryRAWCodec(const DataElement &pixelde, Bitmap c
 bool ImageChangeTransferSyntax::TryRLECodec(const DataElement &pixelde, Bitmap const &input, Bitmap &output)
 {
   unsigned long len = input.GetBufferLength(); (void)len;
-  //assert( len == pixelde.GetByteValue()->GetLength() );
+  //gdcm_assert( len == pixelde.GetByteValue()->GetLength() );
   const TransferSyntax &ts = GetTransferSyntax();
 
   RLECodec codec;
@@ -150,7 +151,7 @@ bool ImageChangeTransferSyntax::TryRLECodec(const DataElement &pixelde, Bitmap c
 bool ImageChangeTransferSyntax::TryJPEGCodec(const DataElement &pixelde, Bitmap const &input, Bitmap &output)
 {
   unsigned long len = input.GetBufferLength(); (void)len;
-  //assert( len == pixelde.GetByteValue()->GetLength() );
+  //gdcm_assert( len == pixelde.GetByteValue()->GetLength() );
   const TransferSyntax &ts = GetTransferSyntax();
 
   JPEGCodec jpgcodec;
@@ -159,7 +160,7 @@ bool ImageChangeTransferSyntax::TryJPEGCodec(const DataElement &pixelde, Bitmap 
   // that can be both lossy and lossless:
   if( ts.IsLossy() )
     {
-    //assert( !ts.IsLossless() ); // I cannot do since since Try* functions are called with all TS, I could be receiving a JPEGLS TS...
+    //gdcm_assert( !ts.IsLossless() ); // I cannot do since since Try* functions are called with all TS, I could be receiving a JPEGLS TS...
     jpgcodec.SetLossless( false );
     }
 
@@ -223,7 +224,7 @@ bool ImageChangeTransferSyntax::TryJPEGCodec(const DataElement &pixelde, Bitmap 
       // HACK
       //Image *i = (Image*)this;
       //i->SetPhotometricInterpretation( codec.GetPhotometricInterpretation() );
-      assert(0);
+      gdcm_assert(0);
       }
     return true;
     }
@@ -233,7 +234,7 @@ bool ImageChangeTransferSyntax::TryJPEGCodec(const DataElement &pixelde, Bitmap 
 bool ImageChangeTransferSyntax::TryJPEGLSCodec(const DataElement &pixelde, Bitmap const &input, Bitmap &output)
 {
   unsigned long len = input.GetBufferLength(); (void)len;
-  //assert( len == pixelde.GetByteValue()->GetLength() );
+  //gdcm_assert( len == pixelde.GetByteValue()->GetLength() );
   const TransferSyntax &ts = GetTransferSyntax();
 
   JPEGLSCodec jlscodec;
@@ -257,12 +258,12 @@ bool ImageChangeTransferSyntax::TryJPEGLSCodec(const DataElement &pixelde, Bitma
     bool r;
     if( input.AreOverlaysInPixelData() || input.UnusedBitsPresentInPixelData() )
       {
-      const ByteValue *bv = pixelde.GetByteValue();
-      assert( bv );
+      ByteValue *bv = const_cast<ByteValue*>(pixelde.GetByteValue());
+      gdcm_assert( bv );
       gdcm::DataElement tmp;
       tmp.SetByteValue( bv->GetPointer(), bv->GetLength());
-      bv = tmp.GetByteValue();
-      r = codec->CleanupUnusedBits((char*)bv->GetPointer(), bv->GetLength());
+      bv = const_cast<ByteValue*>(tmp.GetByteValue());
+      r = codec->CleanupUnusedBits((char*)bv->GetVoidPointer(), bv->GetLength());
       if(!r) return false;
       r = codec->Code(tmp, out);
       }
@@ -277,10 +278,11 @@ bool ImageChangeTransferSyntax::TryJPEGLSCodec(const DataElement &pixelde, Bitma
     UpdatePhotometricInterpretation( input, output );
     if( input.GetPixelFormat().GetSamplesPerPixel() == 3 )
     {
-      if( input.GetPlanarConfiguration() == 0 )
+      if( input.GetPlanarConfiguration() == 1 )
       {
-        // http://dicom.nema.org/medical/dicom/current/output/chtml/part05/sect_8.2.3.html#table_8.2.3-1
-        output.SetPlanarConfiguration(1);
+        // CP-1843
+        // https://dicom.nema.org/medical/dicom/current/output/chtml/part05/sect_8.2.3.html#para_d1e96f41-db25-4a4b-9009-9fd3796e5b43
+        output.SetPlanarConfiguration(0);
       }
     }
 
@@ -292,7 +294,7 @@ bool ImageChangeTransferSyntax::TryJPEGLSCodec(const DataElement &pixelde, Bitma
 bool ImageChangeTransferSyntax::TryJPEG2000Codec(const DataElement &pixelde, Bitmap const &input, Bitmap &output)
 {
   unsigned long len = input.GetBufferLength(); (void)len;
-  //assert( len == pixelde.GetByteValue()->GetLength() );
+  //gdcm_assert( len == pixelde.GetByteValue()->GetLength() );
   const TransferSyntax &ts = GetTransferSyntax();
 
   JPEG2000Codec j2kcodec;
@@ -330,13 +332,13 @@ bool ImageChangeTransferSyntax::TryJPEG2000Codec(const DataElement &pixelde, Bit
           }
         else
           {
-          assert( ts == TransferSyntax::JPEG2000 );
+          gdcm_assert( ts == TransferSyntax::JPEG2000 );
           output.SetPhotometricInterpretation( PhotometricInterpretation::YBR_ICT );
           }
         }
       else
         {
-        assert( input.GetPhotometricInterpretation().IsSameColorSpace( PhotometricInterpretation::YBR_FULL ) );
+        gdcm_assert( input.GetPhotometricInterpretation().IsSameColorSpace( PhotometricInterpretation::YBR_FULL ) );
         if( ts == TransferSyntax::JPEG2000Lossless )
           {
           output.SetPhotometricInterpretation( PhotometricInterpretation::YBR_FULL );
@@ -346,7 +348,7 @@ bool ImageChangeTransferSyntax::TryJPEG2000Codec(const DataElement &pixelde, Bit
           }
         else
           {
-          assert( ts == TransferSyntax::JPEG2000 );
+          gdcm_assert( ts == TransferSyntax::JPEG2000 );
           //output.SetPhotometricInterpretation( PhotometricInterpretation::YBR_ICT );
           // FIXME: technically when doing lossy we could be standard compliant and first convert to
           // RGB THEN compress to YBR_ICT. For now produce improper j2k image
@@ -356,7 +358,7 @@ bool ImageChangeTransferSyntax::TryJPEG2000Codec(const DataElement &pixelde, Bit
       }
     else
       {
-      assert( input.GetPixelFormat().GetSamplesPerPixel() == 1 );
+      gdcm_assert( input.GetPixelFormat().GetSamplesPerPixel() == 1 );
       }
 
     if( !r ) return false;
@@ -403,6 +405,11 @@ bool ImageChangeTransferSyntax::Change()
   if( (Input->GetTransferSyntax() != TransferSyntax::ImplicitVRLittleEndian
     && Input->GetTransferSyntax() != TransferSyntax::ExplicitVRLittleEndian
     && Input->GetTransferSyntax() != TransferSyntax::ExplicitVRBigEndian)
+    // YBR_FULL_422 / raw needs to be decompressed:
+    || ( (Input->GetTransferSyntax() == TransferSyntax::ImplicitVRLittleEndian
+       || Input->GetTransferSyntax() == TransferSyntax::ExplicitVRLittleEndian
+       || Input->GetTransferSyntax() == TransferSyntax::ExplicitVRBigEndian)
+       && Input->GetPhotometricInterpretation() == PhotometricInterpretation::YBR_FULL_422 )
     || Force )
     {
     // In memory decompression:
@@ -410,10 +417,11 @@ bool ImageChangeTransferSyntax::Change()
     ByteValue *bv0 = new ByteValue();
     uint32_t len0 = (uint32_t)Input->GetBufferLength();
     bv0->SetLength( len0 );
-    bool b = Input->GetBuffer( (char*)bv0->GetPointer() );
+    bool b = Input->GetBuffer( (char*)bv0->GetVoidPointer() );
     if( !b )
       {
       gdcmErrorMacro( "Error in getting buffer from input image." );
+      delete bv0;
       return false;
       }
     pixeldata.SetValue( *bv0 );
@@ -427,7 +435,7 @@ bool ImageChangeTransferSyntax::Change()
     Output->SetTransferSyntax( TS );
     if( !success )
       {
-      //assert(0);
+      //gdcm_assert(0);
       return false;
       }
 
@@ -438,14 +446,14 @@ bool ImageChangeTransferSyntax::Change()
       {
       Bitmap &outbitmap = *Output;
       Pixmap *outpixmap = dynamic_cast<Pixmap*>( &outbitmap );
-      assert( outpixmap != NULL );
+      gdcm_assert( outpixmap != nullptr );
       if( !pixmap->GetIconImage().IsEmpty() )
         {
         // same goes for icon
         ByteValue *bv = new ByteValue();
         uint32_t len = (uint32_t)pixmap->GetIconImage().GetBufferLength();
         bv->SetLength( len );
-        bool bb = pixmap->GetIconImage().GetBuffer( (char*)bv->GetPointer() );
+        bool bb = pixmap->GetIconImage().GetBuffer( (char*)bv->GetVoidPointer() );
         if( !bb )
           {
           return false;
@@ -461,16 +469,16 @@ bool ImageChangeTransferSyntax::Change()
         outpixmap->GetIconImage().SetTransferSyntax( TS );
         if( !success )
           {
-          //assert(0);
+          //gdcm_assert(0);
           return false;
           }
-        assert( outpixmap->GetIconImage().GetTransferSyntax() == TS );
+        gdcm_assert( outpixmap->GetIconImage().GetTransferSyntax() == TS );
         }
       }
 
     //Output->ComputeLossyFlag();
-    assert( Output->GetTransferSyntax() == TS );
-    //if( TS.IsLossy() ) assert( Output->IsLossy() );
+    gdcm_assert( Output->GetTransferSyntax() == TS );
+    //if( TS.IsLossy() ) gdcm_assert( Output->IsLossy() );
     return success;
     }
 
@@ -484,7 +492,7 @@ bool ImageChangeTransferSyntax::Change()
   Output->SetTransferSyntax( TS );
   if( !success )
     {
-    //assert(0);
+    //gdcm_assert(0);
     return false;
     }
 
@@ -506,16 +514,16 @@ bool ImageChangeTransferSyntax::Change()
       outpixmap->GetIconImage().SetTransferSyntax( TS );
       if( !success )
         {
-        //assert(0);
+        //gdcm_assert(0);
         return false;
         }
-      assert( outpixmap->GetIconImage().GetTransferSyntax() == TS );
+      gdcm_assert( outpixmap->GetIconImage().GetTransferSyntax() == TS );
       }
     }
 
   //Output->ComputeLossyFlag();
 
-  assert( Output->GetTransferSyntax() == TS );
+  gdcm_assert( Output->GetTransferSyntax() == TS );
   return success;
 }
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -51,7 +51,7 @@ namespace itk
    \code
        itk::MyObjectType::Pointer input_object = ...
        const char* output_xml_file_name = ...
-       itk::MyObjectDOMWriter::Pointer writer = itk::MyObjectDOMWriter::New();
+       auto writer = itk::MyObjectDOMWriter::New();
        writer->SetInput( input_object );
        writer->SetFileName( output_xml_file_name );
        writer->Update();
@@ -67,12 +67,12 @@ template <typename TInput>
 class ITK_TEMPLATE_EXPORT DOMWriter : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(DOMWriter);
+  ITK_DISALLOW_COPY_AND_MOVE(DOMWriter);
 
   /** Standard class type aliases. */
   using Self = DOMWriter;
 
-  itkTypeMacro(DOMWriter, Object);
+  itkOverrideGetNameOfClassMacro(DOMWriter);
 
   using InputType = TInput;
 
@@ -131,22 +131,24 @@ protected:
 
 private:
   /** Get/Set the intermediate DOM object. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(IntermediateDOM, DOMNodeType);
   itkGetModifiableObjectMacro(IntermediateDOM, DOMNodeType);
-
+  /** @ITKEndGrouping */
   /** Variable to hold the output XML file name. */
-  std::string m_FileName;
+  std::string m_FileName{};
 
   /** Variable to hold the input object. */
-  const InputType * m_Input;
+  const InputType * m_Input{};
+
   /** Variable to hold the input object if it is a smart object. */
-  typename LightObject::ConstPointer m_InputHolder;
+  typename LightObject::ConstPointer m_InputHolder{};
 
   /** Variable to hold the intermediate DOM object. */
-  DOMNodePointer m_IntermediateDOM;
+  DOMNodePointer m_IntermediateDOM{};
 
   /** Variable to log various messages during the writing process. */
-  mutable LoggerPointer m_Logger;
+  mutable LoggerPointer m_Logger{};
 };
 
 } // namespace itk

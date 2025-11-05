@@ -154,7 +154,7 @@ static bool CompareDicomString(const std::string &s1, const char *s2, int op)
   // s2 is the string from the DICOM reference e.g. : 'MONOCHROME1'
   std::string s1_even = s1; //Never change input parameter
   std::string s2_even = /*DicomString(*/ s2 ;
-  assert( s2_even.size() % 2 == 0 );
+  gdcm_assert( s2_even.size() % 2 == 0 );
   if ( s1_even[s1_even.size()-1] == ' ' )
     {
     s1_even[s1_even.size()-1] = '\0'; //replace space character by null
@@ -205,9 +205,9 @@ bool SerieHelper::AddFile(FileWithName &header)
 
   if ( allrules ) // all rules are respected:
     {
-    // Allright! we have a found a DICOM that matches the user expectation.
-    // Let's add it to the specific 'id' which by default is uid (Serie UID)
-    // but can be `refined` by user with more paramater (see AddRestriction(g,e))
+    // All right! we have a found a DICOM that matches the user expectation.
+    // Let's add it to the specific 'id' which by default is uid (Series UID)
+    // but can be `refined` by user with more parameter (see AddRestriction(g,e))
 
     std::string id = CreateUniqueSeriesIdentifier( &header );
     // if id == GDCM_UNFOUND then consistently we should find GDCM_UNFOUND
@@ -215,11 +215,11 @@ bool SerieHelper::AddFile(FileWithName &header)
 
     if ( SingleSerieUIDFileSetHT.count(id) == 0 )
       {
-      gdcmDebugMacro(" New Serie UID :[" << id << "]");
+      gdcmDebugMacro(" New Series UID :[" << id << "]");
       // create a std::list in 'id' position
       SingleSerieUIDFileSetHT[id] = new FileList;
       }
-    // Current Serie UID and DICOM header seems to match add the file:
+    // Current Series UID and DICOM header seems to match add the file:
     SingleSerieUIDFileSetHT[id]->push_back( header );
     }
   else
@@ -387,7 +387,7 @@ bool SerieHelper::ImagePositionPatientOrdering( FileList *fileList )
     if (distmultimap.count((*it2).first) != 1)
       {
       gdcmErrorMacro("File: "
-        //<< ((*it2).second->GetFileName())
+        // << ((*it2).second->GetFileName())
         << " Distance: "
         << (*it2).first
         << " position is not unique");

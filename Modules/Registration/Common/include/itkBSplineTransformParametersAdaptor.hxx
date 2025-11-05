@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkBSplineTransformParametersAdaptor_hxx
 #define itkBSplineTransformParametersAdaptor_hxx
 
-#include "itkBSplineTransformParametersAdaptor.h"
 
 #include "itkBSplineDecompositionImageFilter.h"
 #include "itkBSplineResampleImageFunction.h"
@@ -104,9 +103,9 @@ BSplineTransformParametersAdaptor<TTransform>::SetRequiredFixedParameters(const 
   Superclass::SetRequiredFixedParameters(fixedParameters);
 
   // Set the direction parameters
-  for (SizeValueType di = 0; di < SpaceDimension; di++)
+  for (SizeValueType di = 0; di < SpaceDimension; ++di)
   {
-    for (SizeValueType dj = 0; dj < SpaceDimension; dj++)
+    for (SizeValueType dj = 0; dj < SpaceDimension; ++dj)
     {
       this->m_RequiredTransformDomainDirection[di][dj] =
         this->m_RequiredFixedParameters[3 * SpaceDimension + (di * SpaceDimension + dj)];
@@ -114,29 +113,29 @@ BSplineTransformParametersAdaptor<TTransform>::SetRequiredFixedParameters(const 
   }
 
   // set the mesh size parameters
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
     this->m_RequiredTransformDomainMeshSize[i] =
       static_cast<SizeValueType>(this->m_RequiredFixedParameters[i]) - TransformType::SplineOrder;
   }
 
   // Set the physical dimensions parameters
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
-    FixedParametersValueType gridSpacing = this->m_RequiredFixedParameters[2 * SpaceDimension + i];
+    const FixedParametersValueType gridSpacing = this->m_RequiredFixedParameters[2 * SpaceDimension + i];
     this->m_RequiredTransformDomainPhysicalDimensions[i] =
       gridSpacing * static_cast<FixedParametersValueType>(this->m_RequiredTransformDomainMeshSize[i]);
   }
 
   // Set the origin parameters
   OriginType origin;
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
-    FixedParametersValueType gridSpacing = this->m_RequiredFixedParameters[2 * SpaceDimension + i];
+    const FixedParametersValueType gridSpacing = this->m_RequiredFixedParameters[2 * SpaceDimension + i];
     origin[i] = 0.5 * gridSpacing * (TransformType::SplineOrder - 1);
   }
   origin = this->m_RequiredTransformDomainDirection * origin;
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
     this->m_RequiredTransformDomainOrigin[i] = origin[i] + this->m_RequiredFixedParameters[SpaceDimension + i];
   }
@@ -155,40 +154,40 @@ BSplineTransformParametersAdaptor<TTransform>::UpdateRequiredFixedParameters()
   //  The size of these is equal to the SpaceDimension
 
   // set the grid size parameters
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
     this->m_RequiredFixedParameters[i] = this->m_RequiredTransformDomainMeshSize[i] + TransformType::SplineOrder;
   }
 
   // Set the origin parameters
   OriginType origin;
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
-    FixedParametersValueType gridSpacing =
+    const FixedParametersValueType gridSpacing =
       this->m_RequiredTransformDomainPhysicalDimensions[i] /
       static_cast<FixedParametersValueType>(this->m_RequiredTransformDomainMeshSize[i]);
     origin[i] = -0.5 * gridSpacing * (TransformType::SplineOrder - 1);
   }
   origin = this->m_RequiredTransformDomainDirection * origin;
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
     this->m_RequiredFixedParameters[SpaceDimension + i] =
       static_cast<FixedParametersValueType>(origin[i] + this->m_RequiredTransformDomainOrigin[i]);
   }
 
   // Set the spacing parameters
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
-    FixedParametersValueType gridSpacing =
+    const FixedParametersValueType gridSpacing =
       this->m_RequiredTransformDomainPhysicalDimensions[i] /
       static_cast<FixedParametersValueType>(this->m_RequiredTransformDomainMeshSize[i]);
     this->m_RequiredFixedParameters[2 * SpaceDimension + i] = static_cast<FixedParametersValueType>(gridSpacing);
   }
 
   // Set the direction parameters
-  for (SizeValueType di = 0; di < SpaceDimension; di++)
+  for (SizeValueType di = 0; di < SpaceDimension; ++di)
   {
-    for (SizeValueType dj = 0; dj < SpaceDimension; dj++)
+    for (SizeValueType dj = 0; dj < SpaceDimension; ++dj)
     {
       this->m_RequiredFixedParameters[3 * SpaceDimension + (di * SpaceDimension + dj)] =
         static_cast<FixedParametersValueType>(this->m_RequiredTransformDomainDirection[di][dj]);
@@ -202,8 +201,7 @@ BSplineTransformParametersAdaptor<TTransform>::AdaptTransformParameters()
 {
   if (!this->m_Transform)
   {
-    itkExceptionMacro("Transform has not been set.");
-    return;
+    itkExceptionStringMacro("Transform has not been set.");
   }
 
   if (this->m_RequiredFixedParameters == this->m_Transform->GetFixedParameters())
@@ -215,19 +213,19 @@ BSplineTransformParametersAdaptor<TTransform>::AdaptTransformParameters()
   OriginType    newGridOrigin;
   SpacingType   newGridSpacing;
   DirectionType newGridDirection;
-  for (SizeValueType i = 0; i < SpaceDimension; i++)
+  for (SizeValueType i = 0; i < SpaceDimension; ++i)
   {
     newGridSize[i] = static_cast<SizeValueType>(this->m_RequiredFixedParameters[i]);
     newGridOrigin[i] = this->m_RequiredFixedParameters[SpaceDimension + i];
     newGridSpacing[i] = this->m_RequiredFixedParameters[2 * SpaceDimension + i];
-    for (SizeValueType j = 0; j < SpaceDimension; j++)
+    for (SizeValueType j = 0; j < SpaceDimension; ++j)
     {
       newGridDirection[i][j] = this->m_RequiredFixedParameters[3 * SpaceDimension + (i * SpaceDimension + j)];
     }
   }
 
   const RegionType & coefficientImageRegion = this->m_Transform->GetCoefficientImages()[0]->GetLargestPossibleRegion();
-  IndexType          newGridIndex = coefficientImageRegion.GetIndex();
+  const IndexType    newGridIndex = coefficientImageRegion.GetIndex();
 
   //  Resample the coefficient images
   using CoefficientUpsampleFunctionType = BSplineResampleImageFunction<ImageType, ParametersValueType>;
@@ -237,7 +235,7 @@ BSplineTransformParametersAdaptor<TTransform>::AdaptTransformParameters()
   CoefficientImageArray newCoefficientImages;
 
   // Loop over dimension: each direction is upsampled separately.
-  for (SizeValueType j = 0; j < SpaceDimension; j++)
+  for (SizeValueType j = 0; j < SpaceDimension; ++j)
   {
     /* Set the coefficient image as the input of the upsampler filter.
      * The upsampler samples the deformation field at the locations
@@ -250,8 +248,8 @@ BSplineTransformParametersAdaptor<TTransform>::AdaptTransformParameters()
      * This code is copied from the itk-example
      * DeformableRegistration6.cxx .
      */
-    typename UpsampleFilterType::Pointer              upsampler = UpsampleFilterType::New();
-    typename CoefficientUpsampleFunctionType::Pointer coeffUpsampleFunction = CoefficientUpsampleFunctionType::New();
+    auto upsampler = UpsampleFilterType::New();
+    auto coeffUpsampleFunction = CoefficientUpsampleFunctionType::New();
 
     upsampler->SetInterpolator(coeffUpsampleFunction);
     upsampler->SetSize(newGridSize);
@@ -261,7 +259,7 @@ BSplineTransformParametersAdaptor<TTransform>::AdaptTransformParameters()
     upsampler->SetOutputDirection(newGridDirection);
     upsampler->SetInput(this->m_Transform->GetCoefficientImages()[j]);
 
-    typename DecompositionFilterType::Pointer decompositionFilter = DecompositionFilterType::New();
+    auto decompositionFilter = DecompositionFilterType::New();
     decompositionFilter->SetSplineOrder(TransformType::SplineOrder);
     decompositionFilter->SetInput(upsampler->GetOutput());
 
@@ -279,11 +277,11 @@ BSplineTransformParametersAdaptor<TTransform>::PrintSelf(std::ostream & os, Inde
 {
   Superclass::PrintSelf(os, indent);
 
-  os << "Required transform domain origin: " << this->m_RequiredTransformDomainOrigin << std::endl;
-  os << "Required transform domain direction: " << this->m_RequiredTransformDomainDirection << std::endl;
-  os << "Required transform domain physical dimensions: " << this->m_RequiredTransformDomainPhysicalDimensions
+  os << indent << "Required transform domain origin: " << this->m_RequiredTransformDomainOrigin << std::endl;
+  os << indent << "Required transform domain direction: " << this->m_RequiredTransformDomainDirection << std::endl;
+  os << indent << "Required transform domain physical dimensions: " << this->m_RequiredTransformDomainPhysicalDimensions
      << std::endl;
-  os << "Required transform domain mesh size: " << this->m_RequiredTransformDomainMeshSize << std::endl;
+  os << indent << "Required transform domain mesh size: " << this->m_RequiredTransformDomainMeshSize << std::endl;
 }
 
 } // namespace itk

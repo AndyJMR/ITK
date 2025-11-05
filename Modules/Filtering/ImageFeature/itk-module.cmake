@@ -1,11 +1,17 @@
-set(DOCUMENTATION "This module contains classes that compute image features. In
+set(
+  DOCUMENTATION
+  "This module contains classes that compute image features. In
 particular you will find here: Canny edge detection, Sobel, ZeroCrossings,
 Hough transform for lines and circles, Hessian filters, Vesselness, and
-Fractional anisotropy for tensor images.")
+Fractional anisotropy for tensor images."
+)
 
-itk_module(ITKImageFeature
+itk_module(
+  ITKImageFeature
+  ENABLE_SHARED
   DEPENDS
     ITKSmoothing
+    ITKSpatialObjects
   COMPILE_DEPENDS
     ITKImageGradient
     ITKImageSources
@@ -14,7 +20,6 @@ itk_module(ITKImageFeature
   TEST_DEPENDS
     ITKTestKernel
     ITKThresholding
-  DESCRIPTION
-    "${DOCUMENTATION}"
-  )
+  DESCRIPTION "${DOCUMENTATION}"
+)
 # Extra test dependency on ITKThresholding is introduced by itkHoughTransform2DCirclesImageTest.

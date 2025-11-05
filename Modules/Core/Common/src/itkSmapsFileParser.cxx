@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,7 +20,7 @@
 namespace itk
 {
 bool ITKCommon_EXPORT
-     ci_equal(char a, char b)
+ci_equal(char a, char b)
 {
   return tolower(static_cast<int>(a)) == tolower(static_cast<int>(b));
 }
@@ -54,29 +54,34 @@ ITKCommon_EXPORT std::istream &
 
     // Get name
     std::istringstream stream(headerline);
-    std::string        address, perms, offset, device;
-    int                inode = -1;
+
+    int inode = -1;
     // the header is defined with the following expression: "address permissions
     // offset device inode [name]"
+    std::string address;
+
     stream >> address;
     if (!stream.good())
     {
-      itkGenericExceptionMacro(<< "bad address: " << address);
+      itkGenericExceptionMacro("bad address: " << address);
     }
+    std::string perms;
     stream >> perms;
     if (!stream.good())
     {
-      itkGenericExceptionMacro(<< "bad perms: " << perms);
+      itkGenericExceptionMacro("bad perms: " << perms);
     }
+    std::string offset;
     stream >> offset;
     if (!stream.good())
     {
-      itkGenericExceptionMacro(<< "bad offset: " << offset);
+      itkGenericExceptionMacro("bad offset: " << offset);
     }
+    std::string device;
     stream >> device;
     if (!stream.good())
     {
-      itkGenericExceptionMacro(<< "bad device: " << device);
+      itkGenericExceptionMacro("bad device: " << device);
     }
     stream >> inode;
     // name can be empty
@@ -102,16 +107,16 @@ ITKCommon_EXPORT std::istream &
       std::getline(in, token);
       if (token != " kB" || !in.good())
       {
-        itkGenericExceptionMacro(<< "bad size: " << record.m_Tokens[token]);
+        itkGenericExceptionMacro("bad size: " << record.m_Tokens[token]);
       }
       lastPos = in.tellg();
     }
   }
-  catch (ExceptionObject & excp)
+  catch (const ExceptionObject & excp)
   {
     record.Reset();
     // propagate the exception
-    itkGenericExceptionMacro(<< "The smaps header is corrupted" << excp);
+    itkGenericExceptionMacro("The smaps header is corrupted" << excp);
   }
   return in;
 }
@@ -133,40 +138,40 @@ ITKCommon_EXPORT std::istream &
 
     if (!in.good())
     {
-      itkGenericExceptionMacro(<< "Bad record name: " << record.m_RecordName);
+      itkGenericExceptionMacro("Bad record name: " << record.m_RecordName);
     }
 
     std::string bracket;
 
-    while ((in >> bracket).good() && bracket.find("[", 0) == std::string::npos)
+    while ((in >> bracket).good() && bracket.find('[', 0) == std::string::npos)
     {
       record.m_RecordName += std::string(" ") + bracket;
     }
 
-    if (!in.good() || bracket.find("[", 0) == std::string::npos)
+    if (!in.good() || bracket.find('[', 0) == std::string::npos)
     {
-      itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad left bracket: " << bracket);
+      itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad left bracket: " << bracket);
     }
 
     in >> record.m_Tokens["Size"];
 
     if (!in.good())
     {
-      itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad size: " << record.m_Tokens["Size"]);
+      itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad size: " << record.m_Tokens["Size"]);
     }
 
     in >> bracket;
 
     if (!in.good())
     {
-      itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad right bracket: " << bracket);
+      itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad right bracket: " << bracket);
     }
   }
-  catch (ExceptionObject & excp)
+  catch (const ExceptionObject & excp)
   {
     record.Reset();
     // propagate the exception
-    itkGenericExceptionMacro(<< "The smaps header is corrupted" << excp);
+    itkGenericExceptionMacro("The smaps header is corrupted" << excp);
   }
   return in;
 }
@@ -209,7 +214,7 @@ ITKCommon_EXPORT std::istream &
 
       if (!in.good())
       {
-        itkGenericExceptionMacro(<< "Bad record name: " << record.m_RecordName);
+        itkGenericExceptionMacro("Bad record name: " << record.m_RecordName);
       }
 
       // skip Submap entries
@@ -227,17 +232,17 @@ ITKCommon_EXPORT std::istream &
       }
       else
       {
-        // the name is folowed by an address
+        // the name is followed by an address
         in >> address;
 
         if (!in.good())
         {
-          itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad address: " << address);
+          itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad address: " << address);
         }
         // If address is "[" then recordName was the address and there is name
         // for
         // the record, skip it.
-        if (address.find("[", 0) != std::string::npos)
+        if (address.find('[', 0) != std::string::npos)
         {
           in.getline(line, 256);
           recordHasNoName = true;
@@ -252,7 +257,7 @@ ITKCommon_EXPORT std::istream &
 
     std::string bracket;
 
-    while ((in >> bracket).good() && bracket.find("[", 0) == std::string::npos)
+    while ((in >> bracket).good() && bracket.find('[', 0) == std::string::npos)
     {
       // the string is not a bracket yet, but probably the address. So the
       // previous
@@ -260,9 +265,9 @@ ITKCommon_EXPORT std::istream &
       record.m_RecordName += std::string(" ") + address;
       address = bracket;
     }
-    if (!in.good() || bracket.find("[", 0) == std::string::npos)
+    if (!in.good() || bracket.find('[', 0) == std::string::npos)
     {
-      itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad left bracket: " << bracket);
+      itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad left bracket: " << bracket);
     }
     if (bracket.length() > 1)
     { // bracket contains the size, ie "[1024K]"
@@ -275,19 +280,19 @@ ITKCommon_EXPORT std::istream &
     }
     if (!in.good())
     {
-      itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad size: " << record.m_Tokens["Size"]);
+      itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad size: " << record.m_Tokens["Size"]);
     }
     in.getline(line, 256);
     if (!in.good())
     {
-      itkGenericExceptionMacro(<< "For record: " << record.m_RecordName << ", bad end of line: " << line);
+      itkGenericExceptionMacro("For record: " << record.m_RecordName << ", bad end of line: " << line);
     }
   }
-  catch (ExceptionObject & excp)
+  catch (const ExceptionObject & excp)
   {
     record.Reset();
     // propagate the exception
-    itkGenericExceptionMacro(<< "The smaps header is corrupted" << excp);
+    itkGenericExceptionMacro("The smaps header is corrupted" << excp);
   }
   return in;
 }
@@ -300,7 +305,7 @@ ITKCommon_EXPORT std::istream &
 template <typename TFirstType>
 struct MapRecordPlusor
 {
-  MapRecordPlusor<TFirstType>(const char * token = "Size")
+  MapRecordPlusor(const char * token = "Size")
     : m_Token(token)
   {}
 
@@ -320,7 +325,7 @@ struct MapRecordPlusor
 template <typename TFirstType>
 struct MapRecordConditionalPlusor
 {
-  MapRecordConditionalPlusor<TFirstType>(const char * filter, const char * token = "Size")
+  MapRecordConditionalPlusor(const char * filter, const char * token = "Size")
     : m_Filter(filter)
     , m_Token(token)
   {}
@@ -343,16 +348,13 @@ struct MapRecordConditionalPlusor
 /**              ---             MapData               ---              **/
 
 /** MadData destructor */
-MapData::~MapData()
-{
-  this->Reset();
-}
+MapData::~MapData() { this->Reset(); }
 
 MapData::MemoryLoadType
 MapData::GetTotalMemoryUsage()
 {
   return std::accumulate(
-    this->m_Records.begin(), this->m_Records.end(), MapData::MemoryLoadType(0), MapRecordPlusor<MemoryLoadType>());
+    this->m_Records.begin(), this->m_Records.end(), MapData::MemoryLoadType{ 0 }, MapRecordPlusor<MemoryLoadType>());
 }
 
 MapData::MemoryLoadType
@@ -360,7 +362,7 @@ MapData::GetMemoryUsage(const char * filter, const char * token)
 {
   return std::accumulate(this->m_Records.begin(),
                          this->m_Records.end(),
-                         MapData::MemoryLoadType(0),
+                         MapData::MemoryLoadType{ 0 },
                          MapRecordConditionalPlusor<MemoryLoadType>(filter, token));
 }
 
@@ -405,12 +407,12 @@ operator>>(std::istream & smapsStream, SmapsData_2_6 & data)
       record = new SmapsRecord;
     }
   }
-  catch (ExceptionObject & excp)
+  catch (const ExceptionObject & excp)
   {
     // in case of error, erase the records.
     data.Reset();
     // propagate the exception
-    itkGenericExceptionMacro(<< "The Smaps stream contains errors, can't read the memory records." << excp);
+    itkGenericExceptionMacro("The Smaps stream contains errors, can't read the memory records." << excp);
   }
   delete record;
   return smapsStream;
@@ -438,9 +440,9 @@ SmapsData_2_6::GetStackUsage()
 
 /**              ---            VMMapData               ---              **/
 
-VMMapData_10_2 ::VMMapData_10_2() {}
+VMMapData_10_2::VMMapData_10_2() = default;
 
-VMMapData_10_2 ::~VMMapData_10_2() = default;
+VMMapData_10_2::~VMMapData_10_2() = default;
 
 std::istream &
 operator>>(std::istream & stream, VMMapData_10_2 & data)
@@ -487,7 +489,7 @@ operator>>(std::istream & stream, VMMapData_10_2 & data)
       }
       if (stream.fail())
       {
-        itkGenericExceptionMacro(<< "Can't find the \"Writable regions\" section, can't read the memory records.");
+        itkGenericExceptionMacro("Can't find the \"Writable regions\" section, can't read the memory records.");
       }
       data.m_UsingSummary = false;
     }
@@ -524,12 +526,12 @@ operator>>(std::istream & stream, VMMapData_10_2 & data)
       }
     }
   }
-  catch (ExceptionObject & excp)
+  catch (const ExceptionObject & excp)
   {
     // in case of error, erase the records.
     data.Reset();
     // propagate the exception
-    itkGenericExceptionMacro(<< "The VMMap stream contains errors, can't read the memory records." << excp);
+    itkGenericExceptionMacro("The VMMap stream contains errors, can't read the memory records." << excp);
   }
   // last record failed, it hasn't be added into data, delete it.
   delete record;

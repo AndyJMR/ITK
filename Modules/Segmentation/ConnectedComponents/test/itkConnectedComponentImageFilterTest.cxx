@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,7 +38,7 @@ itkConnectedComponentImageFilterTest(int argc, char * argv[])
   }
 
   using InternalPixelType = unsigned short;
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using InternalImageType = itk::Image<InternalPixelType, Dimension>;
   using OutputImageType = itk::Image<unsigned short, Dimension>;
@@ -55,38 +55,51 @@ itkConnectedComponentImageFilterTest(int argc, char * argv[])
   using RelabelType = itk::RelabelComponentImageFilter<OutputImageType, OutputImageType>;
 
 
-  ReaderType::Pointer          reader = ReaderType::New();
-  WriterType::Pointer          writer = WriterType::New();
-  ThresholdFilterType::Pointer threshold = ThresholdFilterType::New();
-  FilterType::Pointer          filter = FilterType::New();
-  RelabelType::Pointer         relabel = RelabelType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
+  auto threshold = ThresholdFilterType::New();
+  auto filter = FilterType::New();
+
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, ConnectedComponentImageFilter, ImageToImageFilter);
+
+
+  auto relabel = RelabelType::New();
 
   itk::SimpleFilterWatcher watcher(filter);
   watcher.QuietOn();
 
   reader->SetFileName(argv[1]);
 
-  InternalPixelType threshold_low, threshold_hi;
-  threshold_low = std::stoi(argv[3]);
-  threshold_hi = std::stoi(argv[4]);
+  const InternalPixelType threshold_low = std::stoi(argv[3]);
+  const InternalPixelType threshold_hi = std::stoi(argv[4]);
 
   threshold->SetInput(reader->GetOutput());
   threshold->SetInsideValue(itk::NumericTraits<InternalPixelType>::OneValue());
-  threshold->SetOutsideValue(itk::NumericTraits<InternalPixelType>::ZeroValue());
+  threshold->SetOutsideValue(InternalPixelType{});
   threshold->SetLowerThreshold(threshold_low);
   threshold->SetUpperThreshold(threshold_hi);
   threshold->Update();
 
   filter->SetInput(threshold->GetOutput());
+  bool fullyConnected = false;
   if (argc > 5)
   {
-    int fullyConnected = std::stoi(argv[5]);
-    filter->SetFullyConnected(fullyConnected);
+    fullyConnected = static_cast<bool>(std::stoi(argv[5]));
   }
+  ITK_TEST_SET_GET_BOOLEAN(filter, FullyConnected, fullyConnected);
+
+  constexpr typename FilterType::OutputPixelType backgroundValue{};
+  filter->SetBackgroundValue(backgroundValue);
+  ITK_TEST_SET_GET_VALUE(backgroundValue, filter->GetBackgroundValue());
+
+  ITK_TRY_EXPECT_NO_EXCEPTION(filter->Update());
+
+  std::cout << "ConnectedComponent filter ObjectCount: " << filter->GetObjectCount() << std::endl;
+
   relabel->SetInput(filter->GetOutput());
   if (argc > 6)
   {
-    int minSize = std::stoi(argv[6]);
+    const int minSize = std::stoi(argv[6]);
     relabel->SetMinimumObjectSize(minSize);
     std::cerr << "minSize: " << minSize << std::endl;
   }
@@ -95,25 +108,25 @@ itkConnectedComponentImageFilterTest(int argc, char * argv[])
   {
     relabel->Update();
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Relabel: exception caught !" << std::endl;
     std::cerr << excep << std::endl;
   }
 
   // Remap the labels to viewable colors
-  RGBImageType::Pointer colored = RGBImageType::New();
+  auto colored = RGBImageType::New();
   colored->SetRegions(filter->GetOutput()->GetBufferedRegion());
   colored->Allocate();
 
-  unsigned short numObjects = relabel->GetNumberOfObjects();
+  const unsigned short numObjects = relabel->GetNumberOfObjects();
 
   std::vector<RGBPixelType> colormap;
-  RGBPixelType              px;
   colormap.resize(numObjects + 1);
   vnl_sample_reseed(1031571);
   for (auto & i : colormap)
   {
+    RGBPixelType px;
     px.SetRed(static_cast<unsigned char>(255 * vnl_sample_uniform(0.3333, 1.0)));
     px.SetGreen(static_cast<unsigned char>(255 * vnl_sample_uniform(0.3333, 1.0)));
     px.SetBlue(static_cast<unsigned char>(255 * vnl_sample_uniform(0.3333, 1.0)));
@@ -128,7 +141,7 @@ itkConnectedComponentImageFilterTest(int argc, char * argv[])
   {
     if (it.Get() == 0)
     {
-      cit.Set(RGBPixelType(itk::NumericTraits<unsigned char>::ZeroValue()));
+      cit.Set(RGBPixelType());
     }
     else
     {
@@ -144,7 +157,7 @@ itkConnectedComponentImageFilterTest(int argc, char * argv[])
     writer->SetFileName(argv[2]);
     writer->Update();
   }
-  catch (itk::ExceptionObject & excep)
+  catch (const itk::ExceptionObject & excep)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << excep << std::endl;

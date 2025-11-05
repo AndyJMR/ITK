@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,7 +31,8 @@
 
 namespace itk
 {
-/** \class ResampleImageFilter
+/**
+ * \class ResampleImageFilter
  * \brief Resample an image via a coordinate transform
  *
  * ResampleImageFilter resamples an existing image through some coordinate
@@ -48,7 +49,7 @@ namespace itk
  * number of tissue types.  For such an image, one does not want to
  * interpolate between different pixel values, and so
  * NearestNeighborInterpolateImageFunction< InputImageType,
- * TCoordRep > would be a better choice.
+ * TCoordinate > would be a better choice.
  *
  * If an sample is taken from outside the image domain, the default behavior is
  * to use a default pixel value.  If different behavior is desired, an
@@ -89,7 +90,7 @@ template <typename TInputImage,
 class ITK_TEMPLATE_EXPORT ResampleImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ResampleImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ResampleImageFilter);
 
   /** Standard class type aliases. */
   using Self = ResampleImageFilter;
@@ -107,20 +108,26 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ResampleImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ResampleImageFilter);
 
-  /** Number of dimensions. */
-  static constexpr unsigned int ImageDimension = TOutputImage::ImageDimension;
+  /** Number of dimensions of output image. */
+  static constexpr unsigned int OutputImageDimension = TOutputImage::ImageDimension;
+
+  /** Number of dimensions of input image. */
   static constexpr unsigned int InputImageDimension = TInputImage::ImageDimension;
 
-  /** base type for images of the current ImageDimension */
-  using ImageBaseType = ImageBase<Self::ImageDimension>;
+#if !defined(ITK_LEGACY_REMOVE)
+  static constexpr unsigned int ImageDimension = OutputImageDimension; // For backward compatibility
+#endif
+
+  /** base type for images of the current OutputImageDimension */
+  using ImageBaseType = ImageBase<Self::OutputImageDimension>;
 
   /**
    *  Transform type alias.
    */
-  using TransformType = Transform<TTransformPrecisionType, Self::ImageDimension, Self::ImageDimension>;
+  using TransformType = Transform<TTransformPrecisionType, Self::OutputImageDimension, Self::InputImageDimension>;
   using TransformPointerType = typename TransformType::ConstPointer;
   using DecoratedTransformType = DataObjectDecorator<TransformType>;
   using DecoratedTransformPointer = typename DecoratedTransformType::Pointer;
@@ -144,14 +151,14 @@ public:
   using ExtrapolatorPointerType = typename ExtrapolatorType::Pointer;
 
   /** Image size type alias. */
-  using SizeType = Size<Self::ImageDimension>;
+  using SizeType = Size<Self::OutputImageDimension>;
 
   /** Image index type alias. */
   using IndexType = typename TOutputImage::IndexType;
 
   /** Image point type alias. */
-  using PointType = typename InterpolatorType::PointType;
-  // using PointType = typename TOutputImage::PointType;
+  using InputPointType = typename InterpolatorType::PointType;
+  using OutputPointType = typename TOutputImage::PointType;
 
   /** Image pixel value type alias. */
   using PixelType = typename TOutputImage::PixelType;
@@ -161,8 +168,8 @@ public:
 
   using PixelComponentType = typename PixelConvertType::ComponentType;
 
-  /** Input pixel continuous index typdef */
-  using ContinuousInputIndexType = ContinuousIndex<TInterpolatorPrecisionType, ImageDimension>;
+  /** Input pixel continuous index typedef */
+  using ContinuousInputIndexType = ContinuousIndex<TInterpolatorPrecisionType, InputImageDimension>;
 
   /** Typedef to describe the output image region type. */
   using OutputImageRegionType = typename TOutputImage::RegionType;
@@ -173,7 +180,12 @@ public:
   using DirectionType = typename TOutputImage::DirectionType;
 
   /** Typedef the reference image type to be the ImageBase of the OutputImageType */
-  using ReferenceImageBaseType = ImageBase<ImageDimension>;
+  using ReferenceImageBaseType = ImageBase<OutputImageDimension>;
+
+  /* See superclass for doxygen. This method adds the additional check
+   * that the output space is set */
+  void
+  VerifyPreconditions() const override;
 
   /** Get/Set the coordinate transformation.
    * Set the coordinate transform to use for resampling.  Note that this must
@@ -191,44 +203,51 @@ public:
    * (useful for binary masks and other images with a small number of
    * possible pixel values), and BSplineInterpolateImageFunction
    * (which provides a higher order of interpolation).  */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(Interpolator, InterpolatorType);
   itkGetModifiableObjectMacro(Interpolator, InterpolatorType);
-
+  /** @ITKEndGrouping */
   /** Get/Set the extrapolator function.  The default behavior when sampling outside
    * of the input image is to use the DefaultPixelValue.  Some other options
    * include NearestNeighborExtrapolateImageFunction. */
+  /** @ITKStartGrouping */
   itkSetObjectMacro(Extrapolator, ExtrapolatorType);
   itkGetModifiableObjectMacro(Extrapolator, ExtrapolatorType);
-
+  /** @ITKEndGrouping */
   /** Get/Set the size of the output image. */
+  /** @ITKStartGrouping */
   itkSetMacro(Size, SizeType);
   itkGetConstReferenceMacro(Size, SizeType);
-
+  /** @ITKEndGrouping */
   /** Get/Set the pixel value when a transformed pixel is outside of the
-   * image.  The default default pixel value is 0. */
+   * image.  The default pixel value is 0. */
+  /** @ITKStartGrouping */
   itkSetMacro(DefaultPixelValue, PixelType);
   itkGetConstReferenceMacro(DefaultPixelValue, PixelType);
-
+  /** @ITKEndGrouping */
   /** Set the output image spacing. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputSpacing, SpacingType);
   virtual void
-  SetOutputSpacing(const double * values);
-
+  SetOutputSpacing(const double * spacing);
+  /** @ITKEndGrouping */
   /** Get the output image spacing. */
   itkGetConstReferenceMacro(OutputSpacing, SpacingType);
 
   /** Set the output image origin. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputOrigin, OriginPointType);
   virtual void
-  SetOutputOrigin(const double * values);
-
+  SetOutputOrigin(const double * origin);
+  /** @ITKEndGrouping */
   /** Get the output image origin. */
   itkGetConstReferenceMacro(OutputOrigin, OriginPointType);
 
   /** Set the output direction cosine matrix. */
+  /** @ITKStartGrouping */
   itkSetMacro(OutputDirection, DirectionType);
   itkGetConstReferenceMacro(OutputDirection, DirectionType);
-
+  /** @ITKEndGrouping */
   /** Helper method to set the output parameters based on this image. */
   void
   SetOutputParametersFromImage(const ImageBaseType * image);
@@ -242,9 +261,10 @@ public:
 
   /** Set a reference image to use to define the output information.
    *  By default, output information is specified through the
-   *  SetOutputSpacing, Origin, and Direction methods.  Alternatively,
-   *  this method can be used to specify an image from which to
-   *  copy the information. UseReferenceImageOn must be set to utilize the
+   *  SetOutputSpacing, SetOutputOrigin, and SetOutputDirection or
+   *  SetOutputParametersFromImage methods.
+   *  Alternatively, this method can be used to specify an image from which to
+   *  copy the pixel information. UseReferenceImageOn must be set to utilize the
    *  reference image. */
   itkSetInputMacro(ReferenceImage, ReferenceImageBaseType);
 
@@ -253,15 +273,12 @@ public:
 
   /** Turn on/off whether a specified reference image should be used to define
    *  the output information. */
+  /** @ITKStartGrouping */
   itkSetMacro(UseReferenceImage, bool);
   itkBooleanMacro(UseReferenceImage);
   itkGetConstMacro(UseReferenceImage, bool);
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(OutputHasNumericTraitsCheck, (Concept::HasNumericTraits<PixelComponentType>));
-  // End concept checking
-#endif
 
 protected:
   ResampleImageFilter();
@@ -275,7 +292,7 @@ protected:
    * \sa ProcessObject::VerifyInputInformation
    */
   void
-  VerifyInputInformation() ITKv5_CONST override
+  VerifyInputInformation() const override
   {}
 
   /** ResampleImageFilter produces an image which is a different size
@@ -305,7 +322,7 @@ protected:
   AfterThreadedGenerateData() override;
 
   /** Compute the Modified Time based on the changed components. */
-  ModifiedTimeType
+  [[nodiscard]] ModifiedTimeType
   GetMTime() const override;
 
   /** ResampleImageFilter can be implemented as a multithreaded filter.
@@ -331,10 +348,12 @@ protected:
   virtual void
   LinearThreadedGenerateData(const OutputImageRegionType & outputRegionForThread);
 
+#if !defined(ITK_LEGACY_REMOVE)
   /** Cast pixel from interpolator output to PixelType. */
   itkLegacyMacro(virtual PixelType CastPixelWithBoundsChecking(const InterpolatorOutputType value,
                                                                const ComponentType          minComponent,
-                                                               const ComponentType          maxComponent) const);
+                                                               const ComponentType          maxComponent) const;)
+#endif
 
 private:
   static PixelComponentType
@@ -351,18 +370,21 @@ private:
   static PixelType
   CastPixelWithBoundsChecking(const TPixel value);
 
-  SizeType                m_Size;         // Size of the output image
-  InterpolatorPointerType m_Interpolator; // Image function for
-                                          // interpolation
-  ExtrapolatorPointerType m_Extrapolator; // Image function for
-                                          // extrapolation
-  PixelType m_DefaultPixelValue;          // default pixel value
-                                          // if the point is
-                                          // outside the image
-  SpacingType     m_OutputSpacing;        // output image spacing
-  OriginPointType m_OutputOrigin;         // output image origin
-  DirectionType   m_OutputDirection;      // output image direction cosines
-  IndexType       m_OutputStartIndex;     // output image start index
+  void
+  InitializeTransform();
+
+  SizeType                m_Size{};         // Size of the output image
+  InterpolatorPointerType m_Interpolator{}; // Image function for
+                                            // interpolation
+  ExtrapolatorPointerType m_Extrapolator{}; // Image function for
+                                            // extrapolation
+  PixelType m_DefaultPixelValue{};          // default pixel value
+                                            // if the point is
+                                            // outside the image
+  SpacingType     m_OutputSpacing{};        // output image spacing
+  OriginPointType m_OutputOrigin{};         // output image origin
+  DirectionType   m_OutputDirection{};      // output image direction cosines
+  IndexType       m_OutputStartIndex{};     // output image start index
   bool            m_UseReferenceImage{ false };
 };
 } // end namespace itk

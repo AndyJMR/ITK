@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,19 +21,16 @@
 namespace itk
 {
 LoggerBase::LoggerBase()
+  : m_PriorityLevel(LoggerBase::PriorityLevelEnum::NOTSET)
+  , m_LevelForFlushing(LoggerBase::PriorityLevelEnum::MUSTFLUSH)
+  , m_TimeStampFormat(TimeStampFormatEnum::REALVALUE)
+  , m_HumanReadableFormat("%Y %b %d %H:%M:%S")
 {
-  this->m_PriorityLevel = LoggerBase::PriorityLevelType::NOTSET;
-  this->m_LevelForFlushing = LoggerBase::PriorityLevelType::MUSTFLUSH;
   this->m_Clock = RealTimeClock::New();
   this->m_Output = MultipleLogOutput::New();
-  this->m_TimeStampFormat = REALVALUE;
-  this->m_HumanReadableFormat = "%Y %b %d %H:%M:%S";
 }
 
-LoggerBase::~LoggerBase()
-{
-  //  this->m_Output->Flush();
-}
+LoggerBase::~LoggerBase() = default;
 
 /** Adds an output stream to the MultipleLogOutput for writing. */
 void
@@ -44,7 +41,7 @@ LoggerBase::AddLogOutput(OutputType * output)
 }
 
 void
-LoggerBase::Write(PriorityLevelType level, std::string const & content)
+LoggerBase::Write(PriorityLevelEnum level, const std::string & content)
 {
   if (this->m_PriorityLevel >= level)
   {
@@ -59,31 +56,37 @@ LoggerBase::Write(PriorityLevelType level, std::string const & content)
 void
 LoggerBase::Flush()
 {
+  this->PrivateFlush();
+}
+
+void
+LoggerBase::PrivateFlush()
+{
   this->m_Output->Flush();
 }
 
 std::string
-LoggerBase ::BuildFormattedEntry(PriorityLevelType level, std::string const & content)
+LoggerBase::BuildFormattedEntry(PriorityLevelEnum level, const std::string & content)
 {
-  static std::string m_LevelString[] = { "(MUSTFLUSH) ", "(FATAL) ", "(CRITICAL) ", "(WARNING) ",
-                                         "(INFO) ",      "(DEBUG) ", "(NOTSET) " };
-  std::ostringstream s;
+  static const std::string levelString[] = { "(MUSTFLUSH) ", "(FATAL) ", "(CRITICAL) ", "(WARNING) ",
+                                             "(INFO) ",      "(DEBUG) ", "(NOTSET) " };
+  std::ostringstream       s;
 
   switch (this->m_TimeStampFormat)
   {
-    case REALVALUE:
+    case TimeStampFormatEnum::REALVALUE:
     {
       s.precision(30);
       s << m_Clock->GetTimeInSeconds();
       break;
     }
-    case HUMANREADABLE:
+    case TimeStampFormatEnum::HUMANREADABLE:
     {
       s << itksys::SystemTools::GetCurrentDateTime(this->m_HumanReadableFormat.c_str());
       break;
     }
   }
-  s << "  :  " << this->GetName() << "  " << m_LevelString[static_cast<int>(level)] << content;
+  s << "  :  " << this->GetName() << "  " << levelString[static_cast<int>(level)] << content;
 
   return s.str();
 }
@@ -101,37 +104,47 @@ LoggerBase::PrintSelf(std::ostream & os, Indent indent) const
   os << indent << "HumanReadableFormat: " << this->GetHumanReadableFormat() << std::endl;
 }
 
-/** Print enumerations */
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const LoggerBase::PriorityLevelType value)
+operator<<(std::ostream & out, const LoggerBaseEnums::PriorityLevel value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case LoggerBase::PriorityLevelType::MUSTFLUSH:
-      s = "LoggerBase::PriorityLevelType::MUSTFLUSH";
-      break;
-    case LoggerBase::PriorityLevelType::FATAL:
-      s = "LoggerBase::PriorityLevelType::FATAL";
-      break;
-    case LoggerBase::PriorityLevelType::CRITICAL:
-      s = "LoggerBase::PriorityLevelType::CRITICAL";
-      break;
-    case LoggerBase::PriorityLevelType::WARNING:
-      s = "LoggerBase::PriorityLevelType::WARNING";
-      break;
-    case LoggerBase::PriorityLevelType::INFO:
-      s = "LoggerBase::PriorityLevelType::INFO";
-      break;
-    case LoggerBase::PriorityLevelType::DEBUG:
-      s = "LoggerBase::PriorityLevelType::DEBUG";
-      break;
-    case LoggerBase::PriorityLevelType::NOTSET:
-      s = "LoggerBase::PriorityLevelType::NOTSET";
-      break;
-    default:
-      s = "INVALID VALUE FOR LoggerBase::PriorityLevelType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case LoggerBaseEnums::PriorityLevel::MUSTFLUSH:
+        return "itk::LoggerBaseEnums::PriorityLevel::MUSTFLUSH";
+      case LoggerBaseEnums::PriorityLevel::FATAL:
+        return "itk::LoggerBaseEnums::PriorityLevel::FATAL";
+      case LoggerBaseEnums::PriorityLevel::CRITICAL:
+        return "itk::LoggerBaseEnums::PriorityLevel::CRITICAL";
+      case LoggerBaseEnums::PriorityLevel::WARNING:
+        return "itk::LoggerBaseEnums::PriorityLevel::WARNING";
+      case LoggerBaseEnums::PriorityLevel::INFO:
+        return "itk::LoggerBaseEnums::PriorityLevel::INFO";
+      case LoggerBaseEnums::PriorityLevel::DEBUG:
+        return "itk::LoggerBaseEnums::PriorityLevel::DEBUG";
+      case LoggerBaseEnums::PriorityLevel::NOTSET:
+        return "itk::LoggerBaseEnums::PriorityLevel::NOTSET";
+      default:
+        return "INVALID VALUE FOR itk::LoggerBaseEnums::PriorityLevel";
+    }
+  }();
+}
+
+/** Print enum values */
+std::ostream &
+operator<<(std::ostream & out, const LoggerBaseEnums::TimeStampFormat value)
+{
+  return out << [value] {
+    switch (value)
+    {
+      case LoggerBaseEnums::TimeStampFormat::REALVALUE:
+        return "itk::LoggerBaseEnums::TimeStampFormat::REALVALUE";
+      case LoggerBaseEnums::TimeStampFormat::HUMANREADABLE:
+        return "itk::LoggerBaseEnums::TimeStampFormat::HUMANREADABLE";
+      default:
+        return "INVALID VALUE FOR itk::LoggerBaseEnums::TimeStampFormat";
+    }
+  }();
 }
 } // namespace itk

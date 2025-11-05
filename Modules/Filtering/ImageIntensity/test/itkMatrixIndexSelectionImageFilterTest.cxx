@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -33,7 +33,7 @@ itkMatrixIndexSelectionImageFilterTest(int argc, char * argv[])
   }
 
   // Define the dimension of the images
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   // Declare the pixel types of the images
   using PixelType = itk::Matrix<unsigned short, Dimension, Dimension>;
@@ -44,24 +44,19 @@ itkMatrixIndexSelectionImageFilterTest(int argc, char * argv[])
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
 
   // Create a matrix image
-  InputImageType::Pointer    image = InputImageType::New();
-  InputImageType::RegionType region;
+  auto image = InputImageType::New();
 
-  InputImageType::SizeType size;
-  size.Fill(100);
+  auto                      size = InputImageType::SizeType::Filled(100);
+  InputImageType::IndexType index{};
 
-  InputImageType::IndexType index;
-  index.Fill(0);
-
-  region.SetSize(size);
-  region.SetIndex(index);
+  InputImageType::RegionType region = { index, size };
   image->SetRegions(region);
   image->Allocate();
 
   size = region.GetSize();
   index = region.GetIndex();
-  unsigned int width = size[0];
-  unsigned int height = size[1];
+  const unsigned int width = size[0];
+  const unsigned int height = size[1];
 
   size[0] = width;
   size[1] = height / 2;
@@ -69,8 +64,7 @@ itkMatrixIndexSelectionImageFilterTest(int argc, char * argv[])
   // Populate upper half of image
   index[0] = 0;
   index[1] = 0;
-  region.SetSize(size);
-  region.SetIndex(index);
+  region = { index, size };
   {
     PixelType pixel;
     pixel[0][0] = 128;
@@ -90,8 +84,7 @@ itkMatrixIndexSelectionImageFilterTest(int argc, char * argv[])
   // Populate lower half of image
   index[0] = 0;
   index[1] = height / 2;
-  region.SetSize(size);
-  region.SetIndex(index);
+  region = { index, size };
   {
     PixelType pixel;
     pixel[0][0] = 64;
@@ -110,33 +103,33 @@ itkMatrixIndexSelectionImageFilterTest(int argc, char * argv[])
 
   using SelectionFilterType = itk::MatrixIndexSelectionImageFilter<InputImageType, OutputImageType>;
 
-  SelectionFilterType::Pointer filter = SelectionFilterType::New();
+  auto filter = SelectionFilterType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(filter, MatrixIndexSelectionImageFilter, UnaryFunctorImageFilter);
 
   filter->SetInput(image);
 
-  unsigned int indexA = 0;
-  unsigned int indexB = 1;
+  constexpr unsigned int indexA{ 0 };
+  constexpr unsigned int indexB{ 1 };
   filter->SetIndices(indexA, indexB);
 
-  unsigned int testIndexA;
-  unsigned int testIndexB;
+  unsigned int testIndexA = 0;
+  unsigned int testIndexB = 0;
   filter->GetIndices(testIndexA, testIndexB);
 
   if (indexA != testIndexA || indexB != testIndexB)
   {
     std::cerr << "Error " << std::endl;
-    std::cerr << " Expected indices: (" << indexA << ", " << indexB << ")" << std::endl;
+    std::cerr << " Expected indices: (" << indexA << ", " << indexB << ')' << std::endl;
     std::cerr << " differ from ";
-    std::cerr << " obtained indices: (" << testIndexA << ", " << testIndexB << ")" << std::endl;
+    std::cerr << " obtained indices: (" << testIndexA << ", " << testIndexB << ')' << std::endl;
     return EXIT_FAILURE;
   }
 
   filter->SetFunctor(filter->GetFunctor());
 
   using WriterType = itk::ImageFileWriter<OutputImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetFileName(argv[1]);
   writer->SetInput(filter->GetOutput());

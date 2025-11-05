@@ -1,6 +1,6 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -42,9 +42,9 @@ class ULEvent {
       void DeletePDUVector(){
         std::vector<BasePDU*>::iterator baseItor;
         for (baseItor = mBasePDU.begin(); baseItor < mBasePDU.end(); baseItor++){
-          if (*baseItor != NULL){
+          if (*baseItor != nullptr){
             delete *baseItor;
-            *baseItor = NULL;
+            *baseItor = nullptr;
           }
         }
       }

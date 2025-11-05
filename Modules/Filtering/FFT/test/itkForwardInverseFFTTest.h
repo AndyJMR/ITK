@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,20 +25,20 @@ template <typename TForwardFFT, typename TInverseFFT>
 bool
 ForwardInverseFullFFTTest(const char * inputFileName)
 {
-  double tolerance = 1.e-3;
+  constexpr double tolerance{ 1.e-3 };
   using ImageType = typename TForwardFFT::InputImageType;
   using ReaderType = itk::ImageFileReader<ImageType>;
-  typename ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(inputFileName);
 
-  typename TForwardFFT::Pointer fft = TForwardFFT::New();
+  auto fft = TForwardFFT::New();
   fft->SetInput(reader->GetOutput());
 
-  typename TInverseFFT::Pointer ifft = TInverseFFT::New();
+  auto ifft = TInverseFFT::New();
   ifft->SetInput(fft->GetOutput());
 
   using AbsDiffFilterType = itk::AbsoluteValueDifferenceImageFilter<ImageType, ImageType, ImageType>;
-  typename AbsDiffFilterType::Pointer diffFilter = AbsDiffFilterType::New();
+  auto diffFilter = AbsDiffFilterType::New();
   diffFilter->SetInput1(reader->GetOutput());
   diffFilter->SetInput2(ifft->GetOutput());
   diffFilter->UpdateLargestPossibleRegion();
@@ -50,9 +50,9 @@ ForwardInverseFullFFTTest(const char * inputFileName)
   {
     if (it.Get() > tolerance)
     {
-      std::cerr << "Error found at pixel " << it.GetIndex() << "." << std::endl;
+      std::cerr << "Error found at pixel " << it.GetIndex() << '.' << std::endl;
       std::cerr << "Absolute difference is " << it.Get() << ", which is greater than the acceptable tolerance of"
-                << tolerance << "." << std::endl;
+                << tolerance << '.' << std::endl;
       success = false;
       break;
     }
@@ -66,23 +66,23 @@ template <typename TForwardFFT, typename TInverseFFT>
 bool
 ForwardInverseHalfFFTTest(const char * inputFileName)
 {
-  double tolerance = 1.e-3;
+  constexpr double tolerance{ 1.e-3 };
   using ImageType = typename TForwardFFT::InputImageType;
   using ReaderType = itk::ImageFileReader<ImageType>;
-  typename ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(inputFileName);
   reader->UpdateLargestPossibleRegion();
 
-  typename TForwardFFT::Pointer fft = TForwardFFT::New();
+  auto fft = TForwardFFT::New();
   fft->SetInput(reader->GetOutput());
 
-  typename TInverseFFT::Pointer ifft = TInverseFFT::New();
-  bool                          xIsOdd = reader->GetOutput()->GetLargestPossibleRegion().GetSize()[0] % 2 == 1;
+  auto       ifft = TInverseFFT::New();
+  const bool xIsOdd = reader->GetOutput()->GetLargestPossibleRegion().GetSize()[0] % 2 == 1;
   ifft->SetActualXDimensionIsOdd(xIsOdd);
   ifft->SetInput(fft->GetOutput());
 
   using AbsDiffFilterType = itk::AbsoluteValueDifferenceImageFilter<ImageType, ImageType, ImageType>;
-  typename AbsDiffFilterType::Pointer diffFilter = AbsDiffFilterType::New();
+  auto diffFilter = AbsDiffFilterType::New();
   diffFilter->SetInput1(reader->GetOutput());
   diffFilter->SetInput2(ifft->GetOutput());
   diffFilter->UpdateLargestPossibleRegion();
@@ -94,9 +94,9 @@ ForwardInverseHalfFFTTest(const char * inputFileName)
   {
     if (it.Get() > tolerance)
     {
-      std::cerr << "ForwardInverseHalfFFTTest: Error found at pixel " << it.GetIndex() << "." << std::endl;
+      std::cerr << "ForwardInverseHalfFFTTest: Error found at pixel " << it.GetIndex() << '.' << std::endl;
       std::cerr << "Absolute difference is " << it.Get() << ", which is greater than the acceptable tolerance of"
-                << tolerance << "." << std::endl;
+                << tolerance << '.' << std::endl;
       success = false;
       break;
     }

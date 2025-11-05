@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -42,7 +42,7 @@ compareImages(ImageType * baseline, ImageType * test)
 
   differenceFilter->Update();
 
-  unsigned int numberOfDiffPixels = differenceFilter->GetNumberOfPixelsWithDifferences();
+  const unsigned int numberOfDiffPixels = differenceFilter->GetNumberOfPixelsWithDifferences();
   if (numberOfDiffPixels > 0)
   {
     std::cerr << "Expected images to be equal, but got " << numberOfDiffPixels << "unequal pixels" << std::endl;
@@ -77,7 +77,7 @@ createImage(typename ImageType::SizeType size)
 int
 itkFrequencyBandImageFilterTest(int argc, char * argv[])
 {
-  constexpr unsigned int Dimension = 3;
+  constexpr unsigned int Dimension{ 3 };
 
   if (argc != 2)
   {
@@ -97,7 +97,7 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
   }
   else
   {
-    std::cerr << "Unkown string: " + evenOrOddInput + " . Use Even or Odd." << std::endl;
+    std::cerr << "Unknown string: " + evenOrOddInput + " . Use Even or Odd." << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -144,7 +144,7 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
   passBandFilter->SetHighFrequencyThreshold(highFreqThreshold);
   ITK_TEST_SET_GET_VALUE(highFreqThreshold, passBandFilter->GetHighFrequencyThreshold());
 
-  bool passBand = true;
+  constexpr bool passBand{ true };
   ITK_TEST_SET_GET_BOOLEAN(passBandFilter, PassBand, passBand);
 
   bool passLowFreqThreshold = true;
@@ -189,14 +189,15 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
 
   // Tests with radians
 
-  BandFilterType::FrequencyValueType lowFreqThresholdRadians = itk::Math::pi_over_4;
+  constexpr BandFilterType::FrequencyValueType lowFreqThresholdRadians{ itk::Math::pi_over_4 };
   passBandFilter->SetLowFrequencyThresholdInRadians(lowFreqThresholdRadians);
 
-  BandFilterType::FrequencyValueType highFreqThresholdRadians = itk::Math::pi_over_2;
+  constexpr BandFilterType::FrequencyValueType highFreqThresholdRadians{ itk::Math::pi_over_2 };
   passBandFilter->SetHighFrequencyThresholdInRadians(highFreqThresholdRadians);
 
-  BandFilterType::FrequencyValueType knownLowFrequencyHertz = lowFreqThresholdRadians / (2 * itk::Math::pi);
-  BandFilterType::FrequencyValueType knownHighFrequencyHertz = highFreqThresholdRadians / (2 * itk::Math::pi);
+  constexpr BandFilterType::FrequencyValueType knownLowFrequencyHertz{ lowFreqThresholdRadians / (2 * itk::Math::pi) };
+  constexpr BandFilterType::FrequencyValueType knownHighFrequencyHertz{ highFreqThresholdRadians /
+                                                                        (2 * itk::Math::pi) };
 
   if (itk::Math::NotAlmostEquals(knownLowFrequencyHertz, passBandFilter->GetLowFrequencyThreshold()) ||
       itk::Math::NotAlmostEquals(knownHighFrequencyHertz, passBandFilter->GetHighFrequencyThreshold()))
@@ -211,11 +212,11 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
   // Test the non-radial cut-off.
   // Don't pass negative frequency thresholds.
 
-  bool radialBand = false;
+  constexpr bool radialBand{ false };
   ITK_TEST_SET_GET_BOOLEAN(passBandFilter, RadialBand, radialBand);
-  bool passNegativeLowFrequencyThreshold = false;
+  constexpr bool passNegativeLowFrequencyThreshold{ false };
   ITK_TEST_SET_GET_BOOLEAN(passBandFilter, PassNegativeLowFrequencyThreshold, passNegativeLowFrequencyThreshold);
-  bool passNegativeHighFrequencyThreshold = false;
+  constexpr bool passNegativeHighFrequencyThreshold{ false };
   ITK_TEST_SET_GET_BOOLEAN(passBandFilter, PassNegativeHighFrequencyThreshold, passNegativeHighFrequencyThreshold);
   passBandFilter->Update();
 
@@ -259,6 +260,10 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
   auto testFilter = UnaryFilterType::New();
   ITK_EXERCISE_BASIC_OBJECT_METHODS(testFilter, UnaryFrequencyDomainFilter, InPlaceImageFilter);
 
+
+  auto actualXDimensionIsOdd = false;
+  ITK_TEST_SET_GET_BOOLEAN(testFilter, ActualXDimensionIsOdd, actualXDimensionIsOdd);
+
   struct TestStruct
   {
     static double
@@ -296,7 +301,7 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
   // Test with std::functional
   auto stdFilter = UnaryFilterType::New();
   stdFilter->SetInput(image);
-  std::function<double(const UnaryFilterType::FrequencyIteratorType &)> func1 =
+  const std::function<double(const UnaryFilterType::FrequencyIteratorType &)> func1 =
     static_cast<ConstRefFunctionType *>(TestStruct::ConstUnaryFunction);
   stdFilter->SetFunctor(func1);
   ITK_TRY_EXPECT_NO_EXCEPTION(stdFilter->Update());
@@ -310,7 +315,7 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
   // Test with std::functional (in-place variant)
   auto stdFilterIP = UnaryFilterType::New();
   stdFilterIP->SetInput(image);
-  std::function<void(UnaryFilterType::FrequencyIteratorType &)> func2 =
+  const std::function<void(UnaryFilterType::FrequencyIteratorType &)> func2 =
     static_cast<ValueFunctionType *>(TestStruct::UnaryFunction);
   stdFilterIP->SetFunctor(func2);
   ITK_TRY_EXPECT_NO_EXCEPTION(stdFilterIP->Update());
@@ -332,9 +337,7 @@ itkFrequencyBandImageFilterTest(int argc, char * argv[])
     std::cout << "Test PASSED!" << std::endl;
     return EXIT_SUCCESS;
   }
-  else
-  {
-    std::cout << "Test FAILED!" << std::endl;
-    return EXIT_FAILURE;
-  }
+
+  std::cout << "Test FAILED!" << std::endl;
+  return EXIT_FAILURE;
 }

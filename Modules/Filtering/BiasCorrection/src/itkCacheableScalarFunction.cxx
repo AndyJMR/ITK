@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,29 +19,26 @@
 
 namespace itk
 {
-CacheableScalarFunction ::CacheableScalarFunction()
+CacheableScalarFunction::CacheableScalarFunction()
   : m_CacheTable(0)
-
 {}
 
 CacheableScalarFunction::~CacheableScalarFunction() = default;
 
 void
-CacheableScalarFunction ::CreateCache(double lowerBound, double upperBound, SizeValueType sampleSize)
+CacheableScalarFunction::CreateCache(double lowerBound, double upperBound, SizeValueType sampleSize)
 {
   m_NumberOfSamples = sampleSize;
   m_CacheLowerBound = lowerBound;
   m_CacheUpperBound = upperBound;
 
-  SizeValueType i;
-  MeasureType   d;
-
   m_CacheTable = MeasureArrayType(m_NumberOfSamples);
 
-  m_TableInc = static_cast<MeasureType>((m_CacheUpperBound - m_CacheLowerBound) / double(m_NumberOfSamples - 1));
+  m_TableInc =
+    static_cast<MeasureType>((m_CacheUpperBound - m_CacheLowerBound) / static_cast<double>(m_NumberOfSamples - 1));
 
-  d = static_cast<MeasureType>(m_CacheLowerBound);
-  for (i = 0; i < m_NumberOfSamples; i++)
+  auto d = static_cast<MeasureType>(m_CacheLowerBound);
+  for (SizeValueType i = 0; i < m_NumberOfSamples; ++i)
   {
     m_CacheTable[i] = Evaluate(d);
     d += m_TableInc;

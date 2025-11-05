@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,11 +20,12 @@
 #include "itkLevelSetContainer.h"
 #include "itkLevelSetEvolutionNumberOfIterationsStoppingCriterion.h"
 #include "itkMath.h"
+#include "itkTestingMacros.h"
 
 int
 itkLevelSetEvolutionNumberOfIterationsStoppingCriterionTest(int, char *[])
 {
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
   using ValueType = float;
 
   using LevelSetType = itk::WhitakerSparseLevelSetImage<ValueType, Dimension>;
@@ -32,22 +33,20 @@ itkLevelSetEvolutionNumberOfIterationsStoppingCriterionTest(int, char *[])
   using LevelSetContainerType = itk::LevelSetContainerBase<itk::IdentifierType, LevelSetType>;
 
   using StoppingCriterionType = itk::LevelSetEvolutionNumberOfIterationsStoppingCriterion<LevelSetContainerType>;
-  StoppingCriterionType::Pointer criterion = StoppingCriterionType::New();
-  criterion->SetNumberOfIterations(5);
+  auto criterion = StoppingCriterionType::New();
 
-  if (criterion->GetNumberOfIterations() != 5)
-  {
-    return EXIT_FAILURE;
-  }
+  ITK_EXERCISE_BASIC_OBJECT_METHODS(
+    criterion, LevelSetEvolutionNumberOfIterationsStoppingCriterion, LevelSetEvolutionStoppingCriterion);
 
-  criterion->SetRMSChangeAccumulator(0.1);
+  constexpr typename StoppingCriterionType::IterationIdType numberOfIterations = 5;
+  criterion->SetNumberOfIterations(numberOfIterations);
+  ITK_TEST_SET_GET_VALUE(numberOfIterations, criterion->GetNumberOfIterations());
 
-  if (itk::Math::NotExactlyEquals(criterion->GetRMSChangeAccumulator(), 0.1))
-  {
-    return EXIT_FAILURE;
-  }
+  constexpr typename StoppingCriterionType::OutputRealType rmsChangeAccumulator = 0.1;
+  criterion->SetRMSChangeAccumulator(rmsChangeAccumulator);
+  ITK_TEST_SET_GET_VALUE(rmsChangeAccumulator, criterion->GetRMSChangeAccumulator());
 
-  for (StoppingCriterionType::IterationIdType iter = 0; iter < 10; iter++)
+  for (StoppingCriterionType::IterationIdType iter = 0; iter < 10; ++iter)
   {
     criterion->SetCurrentIteration(iter);
 

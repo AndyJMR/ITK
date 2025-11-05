@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkResourceProbesCollectorBase_hxx
 #define itkResourceProbesCollectorBase_hxx
 
-#include "itkResourceProbesCollectorBase.h"
 #include <iostream>
 
 namespace itk
@@ -38,13 +37,12 @@ template <typename TProbe>
 void
 ResourceProbesCollectorBase<TProbe>::Stop(const char * id)
 {
-  IdType tid = id;
+  const IdType tid = id;
 
   auto pos = this->m_Probes.find(tid);
   if (pos == this->m_Probes.end())
   {
-    itkGenericExceptionMacro(<< "The probe \"" << id << "\" does not exist. It can not be stopped.");
-    return;
+    itkGenericExceptionMacro("The probe \"" << id << "\" does not exist. It can not be stopped.");
   }
   pos->second.Stop();
 }
@@ -54,12 +52,12 @@ template <typename TProbe>
 const TProbe &
 ResourceProbesCollectorBase<TProbe>::GetProbe(const char * id) const
 {
-  IdType tid = id;
+  const IdType tid = id;
 
   auto pos = this->m_Probes.find(tid);
   if (pos == this->m_Probes.end())
   {
-    itkGenericExceptionMacro(<< "The probe \"" << id << "\" does not exist.");
+    itkGenericExceptionMacro("The probe \"" << id << "\" does not exist.");
   }
   return pos->second;
 }
@@ -69,8 +67,8 @@ template <typename TProbe>
 void
 ResourceProbesCollectorBase<TProbe>::Report(std::ostream & os, bool printSystemInfo, bool printReportHead, bool useTabs)
 {
-  auto                             probe = this->m_Probes.begin();
-  typename MapType::const_iterator end = this->m_Probes.end();
+  auto       probe = this->m_Probes.begin();
+  const auto end = this->m_Probes.end();
 
   if (probe == end)
   {
@@ -109,7 +107,7 @@ ResourceProbesCollectorBase<TProbe>::Report(const char *   name,
   auto pos = this->m_Probes.find(tid);
   if (pos == this->m_Probes.end())
   {
-    os << "The probe \"" << name << "\" does not exist. It's report is not available" << std::endl;
+    os << "The probe \"" << name << "\" does not exist. Its report is not available" << std::endl;
     return;
   }
 
@@ -124,8 +122,8 @@ ResourceProbesCollectorBase<TProbe>::ExpandedReport(std::ostream & os,
                                                     bool           printReportHead,
                                                     bool           useTabs)
 {
-  auto                             probe = this->m_Probes.begin();
-  typename MapType::const_iterator end = this->m_Probes.end();
+  auto       probe = this->m_Probes.begin();
+  const auto end = this->m_Probes.end();
 
   if (probe == end)
   {
@@ -164,7 +162,7 @@ ResourceProbesCollectorBase<TProbe>::ExpandedReport(const char *   name,
   auto pos = this->m_Probes.find(tid);
   if (pos == this->m_Probes.end())
   {
-    os << "The probe \"" << name << "\" does not exist. It's report is not available" << std::endl;
+    os << "The probe \"" << name << "\" does not exist. Its report is not available" << std::endl;
     return;
   }
 
@@ -176,23 +174,23 @@ template <typename TProbe>
 void
 ResourceProbesCollectorBase<TProbe>::JSONReport(std::ostream & os, bool printSystemInfo)
 {
-  auto                             probe = this->m_Probes.begin();
-  typename MapType::const_iterator end = this->m_Probes.end();
+  auto       probe = this->m_Probes.begin();
+  const auto end = this->m_Probes.end();
 
   if (probe == end)
   {
-    os << "{ \"Status\": \"No probes have been created\" }" << std::endl;
+    os << R"({ "Status": "No probes have been created" })" << std::endl;
     return;
   }
 
   os << "{\n";
   if (printSystemInfo)
   {
-    os << "  \"SystemInformation\": ";
+    os << R"(  "SystemInformation": )";
     probe->second.PrintJSONSystemInformation(os);
     os << ",\n";
   }
-  os << "  \"Probes\": [\n";
+  os << R"(  "Probes": [)" << "\n";
   bool firstProbe = true;
   while (probe != end)
   {
@@ -222,7 +220,7 @@ ResourceProbesCollectorBase<TProbe>::JSONReport(const char * name, std::ostream 
   auto pos = this->m_Probes.find(tid);
   if (pos == this->m_Probes.end())
   {
-    os << "  { \"ProbeName\": \"" << name << "\", \"Status\": \"Does not exist!\" }" << std::endl;
+    os << R"(  { "ProbeName": ")" << name << R"(", "Status": "Does not exist!" })" << std::endl;
     return;
   }
 

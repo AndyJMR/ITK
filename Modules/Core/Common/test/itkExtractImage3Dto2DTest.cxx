@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,13 +29,13 @@ itkExtractImage3Dto2DTest(int, char *[])
   using ExtractType = itk::ExtractImageFilter<Image3DType, Image2DType>;
   using RandomImageSourceType = itk::RandomImageSource<Image3DType>;
 
-  RandomImageSourceType::Pointer src = RandomImageSourceType::New();
+  auto src = RandomImageSourceType::New();
   src->SetMin(0);
   src->SetMax(255);
-  Image3DType::SizeType size = { { 16, 16, 16 } };
+  constexpr Image3DType::SizeType size{ 16, 16, 16 };
   src->SetSize(size);
   src->Update();
-  Image3DType::Pointer       im3d(src->GetOutput());
+  const Image3DType::Pointer im3d(src->GetOutput());
   Image3DType::DirectionType dir = im3d->GetDirection();
   dir[1][1] = 0.0;
   dir[1][2] = 1.0;
@@ -48,7 +48,7 @@ itkExtractImage3Dto2DTest(int, char *[])
 
   im3d->SetDirection(dir);
 
-  ExtractType::Pointer extract = ExtractType::New();
+  auto extract = ExtractType::New();
   extract->SetDirectionCollapseToIdentity();
   Image3DType::RegionType extractRegion = im3d->GetLargestPossibleRegion();
   Image3DType::SizeType   extractSize = extractRegion.GetSize();
@@ -58,12 +58,11 @@ itkExtractImage3Dto2DTest(int, char *[])
   extractIndex[2] = extractIndex[1] = extractIndex[0] = 0;
 
   extract->SetInput(im3d);
-  extractRegion.SetSize(extractSize);
-  extractRegion.SetIndex(extractIndex);
+  extractRegion = { extractIndex, extractSize };
   extract->SetExtractionRegion(extractRegion);
   extract->Update();
 
-  Image2DType::Pointer       extractedImage = extract->GetOutput();
+  const Image2DType::Pointer extractedImage = extract->GetOutput();
   Image2DType::DirectionType identity;
   identity.SetIdentity();
   if (extractedImage->GetDirection() != identity)
@@ -81,8 +80,7 @@ itkExtractImage3Dto2DTest(int, char *[])
   extractIndex[2] = extractIndex[1] = extractIndex[0] = 0;
 
   extract->SetInput(im3d);
-  extractRegion.SetSize(extractSize);
-  extractRegion.SetIndex(extractIndex);
+  extractRegion = { extractIndex, extractSize };
   extract->SetExtractionRegion(extractRegion);
   extract->Update();
   // remove first column/row, should obtain :

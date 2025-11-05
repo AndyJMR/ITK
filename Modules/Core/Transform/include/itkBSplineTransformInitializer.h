@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -41,7 +41,7 @@ template <typename TTransform, typename TImage>
 class ITK_TEMPLATE_EXPORT BSplineTransformInitializer : public Object
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(BSplineTransformInitializer);
+  ITK_DISALLOW_COPY_AND_MOVE(BSplineTransformInitializer);
 
   /** Standard class type aliases. */
   using Self = BSplineTransformInitializer;
@@ -52,8 +52,8 @@ public:
   /** New macro for creation of through a Smart Pointer. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(BSplineTransformInitializer, Object);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(BSplineTransformInitializer);
 
   /** Type of the transform to initialize. */
   using TransformType = TTransform;
@@ -63,7 +63,12 @@ public:
   using ImagePointer = typename ImageType::ConstPointer;
   using IndexType = typename ImageType::IndexType;
   using ImagePointType = typename ImageType::PointType;
-  using ImagePointCoordRepType = typename ImagePointType::CoordRepType;
+  using ImagePointCoordinateType = typename ImagePointType::CoordinateType;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using ImagePointCoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `ImagePointCoordRepType`. Please use `ImagePointCoordinateType` instead!") =
+    ImagePointCoordinateType;
+#endif
 
   /** Types defined from transform traits. */
   using TransformPointer = typename TransformType::Pointer;
@@ -80,36 +85,39 @@ public:
   static constexpr unsigned int SpaceDimension = TransformType::SpaceDimension;
 
   /** Set/Get the transform to be initialized. */
+  /** @ITKStartGrouping */
   itkGetConstObjectMacro(Transform, TransformType);
   itkSetObjectMacro(Transform, TransformType);
-
+  /** @ITKEndGrouping */
   /** Set/Get the image to initialize the domain. */
+  /** @ITKStartGrouping */
   itkGetConstObjectMacro(Image, ImageType);
   itkSetConstObjectMacro(Image, ImageType);
-
+  /** @ITKEndGrouping */
   /** Allow the user to set the mesh size of the transform via the initializer,
    * even though the initializer does not do anything with that information.
    * Default size is 1^ImageDimension. */
+  /** @ITKStartGrouping */
   itkGetConstMacro(TransformDomainMeshSize, MeshSizeType);
   void
   SetTransformDomainMeshSize(const MeshSizeType);
-
+  /** @ITKEndGrouping */
   /** Initialize the transform using the specified transformation domain. */
   virtual void
   InitializeTransform() const;
 
 protected:
-  BSplineTransformInitializer();
+  BSplineTransformInitializer() = default;
   ~BSplineTransformInitializer() override = default;
 
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  ImagePointer     m_Image;
-  TransformPointer m_Transform;
+  ImagePointer     m_Image{};
+  TransformPointer m_Transform{};
 
-  MeshSizeType m_TransformDomainMeshSize;
+  MeshSizeType m_TransformDomainMeshSize{ MeshSizeType::Filled(1) };
   bool         m_SetTransformDomainMeshSizeViaInitializer{ false };
 
 }; // class BSplineTransformInitializer

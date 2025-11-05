@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,7 +39,7 @@ itkChangeLabelLabelMapFilterTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int Dimension = 2;
+  constexpr unsigned int Dimension{ 2 };
 
   using ImagePixelType = unsigned char;
   using LabelPixelType = unsigned char;
@@ -50,19 +50,19 @@ itkChangeLabelLabelMapFilterTest(int argc, char * argv[])
   using LabelMapType = itk::LabelMap<LabelObjectType>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   using I2LType = itk::LabelImageToLabelMapFilter<ImageType, LabelMapType>;
-  I2LType::Pointer i2l = I2LType::New();
+  auto i2l = I2LType::New();
   i2l->SetInput(reader->GetOutput());
 
   using ChangeLabelFilterType = itk::ChangeLabelLabelMapFilter<LabelMapType>;
-  ChangeLabelFilterType::Pointer changeFilter = ChangeLabelFilterType::New();
+  auto changeFilter = ChangeLabelFilterType::New();
 
   changeFilter->SetInput(i2l->GetOutput());
 
-  constexpr unsigned int numberOfArgumentsBeforeLabels = 3;
+  constexpr unsigned int numberOfArgumentsBeforeLabels{ 3 };
   const unsigned int     numberOfArguments = argc;
 
   using LabelPrintType = itk::NumericTraits<LabelPixelType>::PrintType;
@@ -78,14 +78,14 @@ itkChangeLabelLabelMapFilterTest(int argc, char * argv[])
     changeFilter->SetChange(oldLabel, newLabel);
   }
 
-  itk::SimpleFilterWatcher watcher6(changeFilter, "filter");
+  const itk::SimpleFilterWatcher watcher6(changeFilter, "filter");
 
   using L2IType = itk::LabelMapToLabelImageFilter<LabelMapType, ImageType>;
-  L2IType::Pointer l2i = L2IType::New();
+  auto l2i = L2IType::New();
   l2i->SetInput(changeFilter->GetOutput());
 
   using WriterType = itk::ImageFileWriter<ImageType>;
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(l2i->GetOutput());
   writer->SetFileName(argv[2]);
   writer->UseCompressionOn();

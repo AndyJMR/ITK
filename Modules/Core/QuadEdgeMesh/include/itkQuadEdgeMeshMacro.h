@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,31 +38,31 @@ namespace itk
  * \author Alexandre Gouaillard, Leonardo Florez-Valencia, Eric Boix
  *
  * This implementation was contributed as a paper to the Insight Journal
- * https://hdl.handle.net/1926/306
+ * https://doi.org/10.54294/4mx7kk
  *
  * \warning Don't forget to close the opened block with the corresponding
  *          itk::itkQEMeshForAllPointsMacro macro.
  *
  */
-#define itkQEMeshForAllPointsMacro(MeshType, MeshInstance, PointVariable, PointIndex)                                  \
-  {                                                                                                                    \
-    using PointType = typename MeshType::PointType;                                                                    \
-    using PointIdentifier = typename MeshType::PointIdentifier;                                                        \
-    using PointsContainer = typename MeshType::PointsContainer;                                                        \
-    using PointsContainerIterator = typename MeshType::PointsContainerIterator;                                        \
-                                                                                                                       \
-    PointsContainer * points = (MeshInstance)->GetPoints();                                                            \
-    /* If no points container are present, do nothing */                                                               \
-    if (!points)                                                                                                       \
-    {                                                                                                                  \
-      itkWarningMacro("No point container in itkQEMeshForAllPointsMacro");                                             \
-    }                                                                                                                  \
-    else                                                                                                               \
-    {                                                                                                                  \
-      PointsContainerIterator pointIterator = points->Begin();                                                         \
-      while (pointIterator != points->End())                                                                           \
-      {                                                                                                                \
-        PointType       PointVariable = pointIterator.Value();                                                         \
+#define itkQEMeshForAllPointsMacro(MeshType, MeshInstance, PointVariable, PointIndex) \
+  {                                                                                   \
+    using PointType = typename MeshType::PointType;                                   \
+    using PointIdentifier = typename MeshType::PointIdentifier;                       \
+    using PointsContainer = typename MeshType::PointsContainer;                       \
+    using PointsContainerIterator = typename MeshType::PointsContainerIterator;       \
+                                                                                      \
+    PointsContainer * points = (MeshInstance)->GetPoints();                           \
+    /* If no points container are present, do nothing */                              \
+    if (!points)                                                                      \
+    {                                                                                 \
+      itkWarningMacro("No point container in itkQEMeshForAllPointsMacro");            \
+    }                                                                                 \
+    else                                                                              \
+    {                                                                                 \
+      PointsContainerIterator pointIterator = points->Begin();                        \
+      while (pointIterator != points->End())                                          \
+      {                                                                               \
+        PointType       PointVariable = pointIterator.Value();                        \
         PointIdentifier PointIndex = pointIterator.Index();
 
 /** \def itkQEMeshForAllPointsEndMacro
@@ -71,10 +71,10 @@ namespace itk
  * \warning Should only be used with the corresponding
  *          itk::itkQEMeshForAllPointsMacro
  */
-#define itkQEMeshForAllPointsEndMacro                                                                                  \
-  pointIterator++;                                                                                                     \
-  } /* while */                                                                                                        \
-  } /* if */                                                                                                           \
+#define itkQEMeshForAllPointsEndMacro \
+  ++pointIterator;                    \
+  } /* while */                       \
+  } /* if */                          \
   }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -90,27 +90,27 @@ namespace itk
  * \author Alexandre Gouaillard, Leonardo Florez-Valencia, Eric Boix
  *
  * This implementation was contributed as a paper to the Insight Journal
- * https://hdl.handle.net/1926/306
+ * https://doi.org/10.54294/4mx7kk
  *
 
  * \warning Don't forget to close the opened block with the corresponding
  *          itk::itkQEMeshForAllCellsEndMacro macro.
  * \sa itk::itkQEMeshForAllPrimalEdgesMacro
  */
-#define itkQEMeshForAllCellsMacro(MeshType, MeshInstance, cellIterator)                                                \
-  {                                                                                                                    \
-    using CellsContainer = typename MeshType::CellsContainer;                                                          \
-    using CellsContainerIterator = typename MeshType::CellsContainerIterator;                                          \
-    /* If no cells are present, do nothing */                                                                          \
-    if (!MeshInstance->GetCells())                                                                                     \
-    {                                                                                                                  \
-      itkWarningMacro("No Cells container in itkQEMeshForAllCellsMacro");                                              \
-    }                                                                                                                  \
-    else                                                                                                               \
-    {                                                                                                                  \
-      CellsContainerIterator cellIterator = MeshInstance->GetCells()->Begin();                                         \
-      while (cellIterator != MeshInstance->GetCells()->End())                                                          \
-      {                                                                                                                \
+#define itkQEMeshForAllCellsMacro(MeshType, MeshInstance, cellIterator)        \
+  {                                                                            \
+    using CellsContainer = typename MeshType::CellsContainer;                  \
+    using CellsContainerIterator = typename MeshType::CellsContainerIterator;  \
+    /* If no cells are present, do nothing */                                  \
+    if (!MeshInstance->GetCells())                                             \
+    {                                                                          \
+      itkWarningMacro("No Cells container in itkQEMeshForAllCellsMacro");      \
+    }                                                                          \
+    else                                                                       \
+    {                                                                          \
+      CellsContainerIterator cellIterator = MeshInstance->GetCells()->Begin(); \
+      while (cellIterator != MeshInstance->GetCells()->End())                  \
+      {                                                                        \
     /* Users code comes here: */
 
 /** \def itkQEMeshForAllCellsEndMacro
@@ -119,10 +119,10 @@ namespace itk
  * \warning Should only be used with the corresponding
  *          itk::itkQEMeshForAllCellsMacro
  */
-#define itkQEMeshForAllCellsEndMacro(cellIterator)                                                                     \
-  cellIterator++;                                                                                                      \
-  } /* while */                                                                                                        \
-  } /* if */                                                                                                           \
+#define itkQEMeshForAllCellsEndMacro(cellIterator) \
+  ++cellIterator;                                  \
+  } /* while */                                    \
+  } /* if */                                       \
   }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -137,19 +137,19 @@ namespace itk
  * \author Alexandre Gouaillard, Leonardo Florez-Valencia, Eric Boix
  *
  * This implementation was contributed as a paper to the Insight Journal
- * https://hdl.handle.net/1926/306
+ * https://doi.org/10.54294/4mx7kk
  *
  * \warning Don't forget to close the opened block with the corresponding
  *          itk::itkQEMeshForAllPrimalEdgesMacro macro.
  */
-#define itkQEMeshForAllPrimalEdgesMacro(MeshType, MeshInstance, EdgeVariable)                                          \
-  {                                                                                                                    \
-    using QEPrimal = typename MeshType::QEPrimal;                                                                      \
-                                                                                                                       \
-    itkQEMeshForAllCellsMacro(MeshType, MeshInstance, cellIterator)                                                    \
-    {                                                                                                                  \
-      if (QEPrimal * EdgeVariable = dynamic_cast<QEPrimal *>(cellIterator.Value()))                                    \
-      {                                                                                                                \
+#define itkQEMeshForAllPrimalEdgesMacro(MeshType, MeshInstance, EdgeVariable)       \
+  {                                                                                 \
+    using QEPrimal = typename MeshType::QEPrimal;                                   \
+                                                                                    \
+    itkQEMeshForAllCellsMacro(MeshType, MeshInstance, cellIterator)                 \
+    {                                                                               \
+      if (QEPrimal * EdgeVariable = dynamic_cast<QEPrimal *>(cellIterator.Value())) \
+      {                                                                             \
       /* Users code comes here: */
 
 /** \def itkQEMeshForAllPrimalEdgesEndMacro
@@ -158,10 +158,10 @@ namespace itk
  * \warning Should only be used with the corresponding
  *          itk::itkQEMeshForAllPrimalEdgesMacro
  */
-#define itkQEMeshForAllPrimalEdgesEndMacro                                                                             \
-  } /* fi */                                                                                                           \
-  }                                                                                                                    \
-  itkQEMeshForAllCellsEndMacro                                                                                         \
+#define itkQEMeshForAllPrimalEdgesEndMacro \
+  } /* fi */                               \
+  }                                        \
+  itkQEMeshForAllCellsEndMacro             \
   }
 } // namespace itk
 

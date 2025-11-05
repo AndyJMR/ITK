@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,10 +20,38 @@
 
 #include "itkImageToImageFilter.h"
 #include "itkSimpleDataObjectDecorator.h"
+#include "ITKRegionGrowingExport.h"
 
 namespace itk
 {
-/** \class ConnectedThresholdImageFilter
+/** \class ConnectedThresholdImageFilterEnums
+ * \brief Contains all the enum classes used by the ConnectedThresholdImageFilter class.
+ * \ingroup RegionGrowingSegmentation
+ * \ingroup ITKRegionGrowing
+ */
+class ConnectedThresholdImageFilterEnums
+{
+public:
+  /**
+   * \class Connectivity
+   * \ingroup RegionGrowingSegmentation
+   * \ingroup ITKRegionGrowing
+   * Face connectivity is 4 connected in 2D, 6  connected in 3D, 2*n   in ND
+   * Full connectivity is 8 connected in 2D, 26 connected in 3D, 3^n-1 in ND
+   * Default is to use FaceConnectivity.
+   */
+  enum class Connectivity : uint8_t
+  {
+    FaceConnectivity,
+    FullConnectivity
+  };
+};
+
+// Define how to print enumeration
+extern ITKRegionGrowing_EXPORT std::ostream &
+operator<<(std::ostream & out, const ConnectedThresholdImageFilterEnums::Connectivity value);
+/**
+ * \class ConnectedThresholdImageFilter
  * \brief Label pixels that are connected to a seed and lie within a range of values
  *
  * ConnectedThresholdImageFilter labels pixels with ReplaceValue that are
@@ -40,7 +68,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT ConnectedThresholdImageFilter : public ImageToImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ConnectedThresholdImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ConnectedThresholdImageFilter);
 
   /** Standard class type aliases. */
   using Self = ConnectedThresholdImageFilter;
@@ -51,8 +79,8 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ConnectedThresholdImageFilter, ImageToImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ConnectedThresholdImageFilter);
 
   using InputImageType = TInputImage;
   using InputImagePointer = typename InputImageType::Pointer;
@@ -89,63 +117,66 @@ public:
   /** Set/Get value to replace thresholded pixels. Pixels that lie *
    *  within Lower and Upper (inclusive) will be replaced with this
    *  value. The default is 1. */
+  /** @ITKStartGrouping */
   itkSetMacro(ReplaceValue, OutputImagePixelType);
   itkGetConstMacro(ReplaceValue, OutputImagePixelType);
-
+  /** @ITKEndGrouping */
   /** Type of DataObjects to use for scalar inputs */
   using InputPixelObjectType = SimpleDataObjectDecorator<InputImagePixelType>;
 
   /** Set Upper and Lower Threshold inputs as values */
+  /** @ITKStartGrouping */
   virtual void SetUpper(InputImagePixelType);
   virtual void SetLower(InputImagePixelType);
-
+  /** @ITKEndGrouping */
   /** Set Threshold inputs that are connected to the pipeline */
+  /** @ITKStartGrouping */
   virtual void
   SetUpperInput(const InputPixelObjectType *);
   virtual void
   SetLowerInput(const InputPixelObjectType *);
-
+  /** @ITKEndGrouping */
   /** Get Upper and Lower Threshold inputs as values. */
+  /** @ITKStartGrouping */
   virtual InputImagePixelType
   GetUpper() const;
   virtual InputImagePixelType
   GetLower() const;
-
+  /** @ITKEndGrouping */
   /** Get Threshold inputs that are connected to the pipeline. */
+  /** @ITKStartGrouping */
   virtual InputPixelObjectType *
   GetUpperInput();
   virtual InputPixelObjectType *
   GetLowerInput();
-
+  /** @ITKEndGrouping */
   /** Image dimension constants. */
   static constexpr unsigned int InputImageDimension = TInputImage::ImageDimension;
   static constexpr unsigned int OutputImageDimension = TOutputImage::ImageDimension;
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(OutputEqualityComparableCheck, (Concept::EqualityComparable<OutputImagePixelType>));
   itkConceptMacro(InputEqualityComparableCheck, (Concept::EqualityComparable<InputImagePixelType>));
   itkConceptMacro(InputConvertibleToOutputCheck, (Concept::Convertible<InputImagePixelType, OutputImagePixelType>));
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<InputImageDimension, OutputImageDimension>));
   itkConceptMacro(IntConvertibleToInputCheck, (Concept::Convertible<int, InputImagePixelType>));
   itkConceptMacro(OutputOStreamWritableCheck, (Concept::OStreamWritable<OutputImagePixelType>));
-  // End concept checking
-#endif
 
-  /** Face connectivity is 4 connected in 2D, 6  connected in 3D, 2*n   in ND
-   *  Full connectivity is 8 connected in 2D, 26 connected in 3D, 3^n-1 in ND
-   *  Default is to use FaceConnectivity. */
-  typedef enum
-  {
-    FaceConnectivity,
-    FullConnectivity
-  } ConnectivityEnumType;
+  using ConnectivityEnum = ConnectedThresholdImageFilterEnums::Connectivity;
+#if !defined(ITK_LEGACY_REMOVE)
+  using ConnectivityEnumType = ConnectedThresholdImageFilterEnums::Connectivity;
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr ConnectedThresholdImageFilterEnums::Connectivity FaceConnectivity =
+    ConnectedThresholdImageFilterEnums::Connectivity::FaceConnectivity;
+  static constexpr ConnectedThresholdImageFilterEnums::Connectivity FullConnectivity =
+    ConnectedThresholdImageFilterEnums::Connectivity::FullConnectivity;
+#endif
 
   /** Type of connectivity to use (fully connected OR 4(2D), 6(3D),
    * 2*N(ND) connectivity). */
-  itkSetEnumMacro(Connectivity, ConnectivityEnumType);
-  itkGetEnumMacro(Connectivity, ConnectivityEnumType);
-
+  /** @ITKStartGrouping */
+  itkSetEnumMacro(Connectivity, ConnectedThresholdImageFilterEnums::Connectivity);
+  itkGetEnumMacro(Connectivity, ConnectedThresholdImageFilterEnums::Connectivity);
+  /** @ITKEndGrouping */
 protected:
   ConnectedThresholdImageFilter();
   ~ConnectedThresholdImageFilter() override = default;
@@ -162,11 +193,11 @@ protected:
   GenerateData() override;
 
 private:
-  SeedContainerType m_Seeds;
+  SeedContainerType m_Seeds{};
 
-  OutputImagePixelType m_ReplaceValue;
+  OutputImagePixelType m_ReplaceValue{};
 
-  ConnectivityEnumType m_Connectivity;
+  ConnectedThresholdImageFilterEnums::Connectivity m_Connectivity{ ConnectivityEnum::FaceConnectivity };
 };
 } // end namespace itk
 

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -61,7 +61,8 @@ main(int argc, char * argv[])
 {
   if (argc < 2)
   {
-    std::cerr << "Usage: " << argv[0] << " DicomFile [user defined dict]" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " DicomFile [user defined dict]"
+              << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -73,7 +74,7 @@ main(int argc, char * argv[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using PixelType = signed short;
+  using PixelType = short;
   constexpr unsigned int Dimension = 2;
 
   using ImageType = itk::Image<PixelType, Dimension>;
@@ -91,15 +92,15 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // Using the image type as a template parameter we instantiate the type of the
-  // image file reader and construct one instance of it.
+  // Using the image type as a template parameter we instantiate the type of
+  // the image file reader and construct one instance of it.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using ReaderType = itk::ImageFileReader<ImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -111,13 +112,13 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginCodeSnippet
   using ImageIOType = itk::GDCMImageIO;
-  ImageIOType::Pointer dicomIO = ImageIOType::New();
+  auto dicomIO = ImageIOType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
   //
-  // We pass to the reader the filename of the image to be read and connect the
-  // ImageIO object to it too.
+  // We pass to the reader the filename of the image to be read and connect
+  // the ImageIO object to it too.
   //
   // Software Guide : EndLatex
 
@@ -128,9 +129,9 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // The reading process is triggered with a call to the \code{Update()} method.
-  // This call should be placed inside a \code{try/catch} block because its
-  // execution may result in exceptions being thrown.
+  // The reading process is triggered with a call to the \code{Update()}
+  // method. This call should be placed inside a \code{try/catch} block
+  // because its execution may result in exceptions being thrown.
   //
   // Software Guide : EndLatex
 
@@ -140,7 +141,7 @@ main(int argc, char * argv[])
     reader->Update();
     // Software Guide : EndCodeSnippet
   }
-  catch (itk::ExceptionObject & ex)
+  catch (const itk::ExceptionObject & ex)
   {
     std::cout << ex << std::endl;
     return EXIT_FAILURE;
@@ -176,8 +177,8 @@ main(int argc, char * argv[])
 
   // Software Guide : BeginLatex
   //
-  // We instantiate the iterators that will make possible to walk through all the
-  // entries of the MetaDataDictionary.
+  // We instantiate the iterators that will make possible to walk through all
+  // the entries of the MetaDataDictionary.
   //
   // Software Guide : EndLatex
 
@@ -188,59 +189,60 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  // For each one of the entries in the dictionary, we check first if its element
-  // can be converted to a string, a \code{dynamic\_cast} is used for this purpose.
+  // For each one of the entries in the dictionary, we check first if its
+  // element can be converted to a string, a \code{dynamic\_cast} is used for
+  // this purpose.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   while (itr != end)
   {
-    itk::MetaDataObjectBase::Pointer entry = itr->second;
+    const itk::MetaDataObjectBase::Pointer entry = itr->second;
 
-    MetaDataStringType::Pointer entryvalue =
+    const MetaDataStringType::Pointer entryvalue =
       dynamic_cast<MetaDataStringType *>(entry.GetPointer());
     // Software Guide : EndCodeSnippet
 
 
     // Software Guide : BeginLatex
     //
-    // For those entries that can be converted, we take their DICOM tag and pass
-    // it to the \code{GetLabelFromTag()} method of the GDCMImageIO class. This
-    // method checks the DICOM dictionary and returns the string label
-    // associated with the tag that we are providing in the \code{tagkey}
-    // variable. If the label is found, it is returned in \code{labelId}
-    // variable. The method itself returns false if the tagkey is not found in
-    // the dictionary.  For example "$0010|0010$" in \code{tagkey} becomes
-    // "Patient's Name" in \code{labelId}.
+    // For those entries that can be converted, we take their DICOM tag and
+    // pass it to the \code{GetLabelFromTag()} method of the GDCMImageIO
+    // class. This method checks the DICOM dictionary and returns the string
+    // label associated with the tag that we are providing in the
+    // \code{tagkey} variable. If the label is found, it is returned in
+    // \code{labelId} variable. The method itself returns false if the tagkey
+    // is not found in the dictionary.  For example "$0010|0010$" in
+    // \code{tagkey} becomes "Patient's Name" in \code{labelId}.
     //
     // Software Guide : EndLatex
 
     // Software Guide : BeginCodeSnippet
     if (entryvalue)
     {
-      std::string tagkey = itr->first;
-      std::string labelId;
-      bool        found = itk::GDCMImageIO::GetLabelFromTag(tagkey, labelId);
+      const std::string tagkey = itr->first;
+      std::string       labelId;
+      const bool found = itk::GDCMImageIO::GetLabelFromTag(tagkey, labelId);
       // Software Guide : EndCodeSnippet
 
       // Software Guide : BeginLatex
       //
-      // The actual value of the dictionary entry is obtained as a string with the
-      // \code{GetMetaDataObjectValue()} method.
+      // The actual value of the dictionary entry is obtained as a string with
+      // the \code{GetMetaDataObjectValue()} method.
       //
       // \index{MetaDataObject!GetMetaDataObjectValue()}
       //
       // Software Guide : EndLatex
 
       // Software Guide : BeginCodeSnippet
-      std::string tagvalue = entryvalue->GetMetaDataObjectValue();
+      const std::string tagvalue = entryvalue->GetMetaDataObjectValue();
       // Software Guide : EndCodeSnippet
 
       // Software Guide : BeginLatex
       //
-      // At this point we can print out an entry by concatenating the DICOM Name or
-      // label, the numeric tag and its actual value.
+      // At this point we can print out an entry by concatenating the DICOM
+      // Name or label, the numeric tag and its actual value.
       //
       // Software Guide : EndLatex
 
@@ -261,8 +263,8 @@ main(int argc, char * argv[])
 
     // Software Guide : BeginLatex
     //
-    // Finally we just close the loop that will walk through all the Dictionary
-    // entries.
+    // Finally we just close the loop that will walk through all the
+    // Dictionary entries.
     //
     // Software Guide : EndLatex
 
@@ -273,14 +275,14 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  It is also possible to read a specific tag. In that case the string of the
-  //  entry can be used for querying the MetaDataDictionary.
+  //  It is also possible to read a specific tag. In that case the string of
+  //  the entry can be used for querying the MetaDataDictionary.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  std::string entryId = "0010|0010";
-  auto        tagItr = dictionary.Find(entryId);
+  const std::string entryId = "0010|0010";
+  auto              tagItr = dictionary.Find(entryId);
   // Software Guide : EndCodeSnippet
   // Software Guide : BeginLatex
   //
@@ -292,22 +294,22 @@ main(int argc, char * argv[])
   // Software Guide : BeginCodeSnippet
   if (tagItr != end)
   {
-    MetaDataStringType::ConstPointer entryvalue =
+    const MetaDataStringType::ConstPointer entryvalue =
       dynamic_cast<const MetaDataStringType *>(tagItr->second.GetPointer());
     // Software Guide : EndCodeSnippet
 
 
     // Software Guide : BeginLatex
     //
-    // If the dynamic cast succeeds, then we can print out the values of the label,
-    // the tag and the actual value.
+    // If the dynamic cast succeeds, then we can print out the values of the
+    // label, the tag and the actual value.
     //
     // Software Guide : EndLatex
 
     // Software Guide : BeginCodeSnippet
     if (entryvalue)
     {
-      std::string tagvalue = entryvalue->GetMetaDataObjectValue();
+      const std::string tagvalue = entryvalue->GetMetaDataObjectValue();
       std::cout << "Patient's Name (" << entryId << ") ";
       std::cout << " is: " << tagvalue.c_str() << std::endl;
     }
@@ -317,14 +319,14 @@ main(int argc, char * argv[])
   // Software Guide : BeginLatex
   //
   //  Another way to read a specific tag is to use the encapsulation above
-  //  MetaDataDictionary. Note that this is stricly equivalent to the above
+  //  MetaDataDictionary. Note that this is strictly equivalent to the above
   //  code.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  std::string tagkey = "0008|1050";
-  std::string labelId;
+  const std::string tagkey = "0008|1050";
+  std::string       labelId;
   if (itk::GDCMImageIO::GetLabelFromTag(tagkey, labelId))
   {
     std::string value;
@@ -341,7 +343,7 @@ main(int argc, char * argv[])
   }
   else
   {
-    std::cerr << "Trying to access inexistant DICOM tag." << std::endl;
+    std::cerr << "Trying to access inexistent DICOM tag." << std::endl;
   }
   // Software Guide : EndCodeSnippet
 
@@ -357,19 +359,19 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   // The following piece of code will print out the proper pixel type /
-  // component for instantiating an \doxygen{ImageFileReader} that can properly
-  // import the printed DICOM file.
+  // component for instantiating an \doxygen{ImageFileReader} that can
+  // properly import the printed DICOM file.
   //
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  itk::ImageIOBase::IOPixelType     pixelType = reader->GetImageIO()->GetPixelType();
-  itk::ImageIOBase::IOComponentType componentType =
+  const itk::IOPixelEnum     pixelType = reader->GetImageIO()->GetPixelType();
+  const itk::IOComponentEnum componentType =
     reader->GetImageIO()->GetComponentType();
-  std::cout << "PixelType: " << reader->GetImageIO()->GetPixelTypeAsString(pixelType)
-            << std::endl;
+  std::cout << "PixelType: "
+            << itk::ImageIOBase::GetPixelTypeAsString(pixelType) << std::endl;
   std::cout << "Component Type: "
-            << reader->GetImageIO()->GetComponentTypeAsString(componentType)
+            << itk::ImageIOBase::GetComponentTypeAsString(componentType)
             << std::endl;
   // Software Guide : EndCodeSnippet
 

@@ -55,7 +55,7 @@ public:
     }
   void SetPlanarConfiguration(unsigned int pc)
     {
-    assert( pc == 0 || pc == 1 );
+    gdcm_assert( pc == 0 || pc == 1 );
     PlanarConfiguration = pc;
     }
 
@@ -138,6 +138,7 @@ protected:
   bool DoOverlayCleanup(std::istream &is_, std::ostream &os);
   bool DoByteSwap(std::istream &is_, std::ostream &os);
   bool DoYBR(std::istream &is_, std::ostream &os);
+  bool DoYBRFull422(std::istream &is_, std::ostream &os);
   bool DoPlanarConfiguration(std::istream &is_, std::ostream &os);
   bool DoSimpleCopy(std::istream &is_, std::ostream &os);
   bool DoPaddedCompositePixelCode(std::istream &is_, std::ostream &os);

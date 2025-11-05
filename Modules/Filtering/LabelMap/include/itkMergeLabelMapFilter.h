@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,21 +28,46 @@ namespace itk
 #  define TEMPINPLACELABELMAPSTRICT STRICT
 #  undef STRICT
 #endif
-/**\class ChoiceMethod
- *  \ingroup ITKLabelMap
+/** \class MergeLabelMapFilterEnums
+ * \brief Contains all enum classes used by MergeLabelMapFilter class.
+ * \ingroup ITKLabelMap
  */
-enum class ChoiceMethod : uint8_t
+class MergeLabelMapFilterEnums
 {
-  KEEP = 0,
-  AGGREGATE = 1,
-  PACK = 2,
-  STRICT = 3
+public:
+  /** \class ChoiceMethod
+   * \ingroup ITKLabelMap
+   */
+  enum class ChoiceMethod : uint8_t
+  {
+    KEEP = 0,
+    AGGREGATE = 1,
+    PACK = 2,
+    STRICT = 3
+  };
 };
+// Define how to print enumeration
+extern ITKLabelMap_EXPORT std::ostream &
+                          operator<<(std::ostream & out, const MergeLabelMapFilterEnums::ChoiceMethod value);
+
+using ChoiceMethodEnum = MergeLabelMapFilterEnums::ChoiceMethod;
+#if !defined(ITK_LEGACY_REMOVE)
+/** Enables backwards compatibility for enum values */
+using ChoiceMethod = ChoiceMethodEnum;
+// We need to expose the enum values at the class level
+// for backwards compatibility
+static constexpr ChoiceMethodEnum KEEP = ChoiceMethodEnum::KEEP;
+static constexpr ChoiceMethodEnum AGGREGATE = ChoiceMethodEnum::AGGREGATE;
+static constexpr ChoiceMethodEnum PACK = ChoiceMethodEnum::PACK;
+static constexpr ChoiceMethodEnum STRICT = ChoiceMethodEnum::STRICT;
+#endif
+
 #ifdef TEMPINPLACELABELMAPSTRICT
 #  define STRICT TEMPINPLACELABELMAPSTRICT
 #  undef TEMPINPLACELABELMAPSTRICT
 #endif
-/** \class MergeLabelMapFilter
+/**
+ * \class MergeLabelMapFilter
  * \brief Merges several Label Maps
  *
  * This filter takes one or more input Label Map and merges them.
@@ -60,8 +85,7 @@ enum class ChoiceMethod : uint8_t
  *               exception if the same label is found in several images.
  *
  * This implementation was taken from the Insight Journal paper:
- * https://hdl.handle.net/1926/584  or
- * http://www.insight-journal.org/browse/publication/176
+ * https://doi.org/10.54294/q6auw4
  *
  * \author Gaetan Lehmann. Biologie du Developpement et de la Reproduction, INRA de Jouy-en-Josas, France.
  *
@@ -77,7 +101,7 @@ template <typename TImage>
 class ITK_TEMPLATE_EXPORT MergeLabelMapFilter : public InPlaceLabelMapFilter<TImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(MergeLabelMapFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(MergeLabelMapFilter);
 
   /** Standard class type aliases. */
   using Self = MergeLabelMapFilter;
@@ -100,39 +124,30 @@ public:
   /** Standard New method. */
   itkNewMacro(Self);
 
-  /** Runtime information support. */
-  itkTypeMacro(MergeLabelMapFilter, InPlaceLabelMapFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(MergeLabelMapFilter);
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
-/*  itkConceptMacro(InputEqualityComparableCheck,
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Enables backwards compatibility for enum values */
+  using MethodChoice = ChoiceMethodEnum;
+#endif
+
+  /*itkConceptMacro(InputEqualityComparableCheck,
     (Concept::EqualityComparable<InputImagePixelType>));
   itkConceptMacro(IntConvertibleToInputCheck,
     (Concept::Convertible<int, InputImagePixelType>));
   itkConceptMacro(InputOStreamWritableCheck,
     (Concept::OStreamWritable<InputImagePixelType>));*/
-// End concept checking
-#endif
 
 #ifdef STRICT
 #  undef STRICT
 #endif
 
-  /** Enables backwards compatibility for enum values */
-  using MethodChoice = ChoiceMethod;
-#if !defined(ITK_LEGACY_REMOVE)
-  // We need to expose the enum values at the class level
-  // for backwards compatibility
-  static constexpr MethodChoice KEEP = MethodChoice::KEEP;
-  static constexpr MethodChoice AGGREGATE = MethodChoice::AGGREGATE;
-  static constexpr MethodChoice PACK = MethodChoice::PACK;
-  static constexpr MethodChoice STRICT = MethodChoice::STRICT;
-#endif
-
   /** Set/Get the method used to merge the label maps */
-  itkSetMacro(Method, MethodChoice);
-  itkGetConstReferenceMacro(Method, MethodChoice);
-
+  /** @ITKStartGrouping */
+  itkSetMacro(Method, ChoiceMethodEnum);
+  itkGetConstReferenceMacro(Method, ChoiceMethodEnum);
+  /** @ITKEndGrouping */
 protected:
   MergeLabelMapFilter();
   ~MergeLabelMapFilter() override = default;
@@ -143,7 +158,7 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
-  MethodChoice m_Method;
+  ChoiceMethodEnum m_Method{};
 
 private:
   void
@@ -158,11 +173,6 @@ private:
   void
   MergeWithStrict();
 }; // end of class
-
-/** Define how to print enumerations */
-extern ITKLabelMap_EXPORT std::ostream &
-                          operator<<(std::ostream & out, const ChoiceMethod value);
-
 } // end namespace itk
 
 #ifndef ITK_MANUAL_INSTANTIATION

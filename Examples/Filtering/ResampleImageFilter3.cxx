@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -93,12 +93,7 @@ main(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  int exampleAction = 0;
-
-  if (argc >= 4)
-  {
-    exampleAction = std::stoi(argv[3]);
-  }
+  int exampleAction = std::stoi(argv[3]);
 
   constexpr unsigned int Dimension = 2;
   using InputPixelType = unsigned char;
@@ -111,20 +106,21 @@ main(int argc, char * argv[])
   using ReaderType = itk::ImageFileReader<InputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
 
-  using FilterType = itk::ResampleImageFilter<InputImageType, OutputImageType>;
-  FilterType::Pointer filter = FilterType::New();
+  using FilterType =
+    itk::ResampleImageFilter<InputImageType, OutputImageType>;
+  auto filter = FilterType::New();
   using TransformType = itk::AffineTransform<double, Dimension>;
-  TransformType::Pointer transform = TransformType::New();
+  auto transform = TransformType::New();
 
   using InterpolatorType =
     itk::NearestNeighborInterpolateImageFunction<InputImageType, double>;
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
   filter->SetInterpolator(interpolator);
 
 
@@ -145,7 +141,8 @@ main(int argc, char * argv[])
   //  Software Guide : BeginLatex
   //
   //  The spacing is selected here to be 40 times smaller than the one
-  //  illustrated in Figure \ref{fig:ResampleImageFilterTransformComposition6}.
+  //  illustrated in Figure
+  //  \ref{fig:ResampleImageFilterTransformComposition6}.
   //
   //  \index{itk::ResampleImageFilter!SetOutputSpacing()}
   //
@@ -161,7 +158,8 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  We will preserve the orientation of the input image by using the following call.
+  //  We will preserve the orientation of the input image by using the
+  //  following call.
   //
   //  \index{itk::ResampleImageFilter!SetOutputOrigin()}
   //
@@ -279,9 +277,9 @@ main(int argc, char * argv[])
     {
       writer->Update();
     }
-    catch (itk::ExceptionObject & excep)
+    catch (const itk::ExceptionObject & excep)
     {
-      std::cerr << "Exception catched !" << std::endl;
+      std::cerr << "Exception caught !" << std::endl;
       std::cerr << excep << std::endl;
     }
   }
@@ -326,11 +324,12 @@ main(int argc, char * argv[])
   //
   //  The point $P3$ is now in the coordinate system of the input image. The
   //  pixel of the input image associated with this physical position is
-  //  computed using the origin and spacing of the input image. $I=( ( 114.64 -
-  //  60.0 )/ 20.0 , ( 161 - 70.0 ) / 30.0 )$ which results in $I=(2.7,3.0)$.
-  //  Note that this is a non-grid position since the values are non-integers.
-  //  This means that the gray value to be assigned to the output image pixel
-  //  $I=(1,2)$ must be computed by interpolation of the input image values.
+  //  computed using the origin and spacing of the input image. $I=( ( 114.64
+  //  - 60.0 )/ 20.0 , ( 161 - 70.0 ) / 30.0 )$ which results in
+  //  $I=(2.7,3.0)$. Note that this is a non-grid position since the values
+  //  are non-integers. This means that the gray value to be assigned to the
+  //  output image pixel $I=(1,2)$ must be computed by interpolation of the
+  //  input image values.
   //
   //  In this particular code the interpolator used is simply a\newline
   //  \doxygen{NearestNeighborInterpolateImageFunction} which will assign the

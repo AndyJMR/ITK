@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -40,7 +40,7 @@ itkPhysicalPointImageSourceTest(const std::string &                  fname,
 
   using PhysicalPointImageSourceType = itk::PhysicalPointImageSource<ImageType>;
 
-  typename PhysicalPointImageSourceType::Pointer physicalPointImageSource = PhysicalPointImageSourceType::New();
+  auto physicalPointImageSource = PhysicalPointImageSourceType::New();
 
   ITK_TRY_EXPECT_NO_EXCEPTION(physicalPointImageSource->UpdateLargestPossibleRegion());
 
@@ -55,12 +55,12 @@ itkPhysicalPointImageSourceTest(const std::string &                  fname,
     itk::Image<typename itk::NumericTraits<typename ImageType::PixelType>::ValueType, ImageType::ImageDimension>;
 
   using ValueImageCastFilter = itk::VectorIndexSelectionCastImageFilter<ImageType, ValueImageType>;
-  typename ValueImageCastFilter::Pointer vif = ValueImageCastFilter::New();
+  auto vif = ValueImageCastFilter::New();
   vif->SetInput(physicalPointImageSource->GetOutput());
   vif->SetIndex(0);
 
   using WriterType = itk::ImageFileWriter<ValueImageType>;
-  typename WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetFileName(fname);
   writer->SetInput(vif->GetOutput());
 
@@ -79,16 +79,13 @@ itkPhysicalPointImageSourceTest(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int ImageDimension = 2;
+  constexpr unsigned int ImageDimension{ 2 };
   using PixelType = unsigned char;
 
   using ImageType = itk::Image<PixelType, ImageDimension>;
 
-  itk::Size<ImageDimension> size;
-  size.Fill(64);
+  auto size = itk::Size<ImageDimension>::Filled(64);
 
-  ImageType::SpacingType   spacing(1.0);
-  ImageType::PointType     origin(0.0);
   ImageType::DirectionType direction;
   direction.SetIdentity();
 
@@ -99,18 +96,13 @@ itkPhysicalPointImageSourceTest(int argc, char * argv[])
     itk::PhysicalPointImageSource<itk::Image<itk::Point<double, ImageDimension>, ImageDimension>>;
 
   // Instantiate the filter
-  PhysicalPointImageSourceType::Pointer physicalPointImageSource = PhysicalPointImageSourceType::New();
+  auto physicalPointImageSource = PhysicalPointImageSourceType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(physicalPointImageSource, PhysicalPointImageSource, GenerateImageSource);
 
-
-  double theta = 0;
-  if (argc >= 4)
-  {
-    theta = std::stod(argv[3]);
-  }
-
-  int testStatus = EXIT_SUCCESS;
+  int                  testStatus = EXIT_SUCCESS;
+  auto                 spacing = itk::MakeFilled<ImageType::SpacingType>(1.0);
+  ImageType::PointType origin{};
   if (std::stoi(argv[2]) == 0)
   {
     testStatus = itkPhysicalPointImageSourceTest<itk::Image<itk::Point<double, ImageDimension>, ImageDimension>>(
@@ -130,7 +122,8 @@ itkPhysicalPointImageSourceTest(int argc, char * argv[])
   }
   else
   {
-    itk::SpacePrecisionType M[] = { std::cos(theta), -std::sin(theta), std::sin(theta), std::cos(theta) };
+    const itk::SpacePrecisionType theta = (argc >= 4) ? std::stod(argv[3]) : 0;
+    itk::SpacePrecisionType       M[] = { std::cos(theta), -std::sin(theta), std::sin(theta), std::cos(theta) };
 
     direction = vnl_matrix<itk::SpacePrecisionType>(M, 2, 2);
     testStatus = itkPhysicalPointImageSourceTest<itk::VectorImage<float, ImageDimension>>(

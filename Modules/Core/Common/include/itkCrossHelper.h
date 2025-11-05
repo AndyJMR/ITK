@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,27 +49,14 @@ public:
   VectorType
   operator()(const VectorType & iU, const VectorType & iV) const
   {
-    VectorType oCross;
+    VectorType oCross{};
 
-    if (Dimension > 2)
+    if constexpr (Dimension > 2)
     {
       oCross[0] = iU[1] * iV[2] - iV[1] * iU[2];
       oCross[1] = iV[0] * iU[2] - iU[0] * iV[2];
       oCross[2] = iU[0] * iV[1] - iV[0] * iU[1];
-
-      if (Dimension > 3)
-      {
-        for (unsigned int dim = 3; dim < Dimension; dim++)
-        {
-          oCross[dim] = 0.0;
-        }
-      }
     }
-    else
-    {
-      oCross.Fill(0.);
-    }
-
     return oCross;
   }
 };

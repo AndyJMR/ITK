@@ -1,12 +1,12 @@
-#==========================================================================
+# ==========================================================================
 #
-#   Copyright Insight Software Consortium
+#   Copyright NumFOCUS
 #
 #   Licensed under the Apache License, Version 2.0 (the "License");
 #   you may not use this file except in compliance with the License.
 #   You may obtain a copy of the License at
 #
-#          http://www.apache.org/licenses/LICENSE-2.0.txt
+#          https://www.apache.org/licenses/LICENSE-2.0.txt
 #
 #   Unless required by applicable law or agreed to in writing, software
 #   distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,7 +14,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-#==========================================================================*/
+# ==========================================================================
 
 #
 #  Example on the use of the CastImageFilter
@@ -22,14 +22,15 @@
 
 import itk
 from sys import argv
+
 itk.auto_progress(2)
 
 dim = 2
-IType = itk.Image[itk.F, dim]
-OIType = itk.Image[itk.UC, dim]
+InputImageType = itk.Image[itk.F, dim]
+OutputImageType = itk.Image[itk.UC, dim]
 
-reader = itk.ImageFileReader[IType].New(FileName=argv[1])
-filter = itk.CastImageFilter[IType, OIType].New(reader)
-writer = itk.ImageFileWriter[OIType].New(filter, FileName=argv[2])
+reader = itk.ImageFileReader[InputImageType].New(FileName=argv[1])
+filt = itk.CastImageFilter[InputImageType, OutputImageType].New(reader)
+writer = itk.ImageFileWriter[OutputImageType].New(filt, FileName=argv[2])
 
 writer.Update()

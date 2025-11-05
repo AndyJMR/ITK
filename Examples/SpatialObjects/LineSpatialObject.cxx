@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -36,9 +36,10 @@ main(int, char *[])
   // Software Guide : BeginLatex
   //
   // \code{LineSpatialObject} is templated over the dimension of the space.
-  // A \code{LineSpatialObject} contains a list of \code{LineSpatialObjectPoint}s.
-  // A \code{LineSpatialObjectPoint} has a position, $n-1$ normals and a color.
-  // Each normal is expressed as a \doxygen{CovariantVector} of size N.
+  // A \code{LineSpatialObject} contains a list of
+  // \code{LineSpatialObjectPoint}s. A \code{LineSpatialObjectPoint} has a
+  // position, $n-1$ normals and a color. Each normal is expressed as a
+  // \doxygen{CovariantVector} of size N.
   //
   // First, we define some type definitions and we create our line.
   //
@@ -52,7 +53,7 @@ main(int, char *[])
   using PointType = LineType::PointType;
   using CovariantVectorType = LineType::CovariantVectorType;
 
-  LinePointer Line = LineType::New();
+  const LinePointer Line = LineType::New();
   // Software Guide : EndCodeSnippet
 
   // Software Guide : BeginLatex
@@ -62,10 +63,9 @@ main(int, char *[])
   // also set the
   // color of each point to red.
   //
-  // The two normals are set using the \code{SetNormalInObjectSpace()} function;
-  // the first
-  // argument is the normal itself and the second argument is the index of the
-  // normal.
+  // The two normals are set using the \code{SetNormalInObjectSpace()}
+  // function; the first argument is the normal itself and the second argument
+  // is the index of the normal.
   //
   // Software Guide : EndLatex
 
@@ -98,9 +98,9 @@ main(int, char *[])
 
   // Software Guide : BeginLatex
   //
-  // Next, we set the name of the object using \code{SetName()}. We also set its
-  // identification number with \code{SetId()} and we set the list of points
-  // previously created.
+  // Next, we set the name of the object using \code{SetName()}. We also set
+  // its identification number with \code{SetId()} and we set the list of
+  // points previously created.
   //
   // Software Guide : EndLatex
 
@@ -119,7 +119,7 @@ main(int, char *[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  LineType::LinePointListType pointList = Line->GetPoints();
+  const LineType::LinePointListType pointList = Line->GetPoints();
   std::cout << "Number of points representing the line: ";
   std::cout << pointList.size() << std::endl;
   // Software Guide : EndCodeSnippet
@@ -137,15 +137,17 @@ main(int, char *[])
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  LineType::LinePointListType::const_iterator it = Line->GetPoints().begin();
-  while (it != Line->GetPoints().end())
+
+  for (auto & currentPoint : Line->GetPoints())
   {
-    std::cout << "Position = " << (*it).GetPositionInObjectSpace() << std::endl;
-    std::cout << "Color = " << (*it).GetColor() << std::endl;
-    std::cout << "First normal = " << (*it).GetNormalInObjectSpace(0) << std::endl;
-    std::cout << "Second normal = " << (*it).GetNormalInObjectSpace(1) << std::endl;
+    std::cout << "Position = " << currentPoint.GetPositionInObjectSpace()
+              << std::endl;
+    std::cout << "Color = " << currentPoint.GetColor() << std::endl;
+    std::cout << "First normal = " << currentPoint.GetNormalInObjectSpace(0)
+              << std::endl;
+    std::cout << "Second normal = " << currentPoint.GetNormalInObjectSpace(1)
+              << std::endl;
     std::cout << std::endl;
-    ++it;
   }
   // Software Guide : EndCodeSnippet
 

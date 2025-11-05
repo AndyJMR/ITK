@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,6 +38,8 @@ class ITK_TEMPLATE_EXPORT DelaunayConformingQuadEdgeMeshFilter
   : public QuadEdgeMeshToQuadEdgeMeshFilter<TInputMesh, TOutputMesh>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(DelaunayConformingQuadEdgeMeshFilter);
+
   /** Basic types. */
   using Self = DelaunayConformingQuadEdgeMeshFilter;
   using Superclass = QuadEdgeMeshToQuadEdgeMeshFilter<TInputMesh, TOutputMesh>;
@@ -47,7 +49,11 @@ public:
   /** Input types. */
   using InputMeshType = TInputMesh;
   using InputMeshPointer = typename InputMeshType::Pointer;
-  using InputCoordRepType = typename InputMeshType::CoordRepType;
+  using InputCoordinateType = typename InputMeshType::CoordinateType;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using InputCoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `InputCoordRepType`. Please use `InputCoordinateType` instead!") = InputCoordinateType;
+#endif
   using InputPointType = typename InputMeshType::PointType;
   using InputPointVectorType = typename InputPointType::VectorType;
   using InputPointIdentifier = typename InputMeshType::PointIdentifier;
@@ -71,7 +77,11 @@ public:
   /** Output types. */
   using OutputMeshType = TOutputMesh;
   using OutputMeshPointer = typename OutputMeshType::Pointer;
-  using OutputCoordRepType = typename OutputMeshType::CoordRepType;
+  using OutputCoordinateType = typename OutputMeshType::CoordinateType;
+#ifndef ITK_FUTURE_LEGACY_REMOVE
+  using OutputCoordRepType ITK_FUTURE_DEPRECATED(
+    "ITK 6 discourages using `OutputCoordRepType`. Please use `OutputCoordinateType` instead!") = OutputCoordinateType;
+#endif
   using OutputPointType = typename OutputMeshType::PointType;
   using OutputPointIdentifier = typename OutputMeshType::PointIdentifier;
   using OutputCellType = typename OutputMeshType::CellType;
@@ -89,7 +99,7 @@ public:
   static constexpr unsigned int OutputVDimension = OutputMeshType::PointDimension;
 
   itkNewMacro(Self);
-  itkTypeMacro(DelaunayConformingQuadEdgeMeshFilter, QuadEdgeMeshToQuadEdgeMeshFilter);
+  itkOverrideGetNameOfClassMacro(DelaunayConformingQuadEdgeMeshFilter);
 
   itkGetConstMacro(NumberOfEdgeFlips, SizeValueType);
 
@@ -126,12 +136,12 @@ protected:
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
-  OutputEdgeCellListType m_ListOfConstrainedEdges;
-  PriorityQueuePointer   m_PriorityQueue;
-  QueueMapType           m_QueueMapper;
+  OutputEdgeCellListType m_ListOfConstrainedEdges{};
+  PriorityQueuePointer   m_PriorityQueue{};
+  QueueMapType           m_QueueMapper{};
 
-  SizeValueType           m_NumberOfEdgeFlips;
-  FlipEdgeFunctionPointer m_FlipEdge;
+  SizeValueType           m_NumberOfEdgeFlips{};
+  FlipEdgeFunctionPointer m_FlipEdge{};
 
   void
   GenerateData() override;
@@ -142,29 +152,32 @@ protected:
   void
   Process();
 
+  void
+  ReassignCellData(const OutputCellIdentifier & in, const OutputCellIdentifier & out);
+
   inline CriterionValueType
   Dyer07Criterion(OutputMeshType * iMesh, OutputQEType * iEdge) const
   {
-    OutputPointIdentifier id1 = iEdge->GetOrigin();
-    OutputPointIdentifier id2 = iEdge->GetDestination();
+    const OutputPointIdentifier id1 = iEdge->GetOrigin();
+    const OutputPointIdentifier id2 = iEdge->GetDestination();
 
-    OutputPointIdentifier idA = iEdge->GetLnext()->GetDestination();
-    OutputPointIdentifier idB = iEdge->GetRnext()->GetOrigin();
+    const OutputPointIdentifier idA = iEdge->GetLnext()->GetDestination();
+    const OutputPointIdentifier idB = iEdge->GetRnext()->GetOrigin();
 
-    OutputPointType pt1 = iMesh->GetPoint(id1);
-    OutputPointType pt2 = iMesh->GetPoint(id2);
-    OutputPointType ptA = iMesh->GetPoint(idA);
-    OutputPointType ptB = iMesh->GetPoint(idB);
+    const OutputPointType pt1 = iMesh->GetPoint(id1);
+    const OutputPointType pt2 = iMesh->GetPoint(id2);
+    const OutputPointType ptA = iMesh->GetPoint(idA);
+    const OutputPointType ptB = iMesh->GetPoint(idB);
 
-    OutputVectorType v1A = ptA - pt1;
-    OutputVectorType v1B = ptB - pt1;
-    OutputVectorType v2A = ptA - pt2;
-    OutputVectorType v2B = ptB - pt2;
+    const OutputVectorType v1A = ptA - pt1;
+    const OutputVectorType v1B = ptB - pt1;
+    const OutputVectorType v2A = ptA - pt2;
+    const OutputVectorType v2B = ptB - pt2;
 
-    OutputCoordRepType sq_norm1A = v1A * v1A;
-    OutputCoordRepType sq_norm1B = v1B * v1B;
-    OutputCoordRepType sq_norm2A = v2A * v2A;
-    OutputCoordRepType sq_norm2B = v2B * v2B;
+    const OutputCoordinateType sq_norm1A = v1A * v1A;
+    const OutputCoordinateType sq_norm1B = v1B * v1B;
+    const OutputCoordinateType sq_norm2A = v2A * v2A;
+    const OutputCoordinateType sq_norm2B = v2B * v2B;
 
     auto dotA = static_cast<CriterionValueType>(v1A * v2A);
     auto dotB = static_cast<CriterionValueType>(v1B * v2B);
@@ -202,13 +215,8 @@ protected:
       dotB = -1.;
     }
 
-    return (std::acos(dotA) + std::acos(dotB) - itk::Math::pi);
+    return std::acos(dotA) + std::acos(dotB) - itk::Math::pi;
   }
-
-private:
-  DelaunayConformingQuadEdgeMeshFilter(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
 };
 } // end namespace itk
 

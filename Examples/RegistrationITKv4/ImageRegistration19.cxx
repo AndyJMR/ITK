@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -89,12 +89,12 @@ main(int argc, char * argv[])
     return EXIT_FAILURE;
   }
 
-  itk::FileOutputWindow::Pointer fow = itk::FileOutputWindow::New();
+  auto fow = itk::FileOutputWindow::New();
   fow->SetInstance(fow);
 
-  // The types of each one of the components in the registration methods should
-  // be instantiated. First, we select the image dimension and the type for
-  // representing image pixels.
+  // The types of each one of the components in the registration methods
+  // should be instantiated. First, we select the image dimension and the type
+  // for representing image pixels.
   //
   constexpr unsigned int Dimension = 2;
   using PixelType = float;
@@ -128,17 +128,17 @@ main(int argc, char * argv[])
   //  \code{New()} method and is assigned to its respective
   //  \doxygen{SmartPointer}.
   //
-  MetricType::Pointer       metric = MetricType::New();
-  TransformType::Pointer    transform = TransformType::New();
-  OptimizerType::Pointer    optimizer = OptimizerType::New();
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
-  RegistrationType::Pointer registration = RegistrationType::New();
+  auto metric = MetricType::New();
+  auto transform = TransformType::New();
+  auto optimizer = OptimizerType::New();
+  auto interpolator = InterpolatorType::New();
+  auto registration = RegistrationType::New();
 
   metric->MeasureMatchesOff();
 
 
-  //  Each component is now connected to the instance of the registration method.
-  //  \index{itk::RegistrationMethod!SetMetric()}
+  //  Each component is now connected to the instance of the registration
+  //  method. \index{itk::RegistrationMethod!SetMetric()}
   //  \index{itk::RegistrationMethod!SetOptimizer()}
   //  \index{itk::RegistrationMethod!SetTransform()}
   //  \index{itk::RegistrationMethod!SetFixedImage()}
@@ -153,8 +153,8 @@ main(int argc, char * argv[])
   using FixedImageReaderType = itk::ImageFileReader<FixedImageType>;
   using MovingImageReaderType = itk::ImageFileReader<MovingImageType>;
 
-  FixedImageReaderType::Pointer  fixedImageReader = FixedImageReaderType::New();
-  MovingImageReaderType::Pointer movingImageReader = MovingImageReaderType::New();
+  auto fixedImageReader = FixedImageReaderType::New();
+  auto movingImageReader = MovingImageReaderType::New();
 
   fixedImageReader->SetFileName(argv[1]);
   movingImageReader->SetFileName(argv[2]);
@@ -171,11 +171,11 @@ main(int argc, char * argv[])
   //  of the fixed image as input to the metric computation. This region is
   //  defined by the \code{SetFixedImageRegion()} method.  You could use this
   //  feature to reduce the computational time of the registration or to avoid
-  //  unwanted objects present in the image affecting the registration outcome.
-  //  In this example we use the full available content of the image. This
-  //  region is identified by the \code{BufferedRegion} of the fixed image.
-  //  Note that for this region to be valid the reader must first invoke its
-  //  \code{Update()} method.
+  //  unwanted objects present in the image affecting the registration
+  //  outcome. In this example we use the full available content of the image.
+  //  This region is identified by the \code{BufferedRegion} of the fixed
+  //  image. Note that for this region to be valid the reader must first
+  //  invoke its \code{Update()} method.
   //
   //  \index{itk::ImageRegistrationMethod!SetFixedImageRegion()}
   //  \index{itk::Image!GetBufferedRegion()}
@@ -183,7 +183,8 @@ main(int argc, char * argv[])
   fixedImageReader->Update();
   movingImageReader->Update();
 
-  registration->SetFixedImageRegion(fixedImageReader->GetOutput()->GetBufferedRegion());
+  registration->SetFixedImageRegion(
+    fixedImageReader->GetOutput()->GetBufferedRegion());
 
 
   //
@@ -191,9 +192,11 @@ main(int argc, char * argv[])
   // rotation is set to the center of mass of the object in the fixed image.
   //
   using TransformInitializerType =
-    itk::CenteredTransformInitializer<TransformType, FixedImageType, MovingImageType>;
+    itk::CenteredTransformInitializer<TransformType,
+                                      FixedImageType,
+                                      MovingImageType>;
 
-  TransformInitializerType::Pointer initializer = TransformInitializerType::New();
+  auto initializer = TransformInitializerType::New();
 
   initializer->SetTransform(transform);
   initializer->SetFixedImage(fixedImageReader->GetOutput());
@@ -251,13 +254,14 @@ main(int argc, char * argv[])
 
 
   optimizer->SetParametersConvergenceTolerance(1e-4); // about 0.005 degrees
-  optimizer->SetFunctionConvergenceTolerance(1e-6);   // variation in metric value
+  optimizer->SetFunctionConvergenceTolerance(
+    1e-6); // variation in metric value
 
   optimizer->SetMaximumNumberOfIterations(200);
 
 
   // This parameter is tightly coupled to the stepInParametricSpace above.
-  double translationScale = 1.0 / 1000.0;
+  constexpr double translationScale = 1.0 / 1000.0;
 
   using OptimizerScalesType = OptimizerType::ScalesType;
   OptimizerScalesType optimizerScales(numberOfParameters);
@@ -275,7 +279,7 @@ main(int argc, char * argv[])
   //
   // Create the Command observer and register it with the optimizer.
   //
-  CommandIterationUpdate19::Pointer observer = CommandIterationUpdate19::New();
+  auto observer = CommandIterationUpdate19::New();
   optimizer->AddObserver(itk::IterationEvent(), observer);
 
 
@@ -290,8 +294,8 @@ main(int argc, char * argv[])
     // print out the initial metric value.  need to initialize the
     // registration method to force all the connections to be established.
     registration->Initialize();
-    std::cout << "Initial Metric value  = " << metric->GetValue(initialParameters)
-              << std::endl;
+    std::cout << "Initial Metric value  = "
+              << metric->GetValue(initialParameters) << std::endl;
 
     // run the registration
     registration->Update();
@@ -299,7 +303,7 @@ main(int argc, char * argv[])
               << registration->GetOptimizer()->GetStopConditionDescription()
               << std::endl;
   }
-  catch (itk::ExceptionObject & err)
+  catch (const itk::ExceptionObject & err)
   {
     std::cout << "ExceptionObject caught !" << std::endl;
     std::cout << err << std::endl;
@@ -313,8 +317,8 @@ main(int argc, char * argv[])
 
   //
   //  The result of the registration process is an array of parameters that
-  //  defines the spatial transformation in an unique way. This final result is
-  //  obtained using the \code{GetLastTransformParameters()} method.
+  //  defines the spatial transformation in an unique way. This final result
+  //  is obtained using the \code{GetLastTransformParameters()} method.
   //
   //  \index{itk::RegistrationMethod!GetLastTransformParameters()}
   //
@@ -333,10 +337,11 @@ main(int argc, char * argv[])
   const unsigned int numberOfIterations =
     optimizer->GetOptimizer()->get_num_evaluations();
 
-  //  The value of the image metric corresponding to the last set of parameters
-  //  can be obtained with the \code{GetValue()} method of the optimizer. Since
-  //  the AmoebaOptimizer does not yet support a call to GetValue(), we will
-  //  simply re-evaluate the metric at the final parameters.
+  //  The value of the image metric corresponding to the last set of
+  //  parameters can be obtained with the \code{GetValue()} method of the
+  //  optimizer. Since the AmoebaOptimizer does not yet support a call to
+  //  GetValue(), we will simply re-evaluate the metric at the final
+  //  parameters.
   //
   const double bestValue = metric->GetValue(finalParameters);
 
@@ -357,7 +362,8 @@ main(int argc, char * argv[])
   //  the output type since it is likely that the transformed moving image
   //  will be compared with the fixed image.
   //
-  using ResampleFilterType = itk::ResampleImageFilter<MovingImageType, FixedImageType>;
+  using ResampleFilterType =
+    itk::ResampleImageFilter<MovingImageType, FixedImageType>;
 
   //  A transform of the same type used in the registration process should be
   //  created and initialized with the parameters resulting from the
@@ -365,7 +371,7 @@ main(int argc, char * argv[])
   //
   //  \index{itk::ImageRegistrationMethod!Resampling image}
   //
-  TransformType::Pointer finalTransform = TransformType::New();
+  auto finalTransform = TransformType::New();
   finalTransform->SetParameters(finalParameters);
   finalTransform->SetFixedParameters(transform->GetFixedParameters());
 
@@ -375,7 +381,7 @@ main(int argc, char * argv[])
   //  Then a resampling filter is created and the corresponding transform and
   //  moving image connected as inputs.
   //
-  ResampleFilterType::Pointer resample = ResampleFilterType::New();
+  auto resample = ResampleFilterType::New();
   resample->SetTransform(finalTransform);
   resample->SetInput(movingImageReader->GetOutput());
 
@@ -387,7 +393,7 @@ main(int argc, char * argv[])
   //  interpolator to be the same type of interpolator as the
   //  registration method used (nearest neighbor).
   //
-  FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
+  const FixedImageType::Pointer fixedImage = fixedImageReader->GetOutput();
   resample->SetSize(fixedImage->GetLargestPossibleRegion().GetSize());
   resample->SetOutputOrigin(fixedImage->GetOrigin());
   resample->SetOutputSpacing(fixedImage->GetSpacing());
@@ -402,14 +408,15 @@ main(int argc, char * argv[])
   //
   using OutputPixelType = unsigned short;
   using OutputImageType = itk::Image<OutputPixelType, Dimension>;
-  using CastFilterType = itk::CastImageFilter<FixedImageType, OutputImageType>;
+  using CastFilterType =
+    itk::CastImageFilter<FixedImageType, OutputImageType>;
   using WriterType = itk::ImageFileWriter<OutputImageType>;
 
   //  The filters are created by invoking their \code{New()}
   //  method.
   //
-  WriterType::Pointer     writer = WriterType::New();
-  CastFilterType::Pointer caster = CastFilterType::New();
+  auto writer = WriterType::New();
+  auto caster = CastFilterType::New();
 
 
   writer->SetFileName(argv[3]);
@@ -430,15 +437,17 @@ main(int argc, char * argv[])
   //  pixels of its input images.
   //
   using DifferenceFilterType =
-    itk::SquaredDifferenceImageFilter<FixedImageType, FixedImageType, OutputImageType>;
+    itk::SquaredDifferenceImageFilter<FixedImageType,
+                                      FixedImageType,
+                                      OutputImageType>;
 
-  DifferenceFilterType::Pointer difference = DifferenceFilterType::New();
+  auto difference = DifferenceFilterType::New();
   difference->SetInput1(fixedImageReader->GetOutput());
   difference->SetInput2(resample->GetOutput());
 
   //  Its output can be passed to another writer.
   //
-  WriterType::Pointer writer2 = WriterType::New();
+  auto writer2 = WriterType::New();
   writer2->SetInput(difference->GetOutput());
 
   if (argc > 4)

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,28 +27,21 @@
  *=========================================================================*/
 #include "itkObjectFactory.h"
 
-#define ITK_STD_INDENT 2
-#define ITK_NUMBER_OF_BLANKS 40
+constexpr int ITK_STD_INDENT{ 2 };
+constexpr int ITK_NUMBER_OF_BLANKS{ 40 };
 
 namespace itk
 {
 static constexpr char blanks[ITK_NUMBER_OF_BLANKS + 1] = "                                        ";
 
-/**
- * Instance creation.
- */
 Indent *
 Indent::New()
 {
   return new Self;
 }
 
-/**
- * Determine the next indentation level. Keep indenting by two until the
- * max of forty.
- */
 Indent
-Indent ::GetNextIndent()
+Indent::GetNextIndent() const
 {
   int indent = m_Indent + ITK_STD_INDENT;
 
@@ -56,12 +49,9 @@ Indent ::GetNextIndent()
   {
     indent = ITK_NUMBER_OF_BLANKS;
   }
-  return indent;
+  return Indent{ indent };
 }
 
-/**
- * Print out the indentation. Basically output a bunch of spaces.
- */
 std::ostream &
 operator<<(std::ostream & os, const Indent & ind)
 {

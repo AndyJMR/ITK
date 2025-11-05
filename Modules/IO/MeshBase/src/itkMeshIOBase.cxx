@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,200 +20,199 @@
 
 namespace itk
 {
-MeshIOBase ::MeshIOBase()
-  : m_NumberOfPoints(itk::NumericTraits<SizeValueType>::ZeroValue())
-  , m_NumberOfCells(itk::NumericTraits<SizeValueType>::ZeroValue())
-  , m_NumberOfPointPixels(itk::NumericTraits<SizeValueType>::ZeroValue())
-  , m_NumberOfCellPixels(itk::NumericTraits<SizeValueType>::ZeroValue())
-  , m_CellBufferSize(itk::NumericTraits<SizeValueType>::ZeroValue())
-
+MeshIOBase::MeshIOBase()
+  : m_NumberOfPoints(SizeValueType{})
+  , m_NumberOfCells(SizeValueType{})
+  , m_NumberOfPointPixels(SizeValueType{})
+  , m_NumberOfCellPixels(SizeValueType{})
+  , m_CellBufferSize(SizeValueType{})
 {}
 
 const MeshIOBase::ArrayOfExtensionsType &
-MeshIOBase ::GetSupportedReadExtensions() const
+MeshIOBase::GetSupportedReadExtensions() const
 {
   return this->m_SupportedReadExtensions;
 }
 
 const MeshIOBase::ArrayOfExtensionsType &
-MeshIOBase ::GetSupportedWriteExtensions() const
+MeshIOBase::GetSupportedWriteExtensions() const
 {
   return this->m_SupportedWriteExtensions;
 }
 
 void
-MeshIOBase ::AddSupportedReadExtension(const char * extension)
+MeshIOBase::AddSupportedReadExtension(const char * extension)
 {
-  this->m_SupportedReadExtensions.push_back(extension);
+  this->m_SupportedReadExtensions.emplace_back(extension);
 }
 
 void
-MeshIOBase ::AddSupportedWriteExtension(const char * extension)
+MeshIOBase::AddSupportedWriteExtension(const char * extension)
 {
-  this->m_SupportedWriteExtensions.push_back(extension);
+  this->m_SupportedWriteExtensions.emplace_back(extension);
 }
 
 unsigned int
-MeshIOBase ::GetComponentSize(IOComponentType componentType) const
+MeshIOBase::GetComponentSize(IOComponentEnum componentType) const
 {
   switch (componentType)
   {
-    case UCHAR:
+    case IOComponentEnum::UCHAR:
       return sizeof(unsigned char);
-    case CHAR:
+    case IOComponentEnum::SCHAR:
       return sizeof(char);
-    case USHORT:
+    case IOComponentEnum::USHORT:
       return sizeof(unsigned short);
-    case SHORT:
+    case IOComponentEnum::SHORT:
       return sizeof(short);
-    case UINT:
+    case IOComponentEnum::UINT:
       return sizeof(unsigned int);
-    case INT:
+    case IOComponentEnum::INT:
       return sizeof(int);
-    case ULONG:
+    case IOComponentEnum::ULONG:
       return sizeof(unsigned long);
-    case LONG:
+    case IOComponentEnum::LONG:
       return sizeof(long);
-    case LONGLONG:
+    case IOComponentEnum::LONGLONG:
       return sizeof(long long);
-    case ULONGLONG:
+    case IOComponentEnum::ULONGLONG:
       return sizeof(unsigned long long);
-    case FLOAT:
+    case IOComponentEnum::FLOAT:
       return sizeof(float);
-    case DOUBLE:
+    case IOComponentEnum::DOUBLE:
       return sizeof(double);
-    case LDOUBLE:
+    case IOComponentEnum::LDOUBLE:
       return sizeof(long double);
-    case UNKNOWNCOMPONENTTYPE:
+    case IOComponentEnum::UNKNOWNCOMPONENTTYPE:
     default:
-      itkExceptionMacro("Unknown component type: " << componentType);
+      itkExceptionMacro("Unknown component type: " << static_cast<char>(componentType));
   }
 }
 
 std::string
-MeshIOBase ::GetFileTypeAsString(FileType t) const
+MeshIOBase::GetFileTypeAsString(IOFileEnum t) const
 {
   switch (t)
   {
-    case ASCII:
-      return std::string("ASCII");
-    case BINARY:
-      return std::string("BINARY");
-    case TYPENOTAPPLICABLE:
+    case IOFileEnum::ASCII:
+      return { "ASCII" };
+    case IOFileEnum::BINARY:
+      return { "BINARY" };
+    case IOFileEnum::TYPENOTAPPLICABLE:
       break;
     default:
       break;
   }
-  return std::string("TYPENOTAPPLICABLE");
+  return { "TYPENOTAPPLICABLE" };
 }
 
 std::string
-MeshIOBase::GetByteOrderAsString(ByteOrder t) const
+MeshIOBase::GetByteOrderAsString(IOByteOrderEnum t) const
 {
   switch (t)
   {
-    case BigEndian:
-      return std::string("BigEndian");
-    case LittleEndian:
-      return std::string("LittleEndian");
-    case OrderNotApplicable:
+    case IOByteOrderEnum::BigEndian:
+      return { "BigEndian" };
+    case IOByteOrderEnum::LittleEndian:
+      return { "LittleEndian" };
+    case IOByteOrderEnum::OrderNotApplicable:
       break;
     default:
       break;
   }
-  return std::string("OrderNotApplicable");
+  return { "OrderNotApplicable" };
 }
 
 std::string
-MeshIOBase ::GetComponentTypeAsString(IOComponentType t) const
+MeshIOBase::GetComponentTypeAsString(IOComponentEnum t)
 {
   switch (t)
   {
-    case UCHAR:
-      return std::string("unsigned_char");
-    case CHAR:
-      return std::string("char");
-    case USHORT:
-      return std::string("unsigned_short");
-    case SHORT:
-      return std::string("short");
-    case UINT:
-      return std::string("unsigned_int");
-    case INT:
-      return std::string("int");
-    case ULONG:
-      return std::string("unsigned_long");
-    case LONG:
-      return std::string("long");
-    case LONGLONG:
-      return std::string("long_long");
-    case ULONGLONG:
-      return std::string("unsigned_long_long");
-    case FLOAT:
-      return std::string("float");
-    case DOUBLE:
-      return std::string("double");
-    case LDOUBLE:
-      return std::string("long_double");
-    case UNKNOWNCOMPONENTTYPE:
-      return std::string("unknown");
+    case IOComponentEnum::UCHAR:
+      return { "unsigned_char" };
+    case IOComponentEnum::SCHAR:
+      return { "char" };
+    case IOComponentEnum::USHORT:
+      return { "unsigned_short" };
+    case IOComponentEnum::SHORT:
+      return { "short" };
+    case IOComponentEnum::UINT:
+      return { "unsigned_int" };
+    case IOComponentEnum::INT:
+      return { "int" };
+    case IOComponentEnum::ULONG:
+      return { "unsigned_long" };
+    case IOComponentEnum::LONG:
+      return { "long" };
+    case IOComponentEnum::LONGLONG:
+      return { "long_long" };
+    case IOComponentEnum::ULONGLONG:
+      return { "unsigned_long_long" };
+    case IOComponentEnum::FLOAT:
+      return { "float" };
+    case IOComponentEnum::DOUBLE:
+      return { "double" };
+    case IOComponentEnum::LDOUBLE:
+      return { "long_double" };
+    case IOComponentEnum::UNKNOWNCOMPONENTTYPE:
+      return { "unknown" };
     default:
       break;
   }
-  itkExceptionMacro("Unknown component type: " << t);
+  itkGenericExceptionMacro("Unknown component type: " << static_cast<char>(t));
 }
 
 std::string
-MeshIOBase ::GetPixelTypeAsString(IOPixelType t) const
+MeshIOBase::GetPixelTypeAsString(IOPixelEnum t)
 {
   switch (t)
   {
-    case SCALAR:
-      return std::string("scalar");
-    case VECTOR:
-      return std::string("vector");
-    case COVARIANTVECTOR:
-      return std::string("covariant_vector");
-    case POINT:
-      return std::string("point");
-    case OFFSET:
-      return std::string("offset");
-    case RGB:
-      return std::string("rgb");
-    case RGBA:
-      return std::string("rgba");
-    case SYMMETRICSECONDRANKTENSOR:
-      return std::string("symmetric_second_rank_tensor");
-    case DIFFUSIONTENSOR3D:
-      return std::string("diffusion_tensor_3D");
-    case COMPLEX:
-      return std::string("complex");
-    case FIXEDARRAY:
-      return std::string("fixed_array");
-    case ARRAY:
-      return std::string("array");
-    case MATRIX:
-      return std::string("matrix");
-    case VARIABLELENGTHVECTOR:
-      return std::string("variable_length_vector");
-    case VARIABLESIZEMATRIX:
-      return std::string("variable_size_matrix");
-    case UNKNOWNPIXELTYPE:
-      return std::string("unknown");
+    case IOPixelEnum::SCALAR:
+      return { "scalar" };
+    case IOPixelEnum::VECTOR:
+      return { "vector" };
+    case IOPixelEnum::COVARIANTVECTOR:
+      return { "covariant_vector" };
+    case IOPixelEnum::POINT:
+      return { "point" };
+    case IOPixelEnum::OFFSET:
+      return { "offset" };
+    case IOPixelEnum::RGB:
+      return { "rgb" };
+    case IOPixelEnum::RGBA:
+      return { "rgba" };
+    case IOPixelEnum::SYMMETRICSECONDRANKTENSOR:
+      return { "symmetric_second_rank_tensor" };
+    case IOPixelEnum::DIFFUSIONTENSOR3D:
+      return { "diffusion_tensor_3D" };
+    case IOPixelEnum::COMPLEX:
+      return { "complex" };
+    case IOPixelEnum::FIXEDARRAY:
+      return { "fixed_array" };
+    case IOPixelEnum::ARRAY:
+      return { "array" };
+    case IOPixelEnum::MATRIX:
+      return { "matrix" };
+    case IOPixelEnum::VARIABLELENGTHVECTOR:
+      return { "variable_length_vector" };
+    case IOPixelEnum::VARIABLESIZEMATRIX:
+      return { "variable_size_matrix" };
+    case IOPixelEnum::UNKNOWNPIXELTYPE:
+      return { "unknown" };
     default:
       break;
   }
-  itkExceptionMacro("Unknown pixel type: " << t);
+  itkGenericExceptionMacro("Unknown pixel type: " << static_cast<char>(t));
 }
 
 void
-MeshIOBase ::PrintSelf(std::ostream & os, Indent indent) const
+MeshIOBase::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
 
   os << indent << "FileName: " << m_FileName << std::endl;
-  os << indent << "FileType: " << GetFileTypeAsString(m_FileType) << std::endl;
-  os << indent << "ByteOrder: " << GetByteOrderAsString(m_ByteOrder) << std::endl;
+  os << indent << "IOFileEnum: " << GetFileTypeAsString(m_FileType) << std::endl;
+  os << indent << "IOByteOrderEnum: " << GetByteOrderAsString(m_ByteOrder) << std::endl;
   os << indent << "Point dimension: " << m_PointDimension << std::endl;
   os << indent << "Point component type: " << GetComponentTypeAsString(m_PointComponentType) << std::endl;
   os << indent << "Cell  component type: " << GetComponentTypeAsString(m_CellComponentType) << std::endl;

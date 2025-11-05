@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,8 +23,6 @@
 #include "itkGTestPredicate.h"
 #include "itkGTestTypedefsAndConstructors.h"
 
-namespace itk
-{
 
 /** \namespace itk::GTest
  * \brief The GTest namespace contains GTest extensions for ITK, and
@@ -32,9 +30,19 @@ namespace itk
  * results and values.
  *
  */
-namespace GTest
-{} // end namespace GTest
 
-} // end namespace itk
+
+/** A lightweight alternative for `ITK_EXERCISE_BASIC_OBJECT_METHODS`, using GoogleTest macro's. */
+#define ITK_GTEST_EXERCISE_BASIC_OBJECT_METHODS(object, ClassName, SuperclassName) \
+  [object] {                                                                       \
+    std::ostringstream outputStreamForPrintExercise;                               \
+    object->Print(outputStreamForPrintExercise);                                   \
+    EXPECT_FALSE(outputStreamForPrintExercise.str().empty());                      \
+    EXPECT_STREQ(object->Self::GetNameOfClass(), #ClassName);                      \
+    EXPECT_STREQ(object->Superclass::GetNameOfClass(), #SuperclassName);           \
+  }()
+
+
+// end namespace itk
 
 #endif // itkGTest_h

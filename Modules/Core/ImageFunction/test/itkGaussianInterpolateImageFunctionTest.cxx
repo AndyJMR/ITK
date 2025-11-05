@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -28,30 +28,23 @@ itkGaussianInterpolateImageFunctionTest(int, char *[])
   using ImageType = itk::Image<float, 2>;
   using InterpolatorType = itk::GaussianInterpolateImageFunction<ImageType, float>;
 
-  InterpolatorType::Pointer interpolator = InterpolatorType::New();
+  auto interpolator = InterpolatorType::New();
 
   ITK_EXERCISE_BASIC_OBJECT_METHODS(interpolator, GaussianInterpolateImageFunction, InterpolateImageFunction);
 
-  InterpolatorType::ArrayType sigma;
-  sigma.Fill(1.0);
+  auto sigma = itk::MakeFilled<InterpolatorType::ArrayType>(1.0);
   interpolator->SetSigma(sigma);
   ITK_TEST_SET_GET_VALUE(sigma, interpolator->GetSigma());
 
-  InterpolatorType::RealType alpha = 1.0;
+  constexpr InterpolatorType::RealType alpha{ 1.0 };
   interpolator->SetAlpha(alpha);
   ITK_TEST_SET_GET_VALUE(alpha, interpolator->GetAlpha());
 
-  ImageType::Pointer image = ImageType::New();
+  auto image = ImageType::New();
 
-  ImageType::IndexType start;
-  start.Fill(0);
+  auto size = ImageType::SizeType::Filled(3);
 
-  ImageType::SizeType size;
-  size.Fill(3);
-
-  ImageType::RegionType region;
-  region.SetSize(size);
-  region.SetIndex(start);
+  const ImageType::RegionType region{ size };
 
   image->SetRegions(region);
   image->Allocate();
@@ -65,17 +58,15 @@ itkGaussianInterpolateImageFunctionTest(int, char *[])
   image->SetOrigin(origin);
   image->SetSpacing(spacing);
 
-  using itk::Experimental::ZeroBasedIndexRange;
-  for (const auto index : ZeroBasedIndexRange<ImageType::ImageDimension>(size))
+  for (const auto index : itk::ZeroBasedIndexRange<ImageType::ImageDimension>(size))
   {
     image->SetPixel(index, index[0] + index[1]);
   }
 
   interpolator->SetInputImage(image);
 
-  typename ImageType::SizeType radius;
-  radius.Fill(1);
-  for (unsigned int d = 0; d < ImageType::ImageDimension; d++)
+  auto radius = ImageType::SizeType::Filled(1);
+  for (unsigned int d = 0; d < ImageType::ImageDimension; ++d)
   {
     ITK_TEST_SET_GET_VALUE(radius[d], interpolator->GetRadius()[d]);
   }
@@ -89,20 +80,20 @@ itkGaussianInterpolateImageFunctionTest(int, char *[])
   ImageType::PointType point;
   point[0] = 0.0;
 
-  for (unsigned int i = 0; i < 5; ++i)
+  for (auto & expectedValue : expectedValues)
   {
     point[1] = 0.0;
 
-    for (unsigned int j = 0; j < 5; ++j)
+    for (const double it : expectedValue)
     {
-      InterpolatorType::OutputType computedValue = interpolator->Evaluate(point);
+      const InterpolatorType::OutputType computedValue = interpolator->Evaluate(point);
 
-      if (!itk::Math::FloatAlmostEqual(computedValue, expectedValues[i][j], 7, 5e-6))
+      if (!itk::Math::FloatAlmostEqual(computedValue, it, 7, 5e-6))
       {
         std::cerr << "Error: computed and expected values are different" << std::endl;
         std::cerr << "Point: " << point << std::endl;
         std::cerr << "Computed: " << computedValue << std::endl;
-        std::cerr << "Expectd: " << expectedValues[i][j] << std::endl;
+        std::cerr << "Expected: " << it << std::endl;
         return EXIT_FAILURE;
       }
 

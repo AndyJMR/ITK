@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,11 +23,41 @@
 #include "itkProcessObject.h"
 #include "itkSimpleDataObjectDecorator.h"
 
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
+/** \class HistogramToRunLengthFeaturesFilterEnums
+ * \brief Contains all enum classes used by HistogramToRunLengthFeaturesFilter class.
+ * \ingroup ITKStatistics
+ */
+class HistogramToRunLengthFeaturesFilterEnums
 {
-/** \class HistogramToRunLengthFeaturesFilter
+public:
+  /**
+   * \ingroup ITKStatistics
+   * Run-length feature types.
+   */
+  enum class RunLengthFeature : uint8_t
+  {
+    ShortRunEmphasis,
+    LongRunEmphasis,
+    GreyLevelNonuniformity,
+    RunLengthNonuniformity,
+    LowGreyLevelRunEmphasis,
+    HighGreyLevelRunEmphasis,
+    ShortRunLowGreyLevelEmphasis,
+    ShortRunHighGreyLevelEmphasis,
+    LongRunLowGreyLevelEmphasis,
+    LongRunHighGreyLevelEmphasis
+  };
+};
+// Helps for backwards compatibility
+using RunLengthFeatureEnum = HistogramToRunLengthFeaturesFilterEnums::RunLengthFeature;
+// Define how to print enumeration
+extern ITKStatistics_EXPORT std::ostream &
+operator<<(std::ostream & out, const HistogramToRunLengthFeaturesFilterEnums::RunLengthFeature value);
+
+/**
+ * \class HistogramToRunLengthFeaturesFilter
  *  \brief This class computes texture feature coefficients from a grey level
  * run-length matrix.
  *
@@ -42,23 +72,13 @@ namespace Statistics
  *
  * This class is templated over the input histogram type.
  *
- * Print references:
- * M. M. Galloway. Texture analysis using gray level run lengths. Computer
- * Graphics and Image Processing, 4:172-179, 1975.
+ * For algorithmic details see \cite galloway1975, \cite chu1990 and
+ * \cite dasarathy1991.
  *
- * A. Chu, C. M. Sehgal, and J. F. Greenleaf. Use of gray value distribution of
- * run lengths for texture analysis.  Pattern Recognition Letters, 11:415-420,
- * 1990.
- *
- * B. R. Dasarathy and E. B. Holder. Image characterizations based on joint
- * gray-level run-length distributions. Pattern Recognition Letters, 12:490-502,
- * 1991.
- *
- * IJ article: https://hdl.handle.net/1926/1374
+ * IJ article: https://doi.org/10.54294/ex0itu
  *
  * \sa ScalarImageToRunLengthFeaturesFilter
  * \sa ScalarImageToRunLengthMatrixFilter
- * \sa HistogramToRunLengthFeaturesFilter
  *
  * \author: Nick Tustison
  * \ingroup ITKStatistics
@@ -68,7 +88,7 @@ template <typename THistogram>
 class ITK_TEMPLATE_EXPORT HistogramToRunLengthFeaturesFilter : public ProcessObject
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(HistogramToRunLengthFeaturesFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(HistogramToRunLengthFeaturesFilter);
 
   /** Standard type alias */
   using Self = HistogramToRunLengthFeaturesFilter;
@@ -76,8 +96,8 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(HistogramToRunLengthFeaturesFilter, ProcessObject);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(HistogramToRunLengthFeaturesFilter);
 
   /** standard New() method support */
   itkNewMacro(Self);
@@ -91,12 +111,13 @@ public:
   using FrequencyType = typename HistogramType::TotalAbsoluteFrequencyType;
 
   /** Method to Set/Get the input Histogram */
+  /** @ITKStartGrouping */
   using Superclass::SetInput;
   void
   SetInput(const HistogramType * histogram);
   const HistogramType *
   GetInput() const;
-
+  /** @ITKEndGrouping */
   /** Smart Pointer type to a DataObject. */
   using DataObjectPointer = DataObject::Pointer;
 
@@ -104,85 +125,97 @@ public:
   using MeasurementObjectType = SimpleDataObjectDecorator<MeasurementType>;
 
   /** Methods to return the short run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetShortRunEmphasis() const;
   const MeasurementObjectType *
   GetShortRunEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the long run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetLongRunEmphasis() const;
   const MeasurementObjectType *
   GetLongRunEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the grey level nonuniformity. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetGreyLevelNonuniformity() const;
   const MeasurementObjectType *
   GetGreyLevelNonuniformityOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the run length nonuniformity. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetRunLengthNonuniformity() const;
   const MeasurementObjectType *
   GetRunLengthNonuniformityOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the low grey level run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetLowGreyLevelRunEmphasis() const;
   const MeasurementObjectType *
   GetLowGreyLevelRunEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the high grey level run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetHighGreyLevelRunEmphasis() const;
   const MeasurementObjectType *
   GetHighGreyLevelRunEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the short run low grey level run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetShortRunLowGreyLevelEmphasis() const;
   const MeasurementObjectType *
   GetShortRunLowGreyLevelEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the short run high grey level run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetShortRunHighGreyLevelEmphasis() const;
   const MeasurementObjectType *
   GetShortRunHighGreyLevelEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the long run low grey level run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetLongRunLowGreyLevelEmphasis() const;
   const MeasurementObjectType *
   GetLongRunLowGreyLevelEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   /** Methods to return the long run high grey level run emphasis. */
+  /** @ITKStartGrouping */
   MeasurementType
   GetLongRunHighGreyLevelEmphasis() const;
   const MeasurementObjectType *
   GetLongRunHighGreyLevelEmphasisOutput() const;
-
+  /** @ITKEndGrouping */
   itkGetMacro(TotalNumberOfRuns, unsigned long);
 
-  /** Run-length feature types */
-  typedef enum
-  {
-    ShortRunEmphasis,
-    LongRunEmphasis,
-    GreyLevelNonuniformity,
-    RunLengthNonuniformity,
-    LowGreyLevelRunEmphasis,
-    HighGreyLevelRunEmphasis,
-    ShortRunLowGreyLevelEmphasis,
-    ShortRunHighGreyLevelEmphasis,
-    LongRunLowGreyLevelEmphasis,
-    LongRunHighGreyLevelEmphasis
-  } RunLengthFeatureName;
+#if !defined(ITK_LEGACY_REMOVE)
+  /**Exposes enums values for backwards compatibility*/
+  static constexpr RunLengthFeatureEnum ShortRunEmphasis = RunLengthFeatureEnum::ShortRunEmphasis;
+  static constexpr RunLengthFeatureEnum LongRunEmphasis = RunLengthFeatureEnum::LongRunEmphasis;
+  static constexpr RunLengthFeatureEnum GreyLevelNonuniformity = RunLengthFeatureEnum::GreyLevelNonuniformity;
+  static constexpr RunLengthFeatureEnum RunLengthNonuniformity = RunLengthFeatureEnum::RunLengthNonuniformity;
+  static constexpr RunLengthFeatureEnum LowGreyLevelRunEmphasis = RunLengthFeatureEnum::LowGreyLevelRunEmphasis;
+  static constexpr RunLengthFeatureEnum HighGreyLevelRunEmphasis = RunLengthFeatureEnum::HighGreyLevelRunEmphasis;
+  static constexpr RunLengthFeatureEnum ShortRunLowGreyLevelEmphasis =
+    RunLengthFeatureEnum::ShortRunLowGreyLevelEmphasis;
+  static constexpr RunLengthFeatureEnum ShortRunHighGreyLevelEmphasis =
+    RunLengthFeatureEnum::ShortRunHighGreyLevelEmphasis;
+  static constexpr RunLengthFeatureEnum LongRunLowGreyLevelEmphasis = RunLengthFeatureEnum::LongRunLowGreyLevelEmphasis;
+  static constexpr RunLengthFeatureEnum LongRunHighGreyLevelEmphasis =
+    RunLengthFeatureEnum::LongRunHighGreyLevelEmphasis;
+#endif
 
   /** convenience method to access the run length values */
   MeasurementType
-  GetFeature(RunLengthFeatureName name);
+  GetFeature(RunLengthFeatureEnum feature);
 
 protected:
   HistogramToRunLengthFeaturesFilter();
@@ -199,11 +232,10 @@ protected:
   GenerateData() override;
 
 private:
-  unsigned long m_TotalNumberOfRuns;
+  unsigned long m_TotalNumberOfRuns{};
 };
 
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #ifndef ITK_MANUAL_INSTANTIATION
 #  include "itkHistogramToRunLengthFeaturesFilter.hxx"

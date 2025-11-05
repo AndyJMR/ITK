@@ -27,7 +27,7 @@
 #include "gdcmSegmentedPaletteColorLookupTable.h"
 #include "gdcmByteValue.h"
 
-#include <math.h> // fabs
+#include <cmath> // fabs
 
   /* TODO:
    *
@@ -48,9 +48,12 @@ namespace gdcm
 bool ImageHelper::ForceRescaleInterceptSlope = false;
 bool ImageHelper::PMSRescaleInterceptSlope = true;
 bool ImageHelper::ForcePixelSpacing = false;
+// By default, this is off, if you want behavior documented in DICOM CP 2330, turn it on
+bool ImageHelper::SecondaryCaptureImagePlaneModule = false;
 
 static bool GetOriginValueFromSequence(const DataSet& ds, const Tag& tfgs, std::vector<double> &ori)
 {
+  ori.clear();
   if( !ds.FindDataElement( tfgs ) ) return false;
   //const SequenceOfItems * sqi = ds.GetDataElement( tfgs ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
@@ -71,7 +74,7 @@ static bool GetOriginValueFromSequence(const DataSet& ds, const Tag& tfgs, std::
   const Tag tps(0x0020,0x0032);
   if( !subds2.FindDataElement(tps) ) return false;
   const DataElement &de = subds2.GetDataElement( tps );
-  //assert( bv );
+  //gdcm_assert( bv );
   Attribute<0x0020,0x0032> at;
   at.SetFromDataElement( de );
   //at.Print( std::cout );
@@ -86,6 +89,7 @@ static bool GetOriginValueFromSequence(const DataSet& ds, const Tag& tfgs, std::
 
 static bool GetDirectionCosinesValueFromSequence(const DataSet& ds, const Tag& tfgs, std::vector<double> &dircos)
 {
+  dircos.clear();
   if( !ds.FindDataElement( tfgs ) ) return false;
   //const SequenceOfItems * sqi = ds.GetDataElement( tfgs ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
@@ -99,7 +103,7 @@ static bool GetDirectionCosinesValueFromSequence(const DataSet& ds, const Tag& t
   //const SequenceOfItems * sqi2 = subds.GetDataElement( tpms ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi2 = subds.GetDataElement( tpms ).GetValueAsSQ();
   if( !(sqi2 && sqi2->GetNumberOfItems()) ) return false;
-  assert( sqi2 && sqi2->GetNumberOfItems() );
+  gdcm_assert( sqi2 && sqi2->GetNumberOfItems() );
   // Take it from the first item
   const Item &item2 = sqi2->GetItem(1);
   const DataSet & subds2 = item2.GetNestedDataSet();
@@ -107,7 +111,7 @@ static bool GetDirectionCosinesValueFromSequence(const DataSet& ds, const Tag& t
   const Tag tps(0x0020,0x0037);
   if( !subds2.FindDataElement(tps) ) return false;
   const DataElement &de = subds2.GetDataElement( tps );
-  //assert( bv );
+  //gdcm_assert( bv );
   Attribute<0x0020,0x0037> at;
   at.SetFromDataElement( de );
   dircos.push_back( at.GetValue(0) );
@@ -122,6 +126,7 @@ static bool GetDirectionCosinesValueFromSequence(const DataSet& ds, const Tag& t
 
 static bool GetInterceptSlopeValueFromSequence(const DataSet& ds, const Tag& tfgs, std::vector<double> &intslope)
 {
+  intslope.clear();
   if( !ds.FindDataElement( tfgs ) ) return false;
   //const SequenceOfItems * sqi = ds.GetDataElement( tfgs ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
@@ -134,33 +139,37 @@ static bool GetInterceptSlopeValueFromSequence(const DataSet& ds, const Tag& tfg
   if( !subds.FindDataElement(tpms) ) return false;
   //const SequenceOfItems * sqi2 = subds.GetDataElement( tpms ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi2 = subds.GetDataElement( tpms ).GetValueAsSQ();
-  assert( sqi2 );
+  gdcm_assert( sqi2 );
   const Item &item2 = sqi2->GetItem(1);
   const DataSet & subds2 = item2.GetNestedDataSet();
+  double intercept;
     {
     //  (0028,1052) DS [0]                                        # 2,1 Rescale Intercept
     const Tag tps(0x0028,0x1052);
     if( !subds2.FindDataElement(tps) ) return false;
     const DataElement &de = subds2.GetDataElement( tps );
-    //assert( bv );
+    //gdcm_assert( bv );
     Attribute<0x0028,0x1052> at;
     at.SetFromDataElement( de );
     //at.Print( std::cout );
-    intslope.push_back( at.GetValue() );
+    intercept = at.GetValue();
     }
+  double slope;
     {
     // (0028,1053) DS [5.65470085470085]                         # 16,1 Rescale Slope
     const Tag tps(0x0028,0x1053);
     if( !subds2.FindDataElement(tps) ) return false;
     const DataElement &de = subds2.GetDataElement( tps );
-    //assert( bv );
+    //gdcm_assert( bv );
     Attribute<0x0028,0x1053> at;
     at.SetFromDataElement( de );
     //at.Print( std::cout );
-    intslope.push_back( at.GetValue() );
+    slope = at.GetValue();
     }
+  intslope.push_back( intercept );
+  intslope.push_back( slope );
 
-  assert( intslope.size() == 2 );
+  gdcm_assert( intslope.size() == 2 );
   return true;
 }
 
@@ -194,22 +203,25 @@ static bool ComputeZSpacingFromIPP(const DataSet &ds, double &zspacing)
       cosines[5] = 0;
       }
     }
-  assert( b1 && cosines.size() == 6 ); // yeah we really need that
+  gdcm_assert( b1 && cosines.size() == 6 ); // yeah we really need that
 
   const Tag tfgs(0x5200,0x9230);
   if( !ds.FindDataElement( tfgs ) ) return false;
   //const SequenceOfItems * sqi = ds.GetDataElement( tfgs ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
   if( !sqi ) return false;
-  assert( sqi );
+  gdcm_assert( sqi );
   double normal[3];
-  DirectionCosines dc( &cosines[0] );
+  DirectionCosines dc( cosines.data() );
   dc.Cross( normal );
+  DirectionCosines::Normalize(normal);
 
   // For each item
-  std::vector<double> distances;
   SequenceOfItems::SizeType nitems = sqi->GetNumberOfItems();
+  if( nitems > 1 ) {
   std::vector<double> dircos_subds2; dircos_subds2.resize(6);
+  std::vector<double> distances;
+  std::set<double> unique_distances;
   for(SequenceOfItems::SizeType i0 = 1; i0 <= nitems; ++i0)
     {
     const Item &item = sqi->GetItem(i0);
@@ -219,13 +231,13 @@ static bool ComputeZSpacingFromIPP(const DataSet &ds, double &zspacing)
     if( !subds.FindDataElement(tpms) ) return false;
     //const SequenceOfItems * sqi2 = subds.GetDataElement( tpms ).GetSequenceOfItems();
     SmartPointer<SequenceOfItems> sqi2 = subds.GetDataElement( tpms ).GetValueAsSQ();
-    assert( sqi2 );
+    gdcm_assert( sqi2 );
     const Item &item2 = sqi2->GetItem(1);
     const DataSet & subds2 = item2.GetNestedDataSet();
     // Check Image Orientation (Patient)
     if( ImageHelper::GetDirectionCosinesFromDataSet(subds2, dircos_subds2) )
       {
-      assert( dircos_subds2 == cosines );
+      gdcm_assert( dircos_subds2 == cosines );
       }
     // (0020,0032) DS [-82.5\-82.5\1153.75]                    #  20, 3 ImagePositionPatient
     const Tag tps(0x0020,0x0032);
@@ -236,8 +248,22 @@ static bool ComputeZSpacingFromIPP(const DataSet &ds, double &zspacing)
     double dist = 0;
     for (int i = 0; i < 3; ++i) dist += normal[i]*ipp[i];
     distances.push_back( dist );
+    unique_distances.insert(dist);
     }
-  assert( distances.size() == nitems );
+  gdcm_assert( distances.size() == nitems );
+  if( unique_distances.size() != distances.size() )
+    {
+    if( distances.size() % distances.size() == 0 )
+      {
+      // same order ?
+      if( distances[0] == *unique_distances.begin() )
+        {
+        distances.assign(unique_distances.begin(), unique_distances.end());
+        nitems = unique_distances.size();
+        }
+      }
+    }
+
   double meanspacing = 0;
   double prev = distances[0];
   for(unsigned int i = 1; i < nitems; ++i)
@@ -253,7 +279,7 @@ static bool ComputeZSpacingFromIPP(const DataSet &ds, double &zspacing)
     if( meanspacing == 0.0 )
       {
       // Could be a time series. Assume time spacing of 1. for now:
-      gdcmDebugMacro( "Assuming time series for Z-spacing" );
+      gdcmWarningMacro( "Assuming time series for Z-spacing" );
       meanspacing = 1.0;
       timeseries = true;
       }
@@ -261,7 +287,7 @@ static bool ComputeZSpacingFromIPP(const DataSet &ds, double &zspacing)
 
   zspacing = meanspacing;
   if( nitems > 1 )
-    assert( zspacing != 0.0 ); // technically this should not happen
+    gdcm_assert( zspacing != 0.0 ); // technically this should not happen
 
   if( !timeseries )
     {
@@ -274,12 +300,39 @@ static bool ComputeZSpacingFromIPP(const DataSet &ds, double &zspacing)
       if( fabs(current - zspacing) > ZTolerance )
         {
         // For now simply gives up
-        gdcmErrorMacro( "This Enhanced Multiframe is not supported for now. Sorry" );
+        gdcmDebugMacro( "This Enhanced Multiframe is not supported for now: " << i << " gives " << fabs(current - zspacing) );
+        zspacing = 1.0;
         return false;
         }
       prev = distances[i];
       }
     }
+  } else {
+    // single slice, this is not an error to not find the zspacing in this case.
+    zspacing = 1.0;
+    const Tag tfgs0(0x5200,0x9229);
+    if( !ds.FindDataElement( tfgs0 ) ) return true;
+    SmartPointer<SequenceOfItems> sqi0 = ds.GetDataElement( tfgs0 ).GetValueAsSQ();
+    if( !(sqi0 && sqi0->GetNumberOfItems() > 0) ) return true;
+    // Get first item:
+    const Item &item = sqi0->GetItem(1);
+    const DataSet & subds = item.GetNestedDataSet();
+    // <entry group="0028" element="9110" vr="SQ" vm="1" name="Pixel Measures Sequence"/>
+    const Tag tpms(0x0028,0x9110);
+    if( !subds.FindDataElement(tpms) ) return true;
+    //const SequenceOfItems * sqi2 = subds.GetDataElement( tpms ).GetSequenceOfItems();
+    SmartPointer<SequenceOfItems> sqi2 = subds.GetDataElement( tpms ).GetValueAsSQ();
+    gdcm_assert( sqi2 );
+    const Item &item2 = sqi2->GetItem(1);
+    const DataSet & subds2 = item2.GetNestedDataSet();
+    // <entry group="0028" element="0030" vr="DS" vm="2" name="Pixel Spacing"/>
+    const Tag tps(0x0018,0x0088);
+    if( !subds2.FindDataElement(tps) ) return true;
+    const DataElement &de = subds2.GetDataElement( tps );
+    Attribute<0x0018,0x0088> at;
+    at.SetFromDataElement( de );
+    zspacing = at.GetValue();
+  }
   return true;
 }
 
@@ -293,7 +346,7 @@ static bool GetSpacingValueFromSequence(const DataSet& ds, const Tag& tfgs, std:
   // <entry group="5200" element="9229" vr="SQ" vm="1" name="Shared Functional Groups Sequence"/>
   //const Tag tfgs(0x5200,0x9229);
   //const Tag tfgs(0x5200,0x9230);
-  //assert( ds.FindDataElement( tfgs ) );
+  //gdcm_assert( ds.FindDataElement( tfgs ) );
   if( !ds.FindDataElement( tfgs ) ) return false;
   //const SequenceOfItems * sqi = ds.GetDataElement( tfgs ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
@@ -306,21 +359,21 @@ static bool GetSpacingValueFromSequence(const DataSet& ds, const Tag& tfgs, std:
   if( !subds.FindDataElement(tpms) ) return false;
   //const SequenceOfItems * sqi2 = subds.GetDataElement( tpms ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi2 = subds.GetDataElement( tpms ).GetValueAsSQ();
-  assert( sqi2 );
+  gdcm_assert( sqi2 );
   const Item &item2 = sqi2->GetItem(1);
   const DataSet & subds2 = item2.GetNestedDataSet();
   // <entry group="0028" element="0030" vr="DS" vm="2" name="Pixel Spacing"/>
   const Tag tps(0x0028,0x0030);
   if( !subds2.FindDataElement(tps) ) return false;
   const DataElement &de = subds2.GetDataElement( tps );
-  //assert( bv );
+  //gdcm_assert( bv );
   Attribute<0x0028,0x0030> at;
   at.SetFromDataElement( de );
   //at.Print( std::cout );
   sp.push_back( at.GetValue(1) );
   sp.push_back( at.GetValue(0) );
 
-  // BUG ! Check for instace:
+  // BUG ! Check for instance:
   // gdcmData/BRTUM001.dcm
   // Slice Thickness is 5.0 while the Zspacing should be 6.0 !
 #if 0
@@ -342,6 +395,28 @@ static bool GetSpacingValueFromSequence(const DataSet& ds, const Tag& tfgs, std:
 
   return true;
 }
+
+static SmartPointer<SequenceOfItems> InsertOrReplaceSQ( DataSet & ds, const Tag &tag )
+{
+  SmartPointer<SequenceOfItems> sqi;
+  if( !ds.FindDataElement( tag ) )
+  {
+    sqi = new SequenceOfItems;
+    DataElement de( tag );
+    de.SetVR( VR::SQ );
+    de.SetValue( *sqi );
+    gdcm_assert( de.GetVL().IsUndefined() );
+    de.SetVLToUndefined();
+    ds.Insert( de );
+  }
+  sqi = ds.GetDataElement( tag ).GetValueAsSQ();
+  sqi->SetLengthToUndefined();
+  DataElement de_dup = ds.GetDataElement( tag );
+  de_dup.SetValue( *sqi );
+  ds.Replace( de_dup );
+  return sqi;
+}
+
 
 // UltrasoundMultiframeImageStorage
 static bool GetUltraSoundSpacingValueFromSequence(const DataSet& ds, std::vector<double> &sp)
@@ -371,7 +446,8 @@ static bool GetUltraSoundSpacingValueFromSequence(const DataSet& ds, std::vector
   if( !ds.FindDataElement( tsqusreg ) ) return false;
   //const SequenceOfItems * sqi = ds.GetDataElement( tsqusreg ).GetSequenceOfItems();
   SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tsqusreg ).GetValueAsSQ();
-  assert( sqi );
+  if( !sqi ) return false;
+  gdcm_assert( sqi );
   // Get first item:
   const Item &item = sqi->GetItem(1);
   const DataSet & subds = item.GetNestedDataSet();
@@ -381,16 +457,59 @@ static bool GetUltraSoundSpacingValueFromSequence(const DataSet& ds, std::vector
   Attribute<0x0018,0x602e> at2;
   const DataElement &de1 = subds.GetDataElement( at1.GetTag() );
   at1.SetFromDataElement( de1 );
-  assert( at1.GetNumberOfValues() == 1 );
+  gdcm_assert( at1.GetNumberOfValues() == 1 );
   const DataElement &de2 = subds.GetDataElement( at2.GetTag() );
   at2.SetFromDataElement( de2 );
-  assert( at2.GetNumberOfValues() == 1 );
+  gdcm_assert( at2.GetNumberOfValues() == 1 );
   sp.push_back( at1.GetValue() );
   sp.push_back( at2.GetValue() );
 
   return true;
 }
+static void SetUltraSoundSpacingValueFromSequence(DataSet& ds, std::vector<double> const &spacing)
+{
+/*
+(0018,6011) SQ (Sequence with explicit length #=1)      # 196, 1 SequenceOfUltrasoundRegions
+  (fffe,e000) na (Item with explicit length #=15)         # 188, 1 Item
+    (0018,6012) US 1                                        #   2, 1 RegionSpatialFormat
+    (0018,6014) US 1                                        #   2, 1 RegionDataType
+    (0018,6016) UL 0                                        #   4, 1 RegionFlags
+    (0018,6018) UL 0                                        #   4, 1 RegionLocationMinX0
+    (0018,601a) UL 0                                        #   4, 1 RegionLocationMinY0
+    (0018,601c) UL 479                                      #   4, 1 RegionLocationMaxX1
+    (0018,601e) UL 479                                      #   4, 1 RegionLocationMaxY1
+    (0018,6020) SL 0                                        #   4, 1 ReferencePixelX0
+    (0018,6022) SL 0                                        #   4, 1 ReferencePixelY0
+    (0018,6024) US 3                                        #   2, 1 PhysicalUnitsXDirection
+    (0018,6026) US 3                                        #   2, 1 PhysicalUnitsYDirection
+    (0018,6028) FD 0                                        #   8, 1 ReferencePixelPhysicalValueX
+    (0018,602a) FD 0                                        #   8, 1 ReferencePixelPhysicalValueY
+    (0018,602c) FD 0.002                                    #   8, 1 PhysicalDeltaX
+    (0018,602e) FD 0.002                                    #   8, 1 PhysicalDeltaY
+  (fffe,e00d) na (ItemDelimitationItem for re-encoding)   #   0, 0 ItemDelimitationItem
+(fffe,e0dd) na (SequenceDelimitationItem for re-encod.) #   0, 0 SequenceDelimitationItem
+*/
+  const Tag tsqusreg(0x0018,0x6011);
+        SmartPointer<SequenceOfItems> sqi = InsertOrReplaceSQ( ds, tsqusreg);
+        if( !sqi->GetNumberOfItems() )
+        {
+          Item item; //( Tag(0xfffe,0xe000) );
+          sqi->AddItem( item );
+        }
+        Item &item1 = sqi->GetItem(1);
+        item1.SetVLToUndefined();
+        DataSet &subds = item1.GetNestedDataSet();
+ 
+  //  (0018,602c) FD 0.002                                    #   8, 1 PhysicalDeltaX
+  //  (0018,602e) FD 0.002                                    #   8, 1 PhysicalDeltaY
+  Attribute<0x0018,0x602c> at1;
+        at1.SetValue( spacing[0] );
+  Attribute<0x0018,0x602e> at2;
+        at2.SetValue( spacing[1] );
+        subds.Replace( at1.GetAsDataElement() );
+        subds.Replace( at2.GetAsDataElement() );
 
+}
 
 
 /* Enhanced stuff looks like:
@@ -422,10 +541,13 @@ std::vector<double> ImageHelper::GetOriginValue(File const & f)
 
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   || ms == MediaStorage::EnhancedMRColorImageStorage
    || ms == MediaStorage::EnhancedPETImageStorage
    || ms == MediaStorage::OphthalmicTomographyImageStorage
-   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
    || ms == MediaStorage::SegmentationStorage
@@ -443,7 +565,7 @@ std::vector<double> ImageHelper::GetOriginValue(File const & f)
     if( GetOriginValueFromSequence(ds,t1, ori)
      || GetOriginValueFromSequence(ds, t2, ori) )
       {
-      assert( ori.size() == 3 );
+      gdcm_assert( ori.size() == 3 );
       return ori;
       }
     ori.resize( 3 );
@@ -462,7 +584,7 @@ std::vector<double> ImageHelper::GetOriginValue(File const & f)
         const Item &item = sqi->GetItem(1);
         const DataSet & subds = item.GetNestedDataSet();
         const Tag timagepositionpatient(0x0020, 0x0032);
-        assert( subds.FindDataElement( timagepositionpatient ) );
+        gdcm_assert( subds.FindDataElement( timagepositionpatient ) );
         Attribute<0x0020,0x0032> at = {{0,0,0}}; // default value if empty
         at.SetFromDataSet( subds );
         ori.resize( at.GetNumberOfValues() );
@@ -481,7 +603,7 @@ std::vector<double> ImageHelper::GetOriginValue(File const & f)
 
   // else
   const Tag timagepositionpatient(0x0020, 0x0032);
-  if( ms != MediaStorage::SecondaryCaptureImageStorage && ds.FindDataElement( timagepositionpatient ) )
+  if( (ms != MediaStorage::SecondaryCaptureImageStorage || SecondaryCaptureImagePlaneModule) && ds.FindDataElement( timagepositionpatient ) )
     {
     const DataElement& de = ds.GetDataElement( timagepositionpatient );
     Attribute<0x0020,0x0032> at = {{0,0,0}}; // default value if empty
@@ -497,7 +619,7 @@ std::vector<double> ImageHelper::GetOriginValue(File const & f)
     ori[1] = 0;
     ori[2] = 0;
     }
-  assert( ori.size() == 3 );
+  gdcm_assert( ori.size() == 3 );
   return ori;
 }
 
@@ -515,7 +637,7 @@ bool ImageHelper::GetDirectionCosinesFromDataSet(DataSet const & ds, std::vector
       {
       dircos[i] = at.GetValue(i);
       }
-    DirectionCosines dc( &dircos[0] );
+    DirectionCosines dc( dircos.data() );
     if( !dc.IsValid() )
       {
       dc.Normalize();
@@ -553,9 +675,12 @@ std::vector<double> ImageHelper::GetDirectionCosinesValue(File const & f)
 
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   || ms == MediaStorage::EnhancedMRColorImageStorage
    || ms == MediaStorage::EnhancedPETImageStorage
-   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
    || ms == MediaStorage::SegmentationStorage
@@ -573,7 +698,7 @@ std::vector<double> ImageHelper::GetDirectionCosinesValue(File const & f)
     if( GetDirectionCosinesValueFromSequence(ds,t1, dircos)
      || GetDirectionCosinesValueFromSequence(ds, t2, dircos) )
       {
-      assert( dircos.size() == 6 );
+      gdcm_assert( dircos.size() == 6 );
       return dircos;
       }
     else
@@ -630,7 +755,7 @@ std::vector<double> ImageHelper::GetDirectionCosinesValue(File const & f)
     }
 
   dircos.resize( 6 );
-  if( ms == MediaStorage::SecondaryCaptureImageStorage || !GetDirectionCosinesFromDataSet(ds, dircos) )
+  if( (ms == MediaStorage::SecondaryCaptureImageStorage && !SecondaryCaptureImagePlaneModule) || !GetDirectionCosinesFromDataSet(ds, dircos) )
     {
     dircos[0] = 1;
     dircos[1] = 0;
@@ -640,7 +765,7 @@ std::vector<double> ImageHelper::GetDirectionCosinesValue(File const & f)
     dircos[5] = 0;
     }
 
-  assert( dircos.size() == 6 );
+  gdcm_assert( dircos.size() == 6 );
   return dircos;
 }
 
@@ -672,6 +797,16 @@ void ImageHelper::SetForcePixelSpacing(bool b)
 bool ImageHelper::GetForcePixelSpacing()
 {
   return ForcePixelSpacing;
+}
+
+void ImageHelper::SetSecondaryCaptureImagePlaneModule(bool b)
+{
+  SecondaryCaptureImagePlaneModule = b;
+}
+
+bool ImageHelper::GetSecondaryCaptureImagePlaneModule()
+{
+  return SecondaryCaptureImagePlaneModule;
 }
 
 bool GetRescaleInterceptSlopeValueFromDataSet(const DataSet& ds, std::vector<double> & interceptslope)
@@ -826,7 +961,7 @@ std::vector<unsigned int> ImageHelper::GetDimensionsValue(const File& f)
           }
         else
           {
-          gdcmWarningMacro( "Sorry cant read attribute (wrong VR): " << at.GetTag() );
+          gdcmWarningMacro( "Sorry cannot read attribute (wrong VR): " << at.GetTag() );
           }
         }
       }
@@ -841,7 +976,7 @@ void ImageHelper::SetDimensionsValue(File& f, const Pixmap & img)
   MediaStorage ms;
   ms.SetFromFile(f);
   DataSet& ds = f.GetDataSet();
-  assert( MediaStorage::IsImage( ms ) );
+  gdcm_assert( MediaStorage::IsImage( ms ) );
   {
     Attribute<0x0028,0x0010> rows;
     rows.SetValue( (uint16_t)dims[1] );
@@ -851,10 +986,12 @@ void ImageHelper::SetDimensionsValue(File& f, const Pixmap & img)
     ds.Replace( columns.GetAsDataElement() );
     Attribute<0x0028,0x0008> numframes = { 0 };
     numframes.SetValue( dims[2] );
-    if( img.GetNumberOfDimensions() == 3 && dims[2] > 1 )
+    if( img.GetNumberOfDimensions() == 3 && dims[2] >= 1 )
     {
       if( ms.MediaStorage::GetModalityDimension() > 2 )
         ds.Replace( numframes.GetAsDataElement() );
+      else if( ms.MediaStorage::GetModalityDimension() == 2 && dims[2] == 1 )
+        ds.Remove( numframes.GetTag() );
       else
       {
         gdcmErrorMacro( "MediaStorage does not allow 3rd dimension. But value is: " << dims[2] );
@@ -863,9 +1000,23 @@ void ImageHelper::SetDimensionsValue(File& f, const Pixmap & img)
     }
     else if( img.GetNumberOfDimensions() == 2 && dims[2] == 1 )
     {
-      // This is a MF instances, need to set Number of Frame to 1
-      if( ms.MediaStorage::GetModalityDimension() > 2 )
-        ds.Replace( numframes.GetAsDataElement() );
+      // This is a MF instances, need to set Number of Frame to 1 when Required
+      if (ms.MediaStorage::GetModalityDimension() > 2)
+      {
+        // Only include Multi-Frame when required (not Conditional):
+        if( ms == MediaStorage::XRayAngiographicImageStorage // A.14.3 XA Image IOD Module Table: Multi-frame C.7.6.6 C - Required if pixel data is Multi - frame Cine data
+     )
+        {
+           ds.Remove(numframes.GetTag());
+        }
+        else
+        {
+           ds.Replace(numframes.GetAsDataElement());
+        }
+      }
+      else if( ms.MediaStorage::GetModalityDimension() == 2 /*&& dims[2] == 1*/ )
+        ds.Remove( numframes.GetTag() );
+
     }
     else // cleanup
       ds.Remove( numframes.GetTag() );
@@ -873,9 +1024,12 @@ void ImageHelper::SetDimensionsValue(File& f, const Pixmap & img)
   // cleanup pass:
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   || ms == MediaStorage::EnhancedMRColorImageStorage
    || ms == MediaStorage::EnhancedPETImageStorage
-   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
    || ms == MediaStorage::SegmentationStorage
@@ -891,13 +1045,34 @@ void ImageHelper::SetDimensionsValue(File& f, const Pixmap & img)
       const Tag tfgs(0x5200,0x9230);
       if( ds.FindDataElement( tfgs ) )
       {
-        SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
-        assert( sqi );
-        sqi->SetLengthToUndefined();
+        const DataElement &de = ds.GetDataElement( tfgs );
+        SmartPointer<SequenceOfItems> sqi = de.GetValueAsSQ();
+        gdcm_assert( sqi );
         sqi->SetNumberOfItems( dims[2] );
+        {
+          // Simple mechanism to avoid recomputation of Sequence Length: make
+          // them undefined length
+          DataElement dup(de.GetTag());
+          dup.SetVR(VR::SQ);
+          dup.SetValue(*sqi);
+          dup.SetVLToUndefined();
+          ds.Replace(dup);
+        }
       }
     }
 
+}
+
+// We need special care to handle VR:FD -> VR:DS conversion
+static double fd2ds(const double d)
+{
+  Element<VR::DS,VM::VM1> in = {{ 0 }};
+  in.SetValue( d );
+  std::stringstream ss;
+  in.Write( ss );
+  Element<VR::DS,VM::VM1> out = {{ 0 }};
+  out.Read( ss );
+  return out.GetValue();
 }
 
 std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
@@ -909,6 +1084,7 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
 
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   /*|| ms == MediaStorage::EnhancedMRColorImageStorage*/
    || ms == MediaStorage::EnhancedPETImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
@@ -925,7 +1101,7 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
     if( GetInterceptSlopeValueFromSequence(ds,t1, interceptslope)
      || GetInterceptSlopeValueFromSequence(ds,t2, interceptslope) )
       {
-      assert( interceptslope.size() == 2 );
+      gdcm_assert( interceptslope.size() == 2 );
       return interceptslope;
       }
 
@@ -978,8 +1154,10 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
  || ms == MediaStorage::ComputedRadiographyImageStorage
  || ms == MediaStorage::PETImageStorage
  || ms == MediaStorage::SecondaryCaptureImageStorage
- || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+ || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
  || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+ || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+ || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
  || ForceRescaleInterceptSlope
   )
   {
@@ -1003,7 +1181,7 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
           {
           gdcmAssertAlwaysMacro(0); // Not supported !
           }
-        // dont know how to handle multiples:
+        // don't know how to handle multiples:
         gdcmAssertAlwaysMacro( sqi->GetNumberOfItems() == 1 );
         const Item &item = sqi->GetItem(1);
         const DataSet & subds = item.GetNestedDataSet();
@@ -1044,7 +1222,7 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
         interceptslope[1] = el_rs.GetValue();
         if( interceptslope[1] == 0 )
           interceptslope[1] = 1;
-        gdcmWarningMacro( "PMS Modality LUT loaded for MR Image Storage: [" << interceptslope[0] << "," << interceptslope[1] << "]" );
+        gdcmDebugMacro( "PMS Modality LUT loaded for MR Image Storage: [" << interceptslope[0] << "," << interceptslope[1] << "]" );
       }
       }
     else
@@ -1052,9 +1230,44 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
       std::vector<double> dummy(2);
       if( GetRescaleInterceptSlopeValueFromDataSet(ds, dummy) )
         {
-        // for everyone else, read your DCS, and set: ForceRescaleInterceptSlope = true if needed
-        gdcmDebugMacro( "Modality LUT unused for MR Image Storage: [" << dummy[0] << "," << dummy[1] << "]" );
+        if(dummy[0] != 0 || dummy[1] != 1) {
+        // SIEMENS is sending MFSPLIT with Modality LUT
+  // Case is: MAGNETOM Prisma / syngo MR XA30A with MFSPLIT
+        interceptslope[0] = dummy[0];
+        interceptslope[1] = dummy[1];
+        gdcmDebugMacro( "Forcing Modality LUT used for MR Image Storage: [" << dummy[0] << "," << dummy[1] << "]" );
         }
+        }
+      else
+      {
+        // (0008,1090) LO [Gyroscan Intera ]                                 # 16,1 Manufacturer's Model Name
+        // (0018,1020) LO [NT 8.1.1\MOD Conversion Tool V1.0 ]               # 34,1-n Software Version(s)
+        const Tag trwvms(0x0040,0x9096); // Real World Value Mapping Sequence
+        if( ds.FindDataElement( trwvms ) )
+        {
+          SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( trwvms ).GetValueAsSQ();
+          if( sqi )
+          {
+          const Tag trwvlutd(0x0040,0x9212); // Real World Value LUT Data
+          if( ds.FindDataElement( trwvlutd ) )
+            {
+            gdcmAssertAlwaysMacro(0); // Not supported !
+            }
+          // don't know how to handle multiples:
+          gdcmAssertAlwaysMacro( sqi->GetNumberOfItems() == 1 );
+          const Item &item = sqi->GetItem(1);
+          const DataSet & subds = item.GetNestedDataSet();
+          //const Tag trwvi(0x0040,0x9224); // Real World Value Intercept
+          //const Tag trwvs(0x0040,0x9225); // Real World Value Slope
+          Attribute<0x0040,0x9224> at1 = {0};
+          at1.SetFromDataSet( subds );
+          Attribute<0x0040,0x9225> at2 = {1};
+          at2.SetFromDataSet( subds );
+          interceptslope[0] = fd2ds(at1.GetValue());
+          interceptslope[1] = fd2ds(at2.GetValue());
+          }
+        }
+      }
       }
 #endif
   }
@@ -1076,7 +1289,7 @@ std::vector<double> ImageHelper::GetRescaleInterceptSlopeValue(File const & f)
     }
 
   // \post condition slope can never be 0:
-  assert( interceptslope[1] != 0. );
+  gdcm_assert( interceptslope[1] != 0. );
   return interceptslope;
 }
 
@@ -1090,7 +1303,7 @@ Tag ImageHelper::GetSpacingTagFromMediaStorage(MediaStorage const &ms)
   switch(ms)
     {
   case MediaStorage::EnhancedUSVolumeStorage:
-  // Enhanced stuff are handled elsewere... look carefully :)
+  // Enhanced stuff are handled elsewhere... look carefully :)
   //case MediaStorage::EnhancedMRImageStorage:
   //case MediaStorage::EnhancedCTImageStorage:
   //case MediaStorage::XRay3DAngiographicImageStorage
@@ -1120,6 +1333,7 @@ Tag ImageHelper::GetSpacingTagFromMediaStorage(MediaStorage const &ms)
   case MediaStorage::XRayAngiographicImageStorage:
   case MediaStorage::XRayRadiofluoroscopingImageStorage:
   case MediaStorage::XRayAngiographicBiPlaneImageStorageRetired:
+  case MediaStorage::FujiPrivateMammoCRImageStorage:
     // (0018,1164) DS [0.5\0.5]                                #   8, 2 ImagerPixelSpacing
     t = Tag(0x0018,0x1164);
     break;
@@ -1127,6 +1341,16 @@ Tag ImageHelper::GetSpacingTagFromMediaStorage(MediaStorage const &ms)
     t = Tag(0x3002,0x0011); // ImagePlanePixelSpacing
     break;
   case MediaStorage::SecondaryCaptureImageStorage:
+    if( ImageHelper::SecondaryCaptureImagePlaneModule ) {
+      // Make SecondaryCaptureImagePlaneModule act as ForcePixelSpacing
+      // This is different from Basic Pixel Spacing Calibration Macro Attributes
+      //
+      gdcmDebugMacro( "FIXME: Multiple tags can identify Secondary Capture spacing. This function should not be used for Secondary Capture data." );
+      t = Tag(0x0028,0x0030);
+    } else {
+      t = Tag(0x0018,0x2010);
+    }
+    break;
   case MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage:
   case MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage:
   case MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage:
@@ -1136,7 +1360,8 @@ Tag ImageHelper::GetSpacingTagFromMediaStorage(MediaStorage const &ms)
     t = Tag(0x0018,0x2010);
     break;
   case MediaStorage::HardcopyGrayscaleImageStorage:
-    t = Tag(0xffff,0xffff);
+  case MediaStorage::HardcopyColorImageStorage:
+    t = Tag(0x0018,0x2010); // Nominal Scanned Pixel Spacing
     break;
   case MediaStorage::GEPrivate3DModelStorage: // FIXME FIXME !!!
   case MediaStorage::Philips3D:
@@ -1147,7 +1372,7 @@ Tag ImageHelper::GetSpacingTagFromMediaStorage(MediaStorage const &ms)
   case MediaStorage::UltrasoundMultiFrameImageStorage:
     // gdcmData/US-MONO2-8-8x-execho.dcm
     // this should be handled somewhere else
-    //assert(0);
+    //gdcm_assert(0);
     gdcmWarningMacro( "FIXME" );
     t = Tag(0xffff,0xffff);
     break;
@@ -1215,8 +1440,17 @@ Warning - Dicom dataset contains attributes not present in standard DICOM IOD - 
   case MediaStorage::UltrasoundMultiFrameImageStorageRetired:
   // SC:
   case MediaStorage::SecondaryCaptureImageStorage:
+    // (0018,0088) DS [3]                                      #   2, 1 SpacingBetweenSlices
+    if( ImageHelper::SecondaryCaptureImagePlaneModule ) {
+    t = Tag(0x0018,0x0088);
+    } else {
+    t = Tag(0xffff,0xffff);
+    }
+    break;
+  case MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage:
   case MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage:
   case MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage:
+  case MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage:
   case MediaStorage::HardcopyGrayscaleImageStorage:
     t = Tag(0xffff,0xffff);
     break;
@@ -1252,10 +1486,13 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
 
   if( ms == MediaStorage::EnhancedCTImageStorage
     || ms == MediaStorage::EnhancedMRImageStorage
+    || ms == MediaStorage::EnhancedMRColorImageStorage
     || ms == MediaStorage::EnhancedPETImageStorage
     || ms == MediaStorage::OphthalmicTomographyImageStorage
-    || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+    || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
     || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+    || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+    || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
     || ms == MediaStorage::XRay3DAngiographicImageStorage
     || ms == MediaStorage::XRay3DCraniofacialImageStorage
     || ms == MediaStorage::SegmentationStorage
@@ -1274,7 +1511,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
     if( GetSpacingValueFromSequence(ds,t1, sp)
       || GetSpacingValueFromSequence(ds, t2, sp) )
       {
-      assert( sp.size() == 3 );
+      gdcm_assert( sp.size() == 3 );
       return sp;
       }
     // Else.
@@ -1286,7 +1523,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
     gdcmWarningMacro( "Could not find Spacing" );
     return sp;
     }
-  else if( ms == MediaStorage::UltrasoundMultiFrameImageStorage )
+  else if( ms == MediaStorage::UltrasoundMultiFrameImageStorage || ms == MediaStorage::UltrasoundImageStorage )
     {
     if( GetUltraSoundSpacingValueFromSequence(ds, sp) )
       {
@@ -1309,7 +1546,25 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
       }
     }
 
-  Tag spacingtag = GetSpacingTagFromMediaStorage(ms);
+  Tag spacingtag = Tag(0xffff,0xffff);
+  if( ms == MediaStorage::SecondaryCaptureImageStorage && SecondaryCaptureImagePlaneModule )
+    {
+    // See the note: https://dicom.nema.org/medical/dicom/current/output/chtml/part03/sect_A.8.html#sect_A.8.1.3
+    if( ds.FindDataElement( Tag(0x0028,0x0030) ) )
+      {
+      // Type 1C in 'SC Image' (for calibrated images)
+      spacingtag = Tag(0x0028,0x0030);
+      }
+    else if( ds.FindDataElement( Tag(0x0018,0x2010) ) )
+      {
+      // Type 3 in 'SC Image'
+      spacingtag = Tag(0x0018,0x2010);
+      }
+    }
+  else
+    {
+    spacingtag = GetSpacingTagFromMediaStorage(ms);
+    }
   if( spacingtag != Tag(0xffff,0xffff) && ds.FindDataElement( spacingtag ) && !ds.GetDataElement( spacingtag ).IsEmpty() )
     {
     const DataElement& de = ds.GetDataElement( spacingtag );
@@ -1317,7 +1572,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
     const Dicts &dicts = g.GetDicts();
     const DictEntry &entry = dicts.GetDictEntry(de.GetTag());
     const VR & vr = entry.GetVR();
-    assert( vr.Compatible( de.GetVR() ) );
+    gdcm_assert( vr.Compatible( de.GetVR() ) );
     switch(vr)
       {
     case VR::DS:
@@ -1325,18 +1580,18 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
         Element<VR::DS,VM::VM1_n> el;
         std::stringstream ss;
         const ByteValue *bv = de.GetByteValue();
-        assert( bv );
+        gdcm_assert( bv );
         std::string s = std::string( bv->GetPointer(), bv->GetLength() );
         ss.str( s );
         // Stupid file: CT-MONO2-8-abdo.dcm
         // The spacing is something like that: [0.2\0\0.200000]
-        // I would need to throw an expection that VM is not compatible
+        // I would need to throw an exception that VM is not compatible
         el.SetLength( entry.GetVM().GetLength() * entry.GetVR().GetSizeof() );
         std::string::size_type found = s.find('\\');
         if( found != std::string::npos )
           {
           el.Read( ss );
-          assert( el.GetLength() == 2 );
+          gdcm_assert( el.GetLength() == 2 );
           for(unsigned int i = 0; i < el.GetLength(); ++i)
             {
             if( el.GetValue(i) )
@@ -1345,7 +1600,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
               }
             else
               {
-              gdcmWarningMacro( "Cant have a spacing of 0" );
+              gdcmWarningMacro( "Cannot have a spacing of 0" );
               sp.push_back( 1.0 );
               }
             }
@@ -1362,7 +1617,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
           sp.push_back( singleval );
           sp.push_back( singleval );
           }
-        assert( sp.size() == (unsigned int)entry.GetVM() );
+        gdcm_assert( sp.size() == (unsigned int)entry.GetVM() );
         }
       break;
     case VR::IS:
@@ -1370,19 +1625,27 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
         Element<VR::IS,VM::VM1_n> el;
         std::stringstream ss;
         const ByteValue *bv = de.GetByteValue();
-        assert( bv );
+        gdcm_assert( bv );
         std::string s = std::string( bv->GetPointer(), bv->GetLength() );
         ss.str( s );
         el.SetLength( entry.GetVM().GetLength() * entry.GetVR().GetSizeof() );
         el.Read( ss );
         for(unsigned int i = 0; i < el.GetLength(); ++i)
-          sp.push_back( el.GetValue(i) );
+        {
+          if( el.GetValue(i) )
+            sp.push_back( el.GetValue(i) );
+          else
+            {
+            gdcmWarningMacro( "Cannot have a spacing of 0" );
+            sp.push_back( 1.0 );
+            }
+        }
         std::swap( sp[0], sp[1]);
-        assert( sp.size() == (unsigned int)entry.GetVM() );
+        gdcm_assert( sp.size() == (unsigned int)entry.GetVM() );
         }
       break;
     default:
-      assert(0);
+      gdcm_assert(0);
       break;
       }
     }
@@ -1391,7 +1654,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
     sp.push_back( 1.0 );
     sp.push_back( 1.0 );
     }
-  assert( sp.size() == 2 );
+  gdcm_assert( sp.size() == 2 );
   // Make sure multiframe:
   std::vector<unsigned int> dims = ImageHelper::GetDimensionsValue( f );
 
@@ -1410,7 +1673,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
       const Dicts &dicts = g.GetDicts();
       const DictEntry &entry = dicts.GetDictEntry(de.GetTag());
       const VR & vr = entry.GetVR();
-      assert( de.GetVR() == vr || de.GetVR() == VR::INVALID || de.GetVR() == VR::UN );
+      gdcm_assert( de.GetVR() == vr || de.GetVR() == VR::INVALID || de.GetVR() == VR::UN );
       if( entry.GetVM() == VM::VM1 )
         {
         switch(vr)
@@ -1420,7 +1683,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
             Element<VR::DS,VM::VM1_n> el;
             std::stringstream ss;
             const ByteValue *bv = de.GetByteValue();
-            assert( bv );
+            gdcm_assert( bv );
             std::string s = std::string( bv->GetPointer(), bv->GetLength() );
             ss.str( s );
             el.SetLength( entry.GetVM().GetLength() * entry.GetVR().GetSizeof() );
@@ -1430,18 +1693,18 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
               const double value = el.GetValue(i);
               sp.push_back( value );
               }
-            //assert( sp.size() == entry.GetVM() );
+            //gdcm_assert( sp.size() == entry.GetVM() );
             }
           break;
         default:
-          assert(0);
+          gdcm_assert(0);
           break;
           }
         }
       else
         {
-        assert( entry.GetVM() == VM::VM2_n );
-        assert( vr == VR::DS );
+        gdcm_assert( entry.GetVM() == VM::VM2_n );
+        gdcm_assert( vr == VR::DS );
         Attribute<0x28,0x8> numberoframes;
         const DataElement& de1 = ds.GetDataElement( numberoframes.GetTag() );
         numberoframes.SetFromDataElement( de1 );
@@ -1460,7 +1723,7 @@ std::vector<double> ImageHelper::GetSpacingValue(File const & f)
     const DataElement& de = ds.GetDataElement( Tag(0x0028,0x0009) );
     Attribute<0x0028,0x0009,VR::AT,VM::VM1> at;
     at.SetFromDataElement( de );
-    assert( ds.FindDataElement( at.GetTag() ) );
+    gdcm_assert( ds.FindDataElement( at.GetTag() ) );
     if( ds.FindDataElement( at.GetValue() ) )
       {
 /*
@@ -1480,13 +1743,9 @@ $ dcmdump D_CLUNIE_NM1_JPLL.dcm" | grep 0028,0009
           {
           if( at2.GetValue() != 0. )
             {
-            gdcmErrorMacro( "Number of Frame should be equal to 0" );
-            sp.push_back( 0.0 );
+            gdcmErrorMacro( "Frame time for a single frame image should equal to 0, but found "<< at.GetValue() << ". Default to 1.0.");
             }
-          else
-            {
-            sp.push_back( 1.0 );
-            }
+          sp.push_back( 1.0 );
           }
         }
       else
@@ -1507,40 +1766,19 @@ $ dcmdump D_CLUNIE_NM1_JPLL.dcm" | grep 0028,0009
     sp.push_back( 1.0 );
     }
 
-  assert( sp.size() == 3 );
-  assert( sp[0] != 0. );
-  assert( sp[1] != 0. );
+  gdcm_assert( sp.size() == 3 );
+  gdcm_assert( sp[0] != 0. );
+  gdcm_assert( sp[1] != 0. );
   //if( ms != MediaStorage::MRImageStorage )
-  //  assert( sp[2] != 0. );
+  //  gdcm_assert( sp[2] != 0. );
   return sp;
-}
-
-static SmartPointer<SequenceOfItems> InsertOrReplaceSQ( DataSet & ds, const Tag &tag )
-{
-  SmartPointer<SequenceOfItems> sqi;
-  if( !ds.FindDataElement( tag ) )
-  {
-    sqi = new SequenceOfItems;
-    DataElement de( tag );
-    de.SetVR( VR::SQ );
-    de.SetValue( *sqi );
-    assert( de.GetVL().IsUndefined() );
-    de.SetVLToUndefined();
-    ds.Insert( de );
-  }
-  sqi = ds.GetDataElement( tag ).GetValueAsSQ();
-  sqi->SetLengthToUndefined();
-  DataElement de_dup = ds.GetDataElement( tag );
-  de_dup.SetValue( *sqi );
-  ds.Replace( de_dup );
-  return sqi;
 }
 
 void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spacing)
 {
   MediaStorage ms;
   ms.SetFromDataSet(ds);
-  assert( MediaStorage::IsImage( ms ) );
+  gdcm_assert( MediaStorage::IsImage( ms ) );
   if( ms == MediaStorage::SecondaryCaptureImageStorage )
     {
     Tag pixelspacing(0x0028,0x0030);
@@ -1551,13 +1789,16 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
     //ds.Remove( spacingbetweenslice );
     //return;
     }
-  assert( spacing.size() == 3 );
+  gdcm_assert( spacing.size() == 3 );
 
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   || ms == MediaStorage::EnhancedMRColorImageStorage
    || ms == MediaStorage::EnhancedPETImageStorage
-   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
    || ms == MediaStorage::SegmentationStorage
@@ -1637,6 +1878,11 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
  
     return;
     }
+  else if( ms == MediaStorage::UltrasoundMultiFrameImageStorage || ms == MediaStorage::UltrasoundImageStorage )
+    {
+    SetUltraSoundSpacingValueFromSequence(ds, spacing);
+    return;
+    }
 
 
   Tag spacingtag = GetSpacingTagFromMediaStorage(ms);
@@ -1654,21 +1900,21 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
       const DictEntry &entry = dicts.GetDictEntry(de.GetTag());
       const VR & vr = entry.GetVR();
       const VM & vm = entry.GetVM(); (void)vm;
-      assert( de.GetVR() == vr || de.GetVR() == VR::INVALID );
+      gdcm_assert( de.GetVR() == vr || de.GetVR() == VR::INVALID );
       switch(vr)
         {
       case VR::DS:
           {
           Element<VR::DS,VM::VM1_n> el;
           el.SetLength( entry.GetVM().GetLength() * vr.GetSizeof() );
-          assert( entry.GetVM() == VM::VM2 );
+          gdcm_assert( entry.GetVM() == VM::VM2 );
           for( unsigned int i = 0; i < entry.GetVM().GetLength(); ++i)
             {
             el.SetValue( spacing[i], i );
             }
           el.SetValue( spacing[1], 0 );
           el.SetValue( spacing[0], 1 );
-          //assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
+          //gdcm_assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
           std::stringstream os;
           el.Write( os );
           de.SetVR( VR::DS );
@@ -1682,12 +1928,12 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
           {
           Element<VR::IS,VM::VM1_n> el;
           el.SetLength( entry.GetVM().GetLength() * vr.GetSizeof() );
-          assert( entry.GetVM() == VM::VM2 );
+          gdcm_assert( entry.GetVM() == VM::VM2 );
           for( unsigned int i = 0; i < entry.GetVM().GetLength(); ++i)
             {
             el.SetValue( (int)spacing[i], i );
             }
-          //assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
+          //gdcm_assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
           std::stringstream os;
           el.Write( os );
           de.SetVR( VR::IS );
@@ -1698,7 +1944,7 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
           }
         break;
       default:
-        assert(0);
+        gdcm_assert(0);
         }
       }
     }
@@ -1712,11 +1958,11 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
       const DictEntry &entry = dicts.GetDictEntry(de.GetTag());
       const VR & vr = entry.GetVR();
       const VM & vm = entry.GetVM(); (void)vm;
-      assert( de.GetVR() == vr || de.GetVR() == VR::INVALID );
+      gdcm_assert( de.GetVR() == vr || de.GetVR() == VR::INVALID );
       if( entry.GetVM() == VM::VM2_n )
         {
-        assert( vr == VR::DS );
-        assert( de.GetTag() == Tag(0x3004,0x000c) );
+        gdcm_assert( vr == VR::DS );
+        gdcm_assert( de.GetTag() == Tag(0x3004,0x000c) );
         Attribute<0x28,0x8> numberoframes;
         // Make we are multiframes:
         if( ds.FindDataElement( numberoframes.GetTag() ) )
@@ -1726,15 +1972,15 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
 
           Element<VR::DS,VM::VM2_n> el;
           el.SetLength( numberoframes.GetValue() * vr.GetSizeof() );
-          assert( entry.GetVM() == VM::VM2_n );
+          gdcm_assert( entry.GetVM() == VM::VM2_n );
           double spacing_start = 0;
-          assert( 0 < numberoframes.GetValue() );
+          gdcm_assert( 0 < numberoframes.GetValue() );
           for( int i = 0; i < numberoframes.GetValue(); ++i)
             {
             el.SetValue( spacing_start, i );
             spacing_start += spacing[2];
             }
-          //assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
+          //gdcm_assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
           std::stringstream os;
           el.Write( os );
           de.SetVR( VR::DS );
@@ -1752,12 +1998,12 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
             {
             Element<VR::DS,VM::VM1_n> el;
             el.SetLength( entry.GetVM().GetLength() * vr.GetSizeof() );
-            assert( entry.GetVM() == VM::VM1 );
+            gdcm_assert( entry.GetVM() == VM::VM1 );
             for( unsigned int i = 0; i < entry.GetVM().GetLength(); ++i)
               {
               el.SetValue( spacing[i+2], i );
               }
-            //assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
+            //gdcm_assert( el.GetValue(0) == spacing[0] && el.GetValue(1) == spacing[1] );
             std::stringstream os;
             el.Write( os );
             de.SetVR( VR::DS );
@@ -1768,7 +2014,7 @@ void ImageHelper::SetSpacingValue(DataSet & ds, const std::vector<double> & spac
             }
           break;
         default:
-          assert(0);
+          gdcm_assert(0);
           }
         }
       }
@@ -1810,12 +2056,12 @@ static void SetDataElementInSQAsItemNumber(DataSet & ds, DataElement const & de,
 void ImageHelper::SetOriginValue(DataSet & ds, const Image & image)
 {
   const double *origin = image.GetOrigin();
-  //assert( origin.size() == 3 );
+  //gdcm_assert( origin.size() == 3 );
   MediaStorage ms;
   ms.SetFromDataSet(ds);
-  assert( MediaStorage::IsImage( ms ) );
+  gdcm_assert( MediaStorage::IsImage( ms ) );
 
-  if( ms == MediaStorage::SecondaryCaptureImageStorage )
+  if( ms == MediaStorage::SecondaryCaptureImageStorage && !ImageHelper::SecondaryCaptureImagePlaneModule )
     {
     // https://sourceforge.net/p/gdcm/bugs/322/
     // default behavior is simply to pass
@@ -1829,11 +2075,15 @@ void ImageHelper::SetOriginValue(DataSet & ds, const Image & image)
    && ms != MediaStorage::PETImageStorage
    //&& ms != MediaStorage::ComputedRadiographyImageStorage
    && ms != MediaStorage::SegmentationStorage
-   && ms != MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   && ms != MediaStorage::SecondaryCaptureImageStorage /* CP 2330 */
+   && ms != MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    && ms != MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    && ms != MediaStorage::XRay3DAngiographicImageStorage
    && ms != MediaStorage::XRay3DCraniofacialImageStorage
    && ms != MediaStorage::EnhancedMRImageStorage
+   && ms != MediaStorage::EnhancedMRColorImageStorage
    && ms != MediaStorage::EnhancedPETImageStorage
    && ms != MediaStorage::EnhancedCTImageStorage
    && ms != MediaStorage::IVOCTForPresentation
@@ -1851,11 +2101,14 @@ void ImageHelper::SetOriginValue(DataSet & ds, const Image & image)
 
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   || ms == MediaStorage::EnhancedMRColorImageStorage
    || ms == MediaStorage::EnhancedPETImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
-   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    || ms == MediaStorage::SegmentationStorage
    || ms == MediaStorage::IVOCTForPresentation
    || ms == MediaStorage::IVOCTForProcessing
@@ -1884,6 +2137,7 @@ void ImageHelper::SetOriginValue(DataSet & ds, const Image & image)
 
     double normal[3];
     dc.Cross( normal );
+    DirectionCosines::Normalize(normal);
 
     for(unsigned int i = 0; i < dimz; ++i )
       {
@@ -1906,7 +2160,7 @@ void ImageHelper::SetOriginValue(DataSet & ds, const Image & image)
       if( ds.FindDataElement( tfgs0 ) )
       {
         SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs0 ).GetValueAsSQ();
-        assert( sqi );
+        gdcm_assert( sqi );
         SequenceOfItems::SizeType nitems = sqi->GetNumberOfItems();
         for(SequenceOfItems::SizeType i0 = 1; i0 <= nitems; ++i0)
         {
@@ -1928,8 +2182,10 @@ void ImageHelper::SetOriginValue(DataSet & ds, const Image & image)
  
     // C.7.6.6.1.2 Frame Increment Pointer
     // (0028,0009) AT (0018,2005)                                        # 4,1-n Frame Increment Pointer
-    if( ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
-        || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage )
+    if( ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
+        || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+        || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+        || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage )
     {
       if( dimz > 1 ) {
       Attribute<0x0028,0x0009> fip;
@@ -1955,9 +2211,9 @@ void ImageHelper::SetDirectionCosinesValue(DataSet & ds, const std::vector<doubl
 {
   MediaStorage ms;
   ms.SetFromDataSet(ds);
-  assert( MediaStorage::IsImage( ms ) );
+  gdcm_assert( MediaStorage::IsImage( ms ) );
 
-  if( ms == MediaStorage::SecondaryCaptureImageStorage )
+  if( ms == MediaStorage::SecondaryCaptureImageStorage && !ImageHelper::SecondaryCaptureImagePlaneModule )
     {
     // https://sourceforge.net/p/gdcm/bugs/322/
     // default behavior is simply to pass
@@ -1970,12 +2226,16 @@ void ImageHelper::SetDirectionCosinesValue(DataSet & ds, const std::vector<doubl
    && ms != MediaStorage::RTDoseStorage
    && ms != MediaStorage::PETImageStorage
    //&& ms != MediaStorage::ComputedRadiographyImageStorage
-   && ms != MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   && ms != MediaStorage::SecondaryCaptureImageStorage /* CP 2330 */
+   && ms != MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    && ms != MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    && ms != MediaStorage::SegmentationStorage
    && ms != MediaStorage::XRay3DAngiographicImageStorage
    && ms != MediaStorage::XRay3DCraniofacialImageStorage
    && ms != MediaStorage::EnhancedMRImageStorage
+   && ms != MediaStorage::EnhancedMRColorImageStorage
    && ms != MediaStorage::EnhancedPETImageStorage
    && ms != MediaStorage::EnhancedCTImageStorage
    && ms != MediaStorage::IVOCTForPresentation
@@ -1994,8 +2254,8 @@ void ImageHelper::SetDirectionCosinesValue(DataSet & ds, const std::vector<doubl
   // Image Orientation (Patient)
   Attribute<0x0020,0x0037> iop = {{1,0,0,0,1,0}}; // default value
 
-  assert( dircos.size() == 6 );
-  DirectionCosines dc( &dircos[0] );
+  gdcm_assert( dircos.size() == 6 );
+  DirectionCosines dc( dircos.data() );
   if( !dc.IsValid() )
     {
     gdcmWarningMacro( "Direction Cosines are not valid. Using default value (1\\0\\0\\0\\1\\0)" );
@@ -2012,9 +2272,12 @@ void ImageHelper::SetDirectionCosinesValue(DataSet & ds, const std::vector<doubl
 
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   || ms == MediaStorage::EnhancedMRColorImageStorage
    || ms == MediaStorage::EnhancedPETImageStorage
-   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    || ms == MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   || ms == MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
    || ms == MediaStorage::SegmentationStorage
@@ -2064,7 +2327,7 @@ void ImageHelper::SetDirectionCosinesValue(DataSet & ds, const std::vector<doubl
       if( ds.FindDataElement( tfgs ) )
       {
         SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
-        assert( sqi );
+        gdcm_assert( sqi );
         SequenceOfItems::SizeType nitems = sqi->GetNumberOfItems();
         for(SequenceOfItems::SizeType i0 = 1; i0 <= nitems; ++i0)
         {
@@ -2094,7 +2357,7 @@ void ImageHelper::SetRescaleInterceptSlopeValue(File & f, const Image & img)
   MediaStorage ms;
   // SetFromFile is required here, SetFromDataSet is not enough for all cases
   ms.SetFromFile(f);
-  assert( MediaStorage::IsImage( ms ) );
+  gdcm_assert( MediaStorage::IsImage( ms ) );
   DataSet &ds = f.GetDataSet();
 
   // FIXME Hardcoded
@@ -2104,9 +2367,12 @@ void ImageHelper::SetRescaleInterceptSlopeValue(File & f, const Image & img)
    && ms != MediaStorage::PETImageStorage
    && ms != MediaStorage::RTDoseStorage
    && ms != MediaStorage::SecondaryCaptureImageStorage
-   && ms != MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeSingleBitSecondaryCaptureImageStorage
    && ms != MediaStorage::MultiframeGrayscaleByteSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeGrayscaleWordSecondaryCaptureImageStorage
+   && ms != MediaStorage::MultiframeTrueColorSecondaryCaptureImageStorage
    && ms != MediaStorage::EnhancedMRImageStorage
+   /*&& ms != MediaStorage::EnhancedMRColorImageStorage*/
    && ms != MediaStorage::EnhancedCTImageStorage
    && ms != MediaStorage::EnhancedPETImageStorage
    && ms != MediaStorage::XRay3DAngiographicImageStorage
@@ -2123,6 +2389,7 @@ void ImageHelper::SetRescaleInterceptSlopeValue(File & f, const Image & img)
     {
     if( img.GetIntercept() != 0. || img.GetSlope() != 1. )
       {
+      gdcmErrorMacro( "Cannot have non-identity intercept/slope values." );
       throw "Impossible"; // Please report
       }
     return;
@@ -2131,6 +2398,7 @@ void ImageHelper::SetRescaleInterceptSlopeValue(File & f, const Image & img)
   if( ms == MediaStorage::SegmentationStorage ) return; // seg storage cannot have rescale slope
   if( ms == MediaStorage::EnhancedCTImageStorage
    || ms == MediaStorage::EnhancedMRImageStorage
+   /*|| ms == MediaStorage::EnhancedMRColorImageStorage*/
    || ms == MediaStorage::EnhancedPETImageStorage
    || ms == MediaStorage::XRay3DAngiographicImageStorage
    || ms == MediaStorage::XRay3DCraniofacialImageStorage
@@ -2184,7 +2452,7 @@ void ImageHelper::SetRescaleInterceptSlopeValue(File & f, const Image & img)
       if( ds.FindDataElement( tfgs ) )
       {
         SmartPointer<SequenceOfItems> sqi = ds.GetDataElement( tfgs ).GetValueAsSQ();
-        assert( sqi );
+        gdcm_assert( sqi );
         SequenceOfItems::SizeType nitems = sqi->GetNumberOfItems();
         for(SequenceOfItems::SizeType i0 = 1; i0 <= nitems; ++i0)
         {
@@ -2326,25 +2594,25 @@ bool ImageHelper::GetRealWorldValueMappingContent(File const & f, RealWorldValue
   ms.SetFromFile(f);
   const DataSet& ds = f.GetDataSet();
 
-  if( ms == MediaStorage::MRImageStorage )
+  if( ms == MediaStorage::MRImageStorage || ms == MediaStorage::NuclearMedicineImageStorage )
   {
-	  const Tag trwvms(0x0040,0x9096); // Real World Value Mapping Sequence
-	  if( ds.FindDataElement( trwvms ) )
-	  {
-		  SmartPointer<SequenceOfItems> sqi0 = ds.GetDataElement( trwvms ).GetValueAsSQ();
-		  if( sqi0 )
-		  {
-			  const Tag trwvlutd(0x0040,0x9212); // Real World Value LUT Data
-			  if( ds.FindDataElement( trwvlutd ) )
-			  {
-				  gdcmAssertAlwaysMacro(0); // Not supported !
-			  }
-			  // dont know how to handle multiples:
-			  gdcmAssertAlwaysMacro( sqi0->GetNumberOfItems() == 1 );
-			  const Item &item0 = sqi0->GetItem(1);
-			  const DataSet & subds0 = item0.GetNestedDataSet();
-			  //const Tag trwvi(0x0040,0x9224); // Real World Value Intercept
-			  //const Tag trwvs(0x0040,0x9225); // Real World Value Slope
+    const Tag trwvms(0x0040,0x9096); // Real World Value Mapping Sequence
+    if( ds.FindDataElement( trwvms ) )
+    {
+      SmartPointer<SequenceOfItems> sqi0 = ds.GetDataElement( trwvms ).GetValueAsSQ();
+      if( sqi0 )
+      {
+        const Tag trwvlutd(0x0040,0x9212); // Real World Value LUT Data
+        if( ds.FindDataElement( trwvlutd ) )
+        {
+          gdcmAssertAlwaysMacro(0); // Not supported !
+        }
+        // don't know how to handle multiples:
+        gdcmAssertAlwaysMacro( sqi0->GetNumberOfItems() == 1 );
+        const Item &item0 = sqi0->GetItem(1);
+        const DataSet & subds0 = item0.GetNestedDataSet();
+        //const Tag trwvi(0x0040,0x9224); // Real World Value Intercept
+        //const Tag trwvs(0x0040,0x9225); // Real World Value Slope
         {
           Attribute<0x0040,0x9224> at1 = {0};
           at1.SetFromDataSet( subds0 );
@@ -2353,26 +2621,26 @@ bool ImageHelper::GetRealWorldValueMappingContent(File const & f, RealWorldValue
           ret.RealWorldValueIntercept = at1.GetValue();
           ret.RealWorldValueSlope = at2.GetValue();
         }
-			  const Tag tmucs(0x0040,0x08ea); // Measurement Units Code Sequence
-			  if( subds0.FindDataElement( tmucs ) )
-			  {
-				  SmartPointer<SequenceOfItems> sqi = subds0.GetDataElement( tmucs ).GetValueAsSQ();
-				  if( sqi )
-				  {
-					  gdcmAssertAlwaysMacro( sqi->GetNumberOfItems() == 1 );
-					  const Item &item = sqi->GetItem(1);
-					  const DataSet & subds = item.GetNestedDataSet();
-					  Attribute<0x0008,0x0100> at1;
-					  at1.SetFromDataSet( subds );
-					  Attribute<0x0008,0x0104> at2;
-					  at2.SetFromDataSet( subds );
-					  ret.CodeValue = at1.GetValue().Trim();
-					  ret.CodeMeaning = at2.GetValue().Trim();
-				  }
-			  }
-		  }
-	  return true;
-	  }
+        const Tag tmucs(0x0040,0x08ea); // Measurement Units Code Sequence
+        if( subds0.FindDataElement( tmucs ) )
+        {
+          SmartPointer<SequenceOfItems> sqi = subds0.GetDataElement( tmucs ).GetValueAsSQ();
+          if( sqi )
+          {
+            gdcmAssertAlwaysMacro( sqi->GetNumberOfItems() == 1 );
+            const Item &item = sqi->GetItem(1);
+            const DataSet & subds = item.GetNestedDataSet();
+            Attribute<0x0008,0x0100> at1;
+            at1.SetFromDataSet( subds );
+            Attribute<0x0008,0x0104> at2;
+            at2.SetFromDataSet( subds );
+            ret.CodeValue = at1.GetValue().Trim();
+            ret.CodeMeaning = at2.GetValue().Trim();
+          }
+        }
+      }
+    return true;
+    }
   }
   return false;
 }
@@ -2603,7 +2871,7 @@ SmartPointer<LookupTable> ImageHelper::GetLUT(File const& f)
         // LookupTableType::RED == 0
         lut->SetLUT( LookupTable::LookupTableType(i),
           (const unsigned char*)lut_raw->GetPointer(), lut_raw->GetLength() );
-        //assert( pf.GetBitsAllocated() == el_us3.GetValue(2) );
+        //gdcm_assert( pf.GetBitsAllocated() == el_us3.GetValue(2) );
         }
       else
         {
@@ -2613,7 +2881,7 @@ SmartPointer<LookupTable> ImageHelper::GetLUT(File const& f)
       unsigned long check =
         (el_us3.GetValue(0) ? el_us3.GetValue(0) : 65536)
         * el_us3.GetValue(2) / 8;
-      assert( !lut->Initialized() || check == lut_raw->GetLength() ); (void)check;
+      gdcm_assert( !lut->Initialized() || check == lut_raw->GetLength() ); (void)check;
       }
     else if( ds.FindDataElement( seglut ) )
       {
@@ -2622,7 +2890,7 @@ SmartPointer<LookupTable> ImageHelper::GetLUT(File const& f)
         {
         lut->SetLUT( LookupTable::LookupTableType(i),
           (const unsigned char*)lut_raw->GetPointer(), lut_raw->GetLength() );
-        //assert( pf.GetBitsAllocated() == el_us3.GetValue(2) );
+        //gdcm_assert( pf.GetBitsAllocated() == el_us3.GetValue(2) );
         }
       else
         {
@@ -2632,11 +2900,11 @@ SmartPointer<LookupTable> ImageHelper::GetLUT(File const& f)
       //unsigned long check =
       //  (el_us3.GetValue(0) ? el_us3.GetValue(0) : 65536)
        // * el_us3.GetValue(2) / 8;
-      //assert( check == lut_raw->GetLength() ); (void)check;
+      //gdcm_assert( check == lut_raw->GetLength() ); (void)check;
       }
     else
       {
-      assert(0);
+      gdcm_assert(0);
       }
     }
   if( ! lut->Initialized() ) {
@@ -2740,6 +3008,7 @@ MediaStorage ImageHelper::ComputeMediaStorageFromModality(const char *modality,
       || pi == PhotometricInterpretation::YBR_RCT
       || pi == PhotometricInterpretation::YBR_ICT
       || pi == PhotometricInterpretation::YBR_PARTIAL_420
+      || pi == PhotometricInterpretation::YBR_FULL /* PI when coming from other gdcm filter */
       || pi == PhotometricInterpretation::YBR_FULL_422 ) &&
       pixeltype.GetBitsAllocated() == 8 &&
       pixeltype.GetBitsStored() == 8 &&
@@ -2770,6 +3039,15 @@ MediaStorage ImageHelper::ComputeMediaStorageFromModality(const char *modality,
         // hopefully this is not a lame choice:
         ms = MediaStorage::EnhancedMRImageStorage;
       }
+    }
+  }
+  // check 'DX' / dim == 2:
+  if( ms == MediaStorage::DigitalXRayImageStorageForPresentation )
+  {
+    if( intercept != 0.0 || slope != 1.0 )
+    {
+      // hopefully this is not a lame choice:
+      ms = MediaStorage::XRay3DCraniofacialImageStorage;
     }
   }
   return ms;

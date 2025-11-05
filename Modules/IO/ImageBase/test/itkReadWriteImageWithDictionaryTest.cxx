@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,7 @@
 #include "itkImageFileWriter.h"
 #include "itkIOCommon.h"
 #include "itkMetaDataObject.h"
-#include "itkSpatialOrientationAdapter.h"
+#include "itkAnatomicalOrientation.h"
 #include "itkTestingMacros.h"
 
 int
@@ -36,47 +36,41 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
   using WriterType = itk::ImageFileWriter<ImageType>;
 
   // Create the 16x16 input image
-  ImageType::Pointer inputImage = ImageType::New();
+  auto inputImage = ImageType::New();
 
-  ImageType::SizeType size;
-  size.Fill(16);
-  ImageType::IndexType index;
-  index.Fill(0);
-  ImageType::RegionType region;
-  region.SetSize(size);
-  region.SetIndex(index);
+  auto                           size = ImageType::SizeType::Filled(16);
+  constexpr ImageType::IndexType index{};
+  const ImageType::RegionType    region{ index, size };
   inputImage->SetRegions(region);
-  inputImage->Allocate();
-  inputImage->FillBuffer(0);
+  inputImage->AllocateInitialized();
 
-  inputImage->SetDirection(
-    itk::SpatialOrientationAdapter().ToDirectionCosines(itk::SpatialOrientation::ITK_COORDINATE_ORIENTATION_RIP));
+  inputImage->SetDirection(itk::AnatomicalOrientation::CreateFromPositiveStringEncoding("LSA").GetAsDirection());
 
   // Add some metadata in the dictionary
   itk::MetaDataDictionary & inputDictionary = inputImage->GetMetaDataDictionary();
-  std::string               voxelunitstr = "mm. "; // try to follow analyze format (length matters)
+  const std::string         voxelunitstr = "mm. "; // try to follow analyze format (length matters)
   itk::EncapsulateMetaData<std::string>(inputDictionary, itk::ITK_VoxelUnits, voxelunitstr);
-  std::string datestr = "26-05-2010"; // try to follow analyze format (length matters)
+  const std::string datestr = "26-05-2010"; // try to follow analyze format (length matters)
   itk::EncapsulateMetaData<std::string>(inputDictionary, itk::ITK_ExperimentDate, datestr);
-  std::string timestr = "13-44-00.0"; // try to follow analyze format (length matters)
+  const std::string timestr = "13-44-00.0"; // try to follow analyze format (length matters)
   itk::EncapsulateMetaData<std::string>(inputDictionary, itk::ITK_ExperimentTime, timestr);
-  std::string patientstr = "patientid "; // try to follow analyze format (length matters)
+  const std::string patientstr = "patientid "; // try to follow analyze format (length matters)
   itk::EncapsulateMetaData<std::string>(inputDictionary, itk::ITK_PatientID, patientstr);
 
   // Write the image down
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
 
   writer->SetInput(inputImage);
   writer->SetFileName(argv[1]);
   writer->Update();
 
   // Read the image back
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
 
   reader->SetFileName(argv[1]);
   reader->Update();
 
-  ImageType::Pointer outputImage = reader->GetOutput();
+  const ImageType::Pointer outputImage = reader->GetOutput();
 
   // Compare the metadatas
   int numMissingMetaData = 0;
@@ -93,8 +87,8 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
     {
       std::cout << "voxelunitstr.size()=" << voxelunitstr.size() << std::endl;
       std::cout << "metadatastr.size()=" << metadatastr.size() << std::endl;
-      std::cout << "voxelunitstr=|" << voxelunitstr << "|" << std::endl;
-      std::cout << "metadatastr=|" << metadatastr << "|" << std::endl;
+      std::cout << "voxelunitstr=|" << voxelunitstr << '|' << std::endl;
+      std::cout << "metadatastr=|" << metadatastr << '|' << std::endl;
       ++numWrongMetaData;
     }
   }
@@ -110,8 +104,8 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
     {
       std::cout << "datestr.size()=" << datestr.size() << std::endl;
       std::cout << "metadatastr.size()=" << metadatastr.size() << std::endl;
-      std::cout << "datestr=|" << datestr << "|" << std::endl;
-      std::cout << "metadatastr=|" << metadatastr << "|" << std::endl;
+      std::cout << "datestr=|" << datestr << '|' << std::endl;
+      std::cout << "metadatastr=|" << metadatastr << '|' << std::endl;
       ++numWrongMetaData;
     }
   }
@@ -127,8 +121,8 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
     {
       std::cout << "timestr.size()=" << timestr.size() << std::endl;
       std::cout << "metadatastr.size()=" << metadatastr.size() << std::endl;
-      std::cout << "timestr=|" << timestr << "|" << std::endl;
-      std::cout << "metadatastr=|" << metadatastr << "|" << std::endl;
+      std::cout << "timestr=|" << timestr << '|' << std::endl;
+      std::cout << "metadatastr=|" << metadatastr << '|' << std::endl;
       ++numWrongMetaData;
     }
   }
@@ -144,8 +138,8 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
     {
       std::cout << "patientstr.size()=" << patientstr.size() << std::endl;
       std::cout << "metadatastr.size()=" << metadatastr.size() << std::endl;
-      std::cout << "patientstr=|" << patientstr << "|" << std::endl;
-      std::cout << "metadatastr=|" << metadatastr << "|" << std::endl;
+      std::cout << "patientstr=|" << patientstr << '|' << std::endl;
+      std::cout << "metadatastr=|" << metadatastr << '|' << std::endl;
       ++numWrongMetaData;
     }
   }
@@ -164,7 +158,7 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
   int numWrongMetaData2 = 0;
   int numAddedMetaData2 = 0;
 
-  for (itk::MetaDataDictionary::ConstIterator it = inputDictionary.Begin(); it != inputDictionary.End(); ++it)
+  for (auto it = inputDictionary.Begin(); it != inputDictionary.End(); ++it)
   {
     if (!outputDictionary.HasKey(it->first))
     {
@@ -173,7 +167,7 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
     }
     else
     {
-      itk::MetaDataDictionary::ConstIterator it2 = outputDictionary.Find(it->first);
+      const auto it2 = outputDictionary.Find(it->first);
       if (it->second->GetMetaDataObjectTypeInfo() != it2->second->GetMetaDataObjectTypeInfo())
       {
         std::cout << "input_meta=" << it->second;
@@ -183,7 +177,7 @@ itkReadWriteImageWithDictionaryTest(int argc, char * argv[])
     }
   }
 
-  for (itk::MetaDataDictionary::ConstIterator it = outputDictionary.Begin(); it != outputDictionary.End(); ++it)
+  for (auto it = outputDictionary.Begin(); it != outputDictionary.End(); ++it)
   {
     if (!inputDictionary.HasKey(it->first))
     {

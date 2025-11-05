@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,19 +18,10 @@
 #ifndef itkOctreeNode_h
 #define itkOctreeNode_h
 #include "itkMacro.h"
+#include "itkCommonEnums.h"
+
 namespace itk
 {
-enum LeafIdentifier
-{
-  ZERO = 0,
-  ONE = 1,
-  TWO = 2,
-  THREE = 3,
-  FOUR = 4,
-  FIVE = 5,
-  SIX = 6,
-  SEVEN = 7
-};
 
 // Forward reference because of circular dependencies
 class ITK_FORWARD_EXPORT OctreeNodeBranch;
@@ -67,20 +58,33 @@ public:
    */
   virtual ~OctreeNode();
 
+  using LeafIdentifierEnum = OctreeEnums::LeafIdentifier;
+#if !defined(ITK_LEGACY_REMOVE)
+  // We need to expose the enum values at the class level
+  // for backwards compatibility
+  static constexpr LeafIdentifierEnum ZERO = LeafIdentifierEnum::ZERO;
+  static constexpr LeafIdentifierEnum ONE = LeafIdentifierEnum::ONE;
+  static constexpr LeafIdentifierEnum TWO = LeafIdentifierEnum::TWO;
+  static constexpr LeafIdentifierEnum THREE = LeafIdentifierEnum::THREE;
+  static constexpr LeafIdentifierEnum FOUR = LeafIdentifierEnum::FOUR;
+  static constexpr LeafIdentifierEnum FIVE = LeafIdentifierEnum::FIVE;
+  static constexpr LeafIdentifierEnum SIX = LeafIdentifierEnum::SIX;
+  static constexpr LeafIdentifierEnum SEVEN = LeafIdentifierEnum::SEVEN;
+#endif
+
   /**
    * Returns the value of the specified Child for this OctreeNode
    * \param ChildID The numerical identifier of the desired child.
    * \return A pointer to the Desired child. NOTE: This is always an
    * instance of an OctreeNode.
-   * @{
+   * @ITKStartGrouping
    */
-  OctreeNode &
-  GetChild(const enum LeafIdentifier ChildID) const;
+  [[nodiscard]] OctreeNode &
+  GetChild(const LeafIdentifierEnum ChildID) const;
 
   OctreeNode &
-  GetChild(const enum LeafIdentifier ChildID);
-  /** @}
-   */
+  GetChild(const LeafIdentifierEnum ChildID);
+  /** @ITKEndGrouping */
 
   /**
    * Determines the color value of the specified Child for this OctreeNode
@@ -88,17 +92,17 @@ public:
    * member function.  Behavior is undefined when the child is another Octree.
    * \return A value between 0 and 255 to indicate the color of the Desired child.
    */
-  long int
+  [[nodiscard]] long
   GetColor() const;
 
   /**
    * Sets the color value of the specified Child for this OctreeNode
-   * \param NodeColor The desired color of this node.
+   * \param color The desired color of this node.
    * \post All children of the specified child are removed, and the child is set to
    * the desired value.
    */
   void
-  SetColor(int NodeColor);
+  SetColor(int color);
 
   /**
    * Sets the color value of the specified Child for this OctreeNode
@@ -112,7 +116,7 @@ public:
    * Determines if the child is a leaf node (colored), or a branch node (uncolored)
    * \return true if it is colored, false if it is not
    */
-  bool
+  [[nodiscard]] bool
   IsNodeColored() const;
 
   inline void
@@ -133,8 +137,8 @@ private:
   /**
    * Each element holds COLOR or pointer to another octree node
    */
-  OctreeNodeBranch * m_Branch;
-  OctreeBase *       m_Parent;
+  OctreeNodeBranch * m_Branch{};
+  OctreeBase *       m_Parent{};
 };
 
 class ITKCommon_EXPORT OctreeNodeBranch
@@ -150,13 +154,14 @@ public:
   }
 
   inline OctreeNode *
-  GetLeaf(enum LeafIdentifier LeafID)
+  GetLeaf(OctreeNode::LeafIdentifierEnum LeafID)
   {
-    return &m_Leaves[LeafID];
+    return &m_Leaves[static_cast<uint8_t>(LeafID)];
   }
 
 private:
   OctreeNode m_Leaves[8];
 };
+
 } // namespace itk
 #endif /* itkOctreeNode_h */

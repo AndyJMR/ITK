@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkImageSeriesReader_hxx
 #define itkImageSeriesReader_hxx
 
-#include "itkImageSeriesReader.h"
 
 #include "itkImageAlgorithm.h"
 #include "itkArray.h"
@@ -26,25 +25,11 @@
 #include "itkMath.h"
 #include "itkProgressReporter.h"
 #include "itkMetaDataObject.h"
+#include <cstddef> // For ptrdiff_t.
+#include <iomanip>
 
 namespace itk
 {
-// Destructor
-template <typename TOutputImage>
-ImageSeriesReader<TOutputImage>::~ImageSeriesReader()
-{
-  // Clear the eventual previous content of the MetaDictionary array
-  if (!m_MetaDataDictionaryArray.empty())
-  {
-    for (unsigned int i = 0; i < m_MetaDataDictionaryArray.size(); i++)
-    {
-      // each element is a raw pointer, delete them.
-      delete m_MetaDataDictionaryArray[i];
-    }
-  }
-  m_MetaDataDictionaryArray.clear();
-}
-
 template <typename TOutputImage>
 void
 ImageSeriesReader<TOutputImage>::PrintSelf(std::ostream & os, Indent indent) const
@@ -54,6 +39,11 @@ ImageSeriesReader<TOutputImage>::PrintSelf(std::ostream & os, Indent indent) con
   os << indent << "ReverseOrder: " << m_ReverseOrder << std::endl;
   os << indent << "ForceOrthogonalDirection: " << m_ForceOrthogonalDirection << std::endl;
   os << indent << "UseStreaming: " << m_UseStreaming << std::endl;
+  os << indent << "FileNames:" << std::endl;
+  for (const auto & fileName : m_FileNames)
+  {
+    os << indent.GetNextIndent() << fileName << std::endl;
+  }
 
   itkPrintSelfObjectMacro(ImageIO);
 
@@ -65,7 +55,7 @@ template <typename TOutputImage>
 int
 ImageSeriesReader<TOutputImage>::ComputeMovingDimensionIndex(ReaderType * reader)
 {
-  // This method computes the the dimension index which we are going
+  // This method computes the dimension index which we are going
   // to be moving in for slices
 
   unsigned int movingDimension = reader->GetImageIO()->GetNumberOfDimensions();
@@ -92,38 +82,29 @@ template <typename TOutputImage>
 void
 ImageSeriesReader<TOutputImage>::GenerateOutputInformation()
 {
-  typename TOutputImage::Pointer output = this->GetOutput();
+  const typename TOutputImage::Pointer output = this->GetOutput();
 
   using SpacingScalarType = typename TOutputImage::SpacingValueType;
-  Array<SpacingScalarType> position1(TOutputImage::ImageDimension);
-  position1.Fill(0.0f);
-  Array<SpacingScalarType> positionN(TOutputImage::ImageDimension);
-  positionN.Fill(0.0f);
+  Array<SpacingScalarType> position1(TOutputImage::ImageDimension, 0.0f);
+  Array<SpacingScalarType> positionN(TOutputImage::ImageDimension, 0.0f);
 
-  std::string key("ITK_ImageOrigin");
+  const std::string key("ITK_ImageOrigin");
 
   // Clear the previous content of the MetaDictionary array
-  if (!m_MetaDataDictionaryArray.empty())
-  {
-    for (unsigned int i = 0; i < m_MetaDataDictionaryArray.size(); i++)
-    {
-      // each element is a raw pointer, delete them.
-      delete m_MetaDataDictionaryArray[i];
-    }
-  }
   m_MetaDataDictionaryArray.clear();
+  m_InternalMetaDataDictionaries.clear();
 
   const auto numberOfFiles = static_cast<int>(m_FileNames.size());
   if (numberOfFiles == 0)
   {
-    itkExceptionMacro(<< "At least one filename is required.");
+    itkExceptionStringMacro("At least one filename is required.");
   }
 
   const int firstFileName = (m_ReverseOrder ? numberOfFiles - 1 : 0);
   const int lastFileName = (m_ReverseOrder ? 0 : numberOfFiles - 1);
 
-  typename ReaderType::Pointer firstReader = ReaderType::New();
-  typename ReaderType::Pointer lastReader = ReaderType::New();
+  auto firstReader = ReaderType::New();
+  auto lastReader = ReaderType::New();
   firstReader->SetFileName(m_FileNames[firstFileName].c_str());
   lastReader->SetFileName(m_FileNames[lastFileName].c_str());
   if (m_ImageIO)
@@ -167,14 +148,11 @@ ImageSeriesReader<TOutputImage>::GenerateOutputInformation()
     // dimensions we are going to use
     this->m_NumberOfDimensionsInImage = ComputeMovingDimensionIndex(firstReader);
     dimSize[this->m_NumberOfDimensionsInImage] = static_cast<typename SizeType::SizeValueType>(numberOfFiles);
-    IndexType start;
-    start.Fill(0);
     largestRegion.SetSize(dimSize);
-    largestRegion.SetIndex(start);
+    largestRegion.SetIndex({ { 0 } });
 
     // Initialize the position to the origin returned by the reader
-    unsigned int j;
-    for (j = 0; j < TOutputImage::ImageDimension; j++)
+    for (unsigned int j = 0; j < TOutputImage::ImageDimension; ++j)
     {
       position1[j] = static_cast<SpacingScalarType>(origin[j]);
     }
@@ -187,7 +165,7 @@ ImageSeriesReader<TOutputImage>::GenerateOutputInformation()
     const TOutputImage * last = lastReader->GetOutput();
 
     // Initialize the position to the origin returned by the reader
-    for (j = 0; j < TOutputImage::ImageDimension; j++)
+    for (unsigned int j = 0; j < TOutputImage::ImageDimension; ++j)
     {
       positionN[j] = static_cast<SpacingScalarType>(last->GetOrigin()[j]);
     }
@@ -197,21 +175,23 @@ ImageSeriesReader<TOutputImage>::GenerateOutputInformation()
     // Compute and set the inter slice spacing
     // and last (usually third) axis of direction
     Vector<SpacingScalarType, TOutputImage::ImageDimension> dirN;
-    for (j = 0; j < TOutputImage::ImageDimension; ++j)
+    for (unsigned int j = 0; j < TOutputImage::ImageDimension; ++j)
     {
       dirN[j] = positionN[j] - position1[j];
     }
-    SpacingScalarType dirNnorm = dirN.GetNorm();
+    const SpacingScalarType dirNnorm = dirN.GetNorm();
     if (Math::AlmostEquals(dirNnorm, 0.0))
     {
       spacing[this->m_NumberOfDimensionsInImage] = 1.0;
+      this->m_SpacingDefined = false;
     }
     else
     {
       spacing[this->m_NumberOfDimensionsInImage] = dirNnorm / (numberOfFiles - 1);
+      this->m_SpacingDefined = true;
       if (!m_ForceOrthogonalDirection)
       {
-        for (j = 0; j < TOutputImage::ImageDimension; ++j)
+        for (unsigned int j = 0; j < TOutputImage::ImageDimension; ++j)
         {
           direction[j][this->m_NumberOfDimensionsInImage] = dirN[j] / dirNnorm;
         }
@@ -236,9 +216,9 @@ template <typename TOutputImage>
 void
 ImageSeriesReader<TOutputImage>::EnlargeOutputRequestedRegion(DataObject * output)
 {
-  typename TOutputImage::Pointer out = dynamic_cast<TOutputImage *>(output);
-  ImageRegionType                requestedRegion = out->GetRequestedRegion();
-  ImageRegionType                largestRegion = out->GetLargestPossibleRegion();
+  const typename TOutputImage::Pointer out = dynamic_cast<TOutputImage *>(output);
+  const ImageRegionType                requestedRegion = out->GetRequestedRegion();
+  const ImageRegionType                largestRegion = out->GetLargestPossibleRegion();
 
   if (m_UseStreaming)
   {
@@ -256,9 +236,9 @@ ImageSeriesReader<TOutputImage>::GenerateData()
 {
   TOutputImage * output = this->GetOutput();
 
-  ImageRegionType requestedRegion = output->GetRequestedRegion();
-  ImageRegionType largestRegion = output->GetLargestPossibleRegion();
-  ImageRegionType sliceRegionToRequest = output->GetRequestedRegion();
+  const ImageRegionType requestedRegion = output->GetRequestedRegion();
+  const ImageRegionType largestRegion = output->GetLargestPossibleRegion();
+  ImageRegionType       sliceRegionToRequest = output->GetRequestedRegion();
 
   // Each file must have the same size.
   SizeType validSize = largestRegion.GetSize();
@@ -294,6 +274,13 @@ ImageSeriesReader<TOutputImage>::GenerateData()
   IndexType                                  sliceStartIndex = requestedRegion.GetIndex();
   const auto                                 numberOfFiles = static_cast<int>(m_FileNames.size());
 
+  typename TOutputImage::PointType   prevSliceOrigin = output->GetOrigin();
+  typename TOutputImage::SpacingType outputSpacing = output->GetSpacing();
+  double                             maxSpacingDeviation = 0.0;
+  bool                               prevSliceIsValid = false;
+
+  m_InternalMetaDataDictionaries.reserve(static_cast<size_t>(numberOfFiles));
+
   for (int i = 0; i != numberOfFiles; ++i)
   {
     if (TOutputImage::ImageDimension != this->m_NumberOfDimensionsInImage)
@@ -303,6 +290,8 @@ ImageSeriesReader<TOutputImage>::GenerateData()
 
     const bool insideRequestedRegion = requestedRegion.IsInside(sliceStartIndex);
     const int  iFileName = (m_ReverseOrder ? numberOfFiles - i - 1 : i);
+    bool       nonUniformSampling = false;
+    double     spacingDeviation = 0.0;
 
     // check if we need this slice
     if (!insideRequestedRegion && !needToUpdateMetaDataDictionaryArray)
@@ -311,7 +300,7 @@ ImageSeriesReader<TOutputImage>::GenerateData()
     }
 
     // configure reader
-    typename ReaderType::Pointer reader = ReaderType::New();
+    auto reader = ReaderType::New();
     reader->SetFileName(m_FileNames[iFileName].c_str());
 
     TOutputImage * readerOutput = reader->GetOutput();
@@ -333,21 +322,22 @@ ImageSeriesReader<TOutputImage>::GenerateData()
       // read the meta data information
       readerOutput->UpdateOutputInformation();
 
-      // propagate the requested region to determin what the region
+      // propagate the requested region to determine what the region
       // will actually be read
       readerOutput->PropagateRequestedRegion();
 
       // check that the size of each slice is the same
       if (readerOutput->GetLargestPossibleRegion().GetSize() != validSize)
       {
-        itkExceptionMacro(<< "Size mismatch! The size of  " << m_FileNames[iFileName].c_str() << " is "
+        itkExceptionMacro("Size mismatch! The size of  "
+                          << m_FileNames[iFileName].c_str() << " is "
                           << readerOutput->GetLargestPossibleRegion().GetSize()
                           << " and does not match the required size " << validSize << " from file "
                           << m_FileNames[m_ReverseOrder ? numberOfFiles - 1 : 0].c_str());
       }
 
       // get the size of the region to be read
-      SizeType readSize = readerOutput->GetRequestedRegion().GetSize();
+      const SizeType readSize = readerOutput->GetRequestedRegion().GetSize();
 
       if (readSize == sliceRegionToRequest.GetSize())
       {
@@ -408,20 +398,79 @@ ImageSeriesReader<TOutputImage>::GenerateData()
         ImageAlgorithm::Copy(readerOutput, output, sliceRegionToRequest, outRegion);
       }
 
+      // verify that slice spacing is the expected one
+      // since we can be skipping some slices because they are outside of requested region
+      // I am using additional variable
+      if (prevSliceIsValid)
+      {
+        typename TOutputImage::PointType sliceOrigin = readerOutput->GetOrigin();
+        using SpacingScalarType = typename TOutputImage::SpacingValueType;
+        Vector<SpacingScalarType, TOutputImage::ImageDimension> dirN;
+        for (size_t j = 0; j < TOutputImage::ImageDimension; ++j)
+        {
+          dirN[j] = static_cast<SpacingScalarType>(sliceOrigin[j]) - static_cast<SpacingScalarType>(prevSliceOrigin[j]);
+        }
+        const SpacingScalarType dirNnorm = dirN.GetNorm();
+
+        if (this->m_SpacingDefined &&
+            !Math::AlmostEquals(
+              dirNnorm,
+              outputSpacing[this->m_NumberOfDimensionsInImage])) // either non-uniform sampling or missing slice
+        {
+          nonUniformSampling = true;
+          spacingDeviation = itk::Math::abs(outputSpacing[this->m_NumberOfDimensionsInImage] - dirNnorm);
+          if (spacingDeviation > maxSpacingDeviation)
+          {
+            maxSpacingDeviation = spacingDeviation;
+          }
+
+          needToUpdateMetaDataDictionaryArray = true;
+        }
+        prevSliceOrigin = sliceOrigin;
+      }
+      else
+      {
+        prevSliceOrigin = readerOutput->GetOrigin();
+        prevSliceIsValid = true;
+      }
+
       // report progress for read slices
       progress.CompletedPixel();
-
-    } // end !insidedRequestedRegion
+    } // end !insideRequestedRegion
 
     // Deep copy the MetaDataDictionary into the array
     if (reader->GetImageIO() && needToUpdateMetaDataDictionaryArray)
     {
-      auto newDictionary = new DictionaryType;
-      *newDictionary = reader->GetImageIO()->GetMetaDataDictionary();
-      m_MetaDataDictionaryArray.push_back(newDictionary);
+      MetaDataDictionary newDictionary = reader->GetImageIO()->GetMetaDataDictionary();
+      if (nonUniformSampling)
+      {
+        // slice-specific information
+        EncapsulateMetaData<double>(newDictionary, "ITK_non_uniform_sampling_deviation", spacingDeviation);
+      }
+      m_InternalMetaDataDictionaries.push_back(std::move(newDictionary));
     }
-
   } // end per slice loop
+
+  m_MetaDataDictionaryArray.clear();
+  m_MetaDataDictionaryArray.reserve(m_InternalMetaDataDictionaries.size());
+
+  for (MetaDataDictionary & dictionary : m_InternalMetaDataDictionaries)
+  {
+    m_MetaDataDictionaryArray.push_back(&dictionary);
+  }
+
+  if (TOutputImage::ImageDimension != this->m_NumberOfDimensionsInImage &&
+      maxSpacingDeviation > m_SpacingWarningRelThreshold * outputSpacing[this->m_NumberOfDimensionsInImage])
+  {
+    itkWarningMacro("Non uniform sampling or missing slices detected,  maximum nonuniformity:" << maxSpacingDeviation);
+  }
+  if (maxSpacingDeviation > 0.0)
+  {
+    EncapsulateMetaData<double>(output->GetMetaDataDictionary(),
+                                "ITK_non_uniform_sampling_deviation",
+                                maxSpacingDeviation); // maximum deviation
+  }
+
 
   // update the time if we modified the meta array
   if (needToUpdateMetaDataDictionaryArray)
@@ -431,15 +480,15 @@ ImageSeriesReader<TOutputImage>::GenerateData()
 }
 
 template <typename TOutputImage>
-typename ImageSeriesReader<TOutputImage>::DictionaryArrayRawPointer
-ImageSeriesReader<TOutputImage>::GetMetaDataDictionaryArray() const
+auto
+ImageSeriesReader<TOutputImage>::GetMetaDataDictionaryArray() const -> DictionaryArrayRawPointer
 {
   // this warning has been introduced in 3.17 due to a change in
   // behavior. It may be removed in the future.
   if (this->m_OutputInformationMTime > this->m_MetaDataDictionaryArrayMTime)
   {
     itkWarningMacro("The MetaDataDictionaryArray is not up to date. This is no longer updated in the "
-                    "UpdateOutputInformation method but in GenerateData.")
+                    "UpdateOutputInformation method but in GenerateData.");
   }
   return &m_MetaDataDictionaryArray;
 }

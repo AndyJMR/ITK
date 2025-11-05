@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkFEMSolver_hxx
 #define itkFEMSolver_hxx
 
-#include "itkFEMSolver.h"
 
 #include "itkFEMLoadNode.h"
 #include "itkFEMLoadElementBase.h"
@@ -32,19 +31,15 @@
 #include <algorithm>
 #include "itkMath.h"
 
-namespace itk
-{
-namespace fem
+namespace itk::fem
 {
 
 template <unsigned int VDimension>
 Solver<VDimension>::Solver()
+  : m_FEMObject(nullptr)
 {
   this->SetLinearSystemWrapper(&m_LinearSystemVNL);
 
-  this->m_NGFN = 0;
-  this->m_NMFC = 0;
-  this->m_FEMObject = nullptr;
   this->m_Origin.Fill(0.0);
   this->m_Spacing.Fill(1.0);
 
@@ -83,8 +78,8 @@ Solver<VDimension>::SetInput(unsigned int index, FEMObjectType * fem)
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::FEMObjectType *
-Solver<VDimension>::GetInput()
+auto
+Solver<VDimension>::GetInput() -> FEMObjectType *
 {
   if (this->GetNumberOfInputs() < 1)
   {
@@ -95,41 +90,36 @@ Solver<VDimension>::GetInput()
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::FEMObjectType *
-Solver<VDimension>::GetInput(unsigned int idx)
+auto
+Solver<VDimension>::GetInput(unsigned int idx) -> FEMObjectType *
 {
   return itkDynamicCastInDebugMode<FEMObjectType *>(this->ProcessObject::GetInput(idx));
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::Float
-Solver<VDimension>::GetTimeStep() const
+auto
+Solver<VDimension>::GetTimeStep() const -> Float
 {
-  return NumericTraits<Float>::ZeroValue();
+  return Float{};
 }
 
 template <unsigned int VDimension>
-void
-Solver<VDimension>::SetTimeStep(Float itkNotUsed(dt))
-{}
-
-template <unsigned int VDimension>
-typename Solver<VDimension>::Float
-Solver<VDimension>::GetSolution(unsigned int i, unsigned int which)
+auto
+Solver<VDimension>::GetSolution(unsigned int i, unsigned int which) -> Float
 {
   return this->m_LinearSystem->GetSolutionValue(i, which);
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::DataObjectPointer
-Solver<VDimension>::MakeOutput(DataObjectPointerArraySizeType itkNotUsed(idx))
+auto
+Solver<VDimension>::MakeOutput(DataObjectPointerArraySizeType itkNotUsed(idx)) -> DataObjectPointer
 {
   return FEMObjectType::New().GetPointer();
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::FEMObjectType *
-Solver<VDimension>::GetOutput()
+auto
+Solver<VDimension>::GetOutput() -> FEMObjectType *
 {
   if (this->GetNumberOfOutputs() < 1)
   {
@@ -140,14 +130,14 @@ Solver<VDimension>::GetOutput()
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::FEMObjectType *
-Solver<VDimension>::GetOutput(unsigned int idx)
+auto
+Solver<VDimension>::GetOutput(unsigned int idx) -> FEMObjectType *
 {
   auto * out = dynamic_cast<FEMObjectType *>(this->ProcessObject::GetOutput(idx));
 
   if (out == nullptr)
   {
-    itkWarningMacro(<< "dynamic_cast to output type failed");
+    itkWarningMacro("dynamic_cast to output type failed");
   }
   return out;
 }
@@ -211,7 +201,7 @@ Solver<VDimension>::AssembleK()
   // Search for MFC's in Loads array, because they affect the master stiffness
   // matrix
   int numLoads = m_FEMObject->GetLoadContainer()->Size();
-  for (int l = 0; l < numLoads; l++)
+  for (int l = 0; l < numLoads; ++l)
   {
     if (LoadBCMFC::Pointer l1 = dynamic_cast<LoadBCMFC *>(m_FEMObject->GetLoad(l).GetPointer()))
     {
@@ -219,7 +209,7 @@ Solver<VDimension>::AssembleK()
       l1->SetIndex(NMFC);
 
       // increase the number of MFC
-      NMFC++;
+      ++NMFC;
     }
   }
 
@@ -233,7 +223,7 @@ Solver<VDimension>::AssembleK()
 
   // Step over all elements
   unsigned int numberOfElements = m_FEMObject->GetNumberOfElements();
-  for (unsigned int i = 0; i < numberOfElements; i++)
+  for (unsigned int i = 0; i < numberOfElements; ++i)
   {
     // Call the function that actually moves the element matrix
     // to the master matrix.
@@ -244,7 +234,7 @@ Solver<VDimension>::AssembleK()
   // Step over all the loads again to add the landmark contributions
   // to the appropriate place in the stiffness matrix
   unsigned int numberOfLoads = m_FEMObject->GetNumberOfLoads();
-  for (unsigned int i = 0; i < numberOfLoads; i++)
+  for (unsigned int i = 0; i < numberOfLoads; ++i)
   {
     if (LoadLandmark::Pointer l3 = dynamic_cast<LoadLandmark *>(m_FEMObject->GetLoad(i).GetPointer()))
     {
@@ -279,10 +269,10 @@ Solver<VDimension>::AssembleLandmarkContribution(Element::ConstPointer e, float 
   // Same for number of DOF
   int Ne = e->GetNumberOfDegreesOfFreedom();
   // step over all rows in element matrix
-  for (int j = 0; j < Ne; j++)
+  for (int j = 0; j < Ne; ++j)
   {
     // step over all columns in element matrix
-    for (int k = 0; k < Ne; k++)
+    for (int k = 0; k < Ne; ++k)
     {
       // error checking. all GFN should be =>0 and <NGFN
       if (e->GetDegreeOfFreedom(j) >= this->m_NGFN || e->GetDegreeOfFreedom(k) >= this->m_NGFN)
@@ -314,10 +304,10 @@ Solver<VDimension>::AssembleElementMatrix(Element::Pointer e)
   // Same for number of DOF
   int Ne = e->GetNumberOfDegreesOfFreedom();
   // step over all rows in element matrix
-  for (int j = 0; j < Ne; j++)
+  for (int j = 0; j < Ne; ++j)
   {
     // step over all columns in element matrix
-    for (int k = 0; k < Ne; k++)
+    for (int k = 0; k < Ne; ++k)
     {
       // error checking. all GFN should be =>0 and <NGFN
       if (e->GetDegreeOfFreedom(j) >= this->m_NGFN || e->GetDegreeOfFreedom(k) >= this->m_NGFN)
@@ -361,7 +351,7 @@ Solver<VDimension>::AssembleF(int dim)
   // Convert the external loads to the nodal loads and
   // add them to the master force vector F.
   unsigned int numberOfLoads = m_FEMObject->GetNumberOfLoads();
-  for (unsigned int l = 0; l < numberOfLoads; l++)
+  for (unsigned int l = 0; l < numberOfLoads; ++l)
   {
     Load::Pointer l0 = m_FEMObject->GetLoad(l);
 
@@ -380,7 +370,7 @@ Solver<VDimension>::AssembleF(int dim)
           __FILE__, __LINE__, "Solver::AssembleF()", "Illegal size of a force vector in LoadNode object!");
       }
       // We simply copy the load to the force vector
-      for (unsigned int d = 0; d < (l1->GetElement()->GetNumberOfDegreesOfFreedomPerNode()); d++)
+      for (unsigned int d = 0; d < (l1->GetElement()->GetNumberOfDegreesOfFreedomPerNode()); ++d)
       {
         Element::DegreeOfFreedomIDType dof = l1->GetElement()->GetNode(l1->GetNode())->GetDegreeOfFreedom(d);
         if (dof >= m_NGFN)
@@ -409,11 +399,9 @@ Solver<VDimension>::AssembleF(int dim)
       {
         // If the array of element pointers is not empty,
         // we apply the load to all elements in that array.
-        for (LoadElement::ElementPointersVectorType::const_iterator i = l1->GetElementArray().begin();
-             i != l1->GetElementArray().end();
-             i++)
+        for (auto i = l1->GetElementArray().begin(); i != l1->GetElementArray().end(); i++)
         {
-          const Element * el0 = (*i);
+          const Element * el0 = *i;
           // Call the Fe() function of the element that we are applying the load
           // to.
           // We pass a pointer to the load object as a parameter and a reference
@@ -422,7 +410,7 @@ Solver<VDimension>::AssembleF(int dim)
 
           unsigned int Ne = el0->GetNumberOfDegreesOfFreedom(); // ... element's
                                                                 // number of DOF
-          for (unsigned int j = 0; j < Ne; j++)                 // step over all
+          for (unsigned int j = 0; j < Ne; ++j)                 // step over all
                                                                 // DOF
           {
             // Error checking
@@ -442,7 +430,7 @@ Solver<VDimension>::AssembleF(int dim)
         // If the list of element pointers in load object is empty,
         // we apply the load to all elements in a system.
         unsigned int numberOfElements = m_FEMObject->GetNumberOfElements();
-        for (unsigned int e = 0; e < numberOfElements; e++)
+        for (unsigned int e = 0; e < numberOfElements; ++e)
         {
           // Element::Pointer el = m_FEMObject->GetElement(e);
           const Element * el = m_FEMObject->GetElement(e);
@@ -455,7 +443,7 @@ Solver<VDimension>::AssembleF(int dim)
                                                                // element's
                                                                // number of
                                                                // DOF
-          for (unsigned int j = 0; j < Ne; j++)                // step over all DOF
+          for (unsigned int j = 0; j < Ne; ++j)                // step over all DOF
           {
             if (el->GetDegreeOfFreedom(j) >= m_NGFN)
             {
@@ -506,7 +494,7 @@ Solver<VDimension>::AssembleF(int dim)
   {
     // Add the vector generated by ApplyBC to the solution vector
     const unsigned int totGFN = m_NGFN + m_NMFC;
-    for (unsigned int i = 0; i < totGFN; i++)
+    for (unsigned int i = 0; i < totGFN; ++i)
     {
       m_LinearSystem->AddVectorValue(i, m_LinearSystem->GetVectorValue(i, 1));
     }
@@ -517,11 +505,6 @@ Solver<VDimension>::AssembleF(int dim)
     m_LinearSystem->SetVectorValue(q.first, q.second);
   }
 }
-
-template <unsigned int VDimension>
-void
-Solver<VDimension>::DecomposeK()
-{}
 
 template <unsigned int VDimension>
 void
@@ -548,7 +531,7 @@ Solver<VDimension>::RunSolver()
     throw FEMExceptionSolution(__FILE__, __LINE__, "FEMObject::Solve()", "Master force vector was not initialized!");
   }
   timer.Stop();
-  itkDebugMacro(<< "Assemble Matrix took " << timer.GetMean() << " seconds.\n");
+  itkDebugMacro("Assemble Matrix took " << timer.GetMean() << " seconds.\n");
 
   itk::TimeProbe timer1;
   timer1.Start();
@@ -560,7 +543,7 @@ Solver<VDimension>::RunSolver()
   this->GetOutput()->DeepCopy(this->GetInput());
   this->UpdateDisplacements();
   timer1.Stop();
-  itkDebugMacro(<< "FE Solution took " << timer1.GetMean() << " seconds.\n");
+  itkDebugMacro("FE Solution took " << timer1.GetMean() << " seconds.\n");
 }
 
 template <unsigned int VDimension>
@@ -574,10 +557,10 @@ Solver<VDimension>::UpdateDisplacements()
   using NodeType = Element::Node;
 
   itk::fem::Element::VectorType pt(VDimension);
-  for (int i = 0; i < numNodes; i++)
+  for (int i = 0; i < numNodes; ++i)
   {
     NodeType::Pointer node = femObject->GetNode(i);
-    for (unsigned int j = 0; j < VDimension; j++)
+    for (unsigned int j = 0; j < VDimension; ++j)
     {
       pt[j] = node->GetCoordinates()[j] + m_LinearSystem->GetSolutionValue(node->GetDegreeOfFreedom(j));
     }
@@ -586,20 +569,20 @@ Solver<VDimension>::UpdateDisplacements()
 }
 
 template <unsigned int VDimension>
-typename Solver<VDimension>::Float
-Solver<VDimension>::GetDeformationEnergy(unsigned int SolutionIndex)
+auto
+Solver<VDimension>::GetDeformationEnergy(unsigned int SolutionIndex) -> Float
 {
   Float               U = 0.0f;
   Element::MatrixType LocalSolution;
 
   unsigned int numberOfElements = m_FEMObject->GetNumberOfElements();
-  for (unsigned int index = 0; index < numberOfElements; index++)
+  for (unsigned int index = 0; index < numberOfElements; ++index)
   {
     Element::Pointer e = m_FEMObject->GetElement(index);
     unsigned int     Ne = e->GetNumberOfDegreesOfFreedom();
     LocalSolution.set_size(Ne, 1);
     // Step over all DOFs of element
-    for (unsigned int j = 0; j < Ne; j++)
+    for (unsigned int j = 0; j < Ne; ++j)
     {
       LocalSolution[j][0] = m_LinearSystem->GetSolutionValue(e->GetDegreeOfFreedom(j), SolutionIndex);
     }
@@ -613,12 +596,12 @@ template <unsigned int VDimension>
 void
 Solver<VDimension>::ApplyBC(int dim, unsigned int matrix)
 {
-  // Vector with index 1 is used to store force correctios for BCs
+  // Vector with index 1 is used to store force corrections for BCs
   this->m_LinearSystem->DestroyVector(1);
 
   // Step over all Loads
   unsigned int numberOfLoads = this->m_FEMObject->GetNumberOfLoads();
-  for (unsigned int i = 0; i < numberOfLoads; i++)
+  for (unsigned int i = 0; i < numberOfLoads; ++i)
   {
 
     Load::Pointer l0 = this->m_FEMObject->GetLoad(i);
@@ -626,12 +609,12 @@ Solver<VDimension>::ApplyBC(int dim, unsigned int matrix)
     // Apply boundary conditions in form of MFC loads.
     //
     // We add the multi freedom constraints contribution to the master
-    // stiffness matrix using the lagrange multipliers. Basically we only
+    // stiffness matrix using the Lagrange multipliers. Basically we only
     // change the last couple of rows and columns in K.
     if (LoadBCMFC::Pointer c = dynamic_cast<LoadBCMFC *>(l0.GetPointer()))
     {
       // Step over all DOFs in MFC
-      for (auto q = c->GetLeftHandSideArray().begin(); q != c->GetLeftHandSideArray().end(); q++)
+      for (auto q = c->GetLeftHandSideArray().begin(); q != c->GetLeftHandSideArray().end(); ++q)
       {
         // Obtain the GFN of DOF that is in the MFC
         Element::DegreeOfFreedomIDType gfn = q->m_element->GetDegreeOfFreedom(q->dof);
@@ -724,24 +707,22 @@ Solver<VDimension>::InitializeInterpolationGrid(const InterpolationGridSizeType 
 
   // Set the interpolation grid (image) size, origin and spacing
   // from the given vectors, so that physical point of v1 is (0,0,0) and
-  // phisical point v2 is (size[0],size[1],size[2]).
-  InterpolationGridSizeType image_size;
-  image_size.Fill(1);
-  for (unsigned int i = 0; i < FEMDimension; i++)
+  // physical point v2 is (size[0],size[1],size[2]).
+  constexpr auto image_size = InterpolationGridSizeType::Filled(1);
+  for (unsigned int i = 0; i < FEMDimension; ++i)
   {
     image_size[i] = size[i];
   }
 
-  InterpolationGridPointType image_origin;
-  image_origin.Fill(0.0);
-  for (unsigned int i = 0; i < FEMDimension; i++)
+  InterpolationGridPointType image_origin{};
+  for (unsigned int i = 0; i < FEMDimension; ++i)
   {
     image_origin[i] = bb1[i];
   }
 
   InterpolationGridSpacingType image_spacing;
   image_origin.Fill(1.0);
-  for (unsigned int i = 0; i < FEMDimension; i++)
+  for (unsigned int i = 0; i < FEMDimension; ++i)
   {
     image_spacing[i] = (bb2[i] - bb1[i]) / (image_size[i] - 1);
   }
@@ -770,7 +751,7 @@ Solver<VDimension>::FillInterpolationGrid()
 
   // Fill the interpolation grid with proper pointers to elements
   unsigned int numberOfElements = m_FEMObject->GetNumberOfElements();
-  for (unsigned int index = 0; index < numberOfElements; index++)
+  for (unsigned int index = 0; index < numberOfElements; ++index)
   {
     Element::Pointer e = m_FEMObject->GetElement(index);
     // Get square boundary box of an element
@@ -778,10 +759,10 @@ Solver<VDimension>::FillInterpolationGrid()
     v2 = v1;                       // upper right corner
 
     const unsigned int NumberOfDimensions = e->GetNumberOfSpatialDimensions();
-    for (unsigned int n = 1; n < e->GetNumberOfNodes(); n++)
+    for (unsigned int n = 1; n < e->GetNumberOfNodes(); ++n)
     {
       const VectorType & v = e->GetNodeCoordinates(n);
-      for (unsigned int d = 0; d < NumberOfDimensions; d++)
+      for (unsigned int d = 0; d < NumberOfDimensions; ++d)
       {
         if (v[d] < v1[d])
         {
@@ -798,7 +779,7 @@ Solver<VDimension>::FillInterpolationGrid()
     InterpolationGridIndexType vi1, vi2;
 
     Point<Float, FEMDimension> vp1, vp2, pt;
-    for (unsigned int i = 0; i < FEMDimension; i++)
+    for (unsigned int i = 0; i < FEMDimension; ++i)
     {
       vp1[i] = v1[i];
       vp2[i] = v2[i];
@@ -815,7 +796,7 @@ Solver<VDimension>::FillInterpolationGrid()
     // Adjust the lower bound if required
     if (!validLowerBound)
     {
-      for (unsigned int i = 0; i < FEMDimension; i++)
+      for (unsigned int i = 0; i < FEMDimension; ++i)
       {
         if (vi1[i] < 0)
         {
@@ -827,7 +808,7 @@ Solver<VDimension>::FillInterpolationGrid()
     // Adjust the upper bound if required
     if (!validUpperBound)
     {
-      for (unsigned int i = 0; i < FEMDimension; i++)
+      for (unsigned int i = 0; i < FEMDimension; ++i)
       {
         if (vi2[i] >= static_cast<int>(imageSize[i]))
         {
@@ -837,7 +818,7 @@ Solver<VDimension>::FillInterpolationGrid()
     }
 
     InterpolationGridSizeType region_size;
-    for (unsigned int i = 0; i < FEMDimension; i++)
+    for (unsigned int i = 0; i < FEMDimension; ++i)
     {
       region_size[i] = vi2[i] - vi1[i] + 1;
     }
@@ -857,10 +838,10 @@ Solver<VDimension>::FillInterpolationGrid()
     // Step over all points within the region
     for (iter.GoToBegin(); !iter.IsAtEnd(); ++iter)
     {
-      // Note: Iteratior is guarantied to be within image, since the
+      // Note: Iterator is guaranteed to be within image, since the
       //       elements with BB outside are skipped before.
       m_InterpolationGrid->TransformIndexToPhysicalPoint(iter.GetIndex(), pt);
-      for (unsigned int d = 0; d < NumberOfDimensions; d++)
+      for (unsigned int d = 0; d < NumberOfDimensions; ++d)
       {
         global_point[d] = pt[d];
       }
@@ -872,7 +853,7 @@ Solver<VDimension>::FillInterpolationGrid()
         iter.Set(e);
       }
     } // next point in region
-  }   // next element
+  } // next element
 }
 
 template <unsigned int VDimension>
@@ -883,11 +864,11 @@ Solver<VDimension>::InitializeInterpolationGrid(const InterpolationGridRegionTyp
                                                 const InterpolationGridDirectionType & direction)
 {
   InterpolationGridSizeType size = region.GetSize();
-  for (unsigned int i = 0; i < FEMDimension; i++)
+  for (unsigned int i = 0; i < FEMDimension; ++i)
   {
     if (size[i] == 0)
     {
-      itkExceptionMacro("Size must be specified.");
+      itkExceptionStringMacro("Size must be specified.");
     }
   }
 
@@ -908,9 +889,9 @@ template <unsigned int VDimension>
 const Element *
 Solver<VDimension>::GetElementAtPoint(const VectorType & pt) const
 {
-  // Add zeros to the end of physical point if necesarry
+  // Add zeros to the end of physical point if necessary
   Point<Float, FEMDimension> pp;
-  for (unsigned int i = 0; i < FEMDimension; i++)
+  for (unsigned int i = 0; i < FEMDimension; ++i)
   {
     if (i < pt.size())
     {
@@ -936,7 +917,6 @@ Solver<VDimension>::GetElementAtPoint(const VectorType & pt) const
   }
 }
 
-} // end namespace fem
-} // end namespace itk
+} // namespace itk::fem
 
 #endif

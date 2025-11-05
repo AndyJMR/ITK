@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -58,9 +58,9 @@ main(int argc, char * argv[])
   //  Then we must decide what pixel types to use for the input and output
   //  images. Since the output will contain distances measured in pixels, the
   //  pixel type should be able to represent at least the width of the image,
-  //  or said in $N$-dimensional terms, the maximum extension along all the dimensions.
-  //  The input and output image types are now defined using their respective
-  //  pixel type and dimension.
+  //  or said in $N$-dimensional terms, the maximum extension along all the
+  //  dimensions. The input and output image types are now defined using their
+  //  respective pixel type and dimension.
   //
   // Software Guide : EndLatex
 
@@ -85,18 +85,19 @@ main(int argc, char * argv[])
   // SoftwareGuide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::SignedDanielssonDistanceMapImageFilter<InputImageType,
-                                                                 OutputImageType,
-                                                                 VoronoiImageType>;
+  using FilterType =
+    itk::SignedDanielssonDistanceMapImageFilter<InputImageType,
+                                                OutputImageType,
+                                                VoronoiImageType>;
 
-  FilterType::Pointer filter = FilterType::New();
+  auto filter = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
   using RescalerType =
     itk::RescaleIntensityImageFilter<OutputImageType, OutputImageType>;
 
-  RescalerType::Pointer scaler = RescalerType::New();
+  auto scaler = RescalerType::New();
 
   // Software Guide : BeginLatex
   //
@@ -112,8 +113,8 @@ main(int argc, char * argv[])
   using WriterType = itk::ImageFileWriter<OutputImageType>;
   using VoronoiWriterType = itk::ImageFileWriter<VoronoiImageType>;
 
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
+  auto reader = ReaderType::New();
+  auto writer = WriterType::New();
 
   reader->SetFileName(argv[1]);
   writer->SetFileName(argv[2]);
@@ -133,7 +134,7 @@ main(int argc, char * argv[])
   {
     writer->Update();
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << exp << std::endl;
@@ -148,7 +149,7 @@ main(int argc, char * argv[])
   //
   //  \index{itk::Danielsson\-Distance\-Map\-Image\-Filter!GetVoronoiMap()}
   //
-  VoronoiWriterType::Pointer voronoiWriter = VoronoiWriterType::New();
+  auto voronoiWriter = VoronoiWriterType::New();
   voronoiWriter->SetFileName(voronoiMapFileName);
   voronoiWriter->SetInput(filter->GetVoronoiMap());
 
@@ -156,7 +157,7 @@ main(int argc, char * argv[])
   {
     voronoiWriter->Update();
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << exp << std::endl;
@@ -174,7 +175,7 @@ main(int argc, char * argv[])
   //  and creating an object of this class in the following lines.
 
   using WriterOffsetType = itk::ImageFileWriter<OffsetImageType>;
-  WriterOffsetType::Pointer offsetWriter = WriterOffsetType::New();
+  auto offsetWriter = WriterOffsetType::New();
   offsetWriter->SetInput(filter->GetVectorDistanceMap());
   offsetWriter->SetFileName(argv[4]);
 
@@ -182,7 +183,7 @@ main(int argc, char * argv[])
   {
     offsetWriter->Update();
   }
-  catch (itk::ExceptionObject & exp)
+  catch (const itk::ExceptionObject & exp)
   {
     std::cerr << "Exception caught !" << std::endl;
     std::cerr << exp << std::endl;
@@ -195,16 +196,17 @@ main(int argc, char * argv[])
   // \includegraphics[width=0.32\textwidth]{Circle}
   // \includegraphics[width=0.32\textwidth]{SignedDanielssonDistanceMapImageFilterOutput}
   // \itkcaption[SignedDanielssonDistanceMapImageFilter
-  // output]{SignedDanielssonDistanceMapImageFilter applied on a binary circle image.
-  // The intensity has been rescaled for purposes of display.}
+  // output]{SignedDanielssonDistanceMapImageFilter applied on a binary circle
+  // image. The intensity has been rescaled for purposes of display.}
   // \label{fig:SignedDanielssonDistanceMapImageFilterInputOutput}
   // \end{figure}
   //
-  //  Figure \ref{fig:SignedDanielssonDistanceMapImageFilterInputOutput} illustrates
-  //  the effect of this filter. The
-  //  input image and the distance map are shown.
+  //  Figure \ref{fig:SignedDanielssonDistanceMapImageFilterInputOutput}
+  //  illustrates the effect of this filter. The input image and the distance
+  //  map are shown.
   //
-  //  \index{Distance Map!itk::Signed\-Danielsson\-Distance\-Map\-Image\-Filter}
+  //  \index{Distance
+  //  Map!itk::Signed\-Danielsson\-Distance\-Map\-Image\-Filter}
   //
   //  Software Guide : EndLatex
 

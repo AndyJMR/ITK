@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,25 +18,15 @@
 #ifndef itkMembershipSample_hxx
 #define itkMembershipSample_hxx
 
-#include "itkMembershipSample.h"
-
-namespace itk
+namespace itk::Statistics
 {
-namespace Statistics
-{
-template <typename TSample>
-MembershipSample<TSample>::MembershipSample()
-{
-  this->m_NumberOfClasses = 0;
-}
-
 template <typename TSample>
 void
 MembershipSample<TSample>::SetNumberOfClasses(unsigned int numberOfClasses)
 {
   m_NumberOfClasses = numberOfClasses;
   m_ClassSamples.resize(m_NumberOfClasses);
-  for (unsigned int i = 0; i < m_NumberOfClasses; i++)
+  for (unsigned int i = 0; i < m_NumberOfClasses; ++i)
   {
     m_ClassSamples[i] = ClassSampleType::New();
     (m_ClassSamples[i])->SetSample(this->GetSample());
@@ -69,7 +59,7 @@ template <typename TSample>
 inline int
 MembershipSample<TSample>::GetInternalClassLabel(const ClassLabelType classLabel) const
 {
-  for (unsigned int i = 0; i < m_UniqueClassLabels.size(); i++)
+  for (unsigned int i = 0; i < m_UniqueClassLabels.size(); ++i)
   {
     if (m_UniqueClassLabels[i] == classLabel)
     {
@@ -81,17 +71,17 @@ MembershipSample<TSample>::GetInternalClassLabel(const ClassLabelType classLabel
 }
 
 template <typename TSample>
-const typename MembershipSample<TSample>::ClassLabelHolderType
-MembershipSample<TSample>::GetClassLabelHolder() const
+auto
+MembershipSample<TSample>::GetClassLabelHolder() const -> const ClassLabelHolderType
 {
   return m_ClassLabelHolder;
 }
 
 template <typename TSample>
-const typename MembershipSample<TSample>::ClassSampleType *
-MembershipSample<TSample>::GetClassSample(const ClassLabelType & classLabel) const
+auto
+MembershipSample<TSample>::GetClassSample(const ClassLabelType & classLabel) const -> const ClassSampleType *
 {
-  int classIndex = this->GetInternalClassLabel(classLabel);
+  const int classIndex = this->GetInternalClassLabel(classLabel);
   if (classIndex < 0)
   {
     return nullptr;
@@ -108,22 +98,23 @@ MembershipSample<TSample>::GetMeasurementVector(const InstanceIdentifier & id) c
 }
 
 template <typename TSample>
-inline typename MembershipSample<TSample>::MeasurementType
-MembershipSample<TSample>::GetMeasurement(const InstanceIdentifier & id, const unsigned int & dimension)
+inline auto
+MembershipSample<TSample>::GetMeasurement(const InstanceIdentifier & id, const unsigned int dimension)
+  -> MeasurementType
 {
   return m_Sample->GetMeasurement(id, dimension);
 }
 
 template <typename TSample>
-inline typename MembershipSample<TSample>::AbsoluteFrequencyType
-MembershipSample<TSample>::GetFrequency(const InstanceIdentifier & id) const
+inline auto
+MembershipSample<TSample>::GetFrequency(const InstanceIdentifier & id) const -> AbsoluteFrequencyType
 {
   return m_Sample->GetFrequency(id);
 }
 
 template <typename TSample>
-inline typename MembershipSample<TSample>::TotalAbsoluteFrequencyType
-MembershipSample<TSample>::GetTotalFrequency() const
+inline auto
+MembershipSample<TSample>::GetTotalFrequency() const -> TotalAbsoluteFrequencyType
 {
   return m_Sample->GetTotalFrequency();
 }
@@ -157,7 +148,6 @@ MembershipSample<TSample>::PrintSelf(std::ostream & os, Indent indent) const
   os << indent << "Sample: " << m_Sample.GetPointer() << std::endl;
   os << indent << "NumberOfClasses: " << this->GetNumberOfClasses() << std::endl;
 }
-} // end of namespace Statistics
-} // end of namespace itk
+} // namespace itk::Statistics
 
 #endif

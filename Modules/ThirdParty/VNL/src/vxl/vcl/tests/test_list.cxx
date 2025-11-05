@@ -2,10 +2,11 @@
 #include <iostream>
 #include <list>
 #ifdef _MSC_VER
-#  include <vcl_msvc_warnings.h>
+#  include "vcl_msvc_warnings.h"
 #endif
 
-int test_list_main(int /*argc*/,char* /*argv*/[])
+int
+test_list_main(int /*argc*/, char * /*argv*/[])
 {
   using container = std::list<int>;
   container m;

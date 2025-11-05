@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,84 +34,94 @@ namespace itk
 // magnitude as is common with use of tensors in vessel extraction.
 namespace Functor
 {
-/**\class EigenValueOrderType
- * \ingroup ITKImageIntensity
- * Typdedefs to order eigen values.
- * OrderByValue:      lambda_1 < lambda_2 < ....
- * OrderByMagnitude:  |lambda_1| < |lambda_2| < .....
- * DoNotOrder:        Default order of eigen values obtained after QL method
- */
-enum class OrderTypeOfEigenValue : uint8_t
-{
-  OrderByValue = 1,
-  OrderByMagnitude,
-  DoNotOrder
-};
+
+#if !defined(ITK_LEGACY_REMOVE)
+using OrderTypeOfEigenValue = EigenValueOrderEnum;
+#endif
 
 template <typename TInput, typename TOutput>
 class SymmetricEigenAnalysisFunction
 {
 public:
   using RealValueType = typename TInput::RealValueType;
-  SymmetricEigenAnalysisFunction() = default;
-  ~SymmetricEigenAnalysisFunction() = default;
   using CalculatorType = SymmetricEigenAnalysis<TInput, TOutput>;
   bool
-  operator!=(const SymmetricEigenAnalysisFunction &) const
+  operator==(const SymmetricEigenAnalysisFunction &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const SymmetricEigenAnalysisFunction & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(SymmetricEigenAnalysisFunction);
 
   inline TOutput
   operator()(const TInput & x) const
   {
-    TOutput eigenValues;
+    TOutput eigenValues{};
 
     m_Calculator.ComputeEigenValues(x, eigenValues);
     return eigenValues;
   }
 
   /** Method to explicitly set the dimension of the matrix */
+  /** @ITKStartGrouping */
   void
   SetDimension(unsigned int n)
   {
     m_Calculator.SetDimension(n);
   }
-  unsigned int
+  [[nodiscard]] unsigned int
   GetDimension() const
   {
     return m_Calculator.GetDimension();
   }
+  /** @ITKEndGrouping */
 
-  using EigenValueOrderType = OrderTypeOfEigenValue;
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Enables reverse compatibility for enumeration values */
+  using EigenValueOrderType = EigenValueOrderEnum;
+#endif
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr EigenValueOrderType OrderByValue = EigenValueOrderType::OrderByValue;
-  static constexpr EigenValueOrderType OrderByMagnitude = EigenValueOrderType::OrderByMagnitude;
-  static constexpr EigenValueOrderType DoNotOrder = EigenValueOrderType::DoNotOrder;
+  static constexpr EigenValueOrderEnum OrderByValue = EigenValueOrderEnum::OrderByValue;
+  static constexpr EigenValueOrderEnum OrderByMagnitude = EigenValueOrderEnum::OrderByMagnitude;
+  static constexpr EigenValueOrderEnum DoNotOrder = EigenValueOrderEnum::DoNotOrder;
 #endif
 
   /** Order eigen values. Default is to OrderByValue:  lambda_1 <
    * lambda_2 < .... */
+  /** @ITKStartGrouping */
   void
-  OrderEigenValuesBy(EigenValueOrderType order)
+  OrderEigenValuesBy(EigenValueOrderEnum order)
   {
-    if (order == OrderTypeOfEigenValue::OrderByMagnitude)
+    if (order == EigenValueOrderEnum::OrderByMagnitude)
     {
       m_Calculator.SetOrderEigenMagnitudes(true);
     }
-    else if (order == OrderTypeOfEigenValue::DoNotOrder)
+    else if (order == EigenValueOrderEnum::DoNotOrder)
     {
       m_Calculator.SetOrderEigenValues(false);
     }
   }
+  void
+  SetOrderEigenValuesBy(EigenValueOrderEnum order)
+  {
+    this->OrderEigenValuesBy(order);
+  }
+  [[nodiscard]] EigenValueOrderEnum
+  GetOrderEigenValuesBy() const
+  {
+    if (m_Calculator.GetOrderEigenMagnitudes())
+    {
+      return EigenValueOrderEnum::OrderByMagnitude;
+    }
+    if (m_Calculator.GetOrderEigenValues())
+    {
+      return EigenValueOrderEnum::OrderByValue;
+    }
+    return EigenValueOrderEnum::DoNotOrder;
+  }
+  /** @ITKEndGrouping */
 
 private:
   CalculatorType m_Calculator;
@@ -122,20 +132,14 @@ class SymmetricEigenAnalysisFixedDimensionFunction
 {
 public:
   using RealValueType = typename TInput::RealValueType;
-  SymmetricEigenAnalysisFixedDimensionFunction() = default;
-  ~SymmetricEigenAnalysisFixedDimensionFunction() = default;
   using CalculatorType = SymmetricEigenAnalysisFixedDimension<TMatrixDimension, TInput, TOutput>;
   bool
-  operator!=(const SymmetricEigenAnalysisFixedDimensionFunction &) const
+  operator==(const SymmetricEigenAnalysisFixedDimensionFunction &) const
   {
-    return false;
+    return true;
   }
 
-  bool
-  operator==(const SymmetricEigenAnalysisFixedDimensionFunction & other) const
-  {
-    return !(*this != other);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(SymmetricEigenAnalysisFixedDimensionFunction);
 
   inline TOutput
   operator()(const TInput & x) const
@@ -147,32 +151,34 @@ public:
   }
 
   /** Method to get the dimension of the matrix. Dimension is fixed, no SetDimension is provided */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetDimension() const
   {
     return m_Calculator.GetDimension();
   }
 
-  /** Reverse compatibility for enum values */
-  using EigenValueOrderType = OrderTypeOfEigenValue;
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Enables reverse compatibility for enumeration values */
+  using EigenValueOrderType = EigenValueOrderEnum;
+#endif
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
-  static constexpr EigenValueOrderType OrderByValue = EigenValueOrderType::OrderByValue;
-  static constexpr EigenValueOrderType OrderByMagnitude = EigenValueOrderType::OrderByMagnitude;
-  static constexpr EigenValueOrderType DoNotOrder = EigenValueOrderType::DoNotOrder;
+  static constexpr EigenValueOrderEnum OrderByValue = EigenValueOrderEnum::OrderByValue;
+  static constexpr EigenValueOrderEnum OrderByMagnitude = EigenValueOrderEnum::OrderByMagnitude;
+  static constexpr EigenValueOrderEnum DoNotOrder = EigenValueOrderEnum::DoNotOrder;
 #endif
 
   /** Order eigen values. Default is to OrderByValue:  lambda_1 <
    * lambda_2 < .... */
   void
-  OrderEigenValuesBy(EigenValueOrderType order)
+  OrderEigenValuesBy(EigenValueOrderEnum order)
   {
-    if (order == OrderTypeOfEigenValue::OrderByMagnitude)
+    if (order == EigenValueOrderEnum::OrderByMagnitude)
     {
       m_Calculator.SetOrderEigenMagnitudes(true);
     }
-    else if (order == OrderTypeOfEigenValue::DoNotOrder)
+    else if (order == EigenValueOrderEnum::DoNotOrder)
     {
       m_Calculator.SetOrderEigenValues(false);
     }
@@ -184,11 +190,12 @@ private:
 
 /** Define how to print enumerations */
 extern ITKImageIntensity_EXPORT std::ostream &
-                                operator<<(std::ostream & out, const OrderTypeOfEigenValue value);
+                                operator<<(std::ostream & out, const EigenValueOrderEnum value);
 
 } // end namespace Functor
 
-/** \class SymmetricEigenAnalysisImageFilter
+/**
+ * \class SymmetricEigenAnalysisImageFilter
  * \brief Computes the eigen-values of every input symmetric matrix pixel.
  *
  * SymmetricEigenAnalysisImageFilter applies pixel-wise the invocation for
@@ -201,14 +208,11 @@ extern ITKImageIntensity_EXPORT std::ostream &
  * OrderByMagnitude:  |lambda_1| < |lambda_2| < .....
  * DoNotOrder:        Default order of eigen values obtained after QL method
  *
- * The user of this class is explicitly supposed to set the dimension of the
- * 2D matrix using the SetDimension() method.
- *
  * \ingroup IntensityImageFilters  MultiThreaded  TensorObjects
  *
  * \ingroup ITKImageIntensity
  */
-template <typename TInputImage, typename TOutputImage = TInputImage>
+template <typename TInputImage, typename TOutputImage>
 class SymmetricEigenAnalysisImageFilter
   : public UnaryFunctorImageFilter<
       TInputImage,
@@ -216,7 +220,7 @@ class SymmetricEigenAnalysisImageFilter
       Functor::SymmetricEigenAnalysisFunction<typename TInputImage::PixelType, typename TOutputImage::PixelType>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SymmetricEigenAnalysisImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(SymmetricEigenAnalysisImageFilter);
 
   /** Standard class type aliases. */
   using Self = SymmetricEigenAnalysisImageFilter;
@@ -228,29 +232,39 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  using OutputImageType = typename Superclass::OutputImageType;
+  using typename Superclass::OutputImageType;
   using OutputPixelType = typename TOutputImage::PixelType;
   using InputPixelType = typename TInputImage::PixelType;
   using InputValueType = typename InputPixelType::ValueType;
-  using FunctorType = typename Superclass::FunctorType;
+  using typename Superclass::FunctorType;
 
-  /** Typdedefs to order eigen values.
-   * OrderByValue:      lambda_1 < lambda_2 < ....
-   * OrderByMagnitude:  |lambda_1| < |lambda_2| < .....
-   * DoNotOrder:        Default order of eigen values obtained after QL method
-   */
-  using EigenValueOrderType = typename FunctorType::EigenValueOrderType;
+#if !defined(ITK_LEGACY_REMOVE)
+  /** Enables reverse compatibility for enumeration values */
+  using EigenValueOrderType = EigenValueOrderEnum;
+#endif
 
   /** Order eigen values. Default is to OrderByValue:  lambda_1 <
    * lambda_2 < .... */
+  /** @ITKStartGrouping */
   void
-  OrderEigenValuesBy(EigenValueOrderType order)
+  OrderEigenValuesBy(EigenValueOrderEnum order)
   {
     this->GetFunctor().OrderEigenValuesBy(order);
   }
+  void
+  SetOrderEigenValuesBy(EigenValueOrderEnum order)
+  {
+    this->OrderEigenValuesBy(order);
+  }
+  [[nodiscard]] EigenValueOrderEnum
+  GetOrderEigenValuesBy() const
+  {
+    return this->GetFunctor().GetOrderEigenValuesBy();
+  }
+  /** @ITKEndGrouping */
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(SymmetricEigenAnalysisImageFilter, UnaryFunctorImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SymmetricEigenAnalysisImageFilter);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -262,34 +276,33 @@ public:
     this->Superclass::PrintSelf(os, indent);
   }
 
-  /** Set the dimension of the tensor. (For example the SymmetricSecondRankTensor
+  /** Set/Get the dimension of the tensor. (For example the SymmetricSecondRankTensor
    * is a pxp matrix) */
+  /** @ITKStartGrouping */
   void
   SetDimension(unsigned int p)
   {
     this->GetFunctor().SetDimension(p);
   }
-  unsigned int
+  [[nodiscard]] unsigned int
   GetDimension() const
   {
     return this->GetFunctor().GetDimension();
   }
+  /** @ITKEndGrouping */
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputValueType>));
-  // End concept checking
-#endif
 
 protected:
-  SymmetricEigenAnalysisImageFilter() = default;
+  SymmetricEigenAnalysisImageFilter() { this->SetDimension(TInputImage::ImageDimension); }
   ~SymmetricEigenAnalysisImageFilter() override = default;
 };
 
-/** \class SymmetricEigenAnalysisFixedDimensionImageFilter
+/**
+ * \class SymmetricEigenAnalysisFixedDimensionImageFilter
  * \brief Computes the eigen-values of every input symmetric matrix pixel.
  *
- * SymmetricEigenAnalysisImageFilter applies pixel-wise the invokation for
+ * SymmetricEigenAnalysisImageFilter applies pixel-wise the invocation for
  * computing the eigen-values and eigen-vectors of the symmetric matrix
  * corresponding to every input pixel.
  *
@@ -313,7 +326,7 @@ class SymmetricEigenAnalysisFixedDimensionImageFilter
                                                             typename TOutputImage::PixelType>>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(SymmetricEigenAnalysisFixedDimensionImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(SymmetricEigenAnalysisFixedDimensionImageFilter);
 
   /** Standard class type aliases. */
   using Self = SymmetricEigenAnalysisFixedDimensionImageFilter;
@@ -327,29 +340,25 @@ public:
   using Pointer = SmartPointer<Self>;
   using ConstPointer = SmartPointer<const Self>;
 
-  using OutputImageType = typename Superclass::OutputImageType;
+  using typename Superclass::OutputImageType;
   using OutputPixelType = typename TOutputImage::PixelType;
   using InputPixelType = typename TInputImage::PixelType;
   using InputValueType = typename InputPixelType::ValueType;
-  using FunctorType = typename Superclass::FunctorType;
+  using typename Superclass::FunctorType;
 
-  /** Typdedefs to order eigen values.
-   * OrderByValue:      lambda_1 < lambda_2 < ....
-   * OrderByMagnitude:  |lambda_1| < |lambda_2| < .....
-   * DoNotOrder:        Default order of eigen values obtained after QL method
-   */
-  using EigenValueOrderType = typename FunctorType::EigenValueOrderType;
+  /** expose public enumeration class as member  for backward compatibility */
+  using EigenValueOrderEnum = itk::EigenValueOrderEnum;
 
   /** Order eigen values. Default is to OrderByValue:  lambda_1 <
    * lambda_2 < .... */
   void
-  OrderEigenValuesBy(EigenValueOrderType order)
+  OrderEigenValuesBy(EigenValueOrderEnum order)
   {
     this->GetFunctor().OrderEigenValuesBy(order);
   }
 
-  /** Run-time type information (and related methods).   */
-  itkTypeMacro(SymmetricEigenAnalysisFixedDimensionImageFilter, UnaryFunctorImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(SymmetricEigenAnalysisFixedDimensionImageFilter);
 
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
@@ -362,17 +371,13 @@ public:
   }
 
   /** GetDimension of the matrix. Dimension is fixed by template parameter, no SetDimension. */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetDimension() const
   {
     return this->GetFunctor().GetDimension();
   }
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(InputHasNumericTraitsCheck, (Concept::HasNumericTraits<InputValueType>));
-  // End concept checking
-#endif
 
 protected:
   SymmetricEigenAnalysisFixedDimensionImageFilter() = default;

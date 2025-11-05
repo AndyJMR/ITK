@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -29,7 +29,8 @@
 
 namespace itk
 {
-/** \class VariableSizeMatrix
+/**
+ * \class VariableSizeMatrix
  * \brief A templated class holding a M x N size Matrix.
  *
  * This class contains a vnl_matrix in order
@@ -55,10 +56,12 @@ public:
   using InternalMatrixType = vnl_matrix<T>;
 
   /** Matrix by Vector multiplication.  */
-  Array<T> operator*(const Array<T> & vector) const;
+  Array<T>
+  operator*(const Array<T> & vect) const;
 
   /** Matrix by Matrix multiplication.  */
-  Self operator*(const Self & matrix) const;
+  Self
+  operator*(const Self & matrix) const;
 
   /** Matrix addition.  */
   Self
@@ -79,7 +82,8 @@ public:
   operator-();
 
   /** Matrix by vnl_matrix multiplication.  */
-  vnl_matrix<T> operator*(const vnl_matrix<T> & matrix) const;
+  vnl_matrix<T>
+  operator*(const vnl_matrix<T> & matrix) const;
 
   /** Matrix by Matrix multiplication.  */
   void
@@ -90,7 +94,8 @@ public:
   operator*=(const vnl_matrix<T> & matrix);
 
   /** Matrix by vnl_vector multiplication.  */
-  vnl_vector<T> operator*(const vnl_vector<T> & matrix) const;
+  vnl_vector<T>
+  operator*(const vnl_vector<T> & vc) const;
 
   /** Matrix by scalar multiplication.  */
   void
@@ -100,7 +105,8 @@ public:
   }
 
   /** Matrix by scalar multiplication.  */
-  Self operator*(const T & value)
+  Self
+  operator*(const T & value) const
   {
     Self result(*this);
 
@@ -117,7 +123,7 @@ public:
 
   /** Matrix by scalar division.  */
   Self
-  operator/(const T & value)
+  operator/(const T & value) const
   {
     Self result(*this);
 
@@ -140,10 +146,18 @@ public:
   }
 
   /** Return a row of the matrix. */
-  inline T * operator[](unsigned int i) { return m_Matrix[i]; }
+  inline T *
+  operator[](unsigned int i)
+  {
+    return m_Matrix[i];
+  }
 
   /** Return a row of the matrix. */
-  inline const T * operator[](unsigned int i) const { return m_Matrix[i]; }
+  inline const T *
+  operator[](unsigned int i) const
+  {
+    return m_Matrix[i];
+  }
 
   /** Return the matrix. */
   inline InternalMatrixType &
@@ -153,7 +167,7 @@ public:
   }
 
   /** Return the matrix. */
-  inline const InternalMatrixType &
+  [[nodiscard]] inline const InternalMatrixType &
   GetVnlMatrix() const
   {
     return m_Matrix;
@@ -174,7 +188,7 @@ public:
   }
 
   /** Assignment operator. */
-  inline const Self &
+  inline Self &
   operator=(const vnl_matrix<T> & matrix)
   {
     m_Matrix = matrix;
@@ -185,30 +199,21 @@ public:
   inline bool
   operator==(const Self & matrix) const;
 
-  inline bool
-  operator!=(const Self & matrix) const
-  {
-    return !this->operator==(matrix);
-  }
+  ITK_UNEQUAL_OPERATOR_MEMBER_FUNCTION(Self);
 
   /** Assignment operator. */
-  inline const Self &
-  operator=(const Self & matrix)
-  {
-    m_Matrix = matrix.m_Matrix;
-    return *this;
-  }
+  inline Self &
+  operator=(const Self & matrix) = default;
 
   /** Return the inverse matrix. */
-  inline vnl_matrix<T>
+  [[nodiscard]] inline vnl_matrix<T>
   GetInverse() const
   {
-    vnl_matrix<T> temp = vnl_matrix_inverse<T>(m_Matrix);
-    return temp;
+    return vnl_matrix_inverse<T>(m_Matrix).as_matrix();
   }
 
   /** Return the transposed matrix. */
-  inline vnl_matrix<T>
+  [[nodiscard]] inline vnl_matrix<T>
   GetTranspose() const
   {
     return m_Matrix.transpose();
@@ -227,14 +232,14 @@ public:
   {}
 
   /** Return number of rows in the matrix */
-  inline unsigned int
+  [[nodiscard]] inline unsigned int
   Rows() const
   {
     return m_Matrix.rows();
   }
 
   /** Return number of columns in the matrix */
-  inline unsigned int
+  [[nodiscard]] inline unsigned int
   Cols() const
   {
     return m_Matrix.cols();
@@ -272,9 +277,9 @@ VariableSizeMatrix<T>::operator==(const Self & matrix) const
   }
   bool equal = true;
 
-  for (unsigned int r = 0; r < this->Rows(); r++)
+  for (unsigned int r = 0; r < this->Rows(); ++r)
   {
-    for (unsigned int c = 0; c < this->Cols(); c++)
+    for (unsigned int c = 0; c < this->Cols(); ++c)
     {
       if (Math::NotExactlyEquals(m_Matrix(r, c), matrix.m_Matrix(r, c)))
       {

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,7 +26,7 @@
 
 extern "C"
 {
-#include "openjpeg.h"
+#include "itk_openjpeg.h"
 #include "j2k.h"
 #include "jp2.h"
 }
@@ -34,28 +34,20 @@ extern "C"
 
 namespace itk
 {
-
 class JPEG2000ImageIOInternal
 {
 public:
-  typedef enum
-  {
-    J2K_CFMT = 0,
-    JP2_CFMT = 1,
-    JPT_CFMT = 2,
-    MJ2_CFMT = 3
-  } DecodingFormatType;
-
-  enum class DFMFormatType : uint8_t
-  {
-    PXM_DFMT = 0,
-    PGX_DFMT = 1,
-    BMP_DFMT = 2,
-    YUV_DFMT = 3
-  };
+  using DecodingFormatEnum = JPEG2000ImageIOInternalEnums::DecodingFormat;
+  using DFMFormatType = JPEG2000ImageIOInternalEnums::DFMFormat;
+  /**Expose enum values for backwards compatibility*/
 #if !defined(ITK_LEGACY_REMOVE)
   // We need to expose the enum values at the class level
   // for backwards compatibility
+  static constexpr DecodingFormatEnum J2K_CFMT = DecodingFormatEnum::J2K_CFMT;
+  static constexpr DecodingFormatEnum JP2_CFMT = DecodingFormatEnum::JP2_CFMT;
+  static constexpr DecodingFormatEnum JPT_CFMT = DecodingFormatEnum::JPT_CFMT;
+  static constexpr DecodingFormatEnum MJ2_CFMT = DecodingFormatEnum::MJ2_CFMT;
+
   static constexpr DFMFormatType PXM_DFMT = DFMFormatType::PXM_DFMT;
   static constexpr DFMFormatType PGX_DFMT = DFMFormatType::PGX_DFMT;
   static constexpr DFMFormatType BMP_DFMT = DFMFormatType::BMP_DFMT;
@@ -104,9 +96,14 @@ JPEG2000ImageIO::JPEG2000ImageIO()
     this->AddSupportedWriteExtension(ext);
     this->AddSupportedReadExtension(ext);
   }
+
+#if OPJ_VERSION_MAJOR >= 2 && OPJ_VERSION_MINOR >= 5
+  // HTJ2K with JP2 boxes OpenJPEG only support decoding as of 2.5.0
+  this->AddSupportedReadExtension(".jph");
+#endif
 }
 
-JPEG2000ImageIO::~JPEG2000ImageIO() {}
+JPEG2000ImageIO::~JPEG2000ImageIO() = default;
 
 void
 JPEG2000ImageIO::PrintSelf(std::ostream & os, Indent indent) const
@@ -117,15 +114,15 @@ JPEG2000ImageIO::PrintSelf(std::ostream & os, Indent indent) const
 bool
 JPEG2000ImageIO::CanReadFile(const char * filename)
 {
-  itkDebugMacro(<< "JPEG2000ImageIO::CanReadFile()");
+  itkDebugMacro("JPEG2000ImageIO::CanReadFile()");
 
   //
-  // If the file exists, and have extension .j2k or jp2 or jpt, then we are good
+  // If the file exists, and have extension j2k or jp2 or jpt or jph, then we are good
   // to read it.
   //
   if (!itksys::SystemTools::FileExists(filename))
   {
-    itkDebugMacro(<< "File doesn't exist");
+    itkDebugMacro("File doesn't exist");
     return false;
   }
 
@@ -145,23 +142,12 @@ JPEG2000ImageIO::SetTileSize(int x, int y)
 void
 JPEG2000ImageIO::ReadImageInformation()
 {
-  itkDebugMacro(<< "ReadImageInformation()");
-
-  FILE * l_file = fopen(this->m_FileName.c_str(), "rb");
-
-  /* decompression parameters */
-
-  if (!l_file)
-  {
-    itkExceptionMacro("JPEG2000ImageIO failed to open file for reading: " << this->GetFileName() << std::endl
-                                                                          << "Reason: "
-                                                                          << itksys::SystemTools::GetLastSystemError());
-  }
+  itkDebugMacro("ReadImageInformation()");
 
   /* set decoding parameters to default values */
   opj_set_default_decoder_parameters(&(this->m_Internal->m_DecompressionParameters));
 
-  opj_stream_t * cio = opj_stream_create_default_file_stream(l_file, true);
+  opj_stream_t * cio = opj_stream_create_default_file_stream(this->m_FileName.c_str(), true);
 
   this->m_Internal->m_Dinfo = nullptr; /* handle to a decompressor */
 
@@ -170,63 +156,69 @@ JPEG2000ImageIO::ReadImageInformation()
   /* decode the code-stream */
   /* ---------------------- */
 
-  std::string extension = itksys::SystemTools::GetFilenameLastExtension(this->m_FileName);
+  const std::string extension = itksys::SystemTools::GetFilenameLastExtension(this->m_FileName);
 
   if (extension == ".j2k")
   {
-    this->m_Internal->m_DecompressionParameters.decod_format = JPEG2000ImageIOInternal::J2K_CFMT;
+    this->m_Internal->m_DecompressionParameters.decod_format =
+      static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::J2K_CFMT);
   }
   else if (extension == ".jp2")
   {
-    this->m_Internal->m_DecompressionParameters.decod_format = JPEG2000ImageIOInternal::JP2_CFMT;
+    this->m_Internal->m_DecompressionParameters.decod_format =
+      static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JP2_CFMT);
   }
   else if (extension == ".jpt")
   {
-    this->m_Internal->m_DecompressionParameters.decod_format = JPEG2000ImageIOInternal::JPT_CFMT;
+    this->m_Internal->m_DecompressionParameters.decod_format =
+      static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JPT_CFMT);
+  }
+  else if (extension == ".jph")
+  {
+    this->m_Internal->m_DecompressionParameters.decod_format =
+      static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JP2_CFMT);
   }
 
   switch (this->m_Internal->m_DecompressionParameters.decod_format)
   {
-    case JPEG2000ImageIOInternal::J2K_CFMT:
+    case static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::J2K_CFMT):
     {
       /* JPEG-2000 codestream */
 
       /* get a decoder handle */
-      this->m_Internal->m_Dinfo = opj_create_decompress(CODEC_J2K);
+
+      this->m_Internal->m_Dinfo = opj_create_decompress(OPJ_CODEC_J2K);
       if (!this->m_Internal->m_Dinfo)
       {
         opj_stream_destroy(cio);
-        fclose(l_file);
         itkExceptionMacro("JPEG2000ImageIO failed to read file: "
                           << this->GetFileName() << std::endl
                           << "Reason: opj_create_decompress(CODEC_J2K) returns nullptr");
       }
       break;
     }
-    case JPEG2000ImageIOInternal::JP2_CFMT:
+    case static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JP2_CFMT):
     {
       /* JPEG 2000 compressed image data */
       /* get a decoder handle */
-      this->m_Internal->m_Dinfo = opj_create_decompress(CODEC_JP2);
+      this->m_Internal->m_Dinfo = opj_create_decompress(OPJ_CODEC_JP2);
       if (!this->m_Internal->m_Dinfo)
       {
         opj_stream_destroy(cio);
-        fclose(l_file);
         itkExceptionMacro("JPEG2000ImageIO failed to read file: "
                           << this->GetFileName() << std::endl
                           << "Reason: opj_create_decompress(CODEC_JP2) returns nullptr");
       }
       break;
     }
-    case JPEG2000ImageIOInternal::JPT_CFMT:
+    case static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JPT_CFMT):
     {
       /* JPEG 2000, JPIP */
       /* get a decoder handle */
-      this->m_Internal->m_Dinfo = opj_create_decompress(CODEC_JPT);
+      this->m_Internal->m_Dinfo = opj_create_decompress(OPJ_CODEC_JPT);
       if (!this->m_Internal->m_Dinfo)
       {
         opj_stream_destroy(cio);
-        fclose(l_file);
         itkExceptionMacro("JPEG2000ImageIO failed to read file: "
                           << this->GetFileName() << std::endl
                           << "Reason: opj_create_decompress(CODEC_JPT) returns nullptr");
@@ -235,7 +227,6 @@ JPEG2000ImageIO::ReadImageInformation()
     }
     default:
       opj_stream_destroy(cio);
-      fclose(l_file);
       itkExceptionMacro("JPEG2000ImageIO failed to read file: "
                         << this->GetFileName() << std::endl
                         << "Reason: "
@@ -248,35 +239,21 @@ JPEG2000ImageIO::ReadImageInformation()
   if (!bResult)
   {
     opj_stream_destroy(cio);
+    opj_destroy_codec(this->m_Internal->m_Dinfo);
+    this->m_Internal->m_Dinfo = nullptr;
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                               << "Reason: opj_setup_decoder returns false");
   }
 
-  // Image parameters - first tile
-  OPJ_INT32 l_tile_x0;
-  OPJ_INT32 l_tile_y0;
+  itkDebugMacro("Trying to read header now...");
 
-  // Image parameters - tile width, height and number of tiles
-  OPJ_UINT32 l_tile_width;
-  OPJ_UINT32 l_tile_height;
-  OPJ_UINT32 l_nb_tiles_x;
-  OPJ_UINT32 l_nb_tiles_y;
-
-  itkDebugMacro(<< "Trying to read header now...");
-
-  bResult = opj_read_header(this->m_Internal->m_Dinfo,
-                            &l_image,
-                            &l_tile_x0,
-                            &l_tile_y0,
-                            &l_tile_width,
-                            &l_tile_height,
-                            &l_nb_tiles_x,
-                            &l_nb_tiles_y,
-                            cio);
+  bResult = opj_read_header(cio, this->m_Internal->m_Dinfo, &l_image);
 
   if (!bResult)
   {
     opj_stream_destroy(cio);
+    opj_destroy_codec(this->m_Internal->m_Dinfo);
+    this->m_Internal->m_Dinfo = nullptr;
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                               << "Reason: opj_read_header returns false");
   }
@@ -284,30 +261,52 @@ JPEG2000ImageIO::ReadImageInformation()
   if (!l_image)
   {
     opj_stream_destroy(cio);
+    opj_destroy_codec(this->m_Internal->m_Dinfo);
+    this->m_Internal->m_Dinfo = nullptr;
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                               << "Reason: Error whle reading image header");
   }
 
-  this->m_Internal->m_TileStartX = l_tile_x0;
-  this->m_Internal->m_TileStartY = l_tile_y0;
+  // get the code stream information
+  opj_codestream_info_v2_t * cstr_info = nullptr;
+  cstr_info = opj_get_cstr_info(this->m_Internal->m_Dinfo);
 
-  this->m_Internal->m_TileWidth = l_tile_width;
-  this->m_Internal->m_TileHeight = l_tile_height;
+  if (!cstr_info)
+  {
+    opj_stream_destroy(cio);
+    opj_destroy_codec(this->m_Internal->m_Dinfo);
+    this->m_Internal->m_Dinfo = nullptr;
+    itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
+                                                              << "Reason: Error while reading codestream information");
+  }
 
-  this->m_Internal->m_NumberOfTilesInX = l_nb_tiles_x;
-  this->m_Internal->m_NumberOfTilesInY = l_nb_tiles_y;
+  // Image parameters - first tile
+  this->m_Internal->m_TileStartX = cstr_info->tx0;
+  this->m_Internal->m_TileStartY = cstr_info->ty0;
+
+  // Image parameters - tile width, height and number of tiles
+  this->m_Internal->m_TileWidth = cstr_info->tdx;
+  this->m_Internal->m_TileHeight = cstr_info->tdy;
+
+  this->m_Internal->m_NumberOfTilesInX = cstr_info->tw;
+  this->m_Internal->m_NumberOfTilesInY = cstr_info->th;
+
+  if (cstr_info)
+  {
+    opj_destroy_cstr_info(&cstr_info);
+  }
 
 
-  itkDebugMacro(<< "Number of Components = " << l_image->numcomps);
+  itkDebugMacro("Number of Components = " << l_image->numcomps);
   this->SetNumberOfComponents(l_image->numcomps);
 
   if (l_image->comps[0].prec == 8)
   {
-    this->SetComponentType(UCHAR);
+    this->SetComponentType(IOComponentEnum::UCHAR);
   }
   else if (l_image->comps[0].prec == 16)
   {
-    this->SetComponentType(USHORT);
+    this->SetComponentType(IOComponentEnum::USHORT);
   }
   else
   {
@@ -321,30 +320,30 @@ JPEG2000ImageIO::ReadImageInformation()
   switch (this->GetNumberOfComponents())
   {
     case 1:
-      this->SetPixelType(SCALAR);
+      this->SetPixelType(IOPixelEnum::SCALAR);
       break;
     case 3:
-      if (l_image->color_space != CLRSPC_SRGB)
+      if (l_image->color_space != OPJ_CLRSPC_SRGB)
       {
-        itkWarningMacro(<< "file does not specify color space, assuming sRGB");
+        itkWarningMacro("file does not specify color space, assuming sRGB");
       }
-      this->SetPixelType(RGB);
+      this->SetPixelType(IOPixelEnum::RGB);
       break;
     default:
-      this->SetPixelType(VECTOR);
+      this->SetPixelType(IOPixelEnum::VECTOR);
   }
 
-  itkDebugMacro(<< "bits per pixel = " << l_image->comps[0].prec);
-  itkDebugMacro(<< "Color space = " << l_image->color_space);
-  itkDebugMacro(<< "Tile Start X = " << this->m_Internal->m_TileStartX);
-  itkDebugMacro(<< "Tile Start Y = " << this->m_Internal->m_TileStartY);
-  itkDebugMacro(<< "Tile Width = " << this->m_Internal->m_TileWidth);
-  itkDebugMacro(<< "Tile Height = " << this->m_Internal->m_TileHeight);
-  itkDebugMacro(<< "Number of Tiles X = " << this->m_Internal->m_NumberOfTilesInX);
-  itkDebugMacro(<< "Number of Tiles Y = " << this->m_Internal->m_NumberOfTilesInY);
+  itkDebugMacro("bits per pixel = " << l_image->comps[0].prec);
+  itkDebugMacro("Color space = " << l_image->color_space);
+  itkDebugMacro("Tile Start X = " << this->m_Internal->m_TileStartX);
+  itkDebugMacro("Tile Start Y = " << this->m_Internal->m_TileStartY);
+  itkDebugMacro("Tile Width = " << this->m_Internal->m_TileWidth);
+  itkDebugMacro("Tile Height = " << this->m_Internal->m_TileHeight);
+  itkDebugMacro("Number of Tiles X = " << this->m_Internal->m_NumberOfTilesInX);
+  itkDebugMacro("Number of Tiles Y = " << this->m_Internal->m_NumberOfTilesInY);
 
-  itkDebugMacro(<< "image->x1 = " << l_image->x1);
-  itkDebugMacro(<< "image->y1 = " << l_image->y1);
+  itkDebugMacro("image->x1 = " << l_image->x1);
+  itkDebugMacro("image->y1 = " << l_image->y1);
 
   this->SetDimensions(0, l_image->x1);
   this->SetDimensions(1, l_image->y1);
@@ -354,7 +353,6 @@ JPEG2000ImageIO::ReadImageInformation()
 
   /* close the byte stream */
   opj_stream_destroy(cio);
-  fclose(l_file);
 
   if (this->m_Internal->m_Dinfo)
   {
@@ -362,27 +360,15 @@ JPEG2000ImageIO::ReadImageInformation()
     this->m_Internal->m_Dinfo = nullptr;
   }
 
-  if (l_image)
-  {
-    opj_image_destroy(l_image);
-  }
+  opj_image_destroy(l_image);
 }
 
 void
 JPEG2000ImageIO::Read(void * buffer)
 {
-  itkDebugMacro(<< "JPEG2000ImageIO::Read() Begin");
+  itkDebugMacro("JPEG2000ImageIO::Read() Begin");
 
-  FILE * l_file = fopen(this->m_FileName.c_str(), "rb");
-
-  if (!l_file)
-  {
-    itkExceptionMacro("JPEG2000ImageIO failed to open file for reading: " << this->GetFileName() << std::endl
-                                                                          << "Reason: "
-                                                                          << itksys::SystemTools::GetLastSystemError());
-  }
-
-  opj_stream_t * l_stream = opj_stream_create_default_file_stream(l_file, true);
+  opj_stream_t * l_stream = opj_stream_create_default_file_stream(this->m_FileName.c_str(), true);
   if (!l_stream)
   {
     itkExceptionMacro("JPEG2000ImageIO failed to read file: "
@@ -398,11 +384,11 @@ JPEG2000ImageIO::Read(void * buffer)
   /* ---------------------- */
   switch (this->m_Internal->m_DecompressionParameters.decod_format)
   {
-    case JPEG2000ImageIOInternal::J2K_CFMT:
+    case static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::J2K_CFMT):
     {
       /* JPEG-2000 codestream */
       /* get a decoder handle */
-      this->m_Internal->m_Dinfo = opj_create_decompress(CODEC_J2K);
+      this->m_Internal->m_Dinfo = opj_create_decompress(OPJ_CODEC_J2K);
       if (!this->m_Internal->m_Dinfo)
       {
         itkExceptionMacro("JPEG2000ImageIO failed to read file: "
@@ -411,11 +397,11 @@ JPEG2000ImageIO::Read(void * buffer)
       }
       break;
     }
-    case JPEG2000ImageIOInternal::JP2_CFMT:
+    case static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JP2_CFMT):
     {
       /* JPEG 2000 compressed image data */
       /* get a decoder handle */
-      this->m_Internal->m_Dinfo = opj_create_decompress(CODEC_JP2);
+      this->m_Internal->m_Dinfo = opj_create_decompress(OPJ_CODEC_JP2);
       if (!this->m_Internal->m_Dinfo)
       {
         itkExceptionMacro("JPEG2000ImageIO failed to read file: "
@@ -424,11 +410,11 @@ JPEG2000ImageIO::Read(void * buffer)
       }
       break;
     }
-    case JPEG2000ImageIOInternal::JPT_CFMT:
+    case static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JPT_CFMT):
     {
       /* JPEG 2000, JPIP */
       /* get a decoder handle */
-      this->m_Internal->m_Dinfo = opj_create_decompress(CODEC_JPT);
+      this->m_Internal->m_Dinfo = opj_create_decompress(OPJ_CODEC_JPT);
       if (!this->m_Internal->m_Dinfo)
       {
         itkExceptionMacro("JPEG2000ImageIO failed to read file: "
@@ -438,7 +424,6 @@ JPEG2000ImageIO::Read(void * buffer)
       break;
     }
     default:
-      fclose(l_file);
       itkExceptionMacro("JPEG2000ImageIO failed to read file: "
                         << this->GetFileName() << std::endl
                         << "Reason: "
@@ -453,34 +438,18 @@ JPEG2000ImageIO::Read(void * buffer)
                                                               << "Reason: opj_setup_decoder returns false");
   }
 
-  OPJ_INT32 l_tile_x0, l_tile_y0;
-
-  OPJ_UINT32 l_tile_width;
-  OPJ_UINT32 l_tile_height;
-  OPJ_UINT32 l_nb_tiles_x;
-  OPJ_UINT32 l_nb_tiles_y;
-
-  bool bResult = opj_read_header(this->m_Internal->m_Dinfo,
-                                 &l_image,
-                                 &l_tile_x0,
-                                 &l_tile_y0,
-                                 &l_tile_width,
-                                 &l_tile_height,
-                                 &l_nb_tiles_x,
-                                 &l_nb_tiles_y,
-                                 l_stream);
+  bool bResult = opj_read_header(l_stream, this->m_Internal->m_Dinfo, &l_image);
 
   if (!bResult)
   {
     opj_destroy_codec(this->m_Internal->m_Dinfo);
     this->m_Internal->m_Dinfo = nullptr;
     opj_stream_destroy(l_stream);
-    fclose(l_file);
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                               << "Reason: opj_read_header returns false");
   }
 
-  ImageIORegion regionToRead = this->GetIORegion();
+  const ImageIORegion regionToRead = this->GetIORegion();
 
   ImageIORegion::SizeType  size = regionToRead.GetSize();
   ImageIORegion::IndexType start = regionToRead.GetIndex();
@@ -498,104 +467,100 @@ JPEG2000ImageIO::Read(void * buffer)
   auto p_end_x = static_cast<OPJ_INT32>(startx + sizex);
   auto p_end_y = static_cast<OPJ_INT32>(starty + sizey);
 
-  itkDebugMacro(<< "opj_set_decode_area() before");
-  itkDebugMacro(<< "p_start_x = " << p_start_x);
-  itkDebugMacro(<< "p_start_y = " << p_start_y);
-  itkDebugMacro(<< "p_end_x = " << p_end_x);
-  itkDebugMacro(<< "p_end_y = " << p_end_y);
+  itkDebugMacro("opj_set_decode_area() before");
+  itkDebugMacro("p_start_x = " << p_start_x);
+  itkDebugMacro("p_start_y = " << p_start_y);
+  itkDebugMacro("p_end_x = " << p_end_x);
+  itkDebugMacro("p_end_y = " << p_end_y);
 
-  bResult = opj_set_decode_area(this->m_Internal->m_Dinfo, p_start_x, p_start_y, p_end_x, p_end_y);
+  bResult = opj_set_decode_area(this->m_Internal->m_Dinfo, l_image, p_start_x, p_start_y, p_end_x, p_end_y);
 
-  itkDebugMacro(<< "opj_set_decode_area() after");
+  itkDebugMacro("opj_set_decode_area() after");
 
   if (!bResult)
   {
     opj_destroy_codec(this->m_Internal->m_Dinfo);
     this->m_Internal->m_Dinfo = nullptr;
     opj_stream_destroy(l_stream);
-    fclose(l_file);
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                               << "Reason: opj_set_decode_area returns false");
   }
 
-  OPJ_INT32 l_current_tile_x0;
-  OPJ_INT32 l_current_tile_y0;
-  OPJ_INT32 l_current_tile_x1;
-  OPJ_INT32 l_current_tile_y1;
-
-  OPJ_UINT32 l_tile_index;
-  OPJ_UINT32 l_data_size;
-
-  OPJ_UINT32 l_nb_comps;
 
   OPJ_UINT32 l_max_data_size = 1000;
 
-  bool l_go_on = true;
+  OPJ_BOOL l_go_on = true;
 
-  auto * l_data = (OPJ_BYTE *)malloc(1000);
+  auto * l_data = static_cast<OPJ_BYTE *>(opj_malloc(1000));
 
   while (l_go_on)
   {
-    bool tileHeaderRead = opj_read_tile_header(this->m_Internal->m_Dinfo,
-                                               &l_tile_index,
-                                               &l_data_size,
-                                               &l_current_tile_x0,
-                                               &l_current_tile_y0,
-                                               &l_current_tile_x1,
-                                               &l_current_tile_y1,
-                                               &l_nb_comps,
-                                               &l_go_on,
-                                               l_stream);
+    OPJ_INT32 l_current_tile_x0 = 0;
+    OPJ_INT32 l_current_tile_y0 = 0;
+    OPJ_INT32 l_current_tile_x1 = 0;
+    OPJ_INT32 l_current_tile_y1 = 0;
+
+    OPJ_UINT32 l_tile_index = 0;
+    OPJ_UINT32 l_data_size = 0;
+
+    OPJ_UINT32     l_nb_comps = 0;
+    const OPJ_BOOL tileHeaderRead = opj_read_tile_header(this->m_Internal->m_Dinfo,
+                                                         l_stream,
+                                                         &l_tile_index,
+                                                         &l_data_size,
+                                                         &l_current_tile_x0,
+                                                         &l_current_tile_y0,
+                                                         &l_current_tile_x1,
+                                                         &l_current_tile_y1,
+                                                         &l_nb_comps,
+                                                         &l_go_on);
 
     if (!tileHeaderRead)
     {
-      free(l_data);
+      opj_free(l_data);
       opj_stream_destroy(l_stream);
-      fclose(l_file);
       opj_destroy_codec(this->m_Internal->m_Dinfo);
       opj_image_destroy(l_image);
       itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                                 << "Reason: opj_read_tile_header returns false");
     }
 
-    itkDebugMacro(<< "l_tile_index " << l_tile_index);
-    itkDebugMacro(<< "l_data_size " << l_data_size);
-    itkDebugMacro(<< "l_current_tile_x0 " << l_current_tile_x0);
-    itkDebugMacro(<< "l_current_tile_y0 " << l_current_tile_y0);
-    itkDebugMacro(<< "l_current_tile_x1 " << l_current_tile_x1);
-    itkDebugMacro(<< "l_current_tile_y1 " << l_current_tile_y1);
-    itkDebugMacro(<< "l_nb_comps " << l_nb_comps);
-    itkDebugMacro(<< "l_go_on " << l_go_on);
+    itkDebugMacro("l_tile_index " << l_tile_index);
+    itkDebugMacro("l_data_size " << l_data_size);
+    itkDebugMacro("l_current_tile_x0 " << l_current_tile_x0);
+    itkDebugMacro("l_current_tile_y0 " << l_current_tile_y0);
+    itkDebugMacro("l_current_tile_x1 " << l_current_tile_x1);
+    itkDebugMacro("l_current_tile_y1 " << l_current_tile_y1);
+    itkDebugMacro("l_nb_comps " << l_nb_comps);
+    itkDebugMacro("l_go_on " << l_go_on);
 
     if (l_go_on)
     {
       if (l_data_size > l_max_data_size)
       {
-        l_data = (OPJ_BYTE *)realloc(l_data, l_data_size);
+        l_data = static_cast<OPJ_BYTE *>(opj_realloc(l_data, l_data_size));
 
         if (!l_data)
         {
           opj_stream_destroy(l_stream);
-          fclose(l_file);
           opj_destroy_codec(this->m_Internal->m_Dinfo);
           opj_image_destroy(l_image);
           itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                                     << "Reason: Error reallocating memory");
         }
 
-        itkDebugMacro(<< "reallocated for " << l_data_size);
+        itkDebugMacro("reallocated for " << l_data_size);
 
         l_max_data_size = l_data_size;
       }
 
-      bool decodeTileData =
+      const bool decodeTileData =
         opj_decode_tile_data(this->m_Internal->m_Dinfo, l_tile_index, l_data, l_data_size, l_stream);
 
       if (!decodeTileData)
       {
-        free(l_data);
+        opj_free(l_data);
         opj_stream_destroy(l_stream);
-        fclose(l_file);
         opj_destroy_codec(this->m_Internal->m_Dinfo);
         opj_image_destroy(l_image);
         itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
@@ -611,8 +576,8 @@ JPEG2000ImageIO::Read(void * buffer)
       const SizeValueType sizePerComponentInBytes = l_data_size / (numberOfPixels * numberOfComponents);
       const SizeValueType sizePerChannelInBytes = l_data_size / (numberOfComponents);
 
-      itkDebugMacro(<< "sizePerComponentInBytes: " << sizePerComponentInBytes);
-      itkDebugMacro(<< "sizePerChannelInBytes:   " << sizePerChannelInBytes);
+      itkDebugMacro("sizePerComponentInBytes: " << sizePerComponentInBytes);
+      itkDebugMacro("sizePerChannelInBytes:   " << sizePerChannelInBytes);
 
       const SizeValueType sizePerStrideXInBytes = sizePerChannelInBytes / tsizey;
       const SizeValueType initialStrideInBytes =
@@ -622,28 +587,28 @@ JPEG2000ImageIO::Read(void * buffer)
       const SizeValueType postStrideInBytes =
         (p_end_x - l_current_tile_x1) * sizePerComponentInBytes * numberOfComponents;
 
-      itkDebugMacro(<< "sizePerStrideYInBytes:   " << sizePerChannelInBytes / tsizex);
-      itkDebugMacro(<< "sizePerStrideXInBytes:   " << sizePerStrideXInBytes);
-      itkDebugMacro(<< "initialStrideInBytes:    " << initialStrideInBytes);
-      itkDebugMacro(<< "priorStrideInBytes:      " << priorStrideInBytes);
-      itkDebugMacro(<< "postStrideInBytes:       " << postStrideInBytes);
+      itkDebugMacro("sizePerStrideYInBytes:   " << sizePerChannelInBytes / tsizex);
+      itkDebugMacro("sizePerStrideXInBytes:   " << sizePerStrideXInBytes);
+      itkDebugMacro("initialStrideInBytes:    " << initialStrideInBytes);
+      itkDebugMacro("priorStrideInBytes:      " << priorStrideInBytes);
+      itkDebugMacro("postStrideInBytes:       " << postStrideInBytes);
 
 
       // TODO: Read the void buffer within the tile ROI. How do we specify the
       // tile ROI iteration
-      for (unsigned int k = 0; k < numberOfComponents; k++)
+      for (unsigned int k = 0; k < numberOfComponents; ++k)
       {
-        auto * charBuffer = (unsigned char *)buffer;
+        auto * charBuffer = static_cast<unsigned char *>(buffer);
         charBuffer += k * sizePerComponentInBytes;
 
         charBuffer += initialStrideInBytes;
 
-        for (SizeValueType m = 0; m < tsizey; m++)
+        for (SizeValueType m = 0; m < tsizey; ++m)
         {
           charBuffer += priorStrideInBytes;
-          for (SizeValueType j = 0; j < sizePerStrideXInBytes; j++)
+          for (SizeValueType j = 0; j < sizePerStrideXInBytes; ++j)
           {
-            *charBuffer = (unsigned char)(*l_data_ptr++);
+            *charBuffer = static_cast<unsigned char>(*l_data_ptr++);
             charBuffer += numberOfComponents;
           }
           charBuffer += postStrideInBytes;
@@ -657,9 +622,8 @@ JPEG2000ImageIO::Read(void * buffer)
 
   if (!opj_end_decompress(this->m_Internal->m_Dinfo, l_stream))
   {
-    free(l_data);
+    opj_free(l_data);
     opj_stream_destroy(l_stream);
-    fclose(l_file);
     opj_destroy_codec(this->m_Internal->m_Dinfo);
     opj_image_destroy(l_image);
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
@@ -671,14 +635,12 @@ JPEG2000ImageIO::Read(void * buffer)
     opj_destroy_codec(this->m_Internal->m_Dinfo);
     this->m_Internal->m_Dinfo = nullptr;
     opj_stream_destroy(l_stream);
-    fclose(l_file);
     itkExceptionMacro("JPEG2000ImageIO failed to read file: " << this->GetFileName() << std::endl
                                                               << "Reason: error whle reading image");
   }
 
   /* close the byte stream */
   opj_stream_destroy(l_stream);
-  fclose(l_file);
 
   if (this->m_Internal->m_Dinfo)
   {
@@ -693,10 +655,10 @@ JPEG2000ImageIO::Read(void * buffer)
 
   if (l_data)
   {
-    free(l_data);
+    opj_free(l_data);
   }
 
-  itkDebugMacro(<< "JPEG2000ImageIO::Read() End");
+  itkDebugMacro("JPEG2000ImageIO::Read() End");
 }
 
 bool
@@ -706,9 +668,9 @@ JPEG2000ImageIO::CanWriteFile(const char * filename)
 }
 
 void
-JPEG2000ImageIO ::WriteImageInformation()
+JPEG2000ImageIO::WriteImageInformation()
 {
-  itkDebugMacro(<< "WriteImageInformation()");
+  itkDebugMacro("WriteImageInformation()");
 
   // the IORegion is not required to be set so we must use GetNumberOfDimensions
   if (this->GetNumberOfDimensions() != 2)
@@ -719,7 +681,7 @@ JPEG2000ImageIO ::WriteImageInformation()
                       << "JPEG 2000 writer can only write 2-dimensional images");
   }
 
-  if (this->GetComponentType() != UCHAR && this->GetComponentType() != USHORT)
+  if (this->GetComponentType() != IOComponentEnum::UCHAR && this->GetComponentType() != IOComponentEnum::USHORT)
   {
     itkExceptionMacro("JPEG2000ImageIO failed to write file: "
                       << this->GetFileName() << std::endl
@@ -740,23 +702,21 @@ JPEG2000ImageIO ::WriteImageInformation()
  *
  */
 void
-JPEG2000ImageIO ::Write(const void * buffer)
+JPEG2000ImageIO::Write(const void * buffer)
 {
-  itkDebugMacro(<< "Write() " << this->GetNumberOfComponents());
-
-  bool bSuccess;
+  itkDebugMacro("Write() " << this->GetNumberOfComponents());
 
   opj_cparameters_t parameters;
   opj_set_default_encoder_parameters(&parameters);
 
-  std::string extension = itksys::SystemTools::GetFilenameLastExtension(this->m_FileName.c_str());
+  const std::string extension = itksys::SystemTools::GetFilenameLastExtension(this->m_FileName);
   if (extension == ".j2k")
   {
-    parameters.cod_format = JPEG2000ImageIOInternal::J2K_CFMT;
+    parameters.cod_format = static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::J2K_CFMT);
   }
   else if (extension == ".jp2")
   {
-    parameters.cod_format = JPEG2000ImageIOInternal::JP2_CFMT;
+    parameters.cod_format = static_cast<int>(JPEG2000ImageIOInternal::DecodingFormatEnum::JP2_CFMT);
   }
 
   strncpy(parameters.outfile, this->m_FileName.c_str(), sizeof(parameters.outfile) - 1);
@@ -764,7 +724,7 @@ JPEG2000ImageIO ::Write(const void * buffer)
   /* if no rate entered, lossless by default */
   if (parameters.tcp_numlayers == 0)
   {
-    parameters.tcp_rates[0] = 0; /* MOD antonin : losslessbug */
+    parameters.tcp_rates[0] = 0; /* MOD antonin : lossless bug */
     parameters.tcp_numlayers++;
     parameters.cp_disto_alloc = 1;
   }
@@ -779,31 +739,33 @@ JPEG2000ImageIO ::Write(const void * buffer)
                       << parameters.cp_ty0 << ") <= IMG_Y0( " << parameters.image_offset_y0 << ") ");
   }
 
-  for (int i = 0; i < parameters.numpocs; i++)
+  for (OPJ_UINT32 i = 0; i < parameters.numpocs; ++i)
   {
     if (parameters.POC[i].prg == -1)
     {
-      // TODO should this be and excpetion? can we continue loading
+      // TODO should this be and exception? can we continue loading
       // and expect good results
-      std::cerr << "Unrecognized progression order in option -P (POC n " << i + 1;
-      std::cerr << ") [LRCP, RLCP, RPCL, PCRL, CPRL] !!" << std::endl;
+      std::cerr << "Unrecognized progression order in option -P (POC n " << i + 1
+                << ") [LRCP, RLCP, RPCL, PCRL, CPRL] !!" << std::endl;
     }
   }
 
   /* Create comment for codestream */
   if (parameters.cp_comment == nullptr)
   {
-    const char          comment[] = "Created by OpenJPEG version ";
+    constexpr char      comment[] = "Created by OpenJPEG version ";
     const SizeValueType clen = strlen(comment);
     const char *        version = opj_version();
 
     /* UniPG>> */
 #ifdef USE_JPWL
-    parameters.cp_comment = (char *)malloc(clen + strlen(version) + 11);
-    sprintf(parameters.cp_comment, "%s%s with JPWL", comment, version);
+    size_t commentLength = clen + strlen(version) + 11;
+    parameters.cp_comment = (char *)malloc(commentLength);
+    snprintf(parameters.cp_comment, commentLength, "%s%s with JPWL", comment, version);
 #else
-    parameters.cp_comment = (char *)malloc(clen + strlen(version) + 1);
-    sprintf(parameters.cp_comment, "%s%s", comment, version);
+    const size_t commentLength = clen + strlen(version) + 11;
+    parameters.cp_comment = static_cast<char *>(opj_malloc(commentLength));
+    snprintf(parameters.cp_comment, commentLength, "%s%s", comment, version);
 #endif
     /* <<UniPG */
   }
@@ -817,9 +779,8 @@ JPEG2000ImageIO ::Write(const void * buffer)
 
   //--------------------------------------------------------
   // Copy the contents into the image structure
-  int w, h;
-  w = this->m_Dimensions[0];
-  h = this->m_Dimensions[1];
+  const int w = this->m_Dimensions[0];
+  const int h = this->m_Dimensions[1];
 
 
   // Compute the proper number of resolutions to use.
@@ -832,7 +793,7 @@ JPEG2000ImageIO ::Write(const void * buffer)
 
   while (tw && th)
   {
-    numberOfResolutions++;
+    ++numberOfResolutions;
     tw >>= 1;
     th >>= 1;
   }
@@ -845,20 +806,22 @@ JPEG2000ImageIO ::Write(const void * buffer)
 
   parameters.numresolution = numberOfResolutions;
 
-  OPJ_COLOR_SPACE      color_space = CLRSPC_GRAY;
+  OPJ_COLOR_SPACE      color_space = OPJ_CLRSPC_GRAY;
   opj_image_cmptparm_t cmptparms[3];
 
   if (this->GetNumberOfComponents() == 3)
   {
 
-    color_space = (this->GetPixelType() == RGB) ? CLRSPC_SRGB : CLRSPC_UNSPECIFIED;
+    color_space = (this->GetPixelType() == IOPixelEnum::RGB) ? OPJ_CLRSPC_SRGB : OPJ_CLRSPC_UNSPECIFIED;
 
     /* initialize image components */
     memset(&cmptparms[0], 0, 3 * sizeof(opj_image_cmptparm_t));
     for (auto & cmptparm : cmptparms)
     {
       cmptparm.prec = 8;
-      cmptparm.bpp = 8;
+      /* spell-check-disable */
+      /* cmptparm.bpp = 8;  deprecated "Use prec instead" */
+      /* spell-check-enable */
       cmptparm.sgnd = 0;
       cmptparm.dx = 1;
       cmptparm.dy = 1; // this->GetSpacing( 1 )
@@ -869,21 +832,25 @@ JPEG2000ImageIO ::Write(const void * buffer)
 
   if (this->GetNumberOfComponents() == 1)
   {
-    color_space = CLRSPC_GRAY;
+    color_space = OPJ_CLRSPC_GRAY;
 
     /* initialize image components */
     memset(&cmptparms[0], 0, sizeof(opj_image_cmptparm_t));
 
-    if (this->GetComponentType() == UCHAR)
+    if (this->GetComponentType() == IOComponentEnum::UCHAR)
     {
       cmptparms[0].prec = 8;
-      cmptparms[0].bpp = 8;
+      /* spell-check-disable */
+      /* cmptparms[0].bpp = 8; deprecated "Use prec instead" */
+      /* spell-check-enable */
     }
 
-    if (this->GetComponentType() == USHORT)
+    if (this->GetComponentType() == IOComponentEnum::USHORT)
     {
       cmptparms[0].prec = 16;
-      cmptparms[0].bpp = 16;
+      /* spell-check-disable */
+      /* cmptparms[0].bpp = 16; deprecated "Use prec instead" */
+      /* spell-check-enable */
     }
 
     cmptparms[0].sgnd = 0;
@@ -903,49 +870,49 @@ JPEG2000ImageIO ::Write(const void * buffer)
 
   l_image->numcomps = this->GetNumberOfComponents();
 
-  int subsampling_dx = parameters.subsampling_dx;
-  int subsampling_dy = parameters.subsampling_dy;
+  const int subsampling_dx = parameters.subsampling_dx;
+  const int subsampling_dy = parameters.subsampling_dy;
   l_image->x0 = parameters.image_offset_x0;
   l_image->y0 = parameters.image_offset_y0;
   l_image->x1 = !l_image->x0 ? (w - 1) * subsampling_dx + 1 : l_image->x0 + (w - 1) * subsampling_dx + 1;
   l_image->y1 = !l_image->y0 ? (h - 1) * subsampling_dy + 1 : l_image->y0 + (h - 1) * subsampling_dy + 1;
 
   // HERE, copy the buffer
-  SizeValueType index = 0;
-  SizeValueType numberOfPixels = SizeValueType(w) * SizeValueType(h);
-  itkDebugMacro(<< " START COPY BUFFER");
-  if (this->GetComponentType() == UCHAR)
+  SizeValueType       index = 0;
+  const SizeValueType numberOfPixels = static_cast<SizeValueType>(w) * static_cast<SizeValueType>(h);
+  itkDebugMacro(" START COPY BUFFER");
+  if (this->GetComponentType() == IOComponentEnum::UCHAR)
   {
-    const auto * charBuffer = (const unsigned char *)buffer;
-    for (SizeValueType j = 0; j < numberOfPixels; j++)
+    const auto * charBuffer = static_cast<const unsigned char *>(buffer);
+    for (SizeValueType j = 0; j < numberOfPixels; ++j)
     {
-      for (unsigned int k = 0; k < this->GetNumberOfComponents(); k++)
+      for (unsigned int k = 0; k < this->GetNumberOfComponents(); ++k)
       {
         l_image->comps[k].data[index] = *charBuffer++;
       }
-      index++;
+      ++index;
     }
   }
 
-  if (this->GetComponentType() == USHORT)
+  if (this->GetComponentType() == IOComponentEnum::USHORT)
   {
-    const auto * shortBuffer = (const unsigned short *)buffer;
-    for (SizeValueType j = 0; j < numberOfPixels; j++)
+    const auto * shortBuffer = static_cast<const unsigned short *>(buffer);
+    for (SizeValueType j = 0; j < numberOfPixels; ++j)
     {
-      for (unsigned int k = 0; k < this->GetNumberOfComponents(); k++)
+      for (unsigned int k = 0; k < this->GetNumberOfComponents(); ++k)
       {
         l_image->comps[k].data[index] = *shortBuffer++;
       }
-      index++;
+      ++index;
     }
   }
-  itkDebugMacro(<< " END COPY BUFFER");
+  itkDebugMacro(" END COPY BUFFER");
   //--------------------------------------------------------------------
 
   opj_codec_t * cinfo = nullptr;
   if (extension == ".j2k")
   {
-    cinfo = opj_create_compress(CODEC_J2K);
+    cinfo = opj_create_compress(OPJ_CODEC_J2K);
     if (!cinfo)
     {
       itkExceptionMacro("JPEG2000ImageIO failed to write file: "
@@ -955,7 +922,7 @@ JPEG2000ImageIO ::Write(const void * buffer)
   }
   else if (extension == ".jp2")
   {
-    cinfo = opj_create_compress(CODEC_JP2);
+    cinfo = opj_create_compress(OPJ_CODEC_JP2);
     if (!cinfo)
     {
       itkExceptionMacro("JPEG2000ImageIO failed to write file: "
@@ -965,7 +932,7 @@ JPEG2000ImageIO ::Write(const void * buffer)
   }
   else if (extension == ".jpt")
   {
-    cinfo = opj_create_compress(CODEC_JPT);
+    cinfo = opj_create_compress(OPJ_CODEC_JPT);
     if (!cinfo)
     {
       itkExceptionMacro("JPEG2000ImageIO failed to write file: "
@@ -994,17 +961,9 @@ JPEG2000ImageIO ::Write(const void * buffer)
                                                                << "Reason: opj_setup_encoder returns false");
   }
 
-  FILE * l_file = fopen(parameters.outfile, "wb");
-  if (!l_file)
-  {
-    itkExceptionMacro("JPEG2000ImageIO failed to open file for writing: " << this->GetFileName() << std::endl
-                                                                          << "Reason: "
-                                                                          << itksys::SystemTools::GetLastSystemError());
-  }
-
   /* open a byte stream for writing */
   /* allocate memory for all tiles */
-  opj_stream_t * cio = opj_stream_create_default_file_stream(l_file, false);
+  opj_stream_t * cio = opj_stream_create_default_file_stream(parameters.outfile, false);
   if (!cio)
   {
     itkExceptionMacro("JPEG2000ImageIO failed to write file: "
@@ -1015,14 +974,13 @@ JPEG2000ImageIO ::Write(const void * buffer)
 
   if (parameters.cp_comment)
   {
-    free(parameters.cp_comment);
+    opj_free(parameters.cp_comment);
   }
 
-  bSuccess = opj_start_compress(cinfo, l_image, cio);
+  bool bSuccess = opj_start_compress(cinfo, l_image, cio);
   if (!bSuccess)
   {
     opj_stream_destroy(cio);
-    fclose(l_file);
     itkExceptionMacro("JPEG2000ImageIO failed to write file: " << this->GetFileName() << std::endl
                                                                << "Reason: opj_start_compress returns false");
   }
@@ -1031,7 +989,6 @@ JPEG2000ImageIO ::Write(const void * buffer)
   if (!bSuccess)
   {
     opj_stream_destroy(cio);
-    fclose(l_file);
     itkExceptionMacro("JPEG2000ImageIO failed to write file: " << this->GetFileName() << std::endl
                                                                << "Reason: opj_encode returns false");
   }
@@ -1040,14 +997,12 @@ JPEG2000ImageIO ::Write(const void * buffer)
   if (!bSuccess)
   {
     opj_stream_destroy(cio);
-    fclose(l_file);
     itkExceptionMacro("JPEG2000ImageIO failed to write file: " << this->GetFileName() << std::endl
                                                                << "Reason: opj_end_compress returns false");
   }
 
   /* close and free the byte stream */
   opj_stream_destroy(cio);
-  fclose(l_file);
 
   /* free remaining compression structures */
   opj_destroy_codec(cinfo);
@@ -1067,10 +1022,10 @@ JPEG2000ImageIO::GetHeaderSize() const
  * smaller than the LargestPossibleRegion and greater or equal to the
 RequestedRegion */
 ImageIORegion
-JPEG2000ImageIO ::GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requestedRegion) const
+JPEG2000ImageIO::GenerateStreamableReadRegionFromRequestedRegion(const ImageIORegion & requestedRegion) const
 {
-  itkDebugMacro(<< "JPEG2000ImageIO::GenerateStreamableReadRegionFromRequestedRegion()");
-  itkDebugMacro(<< "Requested region = " << requestedRegion);
+  itkDebugMacro("JPEG2000ImageIO::GenerateStreamableReadRegionFromRequestedRegion()");
+  itkDebugMacro("Requested region = " << requestedRegion);
 
   ImageIORegion streamableRegion(this->m_NumberOfDimensions);
 
@@ -1078,32 +1033,31 @@ JPEG2000ImageIO ::GenerateStreamableReadRegionFromRequestedRegion(const ImageIOR
   {
     return ImageIOBase::GenerateStreamableReadRegionFromRequestedRegion(requestedRegion);
   }
-  else
-  {
-    // Compute the required set of tiles that fully contain the requested region
-    streamableRegion = requestedRegion;
 
-    this->ComputeRegionInTileBoundaries(0, this->m_Internal->m_TileWidth, streamableRegion);
-    this->ComputeRegionInTileBoundaries(1, this->m_Internal->m_TileHeight, streamableRegion);
-  }
+  // Compute the required set of tiles that fully contain the requested region
+  streamableRegion = requestedRegion;
 
-  itkDebugMacro(<< "Streamable region = " << streamableRegion);
+  this->ComputeRegionInTileBoundaries(0, this->m_Internal->m_TileWidth, streamableRegion);
+  this->ComputeRegionInTileBoundaries(1, this->m_Internal->m_TileHeight, streamableRegion);
+
+
+  itkDebugMacro("Streamable region = " << streamableRegion);
 
   return streamableRegion;
 }
 
 void
-JPEG2000ImageIO ::ComputeRegionInTileBoundaries(unsigned int    dimension,
-                                                SizeValueType   tileSize,
-                                                ImageIORegion & streamableRegion) const
+JPEG2000ImageIO::ComputeRegionInTileBoundaries(unsigned int    dimension,
+                                               SizeValueType   tileSize,
+                                               ImageIORegion & streamableRegion) const
 {
-  SizeValueType  requestedSize = streamableRegion.GetSize(dimension);
-  IndexValueType requestedIndex = streamableRegion.GetIndex(dimension);
+  const SizeValueType  requestedSize = streamableRegion.GetSize(dimension);
+  const IndexValueType requestedIndex = streamableRegion.GetIndex(dimension);
 
-  IndexValueType startQuantizedInTileSize = requestedIndex - (requestedIndex % tileSize);
-  IndexValueType requestedEnd = requestedIndex + requestedSize;
-  SizeValueType  extendedSize = requestedEnd - startQuantizedInTileSize;
-  SizeValueType  tileRemanent = extendedSize % tileSize;
+  const IndexValueType startQuantizedInTileSize = requestedIndex - (requestedIndex % tileSize);
+  const IndexValueType requestedEnd = requestedIndex + requestedSize;
+  const SizeValueType  extendedSize = requestedEnd - startQuantizedInTileSize;
+  const SizeValueType  tileRemanent = extendedSize % tileSize;
 
   SizeValueType sizeQuantizedInTileSize = extendedSize;
 
@@ -1112,7 +1066,7 @@ JPEG2000ImageIO ::ComputeRegionInTileBoundaries(unsigned int    dimension,
     sizeQuantizedInTileSize += tileSize - tileRemanent;
   }
 
-  IndexValueType endQuantizedInTileSize = startQuantizedInTileSize + sizeQuantizedInTileSize - 1;
+  const IndexValueType endQuantizedInTileSize = startQuantizedInTileSize + sizeQuantizedInTileSize - 1;
 
   if (endQuantizedInTileSize > static_cast<int>(this->GetDimensions(dimension)))
   {
@@ -1124,38 +1078,50 @@ JPEG2000ImageIO ::ComputeRegionInTileBoundaries(unsigned int    dimension,
 }
 
 bool
-JPEG2000ImageIO ::CanStreamWrite()
+JPEG2000ImageIO::CanStreamWrite()
 {
   // we currently can't stream write for now...
   return false;
 }
 
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const JPEG2000ImageIOInternal::DFMFormatType value)
+operator<<(std::ostream & out, const JPEG2000ImageIOInternalEnums::DecodingFormat value)
 {
-  const char * s = 0;
-  switch (value)
-  {
-    case JPEG2000ImageIOInternal::DFMFormatType::PXM_DFMT:
-      s = "JPEG2000ImageIOInternal::DFMFormatType::PXM_DFMT";
-      break;
-    case JPEG2000ImageIOInternal::DFMFormatType::PGX_DFMT:
-      s = "JPEG2000ImageIOInternal::DFMFormatType::PGX_DFMT";
-      break;
-    case JPEG2000ImageIOInternal::DFMFormatType::BMP_DFMT:
-      s = "JPEG2000ImageIOInternal::DFMFormatType::BMP_DFMT";
-      break;
-    case JPEG2000ImageIOInternal::DFMFormatType::YUV_DFMT:
-      s = "JPEG2000ImageIOInternal::DFMFormatType::YUV_DFMT";
-      break;
-    default:
-      s = "INVALID VALUE FOR JPEG2000ImageIOInternal::DFMFormatType";
-  }
-  return out << s;
+  return out << [value] {
+    switch (value)
+    {
+      case JPEG2000ImageIOInternalEnums::DecodingFormat::J2K_CFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DecodingFormat::J2K_CFMT";
+      case JPEG2000ImageIOInternalEnums::DecodingFormat::JP2_CFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DecodingFormat::JP2_CFMT";
+      case JPEG2000ImageIOInternalEnums::DecodingFormat::JPT_CFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DecodingFormat::JPT_CFMT";
+      case JPEG2000ImageIOInternalEnums::DecodingFormat::MJ2_CFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DecodingFormat::MJ2_CFMT";
+      default:
+        return "INVALID VALUE FOR itk::JPEG2000ImageIOInternalEnums::DecodingFormat";
+    }
+  }();
 }
-
-// Define how to print enumeration
+/** Print enum values */
 std::ostream &
-operator<<(std::ostream & out, const JPEG2000ImageIOInternal::DFMFormatType value);
-
+operator<<(std::ostream & out, const JPEG2000ImageIOInternalEnums::DFMFormat value)
+{
+  return out << [value] {
+    switch (value)
+    {
+      case JPEG2000ImageIOInternalEnums::DFMFormat::PXM_DFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DFMFormat::PXM_DFMT";
+      case JPEG2000ImageIOInternalEnums::DFMFormat::PGX_DFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DFMFormat::PGX_DFMT";
+      case JPEG2000ImageIOInternalEnums::DFMFormat::BMP_DFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DFMFormat::BMP_DFMT";
+      case JPEG2000ImageIOInternalEnums::DFMFormat::YUV_DFMT:
+        return "itk::JPEG2000ImageIOInternalEnums::DFMFormat::YUV_DFMT";
+      default:
+        return "INVALID VALUE FOR itk::JPEG2000ImageIOInternalEnums::DFMFormat";
+    }
+  }();
+}
 } // end namespace itk

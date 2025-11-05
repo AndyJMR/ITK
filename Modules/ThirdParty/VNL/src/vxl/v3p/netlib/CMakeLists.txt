@@ -2,16 +2,23 @@
 
 project( netlib C )
 
+# Incompatible with ITK's License
+if(0)
 set(netlib_sources
      # The "Triangle" program of Jonathan Richard Shewchuk
      triangle.c triangle.h
    )
 
-vxl_add_library(LIBRARY_NAME ${VXL_LIB_PREFIX}netlib
-  LIBRARY_SOURCES ${netlib_sources})
+vxl_add_library(
+    LIBRARY_NAME ${VXL_LIB_PREFIX}netlib
+    LIBRARY_SOURCES ${netlib_sources}
+    DISABLE_MSVC_MP
+)
 
 if(UNIX)
   target_link_libraries( ${VXL_LIB_PREFIX}netlib m )
+endif()
+# Incompatible with ITK's License
 endif()
 
 # Allow sources in subdirectories to see the include files.
@@ -363,16 +370,12 @@ set(V3P_NETLIB_linalg_SOURCES
      linalg/lsmrBase.cxx linalg/lsmrBase.h
      linalg/lsmrDense.cxx linalg/lsmrDense.h
    )
-set(V3P_NETLIB_toms_SOURCES
-     toms/rpoly.c toms/rpoly.h
-   )
 set(V3P_NETLIB_datapac_SOURCES
      datapac/camsun.c datapac/camsun.h
    )
 set(V3P_NETLIB_mathews_SOURCES
      mathews/simpson.c mathews/simpson.h
      mathews/trapezod.c mathews/trapezod.h
-     mathews/adaquad.c mathews/adaquad.h
    )
 set(V3P_NETLIB_sparse_SOURCES
      sparse/spAllocate.c
@@ -401,7 +404,6 @@ set(v3p_netlib_sources
      ${V3P_NETLIB_minpack_SOURCES}
      ${V3P_NETLIB_opt_SOURCES}
      ${V3P_NETLIB_linalg_SOURCES}
-     ${V3P_NETLIB_toms_SOURCES}
      ${V3P_NETLIB_datapac_SOURCES}
      ${V3P_NETLIB_mathews_SOURCES}
      ${V3P_NETLIB_sparse_SOURCES}
@@ -435,8 +437,12 @@ if(CMAKE_COMPILER_IS_GNUCC)
 endif()
 
 # Create a netlib library with mangled symbols.
-vxl_add_library(LIBRARY_NAME ${VXL_LIB_PREFIX}v3p_netlib
-  LIBRARY_SOURCES ${v3p_netlib_sources})
+vxl_add_library(
+    LIBRARY_NAME ${VXL_LIB_PREFIX}v3p_netlib
+    LIBRARY_SOURCES ${v3p_netlib_sources}
+    DISABLE_MSVC_MP
+)
+
 if(UNIX)
   target_link_libraries(${VXL_LIB_PREFIX}v3p_netlib m)
 endif()

@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,10 +18,10 @@
 
 //  Software Guide : BeginLatex
 //
-//  The \doxygen{RelabelComponentImageFilter} is commonly used for reorganizing
-//  the labels in an image that has been produced as the result of a
-//  segmentation method. For example, region growing, or a K-means statistical
-//  classification.
+//  The \doxygen{RelabelComponentImageFilter} is commonly used for
+//  reorganizing the labels in an image that has been produced as the result
+//  of a segmentation method. For example, region growing, or a K-means
+//  statistical classification.
 //
 //  \index{itk::RelabelComponentImageFilter}
 //
@@ -58,8 +58,8 @@ main(int argc, char * argv[])
 
   //  Software Guide : BeginLatex
   //
-  //  Then the pixel types for input and output image must be defined and, with
-  //  them, the image types can be instantiated.
+  //  Then the pixel types for input and output image must be defined and,
+  //  with them, the image types can be instantiated.
   //
   //  Software Guide : EndLatex
 
@@ -71,15 +71,7 @@ main(int argc, char * argv[])
   using OutputImageType = itk::Image<OutputPixelType, 2>;
   // Software Guide : EndCodeSnippet
 
-
-  using ReaderType = itk::ImageFileReader<InputImageType>;
-  using WriterType = itk::ImageFileWriter<OutputImageType>;
-
-  ReaderType::Pointer reader = ReaderType::New();
-  WriterType::Pointer writer = WriterType::New();
-
-  reader->SetFileName(argv[1]);
-  writer->SetFileName(argv[2]);
+  const auto input = itk::ReadImage<InputImageType>(argv[1]);
 
   //  Software Guide : BeginLatex
   //
@@ -93,9 +85,10 @@ main(int argc, char * argv[])
   //  Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
-  using FilterType = itk::RelabelComponentImageFilter<InputImageType, OutputImageType>;
+  using FilterType =
+    itk::RelabelComponentImageFilter<InputImageType, OutputImageType>;
 
-  FilterType::Pointer relabeler = FilterType::New();
+  auto relabeler = FilterType::New();
   // Software Guide : EndCodeSnippet
 
 
@@ -113,22 +106,22 @@ main(int argc, char * argv[])
 
 
   // Software Guide : BeginCodeSnippet
-  relabeler->SetInput(reader->GetOutput());
-  writer->SetInput(relabeler->GetOutput());
-  writer->Update();
+  relabeler->SetInput(input);
+  itk::WriteImage(relabeler->GetOutput(), argv[2]);
   // Software Guide : EndCodeSnippet
 
 
   // Software Guide : BeginLatex
   //
-  // We can now query the size of each one of the connected components, both in
-  // pixel units and in physical units.
+  // We can now query the size of each one of the connected components, both
+  // in pixel units and in physical units.
   //
   // Software Guide : EndLatex
 
   // Software Guide : BeginCodeSnippet
   using SizesInPixelsType = std::vector<itk::SizeValueType>;
-  const SizesInPixelsType & sizesInPixels = relabeler->GetSizeOfObjectsInPixels();
+  const SizesInPixelsType & sizesInPixels =
+    relabeler->GetSizeOfObjectsInPixels();
 
   auto sizeItr = sizesInPixels.begin();
   auto sizeEnd = sizesInPixels.end();

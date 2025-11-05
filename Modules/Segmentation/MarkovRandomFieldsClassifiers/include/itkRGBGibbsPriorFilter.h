@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,20 +23,29 @@
 
 #include "itkMRFImageFilter.h"
 
+#include <memory> // For unique_ptr.
+
 namespace itk
 {
-/** \class RGBGibbsPriorFilter
+/**
+ * \class RGBGibbsPriorFilter
  * \brief The RGBGibbsPriorFilter applies Gibbs Prior model for the segmentation
  * of MRF images.
  *
  * The core of the method is based on the minimization of a Gibbsian energy function.
  * This energy function f can be divided into three part:
- *   f = f_1 + f_2 + f_3;
- * f_1 is related to the object homogeneity,
- * f_2 is related to the boundary smoothness,
- * f_3 is related to the constraint of the observation (or the noise model).
- * The two force components f_1 and f_3 are minimized by the GradientEnergy
- * method while f_2 is minimized by the GibbsTotalEnergy method.
+ *
+ *  \f[
+ *    f = f_1 + f_2 + f_3
+ *  \f]
+ *
+ * where
+ * \f$f_1\f$ is related to the object homogeneity,
+ * \f$f_2\f$ is related to the boundary smoothness,
+ * \f$f_3\f$ is related to the constraint of the observation (or the noise model).
+ *
+ * The two force components \f$f_1\f$ and \f$f_3\f$ are minimized by the GradientEnergy
+ * method while \f$f_2\f$ is minimized by the GibbsTotalEnergy method.
  *
  * This filter only works with 3D images.
  *
@@ -47,6 +56,8 @@ template <typename TInputImage, typename TClassifiedImage>
 class ITK_TEMPLATE_EXPORT RGBGibbsPriorFilter : public MRFImageFilter<TInputImage, TClassifiedImage>
 {
 public:
+  ITK_DISALLOW_COPY_AND_MOVE(RGBGibbsPriorFilter);
+
   /** Standard "Self" type alias. */
   using Self = RGBGibbsPriorFilter;
   using Superclass = MRFImageFilter<TInputImage, TClassifiedImage>;
@@ -56,16 +67,16 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(RGBGibbsPriorFilter, MRFImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(RGBGibbsPriorFilter);
 
   /** Types from superclass.  */
-  using InputImagePixelType = typename Superclass::InputImagePixelType;
-  using InputImageRegionConstIterator = typename Superclass::InputImageRegionConstIterator;
-  using InputImageRegionIterator = typename Superclass::InputImageRegionIterator;
-  using LabelledImageRegionIterator = typename Superclass::LabelledImageRegionIterator;
-  using LabelledImagePixelType = typename Superclass::LabelledImagePixelType;
-  using IndexValueType = typename Superclass::IndexValueType;
+  using typename Superclass::InputImagePixelType;
+  using typename Superclass::InputImageRegionConstIterator;
+  using typename Superclass::InputImageRegionIterator;
+  using typename Superclass::LabelledImageRegionIterator;
+  using typename Superclass::LabelledImagePixelType;
+  using typename Superclass::IndexValueType;
 
   /** A smart pointer to the input image type. */
   using InputImageType = TInputImage;
@@ -80,31 +91,33 @@ public:
   using TrainingImageType = typename TClassifiedImage::Pointer;
 
   /** Type definitions for the labelled image.
-   *  It is derived from the training image. */
+   * Derived from the training image. */
   using LabelledImageType = typename TClassifiedImage::Pointer;
 
   /** Type definition for the classified image index type. */
   using LabelledImageIndexType = typename TClassifiedImage::IndexType;
 
-  /** Type used as identifier for the Labels
-   \warning -1 cannot be used as the identifier for unlabeled pixels
-   the NumericTraits<>::max() value is used for indicating unlabeled pixels */
+  /** Type used as identifier for the labels.
+   * \warning -1 cannot be used as the identifier for unlabeled pixels
+   * the NumericTraits<>::max() value is used for indicating unlabeled pixels */
   using LabelType = unsigned int;
 
   /** Type definitions for classifier to be used for the MRF labeling. */
   using ClassifierType = ImageClassifierBase<TInputImage, TClassifiedImage>;
 
-  /** The type of input pixel. */
+  /** Input pixel type. */
   using InputImageVecType = typename TInputImage::PixelType;
   using IndexType = typename TInputImage::IndexType;
 
-  /** Set the image required for training type classifiers. */
-  void
-  SetTrainingImage(TrainingImageType image);
+  /** Set/Get the image required for training type classifiers. */
+  /** @ITKStartGrouping */
+  itkSetMacro(TrainingImage, TrainingImageType);
+  itkGetConstMacro(TrainingImage, TrainingImageType);
+  /** @ITKEndGrouping */
 
   /** Set the labelled image. */
   void
-  SetLabelledImage(LabelledImageType LabelledImage);
+  SetLabelledImage(LabelledImageType image);
 
   /** Get the labelled image. */
   LabelledImageType
@@ -113,11 +126,11 @@ public:
     return m_LabelledImage;
   }
 
-  /** Set the pointer to the classifier being used. */
+  /** Set the classifier. */
   void
   SetClassifier(typename ClassifierType::Pointer ptrToClassifier);
 
-  /** Set the Number of classes. */
+  /** Set the number of classes. */
   void
   SetNumberOfClasses(const unsigned int numberOfClasses) override
   {
@@ -129,8 +142,8 @@ public:
     }
   }
 
-  /** Get the Number of classes. */
-  unsigned int
+  /** Get the number of classes. */
+  [[nodiscard]] unsigned int
   GetNumberOfClasses() const override
   {
     return this->m_NumberOfClasses;
@@ -151,28 +164,38 @@ public:
 
   /** Get the number of iterations of the Iterated Conditional Mode
    * (ICM) algorithm. */
-  unsigned int
+  [[nodiscard]] unsigned int
   GetMaximumNumberOfIterations() const override
   {
     return this->m_MaximumNumberOfIterations;
   }
 
-  /** Set the threshold for the object size. */
+  /** Set/Get the threshold for the object size. */
+  /** @ITKStartGrouping */
   itkSetMacro(ClusterSize, unsigned int);
+  itkGetConstMacro(ClusterSize, unsigned int);
+  /** @ITKEndGrouping */
 
-  /** Set the label for the object region. */
+  /** Set/Get the label for the object region. */
+  /** @ITKStartGrouping */
   itkSetMacro(ObjectLabel, LabelType);
+  itkGetConstMacro(ObjectLabel, LabelType);
+  /** @ITKEndGrouping */
 
   /** Extract the input image dimension. */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
 
   itkSetMacro(StartPoint, IndexType);
+  itkGetConstMacro(StartPoint, IndexType);
 
   itkSetMacro(BoundaryGradient, unsigned int);
+  itkGetConstMacro(BoundaryGradient, unsigned int);
 
   itkSetMacro(ObjectThreshold, double);
+  itkGetConstMacro(ObjectThreshold, double);
 
-  /** set and get the value for Clique weights */
+  /** Set/Get the value for clique weights. */
+  /** @ITKStartGrouping */
   itkSetMacro(CliqueWeight_1, double);
   itkGetConstMacro(CliqueWeight_1, double);
   itkSetMacro(CliqueWeight_2, double);
@@ -185,18 +208,20 @@ public:
   itkGetConstMacro(CliqueWeight_5, double);
   itkSetMacro(CliqueWeight_6, double);
   itkGetConstMacro(CliqueWeight_6, double);
+  /** @ITKEndGrouping */
 
-  /** Specify the type of matrix to use. */
+  /** Type of matrix to use. */
   using MatrixType = vnl_matrix<double>;
 
 protected:
   RGBGibbsPriorFilter();
-  ~RGBGibbsPriorFilter() override;
+  ~RGBGibbsPriorFilter() override = default;
   void
   PrintSelf(std::ostream & os, Indent indent) const override;
 
+  /** Allocate memory for classified image pixel status. */
   void
-  Allocate(); /** allocate memory space for the filter. */
+  Allocate();
 
   void
   MinimizeFunctional() override;
@@ -210,97 +235,135 @@ protected:
   virtual void
   ApplyGPImageFilter();
 
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
   itkConceptMacro(
     SameDimension,
     (Concept::SameDimension<Self::InputImageType::ImageDimension, Self::ClassifiedImageType::ImageDimension>));
   itkConceptMacro(DimensionShouldBe3, (Concept::SameDimension<Self::InputImageType::ImageDimension, 3>));
-  // End concept checking
-#endif
 
 private:
-  RGBGibbsPriorFilter(const Self &) = delete;
-  void
-  operator=(const Self &) = delete;
-
   using InputImageSizeType = typename TInputImage::SizeType;
 
-  InputImageConstPointer m_InputImage;            /** the input */
-  TrainingImageType      m_TrainingImage;         /** image to train the
-                                                    filter. */
-  LabelledImageType m_LabelledImage;              /** output */
-  unsigned int      m_NumberOfClasses{ 0 };       /** the number of class
-                                                 need to be classified.
-                                                 */
-  unsigned int m_MaximumNumberOfIterations{ 10 }; /** number of the
-                                                iteration. */
+  /** Input. */
+  InputImageConstPointer m_InputImage{};
 
-  typename ClassifierType::Pointer m_ClassifierPtr;
+  /** Image to train the filter. */
+  TrainingImageType m_TrainingImage{};
 
-  unsigned int m_BoundaryGradient{ 7 }; /** the threshold for the existence of a
-                                       boundary. */
-  double      m_BoundaryWeight{ 1 };    /** weight for H_1 */
-  double      m_GibbsPriorWeight{ 1 };  /** weight for H_2 */
-  int         m_StartRadius{ 10 };      /** define the start region of the object. */
-  int         m_RecursiveNumber{ 0 };   /** number of SA iterations. */
-  LabelType * m_LabelStatus{ nullptr }; /** array for the state of each pixel. */
+  /** Output. */
+  LabelledImageType m_LabelledImage{};
 
-  InputImagePointer m_MediumImage; /** the medium image to store intermedium
-                                     result */
+  /** Number of classes that need to be classified. */
+  unsigned int m_NumberOfClasses{ 0 };
 
-  unsigned int m_Temp{ 0 };  /** for SA algo. */
-  IndexType    m_StartPoint; /** the seed of object */
+  /** Maximum number of iterations. */
+  unsigned int m_MaximumNumberOfIterations{ 10 };
 
-  unsigned int m_ImageWidth{ 0 }; /** image size. */
+  typename ClassifierType::Pointer m_ClassifierPtr{};
+
+  /** Threshold for the existence of a boundary. */
+  unsigned int m_BoundaryGradient{ 7 };
+
+  /** Weight for \f$H_1\f$. */
+  double m_BoundaryWeight{ 1 };
+
+  /** Weight for \f$H_2\f$. */
+  double m_GibbsPriorWeight{ 1 };
+
+  /** Start region of the object. */
+  int m_StartRadius{ 10 };
+
+  /** Number of SA iterations. */
+  int m_RecursiveNumber{ 0 };
+
+  /** Array to store the state of each pixel. */
+  std::unique_ptr<LabelType[]> m_LabelStatus{ nullptr };
+
+  /** Intermediate result image. */
+  InputImagePointer m_MediumImage{};
+
+  /** Used by the SA algorithm. */
+  unsigned int m_Temp{ 0 };
+
+  /** Seed. */
+  IndexType m_StartPoint{};
+
+  /** Image width. */
+  unsigned int m_ImageWidth{ 0 };
+
+  /** Image height. */
   unsigned int m_ImageHeight{ 0 };
+
+  /** Image depth. */
   unsigned int m_ImageDepth{ 0 };
-  unsigned int m_ClusterSize{ 10 };  /** region size smaller than the threshold will
-                                   be erased. */
-  LabelType      m_ObjectLabel{ 1 }; /** the label for object region. */
-  unsigned int   m_VecDim{ 0 };      /** the channel number in the image. */
-  InputPixelType m_LowPoint;         /** the point give lowest value of H-1 in
-                                       neighbor. */
 
-  unsigned short * m_Region{ nullptr };      /** for region erase. */
-  unsigned short * m_RegionCount{ nullptr }; /** for region erase. */
+  /** Region sizes smaller than this threshold value will be erased. */
+  unsigned int m_ClusterSize{ 10 };
 
-  /** weights for different clique configuration. */
-  double m_CliqueWeight_1{ 0.0 }; /** weight for cliques that v/h smooth boundary */
-  double m_CliqueWeight_2{ 0.0 }; /** weight for clique that has an intermadiate
-                               smooth boundary */
-  double m_CliqueWeight_3{ 0.0 }; /** weight for clique that has a diagonal smooth
-                               boundary */
-  double m_CliqueWeight_4{ 0.0 }; /** weight for clique consists only object pixels */
-  double m_CliqueWeight_5{ 0.0 }; /** weight for clique consists only background
-                               pixels */
-  double m_CliqueWeight_6{ 0.0 }; /** weight for clique other than these */
+  /** Label for object region. */
+  LabelType m_ObjectLabel{ 1 };
 
-  /** calculate H_2. */
+  /** Number of channels in the image. */
+  unsigned int m_VecDim{ 0 };
+
+  /** Point giving lowest value of \f$H_1\f$ in neighborhood. */
+  InputPixelType m_LowPoint{};
+
+  /** Used for erasing regions. */
+  std::unique_ptr<unsigned short[]> m_Region{ nullptr };
+
+  /** Used for erasing regions. */
+  std::unique_ptr<unsigned short[]> m_RegionCount{ nullptr };
+
+  // Weights for different clique configurations.
+
+  /** Weight for cliques that v/h smooth boundary. */
+  double m_CliqueWeight_1{ 0.0 };
+
+  /** Weight for clique that has an intermediate smooth boundary. */
+  double m_CliqueWeight_2{ 0.0 };
+
+  /** Weight for clique that has a diagonal smooth boundary. */
+  double m_CliqueWeight_3{ 0.0 };
+
+  /** Weight for clique consists only object pixels. */
+  double m_CliqueWeight_4{ 0.0 };
+
+  /** Weight for clique consists only background pixels. */
+  double m_CliqueWeight_5{ 0.0 };
+
+  /** Weight for other cliques. */
+  double m_CliqueWeight_6{ 0.0 };
+
+  /** Minimize the local characteristic \f$f_2\f$ term in the energy function.
+   * Calculates \f$H_2\f$. */
   void
   GibbsTotalEnergy(int i);
 
-  /** calculate the energy in each cluster. */
+  /** Calculate the energy in each cluster. */
   double
   GibbsEnergy(unsigned int i, unsigned int k, unsigned int k1);
 
+  /** Check if the values are identical. */
   int
-  Sim(int a, int b); /** method to return 1 when a equal to b. */
+  Sim(int a, int b);
 
+  /** Label a region. */
   unsigned int
-  LabelRegion(int i, int l, int change); /** help to erase the
-                                           small region. */
+  LabelRegion(int i, int l, int change);
 
+  /** Erase small regions.
+   * Removes the tiny bias inside the object region. */
   void
-  RegionEraser(); /** erase the small region. */
+  RegionEraser();
 
+  /** Create the intermediate image. */
   void
-  GenerateMediumImage(); /** create the intermedium image.
-                          */
+  GenerateMediumImage();
 
+  /** Smooth the image in piecewise fashion.
+   * Calculates \f$H_1\f$. */
   void
-  GreyScalarBoundary(LabelledImageIndexType Index3D); /** calculate H_1.
-                                                       */
+  GreyScalarBoundary(LabelledImageIndexType Index3D);
 
   double m_ObjectThreshold{ 5.0 };
 };

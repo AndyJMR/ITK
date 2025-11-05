@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -31,14 +31,15 @@ itkAttributeRelabelLabelMapFilterTest1(int argc, char * argv[])
 {
   if (argc != 4)
   {
-    std::cerr << "Usage: " << argv[0];
+    std::cerr << "Missing parameters." << std::endl;
+    std::cerr << "Usage: " << itkNameOfTestExecutableMacro(argv);
     std::cerr << " input output";
     std::cerr << " reverseOrdering(0/1)";
     std::cerr << std::endl;
     return EXIT_FAILURE;
   }
 
-  constexpr unsigned int dim = 3;
+  constexpr unsigned int dim{ 3 };
 
   using PixelType = unsigned char;
 
@@ -48,11 +49,11 @@ itkAttributeRelabelLabelMapFilterTest1(int argc, char * argv[])
   using LabelMapType = itk::LabelMap<LabelObjectType>;
 
   using ReaderType = itk::ImageFileReader<ImageType>;
-  ReaderType::Pointer reader = ReaderType::New();
+  auto reader = ReaderType::New();
   reader->SetFileName(argv[1]);
 
   using I2LType = itk::LabelImageToLabelMapFilter<ImageType, LabelMapType>;
-  I2LType::Pointer i2l = I2LType::New();
+  auto i2l = I2LType::New();
   i2l->SetInput(reader->GetOutput());
 
 
@@ -61,7 +62,7 @@ itkAttributeRelabelLabelMapFilterTest1(int argc, char * argv[])
 
   // Now we will valuate the attributes. The attribute will be the object position
   // in the label map
-  LabelMapType::Pointer labelMap = i2l->GetOutput();
+  const LabelMapType::Pointer labelMap = i2l->GetOutput();
 
   int pos = 0;
   for (LabelMapType::Iterator it(labelMap); !it.IsAtEnd(); ++it)
@@ -72,7 +73,7 @@ itkAttributeRelabelLabelMapFilterTest1(int argc, char * argv[])
 
 
   using LabelRelabelType = itk::AttributeRelabelLabelMapFilter<LabelMapType>;
-  LabelRelabelType::Pointer relabel = LabelRelabelType::New();
+  auto relabel = LabelRelabelType::New();
 
   // testing get and set macros for ReverseOrdering
   // testing boolean macro for ReverseOrdering
@@ -82,21 +83,21 @@ itkAttributeRelabelLabelMapFilterTest1(int argc, char * argv[])
   relabel->ReverseOrderingOff();
   ITK_TEST_SET_GET_VALUE(false, relabel->GetReverseOrdering());
 
-  bool reverseOrdering = std::stoi(argv[3]);
+  const bool reverseOrdering = std::stoi(argv[3]);
   relabel->SetReverseOrdering(reverseOrdering);
   ITK_TEST_SET_GET_VALUE(reverseOrdering, relabel->GetReverseOrdering());
 
   relabel->SetInput(labelMap);
 
-  itk::SimpleFilterWatcher watcher(relabel, "filter");
+  const itk::SimpleFilterWatcher watcher(relabel, "filter");
 
   using L2IType = itk::LabelMapToLabelImageFilter<LabelMapType, ImageType>;
-  L2IType::Pointer l2i = L2IType::New();
+  auto l2i = L2IType::New();
   l2i->SetInput(relabel->GetOutput());
 
   using WriterType = itk::ImageFileWriter<ImageType>;
 
-  WriterType::Pointer writer = WriterType::New();
+  auto writer = WriterType::New();
   writer->SetInput(l2i->GetOutput());
   writer->SetFileName(argv[2]);
   writer->UseCompressionOn();

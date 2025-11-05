@@ -145,6 +145,11 @@ static const char *MSStrings[] = {
   "1.2.840.10008.5.1.4.1.1.128.1", // Legacy Converted Enhanced PET Image Storage
   "1.2.840.10008.5.1.4.1.1.13.1.4", // Breast Projection X-Ray Image Storage - For Presentation
   "1.2.840.10008.5.1.4.1.1.13.1.5", // Breast Projection X-Ray Image Storage - For Processing
+  "1.2.840.10008.5.1.1.30",  // HardcopyColorImageStorage
+  "1.2.840.10008.5.1.4.1.1.4.3", // EnhancedMRColorImageStorage
+  "1.2.392.200036.9125.1.1.4", // FujiPrivateMammoCRImageStorage (aka FUJI MAMMO CR Storage)
+  "1.2.840.10008.5.1.4.1.1.77.1.5.2", // Ophthalmic Photography 16 Bit Image Storage
+  "1.2.840.10008.5.1.4.1.1.77.1.2.1", // VideoMicroscopicImageStorage
 
   nullptr
 };
@@ -173,13 +178,13 @@ MediaStorage::MSType MediaStorage::GetMSType(const char *str)
       }
     }
 
-  //assert(0);
+  //gdcm_assert(0);
   return MS_END;
 }
 
 const char* MediaStorage::GetMSString(MSType ms)
 {
-  assert( ms <= MS_END );
+  gdcm_assert( ms <= MS_END );
   return MSStrings[(int)ms];
 }
 
@@ -320,7 +325,7 @@ static const MSModalityType MSModalityTypes[] = {
   {"ES", 2, false},// VLEndoscopicImageStorage
   {"MG", 3, false},// BreastTomosynthesisImageStorage
   {"CR", 2, false},// FujiPrivateCRImageStorage
-  {"OP", 2, false},// OphthalmicPhotography8BitImageStorage
+  {"OP", 3, false},// OphthalmicPhotography8BitImageStorage
   {"OPT", 3, false},// OphthalmicTomographyImageStorage
   {"GM", 3, false},// VLMicroscopicImageStorage
   {"PT", 3, false},//EnhancedPETImageStorage,
@@ -328,32 +333,37 @@ static const MSModalityType MSModalityTypes[] = {
   {"DX", 3, false},// XRay3DCraniofacialImageStorage
   {"IVOCT", 3, false},// IVOCTForPresentation,
   {"IVOCT", 3, false},// IVCOTForProcessing,
-  {"CT", 3, false},//LegacyConvertedEnhancedCTImageStorage,
-  {"MR", 3, false},//LegacyConvertedEnhancedMRImageStorage,
-  {"PT", 3, false},//LegacyConvertedEnhancedPETImageStorage,
-  {"MG", 3, false},//BreastProjectionXRayImageStorageForPresentation
-  {"MG", 3, false},//BreastProjectionXRayImageStorageForProcessing
+  {"CT", 3, false},// LegacyConvertedEnhancedCTImageStorage,
+  {"MR", 3, false},// LegacyConvertedEnhancedMRImageStorage,
+  {"PT", 3, false},// LegacyConvertedEnhancedPETImageStorage,
+  {"MG", 3, false},// BreastProjectionXRayImageStorageForPresentation
+  {"MG", 3, false},// BreastProjectionXRayImageStorageForProcessing
+  {"HC", 2, false},// HardcopyGrayscaleImageStorage
+  {"MR", 3, false},// EnhancedMRColorImageStorage
+  {"MG", 2, false},// FujiPrivateMammoCRImageStorage
+  {"OP", 3, false},// OphthalmicPhotography16BitImageStorage
+  {"GM", 3, false},// VideoMicroscopicImageStorage
   {nullptr, 0, false} //MS_END
 };
 
 unsigned int MediaStorage::GetNumberOfMSType()
 {
   const unsigned int n = MS_END;
-  assert( n > 0 );
+  gdcm_assert( n > 0 );
   return n;
 }
 
 unsigned int MediaStorage::GetNumberOfMSString()
 {
   static const unsigned int n = sizeof( MSStrings ) / sizeof( *MSStrings );
-  assert( n > 0 );
+  gdcm_assert( n > 0 );
   return n - 1;
 }
 
 unsigned int MediaStorage::GetNumberOfModality()
 {
   static const unsigned int n = sizeof( MSModalityTypes ) / sizeof( *MSModalityTypes );
-  assert( n > 0 );
+  gdcm_assert( n > 0 );
   return n - 1;
 }
 
@@ -361,7 +371,7 @@ const char *MediaStorage::GetModality() const
 {
   if (!MSModalityTypes[MSField].Modality)
     return nullptr;
-  assert( MSModalityTypes[MSField].Modality[0] != ' ' ); // FIXME
+  gdcm_assert( MSModalityTypes[MSField].Modality[0] != ' ' ); // FIXME
   return MSModalityTypes[MSField].Modality;
 }
 
@@ -369,7 +379,7 @@ unsigned int MediaStorage::GetModalityDimension() const
 {
   if (!MSModalityTypes[MSField].Modality)
     return 0;
-  assert( MSModalityTypes[MSField].Dimension );
+  gdcm_assert( MSModalityTypes[MSField].Dimension );
   return MSModalityTypes[MSField].Dimension;
 }
 
@@ -393,15 +403,14 @@ void MediaStorage::GuessFromModality(const char *modality, unsigned int dim )
     }
 }
 
-const char* MediaStorage::GetFromDataSetOrHeader(DataSet const &ds, const Tag & tag)
+std::string MediaStorage::GetFromDataSetOrHeader(DataSet const &ds, const Tag & tag)
 {
-  static std::string ret;
   if( ds.FindDataElement( tag ) )
     {
     const ByteValue *sopclassuid = ds.GetDataElement( tag ).GetByteValue();
     // Empty SOP Class UID:
     // lifetechmed/A0038329.DCM
-    if( !sopclassuid || !sopclassuid->GetPointer() ) return nullptr;
+    if( !sopclassuid || !sopclassuid->GetPointer() ) return std::string();
     std::string sopclassuid_str(
       sopclassuid->GetPointer(),
       sopclassuid->GetLength() );
@@ -411,18 +420,17 @@ const char* MediaStorage::GetFromDataSetOrHeader(DataSet const &ds, const Tag & 
       std::string::size_type pos = sopclassuid_str.find_last_of(' ');
       sopclassuid_str = sopclassuid_str.substr(0,pos);
       }
-    ret = sopclassuid_str.c_str();
-    return ret.c_str();
+    return sopclassuid_str;
     }
-  return nullptr;
+  return std::string();
 }
 
 bool MediaStorage::SetFromDataSetOrHeader(DataSet const &ds, const Tag & tag)
 {
-  const char * ms_str = GetFromDataSetOrHeader(ds,tag);
-  if( ms_str )
+  std::string ms_str = GetFromDataSetOrHeader(ds,tag);
+  if( !ms_str.empty() )
     {
-    MediaStorage ms = MediaStorage::GetMSType(ms_str);
+    MediaStorage ms = MediaStorage::GetMSType(ms_str.c_str());
     MSField = ms;
     if( ms == MS_END )
       {
@@ -434,7 +442,7 @@ bool MediaStorage::SetFromDataSetOrHeader(DataSet const &ds, const Tag & tag)
   return false;
 }
 
-const char* MediaStorage::GetFromHeader(FileMetaInformation const &fmi)
+std::string MediaStorage::GetFromHeader(FileMetaInformation const &fmi)
 {
   const Tag tmediastoragesopclassuid(0x0002, 0x0002);
   return GetFromDataSetOrHeader(fmi, tmediastoragesopclassuid);
@@ -446,7 +454,7 @@ bool MediaStorage::SetFromHeader(FileMetaInformation const &fmi)
   return SetFromDataSetOrHeader(fmi, tmediastoragesopclassuid);
 }
 
-const char* MediaStorage::GetFromDataSet(DataSet const &ds)
+std::string MediaStorage::GetFromDataSet(DataSet const &ds)
 {
   const Tag tsopclassuid(0x0008, 0x0016);
   return GetFromDataSetOrHeader(ds, tsopclassuid);
@@ -477,7 +485,7 @@ void MediaStorage::SetFromSourceImageSequence(DataSet const &ds)
       const DataElement& de = subds.GetDataElement( referencedSOPClassUIDTag );
       const ByteValue *sopclassuid = de.GetByteValue();
       // LEADTOOLS_FLOWERS-8-PAL-Uncompressed.dcm
-      //assert( sopclassuid );
+      //gdcm_assert( sopclassuid );
       if( sopclassuid )
         {
         std::string sopclassuid_str(
@@ -490,7 +498,7 @@ void MediaStorage::SetFromSourceImageSequence(DataSet const &ds)
           sopclassuid_str = sopclassuid_str.substr(0,pos);
           }
         MediaStorage ms = MediaStorage::GetMSType(sopclassuid_str.c_str());
-        assert( ms != MS_END );
+        gdcm_assert( ms != MS_END );
         MSField = ms;
         }
       }
@@ -547,38 +555,24 @@ bool MediaStorage::SetFromFile(File const &file)
    * are a pain to handle ...
    */
   const FileMetaInformation &header = file.GetHeader();
-  const char* header_ms_ptr = GetFromHeader(header);
-  std::string copy1;
-  const char *header_ms_str = nullptr;
-  if( header_ms_ptr )
-    {
-    copy1 = header_ms_ptr;
-    header_ms_str = copy1.c_str();
-    }
+  std::string header_ms_str = GetFromHeader(header);
   const DataSet &ds = file.GetDataSet();
-  const char* ds_ms_ptr = GetFromDataSet(ds);
-  std::string copy2;
-  const char *ds_ms_str = nullptr;
-  if( ds_ms_ptr )
-    {
-    copy2 = ds_ms_ptr;
-    ds_ms_str = copy2.c_str();
-    }
+  std::string ds_ms_str = GetFromDataSet(ds);
 
   // Easy case:
-  if( header_ms_str && ds_ms_str && strcmp(header_ms_str, ds_ms_str) == 0 )
+  if( !header_ms_str.empty() && !ds_ms_str.empty() && (header_ms_str == ds_ms_str) )
     {
     return SetFromHeader( header );
     }
 
-  if( ds_ms_str )
+  if( !ds_ms_str.empty() )
     {
     // means either no header ms or different, take from dataset just in case
     return SetFromDataSet( ds );
     }
 
   // Looks suspicious or DICOMDIR...
-  if( header_ms_str )
+  if( !header_ms_str.empty() )
     {
     return SetFromHeader( header );
     }
@@ -614,7 +608,7 @@ bool MediaStorage::SetFromFile(File const &file)
     ms2.SetFromSourceImageSequence(ds);
     if( MSField != ms2 && ms2 != MediaStorage::MS_END )
       {
-      assert( MediaStorage::IsImage( ms2 ) );
+      gdcm_assert( MediaStorage::IsImage( ms2 ) );
       gdcmWarningMacro( "Object is declared as SecondaryCaptureImageStorage but according"
         " to Source Image Sequence it was derived from " << ms2 << ". Using it instead" );
       MSField = ms2;

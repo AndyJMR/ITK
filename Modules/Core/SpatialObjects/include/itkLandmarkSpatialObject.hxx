@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,12 +19,11 @@
 #define itkLandmarkSpatialObject_hxx
 
 
-#include "itkLandmarkSpatialObject.h"
 #include "itkNumericTraits.h"
 
 namespace itk
 {
-/** Constructor */
+
 template <unsigned int TDimension>
 LandmarkSpatialObject<TDimension>::LandmarkSpatialObject()
 {
@@ -36,7 +35,6 @@ LandmarkSpatialObject<TDimension>::LandmarkSpatialObject()
   this->GetProperty().SetAlpha(1);
 }
 
-/** InternalClone */
 template <unsigned int TDimension>
 typename LightObject::Pointer
 LandmarkSpatialObject<TDimension>::InternalClone() const
@@ -45,24 +43,13 @@ LandmarkSpatialObject<TDimension>::InternalClone() const
   // this to new transform.
   typename LightObject::Pointer loPtr = Superclass::InternalClone();
 
-  typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
+  const typename Self::Pointer rval = dynamic_cast<Self *>(loPtr.GetPointer());
   if (rval.IsNull())
   {
-    itkExceptionMacro(<< "downcast to type " << this->GetNameOfClass() << " failed.");
+    itkExceptionMacro("downcast to type " << this->GetNameOfClass() << " failed.");
   }
 
   return loPtr;
-}
-
-/** Print the blob spatial object */
-template <unsigned int TDimension>
-void
-LandmarkSpatialObject<TDimension>::PrintSelf(std::ostream & os, Indent indent) const
-{
-  os << indent << "LandmarkSpatialObject(" << this << ")" << std::endl;
-  os << indent << "ID: " << this->GetId() << std::endl;
-  os << indent << "nb of points: " << static_cast<SizeValueType>(this->m_Points.size()) << std::endl;
-  Superclass::PrintSelf(os, indent);
 }
 
 } // end namespace itk

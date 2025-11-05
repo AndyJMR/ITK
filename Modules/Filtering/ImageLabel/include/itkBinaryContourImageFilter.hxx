@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,7 +18,6 @@
 #ifndef itkBinaryContourImageFilter_hxx
 #define itkBinaryContourImageFilter_hxx
 
-#include "itkBinaryContourImageFilter.h"
 
 #include "itkImageScanlineIterator.h"
 #include "itkConstShapedNeighborhoodIterator.h"
@@ -48,19 +47,18 @@ BinaryContourImageFilter<TInputImage, TOutputImage>::GenerateInputRequestedRegio
   Superclass::GenerateInputRequestedRegion();
 
   // We need all the input.
-  InputImagePointer input = const_cast<InputImageType *>(this->GetInput());
-  if (!input)
+  const InputImagePointer input = const_cast<InputImageType *>(this->GetInput());
+  if (input)
   {
-    return;
+    input->SetRequestedRegionToLargestPossibleRegion();
   }
-  input->SetRequestedRegionToLargestPossibleRegion();
 }
 
 template <typename TInputImage, typename TOutputImage>
 void
 BinaryContourImageFilter<TInputImage, TOutputImage>::EnlargeOutputRequestedRegion(DataObject *)
 {
-  OutputImagePointer output = this->GetOutput();
+  const OutputImagePointer output = this->GetOutput();
   output->SetRequestedRegionToLargestPossibleRegion();
 }
 
@@ -75,11 +73,11 @@ BinaryContourImageFilter<TInputImage, TOutputImage>::GenerateData()
 
   ProgressTransformer progress1(0.05f, 0.5f, this);
 
-  RegionType reqRegion = this->GetOutput()->GetRequestedRegion();
+  const RegionType reqRegion = this->GetOutput()->GetRequestedRegion();
 
   this->GetMultiThreader()->SetNumberOfWorkUnits(this->GetNumberOfWorkUnits());
   // parallelize in a way which does not split the region along X axis
-  constexpr unsigned int restrictedDirection = 0;
+  constexpr unsigned int restrictedDirection{ 0 };
   this->GetMultiThreader()->template ParallelizeImageRegionRestrictDirection<ImageDimension>(
     restrictedDirection,
     reqRegion,
@@ -103,13 +101,13 @@ template <typename TInputImage, typename TOutputImage>
 void
 BinaryContourImageFilter<TInputImage, TOutputImage>::BeforeThreadedGenerateData()
 {
-  OutputImagePointer     output = this->GetOutput();
-  InputImageConstPointer input = this->GetInput();
+  const OutputImagePointer     output = this->GetOutput();
+  const InputImageConstPointer input = this->GetInput();
 
-  RegionType    reqRegion = output->GetRequestedRegion();
-  SizeValueType pixelcount = reqRegion.GetNumberOfPixels();
-  SizeValueType xsize = reqRegion.GetSize()[0];
-  SizeValueType linecount = pixelcount / xsize;
+  const RegionType &  reqRegion = output->GetRequestedRegion();
+  const SizeValueType pixelcount = reqRegion.GetNumberOfPixels();
+  const SizeValueType xsize = reqRegion.GetSize()[0];
+  const SizeValueType linecount = (xsize > 0 ? pixelcount / xsize : 0);
 
   m_ForegroundLineMap.clear();
   m_ForegroundLineMap.resize(linecount);
@@ -123,16 +121,13 @@ void
 BinaryContourImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData(
   const RegionType & outputRegionForThread)
 {
-  OutputImagePointer     output = this->GetOutput();
-  InputImageConstPointer input = this->GetInput();
+  OutputImageType *      output = this->GetOutput();
+  const InputImageType * input = this->GetInput();
 
-  using InputLineIteratorType = ImageScanlineConstIterator<InputImageType>;
-  InputLineIteratorType inLineIt(input, outputRegionForThread);
+  ImageScanlineConstIterator inLineIt(input, outputRegionForThread);
 
-  using OutputLineIteratorType = ImageScanlineIterator<OutputImageType>;
-  OutputLineIteratorType outLineIt(output, outputRegionForThread);
+  ImageScanlineIterator outLineIt(output, outputRegionForThread);
 
-  outLineIt.GoToBegin();
   for (inLineIt.GoToBegin(); !inLineIt.IsAtEnd(); inLineIt.NextLine(), outLineIt.NextLine())
   {
     SizeValueType    lineId = this->IndexToLinearIndex(inLineIt.GetIndex());
@@ -141,13 +136,13 @@ BinaryContourImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData
 
     while (!inLineIt.IsAtEndOfLine())
     {
-      InputImagePixelType PVal = inLineIt.Get();
+      const InputImagePixelType PVal = inLineIt.Get();
 
       if (Math::AlmostEquals(PVal, m_ForegroundValue))
       {
         // We've hit the start of a run
-        SizeValueType length = 0;
-        IndexType     thisIndex = inLineIt.GetIndex();
+        SizeValueType   length = 0;
+        const IndexType thisIndex = inLineIt.GetIndex();
 
         outLineIt.Set(m_BackgroundValue);
 
@@ -168,8 +163,8 @@ BinaryContourImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData
       else
       {
         // We've hit the start of a run
-        SizeValueType length = 0;
-        IndexType     thisIndex = inLineIt.GetIndex();
+        SizeValueType   length = 0;
+        const IndexType thisIndex = inLineIt.GetIndex();
 
         outLineIt.Set(PVal);
         ++length;
@@ -189,7 +184,7 @@ BinaryContourImageFilter<TInputImage, TOutputImage>::DynamicThreadedGenerateData
 
     m_ForegroundLineMap[lineId] = fgLine;
     m_BackgroundLineMap[lineId] = bgLine;
-    lineId++;
+    ++lineId;
   }
 }
 
@@ -197,27 +192,24 @@ template <typename TInputImage, typename TOutputImage>
 void
 BinaryContourImageFilter<TInputImage, TOutputImage>::ThreadedIntegrateData(const RegionType & outputRegionForThread)
 {
-  OutputImagePointer output = this->GetOutput();
+  const OutputImagePointer output = this->GetOutput();
 
-  using OutputLineIteratorType = ImageScanlineIterator<OutputImageType>;
-  OutputLineIteratorType outLineIt(output, outputRegionForThread);
+  const OffsetValueType linecount = m_ForegroundLineMap.size();
 
-  OffsetValueType linecount = m_ForegroundLineMap.size();
-
-  for (outLineIt.GoToBegin(); !outLineIt.IsAtEnd(); outLineIt.NextLine())
+  for (ImageScanlineIterator outLineIt(output, outputRegionForThread); !outLineIt.IsAtEnd(); outLineIt.NextLine())
   {
-    SizeValueType thisIdx = this->IndexToLinearIndex(outLineIt.GetIndex());
+    const SizeValueType thisIdx = this->IndexToLinearIndex(outLineIt.GetIndex());
     if (!m_ForegroundLineMap[thisIdx].empty())
     {
-      for (OffsetVectorConstIterator I = this->m_LineOffsets.begin(); I != this->m_LineOffsets.end(); ++I)
+      for (auto I = this->m_LineOffsets.begin(); I != this->m_LineOffsets.end(); ++I)
       {
-        OffsetValueType neighIdx = thisIdx + (*I);
+        const OffsetValueType neighIdx = thisIdx + *I;
 
         // check if the neighbor is in the map
         if (neighIdx >= 0 && neighIdx < OffsetValueType(linecount) && !m_BackgroundLineMap[neighIdx].empty())
         {
           // Now check whether they are really neighbors
-          bool areNeighbors =
+          const bool areNeighbors =
             this->CheckNeighbors(m_ForegroundLineMap[thisIdx][0].where, m_BackgroundLineMap[neighIdx][0].where);
           if (areNeighbors)
           {
@@ -259,12 +251,11 @@ BinaryContourImageFilter<TInputImage, TOutputImage>::PrintSelf(std::ostream & os
 {
   Superclass::PrintSelf(os, indent);
 
-  os << indent << "FullyConnected: " << this->m_FullyConnected << std::endl;
-  os << indent
-     << "BackgroundValue: " << static_cast<typename NumericTraits<OutputImagePixelType>::PrintType>(m_BackgroundValue)
-     << std::endl;
   os << indent
      << "ForegroundValue: " << static_cast<typename NumericTraits<InputImagePixelType>::PrintType>(m_ForegroundValue)
+     << std::endl;
+  os << indent
+     << "BackgroundValue: " << static_cast<typename NumericTraits<OutputImagePixelType>::PrintType>(m_BackgroundValue)
      << std::endl;
 }
 } // end namespace itk

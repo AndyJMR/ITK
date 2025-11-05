@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -19,7 +19,6 @@
 #ifndef itkLevelSetEquationContainer_hxx
 #define itkLevelSetEquationContainer_hxx
 
-#include "itkLevelSetEquationContainer.h"
 #include "itkNumericTraits.h"
 
 namespace itk
@@ -39,7 +38,7 @@ LevelSetEquationContainer<TTermContainer>::AddEquation(const LevelSetIdentifierT
     {
       if (!iEquation->GetLevelSetContainer())
       {
-        itkGenericExceptionMacro(<< "m_LevelSetContainer and iEquation->GetLevelSetContainer() are nullptr");
+        itkGenericExceptionMacro("m_LevelSetContainer and iEquation->GetLevelSetContainer() are nullptr");
       }
     }
     this->m_Container[iId] = iEquation;
@@ -51,51 +50,51 @@ LevelSetEquationContainer<TTermContainer>::AddEquation(const LevelSetIdentifierT
   }
   else
   {
-    itkGenericExceptionMacro(<< "Term supplied is null");
+    itkGenericExceptionMacro("Term supplied is null");
   }
 }
 
 template <typename TTermContainer>
-typename LevelSetEquationContainer<TTermContainer>::TermContainerType *
-LevelSetEquationContainer<TTermContainer>::GetEquation(const LevelSetIdentifierType & iId) const
+auto
+LevelSetEquationContainer<TTermContainer>::GetEquation(const LevelSetIdentifierType & iId) const -> TermContainerType *
 {
   if (this->m_Container.empty())
   {
-    itkGenericExceptionMacro(<< "m_Container is empty");
+    itkGenericExceptionMacro("m_Container is empty");
   }
 
   auto it = this->m_Container.find(iId);
   if (it == this->m_Container.end())
   {
-    itkGenericExceptionMacro(<< "this equation " << iId << " does not exist");
+    itkGenericExceptionMacro("this equation " << iId << " does not exist");
   }
   return it->second;
 }
 
 template <typename TTermContainer>
-typename LevelSetEquationContainer<TTermContainer>::Iterator
-LevelSetEquationContainer<TTermContainer>::Begin()
+auto
+LevelSetEquationContainer<TTermContainer>::Begin() -> Iterator
 {
   return Iterator(m_Container.begin());
 }
 
 template <typename TTermContainer>
-typename LevelSetEquationContainer<TTermContainer>::Iterator
-LevelSetEquationContainer<TTermContainer>::End()
+auto
+LevelSetEquationContainer<TTermContainer>::End() -> Iterator
 {
   return Iterator(m_Container.end());
 }
 
 template <typename TTermContainer>
-typename LevelSetEquationContainer<TTermContainer>::ConstIterator
-LevelSetEquationContainer<TTermContainer>::Begin() const
+auto
+LevelSetEquationContainer<TTermContainer>::Begin() const -> ConstIterator
 {
   return ConstIterator(m_Container.begin());
 }
 
 template <typename TTermContainer>
-typename LevelSetEquationContainer<TTermContainer>::ConstIterator
-LevelSetEquationContainer<TTermContainer>::End() const
+auto
+LevelSetEquationContainer<TTermContainer>::End() const -> ConstIterator
 {
   return ConstIterator(m_Container.end());
 }
@@ -133,8 +132,8 @@ LevelSetEquationContainer<TTermContainer>::InitializeParameters()
 }
 
 template <typename TTermContainer>
-typename LevelSetEquationContainer<TTermContainer>::LevelSetOutputRealType
-LevelSetEquationContainer<TTermContainer>::ComputeCFLContribution() const
+auto
+LevelSetEquationContainer<TTermContainer>::ComputeCFLContribution() const -> LevelSetOutputRealType
 {
   LevelSetOutputRealType oValue = NumericTraits<LevelSetOutputRealType>::max();
 

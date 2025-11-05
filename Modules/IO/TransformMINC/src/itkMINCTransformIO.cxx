@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,7 +22,6 @@
 #include "itkCompositeTransform.h"
 #include "itkCompositeTransformIOHelper.h"
 #include "itkVersion.h"
-#include "itkMINCTransformIO.h"
 #include "itkMINCImageIO.h"
 #include "itkMINCImageIOFactory.h"
 #include "itkImageFileReader.h"
@@ -32,15 +31,15 @@
 #include "itkVector.h"
 #include "itkDisplacementFieldTransform.h"
 #include "itkMetaDataObject.h"
+#include "itkImageRegionIterator.h"
+#include "vnl/vnl_vector_fixed.h"
+
 
 namespace itk
 {
 
 template <typename TParametersValueType>
-MINCTransformIOTemplate<TParametersValueType>::MINCTransformIOTemplate()
-{
-  m_XFM_initialized = false;
-}
+MINCTransformIOTemplate<TParametersValueType>::MINCTransformIOTemplate() = default;
 
 template <typename TParametersValueType>
 MINCTransformIOTemplate<TParametersValueType>::~MINCTransformIOTemplate()
@@ -53,7 +52,9 @@ void
 MINCTransformIOTemplate<TParametersValueType>::_cleanup()
 {
   if (m_XFM_initialized)
+  {
     delete_general_transform(&m_XFM);
+  }
   m_XFM_initialized = false;
 }
 
@@ -62,7 +63,7 @@ bool
 MINCTransformIOTemplate<TParametersValueType>::CanReadFile(const char * fileName)
 {
   std::string ext(itksys::SystemTools::GetFilenameLastExtension(fileName));
-  return (ext == ".xfm" || ext == ".XFM");
+  return ext == ".xfm" || ext == ".XFM";
 }
 
 template <typename TParametersValueType>
@@ -70,7 +71,7 @@ bool
 MINCTransformIOTemplate<TParametersValueType>::CanWriteFile(const char * fileName)
 {
   std::string ext(itksys::SystemTools::GetFilenameLastExtension(fileName));
-  return (ext == ".xfm" || ext == ".XFM");
+  return ext == ".xfm" || ext == ".XFM";
 }
 
 template <typename TParametersValueType>
@@ -92,19 +93,44 @@ MINCTransformIOTemplate<TParametersValueType>::ReadOneTransform(VIO_General_tran
       ParametersType parameterArray;
       parameterArray.SetSize(12);
 
+
+      Matrix<double, 4, 4> affineMatrix;
+
+      affineMatrix.SetIdentity();
+
+      // MINC stores transforms in PositiveCoordinateOrientation RAS
+      // need to convert to PositiveCoordinateOrientation LPS for ITK
+      Matrix<double, 4, 4> RAStofromLPS;
+      RAStofromLPS.SetIdentity();
+      RAStofromLPS(0, 0) = -1.0;
+      RAStofromLPS(1, 1) = -1.0;
+
       for (int j = 0; j < 3; ++j)
       {
         for (int i = 0; i < 3; ++i)
         {
-          parameterArray.SetElement(i + j * 3, Transform_elem(*lin, j, i));
+          affineMatrix(i, j) = Transform_elem(*lin, j, i);
         }
-        parameterArray.SetElement(j + 9, Transform_elem(*lin, j, 3));
+        // shifts
+        affineMatrix(3, j) = Transform_elem(*lin, j, 3);
+      }
+
+      if (this->m_RAStoLPS) // flip RAS PositiveCoordinateOrientation to LPS PositiveCoordinateOrientation
+        affineMatrix = RAStofromLPS * affineMatrix * RAStofromLPS;
+
+      for (int j = 0; j < 3; ++j)
+      {
+        for (int i = 0; i < 3; ++i)
+        {
+          parameterArray.SetElement(i + j * 3, affineMatrix(i, j));
+        }
+        parameterArray.SetElement(j + 9, affineMatrix(3, j));
       }
 
       if (xfm->inverse_flag)
       {
         using AffineTransformType = AffineTransform<TParametersValueType, 3>;
-        typename AffineTransformType::Pointer tmp = AffineTransformType::New();
+        auto tmp = AffineTransformType::New();
         tmp->SetParametersByValue(parameterArray);
         tmp->GetInverse(static_cast<AffineTransformType *>(transform.GetPointer()));
       }
@@ -118,17 +144,17 @@ MINCTransformIOTemplate<TParametersValueType>::ReadOneTransform(VIO_General_tran
     }
     case CONCATENATED_TRANSFORM:
     {
-      for (int i = 0; i < get_n_concated_transforms(xfm); ++i)
+      for (int i = get_n_concated_transforms(xfm) - 1; i >= 0; --i)
       {
         this->ReadOneTransform(get_nth_general_transform(xfm, i));
       }
       break;
     }
     case THIN_PLATE_SPLINE:
-      itkExceptionMacro(<< "Reading THIN_PLATE_SPLINE transform is not supported yet");
+      itkExceptionStringMacro("Reading THIN_PLATE_SPLINE transform is not supported yet");
       break;
     case USER_TRANSFORM:
-      itkExceptionMacro(<< "Reading USER_TRANSFORM transform is not supported yet");
+      itkExceptionStringMacro("Reading USER_TRANSFORM transform is not supported yet");
       break;
     case GRID_TRANSFORM:
     {
@@ -137,14 +163,40 @@ MINCTransformIOTemplate<TParametersValueType>::ReadOneTransform(VIO_General_tran
         using DisplacementFieldTransformType = DisplacementFieldTransform<TParametersValueType, 3>;
         using GridImageType = typename DisplacementFieldTransformType::DisplacementFieldType;
         using MincReaderType = ImageFileReader<GridImageType>;
+        using OutputPixelType = vnl_vector_fixed<TParametersValueType, 3>;
+        const OutputPixelType RAStofromLPSVector = { -1, -1, 1 };
 
-        MINCImageIO::Pointer             mincIO = MINCImageIO::New();
-        typename MincReaderType::Pointer reader = MincReaderType::New();
+        auto mincIO = MINCImageIO::New();
+        mincIO->SetRAStoLPS(this->m_RAStoLPS);
+
+        auto reader = MincReaderType::New();
         reader->SetImageIO(mincIO);
         reader->SetFileName(xfm->displacement_volume_file);
         reader->Update();
-
         typename GridImageType::Pointer grid = reader->GetOutput();
+        typename GridImageType::Pointer LPSgrid = GridImageType::New();
+
+        if (this->m_RAStoLPS)
+        {
+          LPSgrid->CopyInformation(grid);
+          LPSgrid->SetRegions(grid->GetBufferedRegion());
+          LPSgrid->Allocate(true);
+
+          itk::MultiThreaderBase::Pointer mt = itk::MultiThreaderBase::New();
+          mt->ParallelizeImageRegion<3>(
+            grid->GetBufferedRegion(),
+            [grid, LPSgrid, RAStofromLPSVector](const typename GridImageType::RegionType & region) {
+              itk::Vector<TParametersValueType, 3>         p;
+              itk::ImageRegionConstIterator<GridImageType> iIt(grid, region);
+              itk::ImageRegionIterator<GridImageType>      oIt(LPSgrid, region);
+              for (; !iIt.IsAtEnd(); ++iIt, ++oIt)
+              {
+                p.SetVnlVector(element_product(iIt.Get().GetVnlVector(), RAStofromLPSVector));
+                oIt.Set(p);
+              }
+            },
+            nullptr);
+        }
 
         TransformPointer transform;
         std::string      transformTypeName = "DisplacementFieldTransform_";
@@ -154,11 +206,17 @@ MINCTransformIOTemplate<TParametersValueType>::ReadOneTransform(VIO_General_tran
         auto * gridTransform = static_cast<DisplacementFieldTransformType *>(transform.GetPointer());
         if (xfm->inverse_flag) // TODO: invert grid transform?
         {
-          gridTransform->SetInverseDisplacementField(grid);
+          if (this->m_RAStoLPS)
+            gridTransform->SetInverseDisplacementField(LPSgrid);
+          else
+            gridTransform->SetInverseDisplacementField(grid);
         }
         else
         {
-          gridTransform->SetDisplacementField(grid);
+          if (this->m_RAStoLPS)
+            gridTransform->SetDisplacementField(LPSgrid);
+          else
+            gridTransform->SetDisplacementField(grid);
         }
 
         this->GetReadTransformList().push_back(transform);
@@ -167,11 +225,11 @@ MINCTransformIOTemplate<TParametersValueType>::ReadOneTransform(VIO_General_tran
       }
       else
       {
-        itkExceptionMacro(<< "Got grid transform without file name !");
+        itkExceptionStringMacro("Got grid transform without file name !");
       }
     }
     default:
-      itkExceptionMacro(<< "Reading Unknown transform is not supported!");
+      itkExceptionStringMacro("Reading Unknown transform is not supported!");
       break;
   }
 }
@@ -182,7 +240,7 @@ MINCTransformIOTemplate<TParametersValueType>::Read()
 {
   if (input_transform_file(this->GetFileName(), &m_XFM) != VIO_OK)
   {
-    itkExceptionMacro(<< "Error reading XFM:" << this->GetFileName());
+    itkExceptionMacro("Error reading XFM:" << this->GetFileName());
   }
   this->m_XFM_initialized = true;
 
@@ -211,33 +269,54 @@ MINCTransformIOTemplate<TParametersValueType>::WriteOneTransform(const int      
   {
     if (transformIndex != 0)
     {
-      itkExceptionMacro(<< "Composite Transform can only be 1st transform in a file");
+      itkExceptionStringMacro("Composite Transform can only be 1st transform in a file");
     }
   }
   else
   {
     if (matrixOffsetTransform)
     {
-      VIO_Transform lin;
-      memset(&lin, 0, sizeof(VIO_Transform));
+      VIO_Transform lin{};
 
       MatrixType matrix = matrixOffsetTransform->GetMatrix();
       OffsetType offset = matrixOffsetTransform->GetOffset();
+
+      // MINC stores everything in PositiveCoordinateOrientation RAS
+      // need to convert from PositiveCoordinateOrientation LPS
+      Matrix<double, 4, 4> RAStofromLPS;
+      Matrix<double, 4, 4> affineMatrix;
+
+      RAStofromLPS.SetIdentity();
+      RAStofromLPS(0, 0) = -1.0;
+      RAStofromLPS(1, 1) = -1.0;
+      affineMatrix.SetIdentity();
+
 
       for (int j = 0; j < 3; ++j)
       {
         for (int i = 0; i < 3; ++i)
         {
-          Transform_elem(lin, j, i) = matrix(j, i);
+          affineMatrix(j, i) = matrix(j, i);
         }
-        Transform_elem(lin, j, 3) = offset[j];
+        affineMatrix(3, j) = offset[j];
+      }
+
+      if (this->m_RAStoLPS)
+        affineMatrix = RAStofromLPS * affineMatrix * RAStofromLPS;
+
+      for (int j = 0; j < 3; ++j)
+      {
+        for (int i = 0; i < 3; ++i)
+        {
+          Transform_elem(lin, j, i) = affineMatrix(j, i);
+        }
+        Transform_elem(lin, j, 3) = affineMatrix(3, j);
       }
       // add 4th normalization row (not stored)
       Transform_elem(lin, 3, 3) = 1.0;
 
-      xfm.push_back(VIO_General_transform());
-      memset(&xfm[xfm.size() - 1], 0, sizeof(VIO_General_transform));
-      create_linear_transform(&xfm[xfm.size() - 1], &lin);
+      xfm.emplace_back();
+      create_linear_transform(&xfm.back(), &lin);
     }
     else if (transformType.find("DisplacementFieldTransform_") != std::string::npos &&
              transformType.find("_3_3") != std::string::npos && curTransform->GetFixedParameters().Size() == 18)
@@ -246,41 +325,77 @@ MINCTransformIOTemplate<TParametersValueType>::WriteOneTransform(const int      
       using DisplacementFieldTransformType = DisplacementFieldTransform<TParametersValueType, 3>;
       using GridImageType = typename DisplacementFieldTransformType::DisplacementFieldType;
       using MincWriterType = ImageFileWriter<GridImageType>;
+      typename GridImageType::Pointer grid = GridImageType::New();
+      using OutputPixelType = vnl_vector_fixed<TParametersValueType, 3>;
+      const OutputPixelType RAStofromLPSVector = { -1, -1, 1 };
       auto * _grid_transform = static_cast<DisplacementFieldTransformType *>(const_cast<TransformType *>(curTransform));
       char   tmp[1024];
-      sprintf(tmp, "%s_grid_%d.mnc", xfm_file_base, serial);
+      snprintf(tmp, sizeof(tmp), "%s_grid_%d.mnc", xfm_file_base, serial);
       ++serial;
 
-      MINCImageIO::Pointer             mincIO = MINCImageIO::New();
-      typename MincWriterType::Pointer writer = MincWriterType::New();
+      auto mincIO = MINCImageIO::New();
+      // writer should follow the same notation, in case we manually switched the coordinate system
+      mincIO->SetRAStoLPS(this->m_RAStoLPS);
+
+      auto writer = MincWriterType::New();
+
       writer->SetImageIO(mincIO);
       writer->SetFileName(tmp);
 
       if (_grid_transform->GetDisplacementField())
       {
-        writer->SetInput(_grid_transform->GetModifiableDisplacementField());
+        grid = _grid_transform->GetModifiableDisplacementField();
       }
       else if (_grid_transform->GetInverseDisplacementField())
       {
-        writer->SetInput(_grid_transform->GetModifiableInverseDisplacementField());
+        grid = _grid_transform->GetModifiableInverseDisplacementField();
         _inverse_grid = true;
       }
       else
       {
-        itkExceptionMacro(<< "Trying to write-out displacement transform without displacement field");
+        itkExceptionStringMacro("Trying to write-out displacement transform without displacement field");
+      }
+
+      if (this->m_RAStoLPS)
+      {
+        typename GridImageType::Pointer rasGrid = GridImageType::New(); // flipped grid for RAS->LPS conversion
+        rasGrid->CopyInformation(grid);
+        rasGrid->SetRegions(grid->GetBufferedRegion());
+        rasGrid->Allocate(true);
+
+        itk::MultiThreaderBase::Pointer mt = itk::MultiThreaderBase::New();
+        mt->ParallelizeImageRegion<3>(
+          grid->GetBufferedRegion(),
+          [grid, rasGrid, RAStofromLPSVector](const typename GridImageType::RegionType & region) {
+            itk::Vector<TParametersValueType, 3>         p;
+            itk::ImageRegionConstIterator<GridImageType> iIt(grid, region);
+            itk::ImageRegionIterator<GridImageType>      oIt(rasGrid, region);
+            for (; !iIt.IsAtEnd(); ++iIt, ++oIt)
+            {
+              p.SetVnlVector(element_product(iIt.Get().GetVnlVector(), RAStofromLPSVector));
+              oIt.Set(p);
+            }
+          },
+          nullptr);
+
+        writer->SetInput(rasGrid);
+      }
+      else
+      {
+        writer->SetInput(grid);
       }
       writer->Update();
 
-      xfm.push_back(VIO_General_transform());
-      create_grid_transform_no_copy(&xfm[xfm.size() - 1], nullptr, nullptr); // relying on volume_io using the same name
+      xfm.emplace_back();
+      create_grid_transform_no_copy(&xfm.back(), nullptr, nullptr); // relying on volume_io using the same name
       if (_inverse_grid)
       {
-        xfm[xfm.size() - 1].inverse_flag = TRUE;
+        xfm.back().inverse_flag = TRUE;
       }
     }
     else
     {
-      itkExceptionMacro(<< "Transform type:" << transformType.c_str() << "is Unsupported");
+      itkExceptionMacro("Transform type:" << transformType << "is Unsupported");
     }
   }
 }
@@ -315,18 +430,22 @@ MINCTransformIOTemplate<TParametersValueType>::Write()
     transformList = helper.GetTransformList(transformList.front().GetPointer());
   }
 
-  typename ConstTransformListType::const_iterator end = transformList.end();
+  auto end = transformList.end();
 
-  int count = 0;
-  int serial = 0;
-  for (typename ConstTransformListType::const_iterator it = transformList.begin(); it != end; ++it, ++count)
+
   {
-    this->WriteOneTransform(count, (*it).GetPointer(), xfm, xfm_file_base.c_str(), serial);
+    int serial = 0;
+    int count = 0;
+    for (auto it = transformList.begin(); it != end; ++it)
+    {
+      this->WriteOneTransform(count, it->GetPointer(), xfm, xfm_file_base.c_str(), serial);
+      ++count;
+    }
   }
 
-  VIO_General_transform transform = xfm[0];
+  VIO_General_transform transform = xfm.back();
 
-  for (size_t i = 1; i < xfm.size(); ++i)
+  for (int i = xfm.size() - 2; i >= 0; --i)
   {
     VIO_General_transform concated;
     concat_general_transforms(&transform, &xfm[i], &concated);
@@ -341,7 +460,7 @@ MINCTransformIOTemplate<TParametersValueType>::Write()
 
   if (wrt != VIO_OK)
   {
-    itkExceptionMacro(<< "Error writing XFM:" << xfm_filename.c_str());
+    itkExceptionMacro("Error writing XFM:" << xfm_filename);
   }
 }
 

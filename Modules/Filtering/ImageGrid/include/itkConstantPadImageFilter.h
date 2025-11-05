@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -49,7 +49,7 @@ template <typename TInputImage, typename TOutputImage>
 class ITK_TEMPLATE_EXPORT ConstantPadImageFilter : public PadImageFilter<TInputImage, TOutputImage>
 {
 public:
-  ITK_DISALLOW_COPY_AND_ASSIGN(ConstantPadImageFilter);
+  ITK_DISALLOW_COPY_AND_MOVE(ConstantPadImageFilter);
 
   /** Standard class type aliases. */
   using Self = ConstantPadImageFilter;
@@ -60,28 +60,29 @@ public:
   /** Method for creation through the object factory. */
   itkNewMacro(Self);
 
-  /** Run-time type information (and related methods). */
-  itkTypeMacro(ConstantPadImageFilter, PadImageFilter);
+  /** \see LightObject::GetNameOfClass() */
+  itkOverrideGetNameOfClassMacro(ConstantPadImageFilter);
 
   /** Typedef to describe the output image region type. */
-  using OutputImageRegionType = typename Superclass::OutputImageRegionType;
-  using InputImageRegionType = typename Superclass::InputImageRegionType;
+  using typename Superclass::OutputImageRegionType;
+  using typename Superclass::InputImageRegionType;
 
   /** Typedef to describe the type of pixel. */
-  using OutputImagePixelType = typename Superclass::OutputImagePixelType;
-  using InputImagePixelType = typename Superclass::InputImagePixelType;
+  using typename Superclass::OutputImagePixelType;
+  using typename Superclass::InputImagePixelType;
 
   /** Typedef to describe the output and input image index and size types. */
-  using OutputImageIndexType = typename Superclass::OutputImageIndexType;
-  using InputImageIndexType = typename Superclass::InputImageIndexType;
-  using OutputImageSizeType = typename Superclass::OutputImageSizeType;
-  using InputImageSizeType = typename Superclass::InputImageSizeType;
+  using typename Superclass::OutputImageIndexType;
+  using typename Superclass::InputImageIndexType;
+  using typename Superclass::OutputImageSizeType;
+  using typename Superclass::InputImageSizeType;
 
   /** ImageDimension constants */
   static constexpr unsigned int ImageDimension = TInputImage::ImageDimension;
   static constexpr unsigned int OutputImageDimension = TOutputImage::ImageDimension;
 
   /** Set/Get the pad value.  Default is Zero. */
+  /** @ITKStartGrouping */
   void
   SetConstant(OutputImagePixelType constant)
   {
@@ -96,15 +97,11 @@ public:
   {
     return m_InternalBoundaryCondition.GetConstant();
   }
-
-#ifdef ITK_USE_CONCEPT_CHECKING
-  // Begin concept checking
+  /** @ITKEndGrouping */
   itkConceptMacro(OutputEqualityComparableCheck, (Concept::EqualityComparable<OutputImagePixelType>));
   itkConceptMacro(InputConvertibleToOutputCheck, (Concept::Convertible<InputImagePixelType, OutputImagePixelType>));
   itkConceptMacro(SameDimensionCheck, (Concept::SameDimension<ImageDimension, OutputImageDimension>));
   itkConceptMacro(OutputOStreamWritableCheck, (Concept::OStreamWritable<OutputImagePixelType>));
-  // End concept checking
-#endif
 
 protected:
   ConstantPadImageFilter();
@@ -113,7 +110,7 @@ protected:
   PrintSelf(std::ostream & os, Indent indent) const override;
 
 private:
-  ConstantBoundaryCondition<TInputImage, TOutputImage> m_InternalBoundaryCondition;
+  ConstantBoundaryCondition<TInputImage, TOutputImage> m_InternalBoundaryCondition{};
 };
 } // end namespace itk
 

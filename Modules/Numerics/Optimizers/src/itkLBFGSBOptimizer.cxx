@@ -1,12 +1,12 @@
 /*=========================================================================
  *
- *  Copyright Insight Software Consortium
+ *  Copyright NumFOCUS
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *         http://www.apache.org/licenses/LICENSE-2.0.txt
+ *         https://www.apache.org/licenses/LICENSE-2.0.txt
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -52,7 +52,7 @@ private:
 /**
  * Constructor
  */
-LBFGSBOptimizer ::LBFGSBOptimizer()
+LBFGSBOptimizer::LBFGSBOptimizer()
 
 {
   m_LowerBound = InternalBoundValueType(0);
@@ -63,16 +63,13 @@ LBFGSBOptimizer ::LBFGSBOptimizer()
 /**
  * Destructor
  */
-LBFGSBOptimizer ::~LBFGSBOptimizer()
-{
-  delete m_VnlOptimizer;
-}
+LBFGSBOptimizer::~LBFGSBOptimizer() = default;
 
 /**
  * PrintSelf
  */
 void
-LBFGSBOptimizer ::PrintSelf(std::ostream & os, Indent indent) const
+LBFGSBOptimizer::PrintSelf(std::ostream & os, Indent indent) const
 {
   Superclass::PrintSelf(os, indent);
   os << indent << "Trace: ";
@@ -116,7 +113,7 @@ LBFGSBOptimizer ::PrintSelf(std::ostream & os, Indent indent) const
  * Set the optimizer trace flag
  */
 void
-LBFGSBOptimizer ::SetTrace(bool flag)
+LBFGSBOptimizer::SetTrace(bool flag)
 {
   if (flag == m_Trace)
   {
@@ -136,7 +133,7 @@ LBFGSBOptimizer ::SetTrace(bool flag)
  * Set lower bound
  */
 void
-LBFGSBOptimizer ::SetLowerBound(const BoundValueType & value)
+LBFGSBOptimizer::SetLowerBound(const BoundValueType & value)
 {
   this->m_LowerBound = value;
   if (m_OptimizerInitialized)
@@ -150,7 +147,7 @@ LBFGSBOptimizer ::SetLowerBound(const BoundValueType & value)
  * Set upper bound
  */
 void
-LBFGSBOptimizer ::SetUpperBound(const BoundValueType & value)
+LBFGSBOptimizer::SetUpperBound(const BoundValueType & value)
 {
   this->m_UpperBound = value;
   if (m_OptimizerInitialized)
@@ -164,7 +161,7 @@ LBFGSBOptimizer ::SetUpperBound(const BoundValueType & value)
  * Return Current Value
  */
 LBFGSBOptimizer::MeasureType
-LBFGSBOptimizer ::GetValue() const
+LBFGSBOptimizer::GetValue() const
 {
   return this->GetCachedValue();
 }
@@ -173,7 +170,7 @@ LBFGSBOptimizer ::GetValue() const
  * Set bound selection array
  */
 void
-LBFGSBOptimizer ::SetBoundSelection(const BoundSelectionType & value)
+LBFGSBOptimizer::SetBoundSelection(const BoundSelectionType & value)
 {
   m_BoundSelection = value;
   if (m_OptimizerInitialized)
@@ -190,7 +187,7 @@ LBFGSBOptimizer ::SetBoundSelection(const BoundSelectionType & value)
  * 1e+7 for moderate accuracy and 1e+1 for extremely high accuracy.
  */
 void
-LBFGSBOptimizer ::SetCostFunctionConvergenceFactor(double value)
+LBFGSBOptimizer::SetCostFunctionConvergenceFactor(double value)
 {
   if (value < 0.0)
   {
@@ -210,7 +207,7 @@ LBFGSBOptimizer ::SetCostFunctionConvergenceFactor(double value)
  * is 1e-5.
  */
 void
-LBFGSBOptimizer ::SetProjectedGradientTolerance(double value)
+LBFGSBOptimizer::SetProjectedGradientTolerance(double value)
 {
   m_ProjectedGradientTolerance = value;
   if (m_OptimizerInitialized)
@@ -222,7 +219,7 @@ LBFGSBOptimizer ::SetProjectedGradientTolerance(double value)
 
 /** Set/Get the MaximumNumberOfIterations. Default is 500 */
 void
-LBFGSBOptimizer ::SetMaximumNumberOfIterations(unsigned int value)
+LBFGSBOptimizer::SetMaximumNumberOfIterations(unsigned int value)
 {
   m_MaximumNumberOfIterations = value;
   this->Modified();
@@ -230,7 +227,7 @@ LBFGSBOptimizer ::SetMaximumNumberOfIterations(unsigned int value)
 
 /** Set/Get the MaximumNumberOfEvaluations. Default is 500 */
 void
-LBFGSBOptimizer ::SetMaximumNumberOfEvaluations(unsigned int value)
+LBFGSBOptimizer::SetMaximumNumberOfEvaluations(unsigned int value)
 {
   m_MaximumNumberOfEvaluations = value;
   if (m_OptimizerInitialized)
@@ -242,7 +239,7 @@ LBFGSBOptimizer ::SetMaximumNumberOfEvaluations(unsigned int value)
 
 /** Set/Get the MaximumNumberOfCorrections. Default is 5 */
 void
-LBFGSBOptimizer ::SetMaximumNumberOfCorrections(unsigned int value)
+LBFGSBOptimizer::SetMaximumNumberOfCorrections(unsigned int value)
 {
   m_MaximumNumberOfCorrections = value;
   if (m_OptimizerInitialized)
@@ -266,14 +263,9 @@ LBFGSBOptimizer::SetCostFunction(SingleValuedCostFunction * costFunction)
 
   adaptor->SetCostFunction(costFunction);
 
-  if (m_OptimizerInitialized)
-  {
-    delete m_VnlOptimizer;
-  }
-
   this->SetCostFunctionAdaptor(adaptor);
 
-  m_VnlOptimizer = new InternalOptimizerType(*adaptor, this);
+  m_VnlOptimizer = std::make_unique<InternalOptimizerType>(*adaptor, this);
 
   // set the optimizer parameters
   m_VnlOptimizer->set_lower_bound(m_LowerBound);
@@ -293,30 +285,30 @@ LBFGSBOptimizer::SetCostFunction(SingleValuedCostFunction * costFunction)
  * Start the optimization
  */
 void
-LBFGSBOptimizer ::StartOptimization()
+LBFGSBOptimizer::StartOptimization()
 {
   // Check if all the bounds parameters are the same size as the initial
   // parameters.
-  unsigned int numberOfParameters = m_CostFunction->GetNumberOfParameters();
+  const unsigned int numberOfParameters = m_CostFunction->GetNumberOfParameters();
 
   if (this->GetInitialPosition().Size() < numberOfParameters)
   {
-    itkExceptionMacro(<< "InitialPosition array does not have sufficient number of elements");
+    itkExceptionStringMacro("InitialPosition array does not have sufficient number of elements");
   }
 
   if (m_LowerBound.size() < numberOfParameters)
   {
-    itkExceptionMacro(<< "LowerBound array does not have sufficient number of elements");
+    itkExceptionStringMacro("LowerBound array does not have sufficient number of elements");
   }
 
   if (m_UpperBound.size() < numberOfParameters)
   {
-    itkExceptionMacro(<< "UppperBound array does not have sufficient number of elements");
+    itkExceptionStringMacro("UppperBound array does not have sufficient number of elements");
   }
 
   if (m_BoundSelection.size() < numberOfParameters)
   {
-    itkExceptionMacro(<< "BoundSelection array does not have sufficient number of elements");
+    itkExceptionStringMacro("BoundSelection array does not have sufficient number of elements");
   }
 
   if (this->GetMaximize())
@@ -325,8 +317,8 @@ LBFGSBOptimizer ::StartOptimization()
   }
   if (this->m_CostFunctionConvergenceFactor == 0.0 && this->m_ProjectedGradientTolerance == 0.0)
   {
-    itkExceptionMacro("LBFGSB Optimizer cannot function if both CostFunctionConvergenceFactor"
-                      " and ProjectedGradienctTolerance are zero.");
+    itkExceptionStringMacro("LBFGSB Optimizer cannot function if both CostFunctionConvergenceFactor and "
+                            "ProjectedGradienctTolerance are zero.");
   }
   this->SetCurrentPosition(this->GetInitialPosition());
 
@@ -342,7 +334,7 @@ LBFGSBOptimizer ::StartOptimization()
   {
     // set current position to initial position and throw an exception
     this->SetCurrentPosition(this->GetInitialPosition());
-    itkExceptionMacro(<< "Error occurred in optimization");
+    itkExceptionStringMacro("Error occurred in optimization");
   }
 
   this->SetCurrentPosition(parameters);
@@ -356,14 +348,14 @@ LBFGSBOptimizer ::StartOptimization()
  */
 
 /** Create with a reference to the ITK object */
-LBFGSBOptimizerHelper ::LBFGSBOptimizerHelper(vnl_cost_function & f, LBFGSBOptimizer * const itkObj)
+LBFGSBOptimizerHelper::LBFGSBOptimizerHelper(vnl_cost_function & f, LBFGSBOptimizer * const itkObj)
   : vnl_lbfgsb(f)
   , m_ItkObj(itkObj)
 {}
 
 /** Handle new iteration event */
 bool
-LBFGSBOptimizerHelper ::report_iter()
+LBFGSBOptimizerHelper::report_iter()
 {
   Superclass::report_iter();
 
@@ -376,13 +368,11 @@ LBFGSBOptimizerHelper ::report_iter()
   {
     return true;
   }
-  else
-  {
-    return false;
-  }
+
+  return false;
 }
 
-const std::string
+std::string
 LBFGSBOptimizer::GetStopConditionDescription() const
 {
   std::ostringstream stopConditionDescription;
@@ -396,8 +386,15 @@ LBFGSBOptimizer::GetStopConditionDescription() const
     switch (m_VnlOptimizer->get_failure_code())
     {
       case vnl_nonlinear_minimizer::ERROR_FAILURE:
-        stopConditionDescription << "Failure";
+        stopConditionDescription << "Unspecified Failure";
         break;
+#if VXL_VERSION_MAJOR >= 4
+      case vnl_nonlinear_minimizer::ABNORMAL_TERMINATION_IN_LNSRCH:
+        stopConditionDescription << "Abnormal termination in line search.  Often caused by "
+                                 << "rounding errors dominating computation.  This can occur if the function is a very "
+                                 << "flat surface, or has oscillations.";
+        break;
+#endif
       case vnl_nonlinear_minimizer::ERROR_DODGY_INPUT:
         stopConditionDescription << "Dodgy input";
         break;
@@ -432,6 +429,7 @@ LBFGSBOptimizer::GetStopConditionDescription() const
         stopConditionDescription << "Gradient tolerance too small";
         break;
       case vnl_nonlinear_minimizer::FAILED_USER_REQUEST:
+        stopConditionDescription << "Failed user request";
         break;
     }
   }
